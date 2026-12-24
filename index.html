@@ -4523,7 +4523,7 @@
         }
         if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
         if (this.ctx && !this.noiseBuf) {
-          const len = Math.floor(this.ctx.sampleRate * 0.5);
+          const len = Math.floor(this.ctx.sampleRate * 1.0);
           const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
           const data = buf.getChannelData(0);
           for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
@@ -4946,7 +4946,7 @@
         return this.TRACKS.find(t => t.id === key) || this.TRACKS[0];
       },
       getCurrentTrack() {
-        return this.getTrack(this.manualTrackId || this.mode);
+        return this.getTrack(this.manualTrackId || this.pendingMode || this.mode);
       },
       pickBattleTrackId() {
         if (typeof G === 'undefined' || !G) return 'practice_dorian';
@@ -5524,16 +5524,7 @@
       scheduleAhead(lookaheadSec = 1.6) {
         if (!this.enabled || !this.playing || document.hidden) return;
         if (typeof window !== 'undefined' && window.__tdBgmFadeTimer) return;
-        SFX.init();
-        if (!SFX.ctx) return;
-        if (SFX.ctx.state === 'suspended') {
-          if (!this._resuming) {
-            this._resuming = true;
-            SFX.ctx.resume().catch(() => {}).finally(() => { this._resuming = false; });
-          }
-          return;
-        }
-        if (SFX.ctx.state !== 'running') return;
+        if (!SFX.ctx || SFX.ctx.state !== 'running') return;
         const cur = SFX.ctx.currentTime;
         // Self-healing guard: restore masterGain if a prior crossfade ever left it muted
         if (this.masterGain && this.volume > 0 && this.masterGain.gain.value < 0.005) {
@@ -5575,8 +5566,18 @@
           }
         });
       },
+      syncNowPlayingUI() {
+        if (typeof document === 'undefined') return;
+        const nowEl = document.getElementById('optNowPlaying');
+        if (nowEl) {
+          const cur = this.getCurrentTrack();
+          nowEl.textContent = `${cur.title} • ${cur.modeName}`;
+        }
+      },
       setMode(newMode) {
         const resolved = this.resolveTrackId(newMode);
+        this.pendingMode = resolved;
+        this.syncNowPlayingUI();
         if (typeof TDHooks !== 'undefined' && Array.isArray(TDHooks.onBgmSetMode) && TDHooks.onBgmSetMode.length > 0) {
           for (const fn of TDHooks.onBgmSetMode) {
             try { if (fn.call(this, resolved) === true) return; } catch (e) {}
@@ -5586,12 +5587,14 @@
       },
       _setModeCore(newMode) {
         const resolved = this.resolveTrackId(newMode);
+        this.pendingMode = null;
         if (EngineBridge.headless) { EngineBridge.emit('bgm', resolved); return; }
-        if (this.mode === resolved) return;
+        if (this.mode === resolved) { this.syncNowPlayingUI(); return; }
         this.mode = resolved;
         this.step = 0;
         this.nextNoteTime = 0;
         this.resetOut();
+        this.syncNowPlayingUI();
         if (this.playing) {
           if (this.timer) clearInterval(this.timer);
           this.scheduleAhead(1.6);
@@ -5603,14 +5606,18 @@
         this.playing = true;
         this.nextNoteTime = 0;
         this.bindVisibility();
-        SFX.init();
         if (this.timer) clearInterval(this.timer);
         this.scheduleAhead(1.6);
         this.timer = setInterval(() => this.scheduleAhead(1.6), 120);
       },
       stop() {
         this.playing = false;
+        this.pendingMode = null;
         this.nextNoteTime = 0;
+        if (typeof window !== 'undefined' && window.__tdBgmFadeTimer) {
+          clearTimeout(window.__tdBgmFadeTimer);
+          window.__tdBgmFadeTimer = null;
+        }
         if (this.timer) { clearInterval(this.timer); this.timer = null; }
         this.resetOut();
       }
@@ -24119,13 +24126,29 @@ if (chosen.type === 'atk_plat') {
       };
       BGM.setMode('menu');
       BGM.start();
+      const unlockEvents = ['pointerdown', 'click', 'touchstart', 'keydown'];
       const unlockAudio = () => {
         SFX.init();
-        if (BGM.enabled && !BGM.playing) BGM.start();
+        if (SFX.ctx && SFX.ctx.state === 'suspended') {
+          SFX.ctx.resume().then(() => {
+            if (SFX.ctx && SFX.ctx.state === 'running') {
+              unlockEvents.forEach(ev => document.removeEventListener(ev, unlockAudio, true));
+              if (BGM.enabled) {
+                if (!BGM.playing) BGM.start();
+                else BGM.scheduleAhead(1.6);
+              }
+            }
+          }).catch(() => {});
+        } else if (SFX.ctx && SFX.ctx.state === 'running') {
+          unlockEvents.forEach(ev => document.removeEventListener(ev, unlockAudio, true));
+          if (BGM.enabled) {
+            if (!BGM.playing) BGM.start();
+            else BGM.scheduleAhead(1.6);
+          }
+        }
       };
-      document.addEventListener('pointerdown', unlockAudio, { once: true });
+      unlockEvents.forEach(ev => document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
       document.addEventListener('pointerdown', (e) => { const m = document.getElementById('resourceSmartMenu'); if (m && !m.classList.contains('hidden') && !m.contains(e.target) && !e.target.closest('.res-smart-btn') && !e.target.closest('.mob-res-btn') && !e.target.closest('.end-turn-smart-btn')) closeResourceSmartMenu(); });
-      document.addEventListener('keydown', unlockAudio, { once: true });
       render();
     }
     if (typeof document !== 'undefined') {
@@ -25394,6 +25417,7 @@ if (chosen.type === 'atk_plat') {
           stakeWinA: lm.stakeWinA,
           stakeWinB: lm.stakeWinB
         };
+        if (typeof BGM !== 'undefined' && BGM.syncBattleTrack) BGM.syncBattleTrack();
         if (typeof addLog === 'function') {
           addLog(`Live Ladder Broadcast [${lm.tag}]: ${botA.name} (${botA.elo}) vs ${botB.name} (${botB.elo})`, 'text-sky-300 font-bold');
         }
