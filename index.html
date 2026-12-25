@@ -834,6 +834,10 @@
     button, .cell, .node-dot { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
     input, select, textarea { font-size: 16px; }
     body.node-target-mode .cell { pointer-events: none; }
+    html {
+      background-color: #070b14;
+      height: -webkit-fill-available;
+    }
     html, body {
       overscroll-behavior: none;
     }
@@ -841,6 +845,7 @@
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       background: radial-gradient(circle at 50% 0%, #111c36 0%, #070b14 65%);
       color: #e2e8f0;
+      min-height: -webkit-fill-available;
       height: 100vh;
       height: 100dvh;
       display: flex;
@@ -25586,6 +25591,40 @@ if (chosen.type === 'atk_plat') {
       return 'OFF';
     }
 
+    function isIOSDevice() {
+      const ua = navigator.userAgent || '';
+      return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function showIosFullscreenGuide() {
+      if (typeof showModal !== 'function') {
+        if (typeof showToast === 'function') {
+          showToast('On iPhone, tap Share → Add to Home Screen, then launch TelepaDUELS from your Home Screen for fullscreen.', 'info');
+        }
+        return;
+      }
+      const isSafari = /Safari/i.test(navigator.userAgent || '') && !/CriOS|FxiOS|EdgiOS/i.test(navigator.userAgent || '');
+      showModal(`
+        <div class="space-y-3 text-slate-200">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-extrabold text-cyan-300">iPhone Fullscreen Setup</h3>
+            <button id="iosFsGuideClose" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">Close</button>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            iOS browsers block webpages from hiding the top and bottom browser bars directly. To run TelepaDUELS edge-to-edge without browser bars on iPhone:
+          </p>
+          <ol class="space-y-2 text-xs text-slate-200 list-decimal pl-4">
+            ${isSafari ? '' : '<li>Open this live page in <strong>Safari</strong> (iOS only enables fullscreen Home Screen apps from Safari).</li>'}
+            <li>Tap the <strong>Share</strong> icon (square with upward arrow) in Safari's toolbar.</li>
+            <li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+            <li>Launch <strong>TelepaDUELS</strong> from your Home Screen icon for true fullscreen without Safari bars.</li>
+          </ol>
+        </div>
+      `);
+      const closeBtn = document.getElementById('iosFsGuideClose');
+      if (closeBtn) closeBtn.onclick = closeModal;
+    }
+
     async function enterAppFullscreen(opts = {}) {
       const silent = !!(opts && opts.silent);
       try {
@@ -25594,11 +25633,13 @@ if (chosen.type === 'atk_plat') {
           return true;
         }
         if (!canUseFullscreenApi()) {
-          if (!silent && typeof showToast === 'function') {
+          if (!silent) {
             if (isStandalonePWA()) {
-              showToast('Running in iOS Home Screen App Mode (maximum fullscreen supported by iOS).', 'info');
-            } else {
-              showToast('iPhone Safari blocks browser fullscreen — tap Share → Add to Home Screen for true fullscreen!', 'info');
+              if (typeof showToast === 'function') showToast('Running in iOS Home Screen Fullscreen Mode.', 'info');
+            } else if (isIOSDevice()) {
+              showIosFullscreenGuide();
+            } else if (typeof showToast === 'function') {
+              showToast('Fullscreen is unavailable in this browser — add to Home Screen for fullscreen.', 'info');
             }
           }
           return false;
@@ -25619,8 +25660,9 @@ if (chosen.type === 'atk_plat') {
         }
         return !!getFullscreenElement();
       } catch (e) {
-        if (!silent && typeof showToast === 'function') {
-          showToast('Fullscreen blocked by browser — tap Share → Add to Home Screen for fullscreen.', 'info');
+        if (!silent) {
+          if (isIOSDevice()) showIosFullscreenGuide();
+          else if (typeof showToast === 'function') showToast('Fullscreen blocked by browser — tap Fullscreen again or add to Home Screen.', 'info');
         }
         return false;
       }
@@ -27946,24 +27988,26 @@ if (chosen.type === 'atk_plat') {
           (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
           window.innerWidth <= 1023
         );
-        let _autoFsArmed = true;
-        const _tryAutoMobileFullscreen = () => {
-          if (!_autoFsArmed || _userDisabledFullscreen) return;
+        let _autoFsInFlight = false;
+        const _tryAutoMobileFullscreen = (ev) => {
+          if (_autoFsInFlight || _userDisabledFullscreen) return;
           if (!_isMobileLaunch() || !canUseFullscreenApi() || isNativeFullscreen()) return;
-          _autoFsArmed = false;
-          enterAppFullscreen({ silent: true }).then((ok) => {
+          // Don't hijack an explicit click on the Options Fullscreen toggle itself
+          const target = ev && ev.target;
+          if (target && target.closest && target.closest('#optFullscreenBtn, #startOptFullscreenBtn')) return;
+          _autoFsInFlight = true;
+          enterAppFullscreen({ silent: true }).then(() => {
             _syncFsLabels();
-            if (!ok && !_userDisabledFullscreen) {
-              // Re-arm once in case the first event type was not accepted as a fullscreen gesture
-              setTimeout(() => { if (!isNativeFullscreen() && !_userDisabledFullscreen) _autoFsArmed = true; }, 400);
-            }
+          }).finally(() => {
+            setTimeout(() => { _autoFsInFlight = false; }, 150);
           });
         };
-        window.addEventListener('click', _tryAutoMobileFullscreen, { capture: true, passive: true });
-        window.addEventListener('touchend', _tryAutoMobileFullscreen, { capture: true, passive: true });
+        // Use click (guaranteed user-activation gesture in Chrome/Edge/Samsung Internet on Android)
+        window.addEventListener('click', _tryAutoMobileFullscreen, { capture: true });
         document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible' && !_userDisabledFullscreen && !isNativeFullscreen()) {
-            _autoFsArmed = true;
+          if (document.visibilityState === 'visible') {
+            _autoFsInFlight = false;
+            _syncFsLabels();
           }
         });
         _syncFsLabels();
