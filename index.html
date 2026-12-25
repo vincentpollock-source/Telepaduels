@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#070b14" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -2257,15 +2257,28 @@
     body:not(.mobile-mode) #desktopMainGrid {
       display: grid;
       grid-template-columns:
+        minmax(160px, 1.05fr)
+        minmax(135px, 0.85fr)
+        minmax(240px, 1.55fr)
+        minmax(135px, 0.85fr)
+        minmax(160px, 1.05fr);
+      gap: 0.5rem;
+      align-items: stretch;
+      overflow: hidden;
+    }
+  }
+  @media (min-width: 1180px) {
+    body:not(.mobile-mode) #desktopMainGrid {
+      grid-template-columns:
         minmax(220px, 1.08fr)
         minmax(175px, 0.85fr)
         minmax(300px, 1.55fr)
         minmax(175px, 0.85fr)
         minmax(220px, 1.08fr);
       gap: 0.625rem;
-      align-items: stretch;
-      overflow: hidden;
     }
+  }
+  @media (min-width: 1024px) {
 
     /* Flatten wing wrappers into direct tracks of the 5-column grid */
     body:not(.mobile-mode) #p1Wing,
@@ -2603,6 +2616,7 @@
     background: rgba(8, 13, 26, 0.96);
     border: 1px solid rgba(34, 211, 238, 0.6);
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.68), 0 0 16px rgba(34, 211, 238, 0.16);
+    -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
     color: #f8fafc;
     font-size: 11px;
@@ -2652,6 +2666,7 @@
     align-items: center;
     justify-content: center;
     background: rgba(2, 6, 23, 0.56);
+    -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
     pointer-events: none;
   }
@@ -2841,6 +2856,7 @@
     /* === Unified Design Lab Token Classes (Zero Clunky Inline Styles) === */
     #tdLabOverlay {
       background: rgba(2, 6, 17, 0.90) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
       backdrop-filter: blur(10px) !important;
       z-index: var(--z-lab) !important;
       position: fixed;
@@ -3368,6 +3384,7 @@
         radial-gradient(circle at 82% 82%, rgba(244, 63, 94, 0.10), transparent 46%),
         radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.08), transparent 55%),
         linear-gradient(180deg, rgba(4, 7, 17, 0.97) 0%, rgba(7, 11, 22, 0.98) 100%) !important;
+      -webkit-backdrop-filter: blur(10px);
       backdrop-filter: blur(10px);
     }
 
@@ -3771,7 +3788,9 @@
       border-radius: 14px;
       background: rgba(6, 11, 23, 0.72);
       border: 1px solid rgba(148, 163, 184, 0.14);
-      space-y: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
     .aaa-opt-group-label {
@@ -3853,6 +3872,7 @@
 
     /* Refined Modal Shell */
     #modalBackdrop {
+      -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);
       background: rgba(3, 6, 14, 0.72) !important;
     }
@@ -4163,6 +4183,7 @@
       background: linear-gradient(90deg, rgba(11, 18, 35, 0.95) 0%, rgba(22, 16, 42, 0.95) 100%) !important;
       border: 1px solid rgba(232, 121, 249, 0.35) !important;
       box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), 0 0 18px rgba(232, 121, 249, 0.14) !important;
+      -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);
     }
 
@@ -4225,7 +4246,9 @@
       background: linear-gradient(125deg, rgba(15, 23, 42, 0.9), rgba(7, 12, 24, 0.95));
       border: 1px solid rgba(148, 163, 184, 0.15);
       margin-bottom: 10px;
-      space-y: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
     .aaa-camp-prog-track {
       height: 5px;
@@ -4325,7 +4348,9 @@
       border-radius: 13px;
       background: linear-gradient(125deg, rgba(16, 26, 48, 0.94), rgba(8, 13, 26, 0.97));
       border: 1px solid rgba(251, 191, 36, 0.28);
-      space-y: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
     .aaa-mission-card {
@@ -4762,6 +4787,7 @@
         radial-gradient(circle at 15% 15%, rgba(34, 211, 238, 0.10), transparent 44%),
         radial-gradient(circle at 85% 85%, rgba(244, 63, 94, 0.09), transparent 46%),
         rgba(4, 7, 17, 0.94) !important;
+      -webkit-backdrop-filter: blur(10px);
       backdrop-filter: blur(10px);
     }
     #tdLabOverlay > .td-lab-shell {
@@ -4844,6 +4870,7 @@
       box-shadow:
         0 14px 36px rgba(0, 0, 0, 0.58),
         inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+      -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);
     }
     #p1Sidebar, #p1Resources {
@@ -6617,7 +6644,49 @@
       touch-action: pan-y !important;
     }
   }
-</style>
+
+    /* === Compatibility Patch: Narrow Phones (<=374px) & Mobile Landscape (<=500px height) === */
+    @media (max-width: 374px) {
+      .mob-orbit-stone {
+        width: 11px !important;
+        height: 11px !important;
+        min-width: 11px !important;
+        min-height: 11px !important;
+        max-width: 11px !important;
+        max-height: 11px !important;
+        flex: 0 0 11px !important;
+      }
+      body.mobile-mode,
+      body.mobile-mode #mobileArenaHud {
+        max-width: 100vw;
+        overflow-x: clip;
+      }
+    }
+
+    @media (max-height: 500px) and (orientation: landscape) {
+      #startTitleView {
+        padding-top: 0.75rem !important;
+        padding-bottom: 0.75rem !important;
+      }
+      #startTitleView > * + * {
+        margin-top: 0.6rem !important;
+      }
+      body.mobile-mode #boardScrollArea {
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        align-items: flex-start !important;
+      }
+      body.mobile-mode .board-wrap {
+        min-width: 224px !important;
+        width: min(260px, 52vw) !important;
+        margin-inline: auto !important;
+      }
+      body.mobile-mode #gridBoard {
+        min-width: 224px !important;
+        min-height: 336px !important;
+      }
+    }
+  </style>
 
 </head>
 <body class="p-2 sm:p-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
@@ -33837,7 +33906,7 @@ if (chosen.type === 'atk_plat') {
           return `<div style="display:flex;justify-content:space-between;font-size:0.74rem;padding:0.2rem 0;border-bottom:1px solid rgba(148,163,184,0.14);"><span style="font-family:var(--font-mono-tabular);color:#cbd5e1;">${k}</span><span style="color:${color};font-weight:700;text-transform:uppercase;">${state}</span></div>`;
         }).join('');
         showModal(`
-          <div style="space-y:0.75rem;">
+          <div style="display:flex;flex-direction:column;gap:0.75rem;">
             <h3 style="font-size:1.05rem;font-weight:700;color:#e0f2fe;margin-bottom:0.35rem;">Unified Save Backup</h3>
             <p style="font-size:0.78rem;color:#94a3b8;margin-bottom:0.65rem;">Export or restore all local save data (Schema v${SCHEMA_VERSION}). Imports are validated before any existing save is overwritten.</p>
             <div style="margin-bottom:0.85rem;">${statusRows}</div>
