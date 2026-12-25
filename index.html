@@ -20504,6 +20504,7 @@ if (chosen.type === 'atk_plat') {
           `const simComputeRawAtk = ${simComputeRawAtk.toString()};`,
           `const simApplyOnHitPassives = ${simApplyOnHitPassives.toString()};`,
           `const simEvalBatchAuras = ${simEvalBatchAuras.toString()};`,
+          `const SimEngine = { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simAdvanceRound, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras };`,
           `const ArchetypeAI = (() => { const scoreStateBonus = ${ArchetypeAI.scoreStateBonus.toString()}; const actionBias = ${ArchetypeAI.actionBias.toString()}; return { scoreStateBonus, actionBias }; })();`,
           `const runISMCTSTurn = ${runISMCTSTurn.toString()};`,
           `self.onmessage = function(e) {`,
