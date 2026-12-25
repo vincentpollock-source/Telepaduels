@@ -6521,7 +6521,7 @@
     #quitOverlay::before {
       display: none !important;
     }
-    #startMenuOverlay {
+    #startMenuOverlay:not(.hidden) {
       display: block !important;
       position: fixed !important;
       top: 0 !important;
@@ -24329,9 +24329,9 @@ if (chosen.type === 'atk_plat') {
         if (ladderResult) {
           if (ladderResult.kind === 'campaign') {
             if (!ladderResult.playerWonGame) {
-              LadderManager.startCampaignMatch(G.ladder.slotId, G.ladder.tierIdx, G.ladder.personalityId);
+              LadderManager.startCampaignMatch(G.ladder.slotId, G.ladder.tierIdx, G.ladder.personalityId, G.ladder.difficulty);
             } else if (ladderResult.nextOpponentName) {
-              LadderManager.startCampaignMatch(G.ladder.slotId, G.ladder.tierIdx);
+              LadderManager.startCampaignMatch(G.ladder.slotId, G.ladder.tierIdx, null, G.ladder.difficulty);
             } else {
               showStartMenu('campaign');
             }
@@ -26892,6 +26892,16 @@ if (chosen.type === 'atk_plat') {
         const tDef = CAMPAIGN_TIERS[idx] || CAMPAIGN_TIERS[0];
         let oppInfo = getCampaignNextOpponent(prog, idx, diff);
         if (specificOppId) {
+          const tierRivals = getRivalsForTier(tDef.id);
+          const gk = getGatekeeperForTier(tDef.id);
+          const inTier = tierRivals.some(r => r.id === specificOppId) || (gk && gk.id === specificOppId);
+          if (!inTier) return { ok: false, error: 'Opponent does not belong to this rank.' };
+          const curCompleted = (branch.completedTiers || []).includes(tDef.id);
+          const defeatedList = (branch.defeatedRivals && branch.defeatedRivals[tDef.id]) || [];
+          const isNextOpp = !!(oppInfo && oppInfo.opp && oppInfo.opp.id === specificOppId);
+          if (!curCompleted && !defeatedList.includes(specificOppId) && !isNextOpp) {
+            return { ok: false, error: 'Defeat earlier opponents in this rank first.' };
+          }
           const found = getPersonalityById(specificOppId);
           if (found) oppInfo = { opp: found, isGatekeeper: !!found.isGatekeeper, bestOf: 1, tDef };
         }
@@ -26914,6 +26924,11 @@ if (chosen.type === 'atk_plat') {
           aiWins: 0,
           gameNum: 1
         };
+        if (!EngineBridge.headless) {
+          document.getElementById('startMenuOverlay')?.classList.add('hidden');
+          document.getElementById('quitOverlay')?.classList.add('hidden');
+          if (typeof closeModal === 'function') closeModal();
+        }
         initGame(true, oppInfo.opp.tier, false, 'hard', oppInfo.opp.tier, { 2: oppInfo.opp });
         G.ladder = ladderCtx;
         if (typeof BGM !== 'undefined' && BGM.syncBattleTrack) BGM.syncBattleTrack();
@@ -26930,8 +26945,10 @@ if (chosen.type === 'atk_plat') {
           }
         }
         if (!EngineBridge.headless) {
-          document.getElementById('startMenuOverlay').classList.add('hidden');
+          document.getElementById('startMenuOverlay')?.classList.add('hidden');
+          document.getElementById('quitOverlay')?.classList.add('hidden');
           syncLadderBanner();
+          if (typeof render === 'function') render();
           if (typeof showToast === 'function' && scenario.quotes && scenario.quotes.start) {
             showToast(`${oppInfo.opp.name}: "${scenario.quotes.start}"`, oppInfo.isGatekeeper ? 'warn' : 'info');
           }
@@ -27106,7 +27123,7 @@ if (chosen.type === 'atk_plat') {
             const q = playerWonGame ? sc.quotes.lose : sc.quotes.win;
             if (q) addLog(`${ld.oppName}: "${q}"`, 'text-purple-200 italic');
           }
-          const nextOppInfo = getCampaignNextOpponent(prog, ld.tierIdx);
+          const nextOppInfo = getCampaignNextOpponent(prog, ld.tierIdx, ld.difficulty);
           const hasNextInTier = !ld.isGatekeeper && playerWonGame && !!nextOppInfo.opp;
           SaveManager.saveSlotProgression(slotId, prog);
           SaveManager.deleteMatchSave(slotId, 'campaign');
@@ -28277,14 +28294,15 @@ if (chosen.type === 'atk_plat') {
           const dSum = typeof getDeckSummaryForPersonality === 'function' ? getDeckSummaryForPersonality(r) : null;
           const isDef = curCompleted || defeatedList.includes(r.id);
           const isNext = isUnlocked && !isDef && nextOpp.opp && nextOpp.opp.id === r.id;
-          const mCls = ['aaa-mission-card', isDef ? 'is-cleared' : (isNext ? 'is-next' : '')].filter(Boolean).join(' ');
+          const canFight = isUnlocked && (isDef || isNext);
+          const mCls = ['aaa-mission-card', isDef ? 'is-cleared' : (isNext ? 'is-next' : 'opacity-65')].filter(Boolean).join(' ');
           return `<div class="${mCls}">
             <div class="min-w-0 space-y-1 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="mono text-[9px] font-bold text-slate-500">M${rIdx + 1}</span>
                 <span class="text-xs text-white font-extrabold">${escHtml(sc.title)}: ${escHtml(r.name)}</span>
                 <span class="mono text-[10px] font-bold ${earned > 0 ? 'text-amber-300' : 'text-slate-600'}" title="Mission Mastery">${starStr(earned)}</span>
-                ${isDef ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-[9px] uppercase">Cleared</span>' : (isNext ? '<span class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400/60 text-[9px] font-extrabold text-cyan-200 uppercase">Up Next</span>' : '')}
+                ${isDef ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-[9px] uppercase">Cleared</span>' : (isNext ? '<span class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400/60 text-[9px] font-extrabold text-cyan-200 uppercase">Up Next</span>' : '<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[9px] font-extrabold text-slate-400 uppercase">Locked</span>')}
               </div>
               <div class="flex items-center gap-1.5 flex-wrap text-[10px]">
                 <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-400/30 text-cyan-200 font-semibold">${escHtml(sc.mutator.label)}</span>
@@ -28296,16 +28314,17 @@ if (chosen.type === 'atk_plat') {
             </div>
             <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0">
               <button type="button" data-deck-pid="${escHtml(r.id)}" data-deck-fallback="${escHtml(r.name)}" class="px-2 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-600 text-[10px] font-bold text-slate-200 transition">Scout</button>
-              <button type="button" data-camp-fight-id="${escHtml(r.id)}" ${isUnlocked ? '' : 'disabled'} class="px-3 py-1.5 rounded-lg ${isUnlocked ? (isNext ? 'bg-gradient-to-r from-cyan-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 text-white shadow' : 'bg-cyan-600/85 hover:bg-cyan-500 text-white') : 'bg-slate-800 text-slate-500 cursor-not-allowed'} text-[10px] font-extrabold transition">${isDef ? 'Replay' : 'Fight'}</button>
+              <button type="button" data-camp-fight-id="${escHtml(r.id)}" ${canFight ? '' : 'disabled'} class="px-3 py-1.5 rounded-lg ${canFight ? (isNext ? 'bg-gradient-to-r from-cyan-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 text-white shadow' : 'bg-cyan-600/85 hover:bg-cyan-500 text-white') : 'bg-slate-800 text-slate-500 cursor-not-allowed'} text-[10px] font-extrabold transition">${isDef ? 'Replay' : (isNext ? 'Fight' : 'Locked')}</button>
             </div>
           </div>`;
         }).join('');
 
         const gkIsNext = isUnlocked && !curCompleted && nextOpp.isGatekeeper;
+        const gkCanFight = isUnlocked && (curCompleted || gkIsNext);
         const gkSc = gatekeeper ? getCampaignScenario(gatekeeper.id, activeDiff) : null;
         const gkEarned = gatekeeper ? Number(missionStars[gatekeeper.id] || 0) : 0;
         const gkDeck = gatekeeper && typeof getDeckSummaryForPersonality === 'function' ? getDeckSummaryForPersonality(gatekeeper) : null;
-        const bossCls = ['aaa-boss-card', curCompleted ? 'is-cleared' : (gkIsNext ? 'is-boss-ready' : '')].filter(Boolean).join(' ');
+        const bossCls = ['aaa-boss-card', curCompleted ? 'is-cleared' : (gkIsNext ? 'is-boss-ready' : 'opacity-65')].filter(Boolean).join(' ');
 
         detailEl.innerHTML = `
           <div class="space-y-3">
@@ -28338,7 +28357,7 @@ if (chosen.type === 'atk_plat') {
                     <span class="px-1.5 py-0.5 rounded bg-rose-500/25 border border-rose-400/50 text-[9px] font-extrabold uppercase tracking-wider text-rose-200">Gatekeeper Boss</span>
                     <span class="text-xs sm:text-sm font-extrabold text-amber-200">${escHtml(gatekeeper ? gatekeeper.name : 'Champion')}</span>
                     <span class="mono text-[10px] font-bold ${gkEarned > 0 ? 'text-amber-300' : 'text-slate-500'}">${starStr(gkEarned)}</span>
-                    ${curCompleted ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-[9px] uppercase">Defeated</span>' : (gkIsNext ? '<span class="px-1.5 py-0.5 rounded bg-amber-400/25 border border-amber-300 text-[9px] font-extrabold text-amber-100 uppercase">Boss Ready</span>' : '')}
+                    ${curCompleted ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-[9px] uppercase">Defeated</span>' : (gkIsNext ? '<span class="px-1.5 py-0.5 rounded bg-amber-400/25 border border-amber-300 text-[9px] font-extrabold text-amber-100 uppercase">Boss Ready</span>' : '<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[9px] font-extrabold text-slate-400 uppercase">Locked</span>')}
                   </div>
                   ${gkSc ? `<div class="flex items-center gap-1.5 flex-wrap text-[10px]">
                     <span class="px-1.5 py-0.5 rounded bg-slate-950/90 border border-amber-400/40 text-amber-200 font-semibold">${escHtml(gkSc.mutator.label)}</span>
@@ -28350,7 +28369,7 @@ if (chosen.type === 'atk_plat') {
                 </div>
                 <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0">
                   ${gatekeeper ? `<button type="button" data-deck-pid="${escHtml(gatekeeper.id)}" data-deck-fallback="${escHtml(gatekeeper.name)}" class="px-2 py-1.5 rounded-lg bg-slate-950/90 hover:bg-slate-800 border border-amber-400/50 text-[10px] font-bold text-amber-200 transition">Scout</button>` : ''}
-                  ${gatekeeper ? `<button type="button" data-camp-fight-id="${escHtml(gatekeeper.id)}" ${isUnlocked ? '' : 'disabled'} class="px-3 py-1.5 rounded-lg ${isUnlocked ? 'bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-slate-950 shadow' : 'bg-slate-800 text-slate-500 cursor-not-allowed'} text-[10px] font-extrabold transition">${curCompleted ? 'Replay' : 'Challenge'}</button>` : ''}
+                  ${gatekeeper ? `<button type="button" data-camp-fight-id="${escHtml(gatekeeper.id)}" ${gkCanFight ? '' : 'disabled'} class="px-3 py-1.5 rounded-lg ${gkCanFight ? 'bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-slate-950 shadow' : 'bg-slate-800 text-slate-500 cursor-not-allowed'} text-[10px] font-extrabold transition">${curCompleted ? 'Replay' : (gkIsNext ? 'Challenge' : 'Locked')}</button>` : ''}
                 </div>
               </div>
             </div>
@@ -28393,10 +28412,11 @@ if (chosen.type === 'atk_plat') {
         });
         detailEl.querySelectorAll('[data-camp-fight-id]').forEach(btn => {
           btn.onclick = () => {
+            if (btn.disabled) return;
             if (!isUnlocked) { showToast('Clear the previous rank Gatekeeper first.', 'err'); return; }
             const fid = btn.getAttribute('data-camp-fight-id');
             SFX.play('stone');
-            const res = LadderManager.startCampaignMatch(slotId, cur.idx, fid);
+            const res = LadderManager.startCampaignMatch(slotId, cur.idx, fid, activeDiff);
             if (!res.ok) showToast(res.error || 'Could not start match.', 'err');
           };
         });
@@ -28405,7 +28425,7 @@ if (chosen.type === 'atk_plat') {
           startBtn.onclick = () => {
             if (!isUnlocked) { showToast('Clear the previous rank Gatekeeper first.', 'err'); return; }
             SFX.play('stone');
-            const res = LadderManager.startCampaignMatch(slotId, cur.idx);
+            const res = LadderManager.startCampaignMatch(slotId, cur.idx, null, activeDiff);
             if (!res.ok) showToast(res.error || 'Could not start match.', 'err');
           };
         }
@@ -32549,10 +32569,11 @@ if (chosen.type === 'atk_plat') {
       modeTag = `ELITE GAUNTLET &bull; STAGE ${(G.gauntlet.stageIdx || 0) + 1}/4`;
     } else if (G.rankedLadder) {
       modeTag = 'RANKED LADDER';
-    } else if (G.ladder && G.ladder.mode === 'campaign') {
-      const mName = (G.ladder.scenario && (G.ladder.scenario.name || G.ladder.scenario.mutator)) || 'OPERATION';
+    } else if (G.ladder && (G.ladder.kind === 'campaign' || G.ladder.mode === 'campaign')) {
+      const sc = G.ladder.scenario;
+      const mName = (sc && (sc.title || sc.name || (sc.mutator && sc.mutator.label))) || 'OPERATION';
       modeTag = `CAMPAIGN &bull; ${esc(String(mName).replace(/_/g, ' ').toUpperCase())}`;
-    } else if (G.ladder && G.ladder.mode === 'tournament') {
+    } else if (G.ladder && (G.ladder.kind === 'tournament' || G.ladder.mode === 'tournament')) {
       modeTag = 'TOURNAMENT BRACKET';
     } else if (!p2.isAI) {
       modeTag = '2P LOCAL ARENA';
