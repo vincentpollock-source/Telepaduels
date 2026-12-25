@@ -7380,6 +7380,117 @@
         min-height: 336px !important;
       }
     }
+
+    /* === Surgical Tutorial Banner & Board Clearance (scoped strictly to active tutorial) === */
+    body.mobile-mode #tutorialBanner {
+      left: 6px !important;
+      right: 6px !important;
+      bottom: calc(68px + max(6px, env(safe-area-inset-bottom))) !important;
+      width: auto !important;
+      max-height: 158px !important;
+      padding: 5px 8px !important;
+      border-radius: 12px !important;
+      overflow-y: auto !important;
+      z-index: 72 !important;
+    }
+    body.mobile-mode #tutorialBanner .aaa-tut-acts {
+      margin-bottom: 3px !important;
+      gap: 3px !important;
+    }
+    body.mobile-mode #tutorialBanner .aaa-tut-act-pill {
+      padding: 1px 2px !important;
+      font-size: 7.5px !important;
+      line-height: 1.2 !important;
+    }
+    body.mobile-mode #tutorialBanner #tutStepBadge {
+      font-size: 9px !important;
+      padding: 1px 5px !important;
+      line-height: 1.2 !important;
+    }
+    body.mobile-mode #tutorialBanner #tutTitle {
+      font-size: 11.5px !important;
+      line-height: 1.15 !important;
+    }
+    body.mobile-mode #tutorialBanner #tutExitBtn {
+      min-height: 24px !important;
+      height: 24px !important;
+      min-width: 0 !important;
+      padding: 1px 8px !important;
+      font-size: 10px !important;
+      line-height: 1 !important;
+    }
+    body.mobile-mode #tutorialBanner > div:nth-child(3) {
+      margin-top: 3px !important;
+      margin-bottom: 3px !important;
+    }
+    body.mobile-mode #tutorialBanner #tutDesc {
+      font-size: 10px !important;
+      line-height: 1.2 !important;
+    }
+    body.mobile-mode #tutorialBanner #tutGoal {
+      padding: 4px 7px !important;
+      margin-top: 3px !important;
+      font-size: 10px !important;
+      line-height: 1.2 !important;
+      border-radius: 8px !important;
+    }
+    body.mobile-mode #tutorialBanner #tutExtraAction {
+      margin-top: 4px !important;
+    }
+    body.mobile-mode #tutorialBanner #tutExtraAction button {
+      min-height: 28px !important;
+      padding: 3px 8px !important;
+      font-size: 10.5px !important;
+    }
+    body.mobile-mode #tutorialBanner > div:last-child {
+      margin-top: 4px !important;
+      padding-top: 4px !important;
+    }
+    body.mobile-mode #tutorialBanner #tutPrevBtn,
+    body.mobile-mode #tutorialBanner #tutNextBtn {
+      min-height: 26px !important;
+      height: 26px !important;
+      min-width: 0 !important;
+      padding: 2px 10px !important;
+      font-size: 10.5px !important;
+      line-height: 1 !important;
+    }
+    body.mobile-mode:has(#tutorialBanner:not(.hidden)) #boardScrollArea {
+      padding-top: 10px !important;
+      padding-bottom: calc(172px + max(8px, env(safe-area-inset-bottom))) !important;
+      justify-content: flex-start !important;
+      align-items: center !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+    }
+    body.mobile-mode:has(#tutorialBanner:not(.hidden)) .board-frame-wrap {
+      width: 100% !important;
+      padding-left: 16px !important;
+      padding-right: 16px !important;
+      align-items: center !important;
+    }
+    body.mobile-mode:has(#tutorialBanner:not(.hidden)) .board-wrap {
+      max-width: clamp(192px, calc((100dvh - 486px) * 0.6667), 244px) !important;
+      width: 100% !important;
+      margin: 0 auto !important;
+    }
+    body.mobile-mode:has(#tutorialBanner:not(.hidden)) #p1Wing,
+    body.mobile-mode:has(#tutorialBanner:not(.hidden)) #p2Wing {
+      padding-bottom: calc(176px + max(12px, env(safe-area-inset-bottom))) !important;
+    }
+    @media (min-width: 1024px) and (max-width: 1360px) {
+      body:not(.mobile-mode) #tutorialBanner {
+        width: min(352px, calc(100vw - 24px)) !important;
+        padding: 10px 12px !important;
+        max-height: 46vh !important;
+      }
+    }
+    @media (max-width: 720px) {
+      body:not(.mobile-mode) #tutorialBanner {
+        max-height: 28dvh !important;
+        padding: 6px 8px !important;
+      }
+    }
   </style>
 
 </head>
@@ -11397,6 +11508,7 @@
     if (typeof UIState.introPaused !== 'boolean') UIState.introPaused = false;
     window.tdReleaseIntroPause = () => {
       UIState.introPaused = false;
+      if (typeof renderGuidedOverlay === 'function') renderGuidedOverlay();
       if (typeof G !== 'undefined' && G && !G.winner && !UIState.menuPaused && typeof maybeTriggerAI === 'function') {
         maybeTriggerAI(false);
       }
@@ -15841,7 +15953,6 @@
     }
 
     function resolveTelepathrow(attacker, forceEP, dist, tr, tc, targetPlat, targetHero, opts = {}) {
-      if (G.isTutorial && attacker.id === 1 && G.tutorialFlags) G.tutorialFlags.telepaUsed = true;
       if (G.oppModel && G.oppModel[attacker.id]) G.oppModel[attacker.id].telepaThrows++;
       const defender = G.players[attacker.id === 1 ? 2 : 1];
       let force = 0;
@@ -15863,6 +15974,12 @@
         : (targetHero ? 0 : boardDist(defender.hero.row, defender.hero.col, tr, tc));
 
       const applyPayload = (catchForceEP, attemptedCatch, distPaid = 0) => {
+        const markTelepaTutDone = () => {
+          if (G && G.isTutorial && G.tutorialFlags) {
+            if (attacker && attacker.id === 1) G.tutorialFlags.telepaUsed = true;
+            if (attemptedCatch && defender && defender.id === 1) G.tutorialFlags.telepacatchUsed = true;
+          }
+        };
         let catchTotal = 0;
         const catchRolls = [];
         if (catchForceEP > 0) {
@@ -15893,6 +16010,7 @@
             if (catchRolls.length > 0) spawnD4RollChip(tr, tc, catchRolls, 'def', 'CTC', 120);
             SFX.play('stone');
             captureRedStoneToOrbit(defender, catchMsg, () => {
+              markTelepaTutDone();
               render();
               endActionTurn();
             });
@@ -15914,6 +16032,7 @@
               platDmg > 0 ? 'hit' : 'block',
               defender.id,
               () => {
+                markTelepaTutDone();
                 render();
                 endActionTurn();
               },
@@ -15945,6 +16064,7 @@
               netDmg > 0 ? 'hit' : 'block',
               defender.id,
               () => {
+                markTelepaTutDone();
                 render();
                 endActionTurn();
               },
@@ -15967,6 +16087,7 @@
               defender.id,
               () => {
                 CombatFX.clearDuelTracer('telepathrow');
+                markTelepaTutDone();
                 render();
                 endActionTurn();
               },
@@ -16065,7 +16186,6 @@
             const f = rng ? Number(rng.value) : 0;
             const totalCost = catchDistCost + f;
             if (typeof SFX !== 'undefined' && SFX.play) SFX.play('telepacatch_trigger');
-            if (G.isTutorial && defender.id === 1 && G.tutorialFlags) G.tutorialFlags.telepacatchUsed = true;
             CombatFX.clearDuelTracer();
             closeModal();
             if (totalCost > 0) spendEP(defender, totalCost);
@@ -16105,9 +16225,8 @@
 
       const tutAllowDuel = G.isTutorial && (getTutorialStepId() === 'duel_contest' || getTutorialStepId() === 'duel_stances') && G.tutorialFlags && !G.tutorialFlags.duelDone;
       if ((G.isTutorial && !tutAllowDuel) || opponent.energyPool < duelEntryCost) {
-        if (G.isTutorial && initiator.id === 1 && G.tutorialFlags) {
-          if (onUncontested) G.tutorialFlags.telepaUsed = true;
-          else G.tutorialFlags.absorbed = true;
+        if (G.isTutorial && initiator.id === 1 && G.tutorialFlags && !onUncontested) {
+          G.tutorialFlags.absorbed = true;
         }
         doCleanUncontested();
         return;
@@ -16159,7 +16278,12 @@
       const maxB = Math.min(4, pB.energyPool);
 
       const resolveDuelBids = (stanceA, epA, stanceB, epB) => {
-        if (G.isTutorial && G.tutorialFlags) { G.tutorialFlags.duelDone = true; if (getTutorialStepId() === 'duel_stances') G.tutorialFlags.duelStanceDone = true; }
+        const markDuelTutDone = () => {
+          if (G && G.isTutorial && G.tutorialFlags) {
+            G.tutorialFlags.duelDone = true;
+            if (getTutorialStepId() === 'duel_stances') G.tutorialFlags.duelStanceDone = true;
+          }
+        };
         if (epA > 0) spendEP(pA, epA);
         if (epB > 0) spendEP(pB, epB);
         let rollA = 0, rollB = 0;
@@ -16210,6 +16334,7 @@
           addLog(`Duel Stalemate! (${pA.name}: ${stanceA} ${rollA} vs ${pB.name}: ${stanceB} ${rollB}). Stone stays at (${nr},${nc}).`, 'text-slate-300');
           G.activeDuelNode = null;
           spawnCombatFloat(Math.max(0, Math.min(5, nr - 0.5)), Math.max(0, Math.min(3, nc - 0.5)), 'STALEMATE', 'blk');
+          markDuelTutDone();
           render();
           endActionTurn();
           return;
@@ -16259,10 +16384,12 @@
             const toXY = CombatFX.nodeXY(destR, destC);
             render();
             CombatFX.playRedStoneSequence(fromXY, toXY, 'shift', target.id, () => {
+              markDuelTutDone();
               render();
               endActionTurn();
             });
           } else {
+            markDuelTutDone();
             render();
             endActionTurn();
           }
@@ -16281,6 +16408,7 @@
               SFX.play('stone');
               spawnCombatFloat(target.hero.row, target.hero.col, 'CAUGHT!', 'heal');
               captureRedStoneToOrbit(target, `${target.name} caught the Duel stone!`, () => {
+                markDuelTutDone();
                 render();
                 endActionTurn();
               });
@@ -16294,6 +16422,7 @@
               'hit',
               target.id,
               () => {
+                markDuelTutDone();
                 render();
                 endActionTurn();
               },
@@ -24206,6 +24335,12 @@ if (chosen.type === 'atk_plat') {
       const pip = (typeof AI_PERSONALITIES !== 'undefined' && AI_PERSONALITIES.find(p => p.id === 'pip_vance')) || {
         id: 'pip_vance', name: 'Pip "Spark" Vance', tier: 'easy', archetype: 'swarm_commander', blueOrbPolicy: 'eager', fsmProfileId: 'pip_vance'
       };
+      if (typeof document !== 'undefined') {
+        const sm = document.getElementById('startMenuOverlay');
+        if (sm) sm.classList.add('hidden');
+        const qo = document.getElementById('quitOverlay');
+        if (qo) qo.classList.add('hidden');
+      }
       initGame(true, 'easy', false, 'easy', 'easy', { 2: pip });
       G.initiative = 1;
       G.activePlayer = 1;
@@ -24239,10 +24374,6 @@ if (chosen.type === 'atk_plat') {
         });
       }
 
-      if (typeof document !== 'undefined') {
-        const sm = document.getElementById('startMenuOverlay');
-        if (sm) sm.classList.add('hidden');
-      }
       addLog('Guided Playthrough started vs. Pip "Spark" Vance! Your live coach will guide you turn-by-turn all the way to victory.', 'text-emerald-300 font-bold');
       render();
     }
@@ -24251,7 +24382,7 @@ if (chosen.type === 'atk_plat') {
       if (typeof document === 'undefined') return;
       const el = document.getElementById('guidedOverlay');
       if (!el) return;
-      if (!G || !G.isGuidedMatch || G.winner) {
+      if (!G || !G.isGuidedMatch || G.winner || (typeof UIState !== 'undefined' && UIState.introPaused)) {
         el.classList.add('hidden');
         return;
       }
@@ -25218,7 +25349,7 @@ if (chosen.type === 'atk_plat') {
       if (mode && mode.type === 'telepathrow_target') {
         const oppP = G.players[p.id === 1 ? 2 : 1];
         const enemyPlat = G.platforms.find(x => x.owner !== p.id);
-        if (false && G.isTutorial && enemyPlat) {
+        if (G.isTutorial && enemyPlat) {
           CombatFX.setTelepathrowTracer(mode.srcRow, mode.srcCol, !!mode.fromOrbit, enemyPlat.row, enemyPlat.col);
         } else if (oppP && oppP.hero) {
           CombatFX.setTelepathrowTracer(mode.srcRow, mode.srcCol, !!mode.fromOrbit, oppP.hero.row, oppP.hero.col);
@@ -26214,7 +26345,8 @@ if (chosen.type === 'atk_plat') {
         const gridEl = card.querySelector('#smartActionGrid');
         if (gridEl) items.forEach(item => {
           const btn = document.createElement('button');
-          btn.className = (item.wide ? 'smart-action-btn col-span-2' : 'smart-action-btn');
+          const _isTutActBtn = !!(G && G.isTutorial && !item.dis);
+          btn.className = (item.wide ? 'smart-action-btn col-span-2' : 'smart-action-btn') + (_isTutActBtn ? ' tutorial-pulse' : '');
           btn.disabled = item.dis;
           if (item.dis && item.reason) btn.title = item.reason;
           btn.innerHTML = `<span class="w-full break-words">${item.label}</span><span class="scost">${item.dis && item.reason ? item.reason : item.cost}</span>`;
@@ -27214,9 +27346,12 @@ if (chosen.type === 'atk_plat') {
         return true;
       };
 
+      const rmEl = document.getElementById('radialMenu');
+      const rmOpen = !!(rmEl && !rmEl.classList.contains('hidden'));
       const isVisibleInBand = (el) => {
         if (!isVisible(el)) return false;
         if (isTabBtn(el)) return true;
+        if (rmOpen && rmEl.contains(el)) return true;
         const rr = el.getBoundingClientRect();
         if (rr.top >= bottomLimit - 4) return false;
         const overlapsBanner = !(rr.right < bRect.left + 4 || rr.left > bRect.right - 4 || rr.bottom < bRect.top + 4 || rr.top > bRect.bottom - 4);
@@ -27231,6 +27366,12 @@ if (chosen.type === 'atk_plat') {
       const defBtn = document.querySelector('#smartDoDef.tutorial-pulse');
       if (defBtn && isVisibleInBand(defBtn)) {
         chosenEl = defBtn;
+      }
+      if (!chosenEl && rmOpen) {
+        const radialCand = rmEl.querySelector('.smart-action-btn.tutorial-pulse:not([disabled]), #smartThrowOrbBtn:not([disabled]), #enemyTelepaGoBtn:not([disabled]), .smart-action-btn:not([disabled])');
+        if (radialCand && isVisible(radialCand)) {
+          chosenEl = radialCand;
+        }
       }
       if (!chosenEl && (step.id === 'summon_platform' || step.id === 'place_stones_square') && !(G.actionMode && G.actionMode.type === 'summon')) {
         const sumBtn = document.querySelector('.sb-sum-btn.tutorial-pulse');
@@ -27299,7 +27440,7 @@ if (chosen.type === 'atk_plat') {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.id = 'tutorialHudArrowsSvg';
       svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
-      svg.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:68;';
+      svg.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:76;';
       svg.innerHTML = `
         <defs>
           <filter id="aaaSpotGlow" x="-40%" y="-40%" width="180%" height="180%">
@@ -27472,6 +27613,14 @@ if (chosen.type === 'atk_plat') {
 
     function startTutorial(part = 1) {
       const tutPart = [1, 2, 3, 4].includes(Number(part)) ? Number(part) : 1;
+      clearAITimer();
+      if (typeof clearMatchFX === 'function') clearMatchFX();
+      if (typeof closeModal === 'function') closeModal();
+      if (typeof UIState !== 'undefined') {
+        UIState.menuPaused = false;
+        UIState.introPaused = false;
+        UIState.fxPaused = false;
+      }
       document.getElementById('startMenuOverlay').classList.add('hidden');
       document.getElementById('quitOverlay').classList.add('hidden');
       const p1 = createPlayer(1, 'You (P1)', false);
@@ -27534,7 +27683,9 @@ if (chosen.type === 'atk_plat') {
       const badge = document.getElementById('activeModeBadge');
       if (badge) badge.textContent = `Mode: Tutorial Part ${tutPart}`;
       if (document.body.classList.contains('mobile-mode') && typeof window.closeMobileSmartSheet === 'function') window.closeMobileSmartSheet();
-      if (typeof BGM !== 'undefined' && BGM.syncBattleTrack) BGM.syncBattleTrack();
+      if (typeof syncLadderBanner === 'function') syncLadderBanner();
+      if (window.GauntletMode && typeof window.GauntletMode.syncStageBadge === 'function') window.GauntletMode.syncStageBadge();
+      if (typeof BGM !== 'undefined' && typeof BGM.setMode === 'function') BGM.setMode('battle');
       addLog(`Tutorial Part ${tutPart} started! Follow each quick hands-on step.`, 'text-cyan-300 font-bold');
       setTutorialStep(0);
     }
@@ -27940,6 +28091,8 @@ if (chosen.type === 'atk_plat') {
 
     function checkTutorialProgress() {
       if (!G || !G.isTutorial || G.tutorialAdvancing) return;
+      const _duelOv = typeof document !== 'undefined' ? document.getElementById('duelRevealOverlay') : null;
+      if (_duelOv && !_duelOv.classList.contains('hidden')) return;
       const p1 = G.players[1];
       const p2 = G.players[2];
       const flags = G.tutorialFlags || (G.tutorialFlags = {});
