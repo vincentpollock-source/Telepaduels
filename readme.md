@@ -2,7 +2,7 @@
 
 A dark-industrial 4×6 tactical battler playable right in your browser—no downloads or accounts required. Win by **Hero KO** or **8-Red-Stone Ascension**, unlock all 36 blueprints across Practice, Campaign, Tournaments, and the Elite Gauntlet, and build custom 99★ decks.
 
-**Play Live:** `(https://vincentpollock-source.github.io/Telepaduels/)`
+**Play Live:** `[https://vincentpollock-source.github.io/Telepaduels/])`
 
 ## Quick Start
 
