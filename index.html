@@ -10829,7 +10829,7 @@
           for (const pl of myPlats) {
             bonus += (pl.armor ? 10 : 0) + (pl.def || 0) * 4 + (pl.hp || 0) * 1.2;
             if (Math.abs(pl.row - homeRow) <= 2) bonus += 6;
-            if (pl.bpId === 'aegis_battery') {
+            if (hasBpAbility(pl, 'aegis_battery')) {
               const adjAllies = myPlats.filter(o => o !== pl && Math.abs(o.row - pl.row) + Math.abs(o.col - pl.col) <= 1).length;
               bonus += adjAllies * 6;
             }
@@ -10864,7 +10864,7 @@
           if (op && (op.energyPool || 0) < 2) bonus += 18;
           if ((p.energyPool || 0) >= 3) bonus += 6;
           // Value active Apex Executioners for Terrifying Presence EP drain
-          bonus += myPlats.filter(pl => pl.bpId === 'apex').length * 10;
+          bonus += myPlats.filter(pl => hasBpAbility(pl, 'apex')).length * 10;
         } else if (archId === 'duelist_gambler') {
           const redNodes = Object.entries(st.nodes || {}).filter(([, v]) => v && v.type === 'red');
           if (p.hero && redNodes.length > 0) {
@@ -10921,31 +10921,36 @@
             return 0;
           case 'telepa_sniper':
             if (act.type === 'throw') return 42;
+            if (act.type === 'phase_barrage') return 20;
             if (act.type === 'absorb' || act.type === 'siphon') return 16;
             if (act.type === 'pow_med' && countOrbit(p, 'red') > 0) return 12;
             return 0;
           case 'ep_strangler':
             if (act.type === 'pow_med') return 32;
             if (act.type === 'orb_med') return 18;
+            if (act.type === 'cataclysm_core' || act.type === 'nanite_mend') return 18;
             if (act.type === 'atk_hero' && op && op.energyPool < 2) return 22;
             return 0;
           case 'duelist_gambler':
             if (act.type === 'absorb') return 38;
             if (act.type === 'throw') return 14;
-            if (act.type === 'move_hero') return 8;
+            if (act.type === 'move_hero' || act.type === 'overcharge_dash') return 10;
             return 0;
           case 'assassin_diver':
             if (act.type === 'atk_hero') return 34;
             if (act.type === 'blitz' || act.type === 'obliteration') return 32;
+            if (act.type === 'overcharge_dash' || act.type === 'phase_barrage' || act.type === 'conduit_boost') return 24;
             if (act.type === 'atk_plat') return -12;
             return 0;
           case 'blueprint_architect':
             if (act.type === 'draw') return 28;
             if (act.type === 'research') return 34;
+            if (act.type === 'hangar_launch' || act.type === 'conduit_boost') return 20;
             if (act.type === 'summon') return 16;
             return 0;
           case 'flank_harasser':
             if (act.type === 'pivot_rect') return 22;
+            if (act.type === 'overcharge_dash' || act.type === 'tractor_surge' || act.type === 'event_horizon') return 24;
             if ((act.type === 'move_plat' || act.type === 'move_hero' || act.type === 'blitz') && (act.c === 0 || act.c === 3)) return 26;
             return 0;
           default:
@@ -11646,14 +11651,28 @@
         if (!pl || !canUsePlatAction(p, pl) || p.energyPool < 2) return;
         const dist = boardDist(pl.row, pl.col, r, c);
         const oppHome = p.id === 1 ? 0 : 5;
-        const eh = heroAt(r, c);
-        if (dist === 0 || dist > 3 || r === oppHome || platformAt(r, c) || (eh && eh.id !== p.id)) return;
+        if (dist === 0 || dist > 3) return;
+        const dashCells = [[r, c]];
+        if (pl.shape === 'rect') {
+          const r2 = r + (pl.backRow - pl.row), c2 = c + (pl.backCol - pl.col);
+          if (r2 < 0 || r2 >= 6 || c2 < 0 || c2 >= 4) return;
+          dashCells.push([r2, c2]);
+        }
+        for (const [cr, cc] of dashCells) {
+          if (cr === oppHome) return;
+          const occ = platformAt(cr, cc);
+          if (occ && occ.id !== pl.id) return;
+          const eh = heroAt(cr, cc);
+          if (eh && eh.id !== p.id) return;
+        }
         const wasRiding = isHeroRiding(p, pl);
         const oldR = pl.row, oldC = pl.col;
+        const dr = r - oldR, dc = c - oldC;
         spendPlatAction(p, pl);
         spendEP(p, 2);
         pl.row = r; pl.col = c;
-        if (wasRiding) { p.hero.row = r; p.hero.col = c; }
+        if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
+        if (wasRiding) { p.hero.row += dr; p.hero.col += dc; }
         G.recentAnim = { kind: 'move_plat', platId: pl.id, heroPid: wasRiding ? p.id : null, ts: Date.now() };
         if (typeof setLastActionHighlight === 'function') setLastActionHighlight('move', { r: oldR, c: oldC }, { r, c }, p.id);
         SFX.play('click');
@@ -11770,10 +11789,12 @@
           const dist = boardDist(pl.row, pl.col, r, c);
           if (dist === 0 || dist > pl.move || !canMovePlatformTo(p, r, c, pl)) return;
           const wasRiding = isHeroRiding(p, pl);
+          const dr = r - pl.row, dc = c - pl.col;
           spendPlatAction(p, pl);
           spendEP(p, 2);
           pl.row = r; pl.col = c;
-          if (wasRiding) { p.hero.row = r; p.hero.col = c; }
+          if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
+          if (wasRiding) { p.hero.row += dr; p.hero.col += dc; }
           SFX.play('click');
           triggerRetaliatoryJudgement(p, r, c, pl);
           const opp = G.players[p.id === 1 ? 2 : 1];
@@ -11947,7 +11968,7 @@
 
       if (mode.type === 'play_stone') {
         if (G.nodes[key] || (nr === 3 && nc === 2)) return;
-        const dist = spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+        const dist = getEffectiveNodeDist(p, nr, nc);
         const cost = 1 + dist;
         if (p.energyPool < cost) return;
         if (mode.source === 'pool' && p.stonePool <= 0) return;
@@ -11968,7 +11989,7 @@
           addLog(`Cannot target Telepastones inside opponent's protected Home Base!`, 'text-rose-400');
           return;
         }
-        const dist = spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+        const dist = getEffectiveNodeDist(p, nr, nc);
         const cost = 1 + dist;
         if (p.energyPool < cost || p.orbit.length >= 8) return;
         spendEP(p, cost);
@@ -13013,7 +13034,7 @@
         const end = this.cellXY(tr, tc);
         const color = opts.obliterationBeam ? '#c084fc' : this.teamColor(attackerId);
         const isRect = pl.shape === 'rect';
-        const isRail = pl.bpId === 'longshot';
+        const isRail = hasBpAbility(pl, 'longshot');
 
         if (opts.obliterationBeam) {
           this.playObliterationBeam(start.x, start.y, end.x, end.y);
@@ -13371,7 +13392,8 @@
             if (nr >= 0 && nr < 6 && nc >= 0 && nc < 4 && canMovePlatformTo(attacker, nr, nc, pl)) {
               const wasRiding = isHeroRiding(attacker, pl);
               pl.row = nr; pl.col = nc;
-              if (wasRiding) { attacker.hero.row = nr; attacker.hero.col = nc; }
+              if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
+              if (wasRiding) { attacker.hero.row += dr; attacker.hero.col += dc; }
               if (typeof window.tdAnimateRecoil === 'function') window.tdAnimateRecoil(pl.id, pl.row - dr, pl.col - dc, nr, nc);
               addLog(`Kinetic Striker recoiled to (${nr + 1},${nc + 1}).`, 'text-cyan-300');
               triggerRetaliatoryJudgement(attacker, nr, nc, pl);
@@ -15343,7 +15365,7 @@
               if (ai.energyPool < cost) continue;
 
               const inRangePlats = oppPlats
-                .filter(op => platDist(pl, op.row, op.col) <= pl.range || (op.shape === 'rect' && platDist(pl, op.backRow, op.backCol) <= pl.range))
+                .filter(op => platDist(pl, op.row, op.col) <= getEffectiveRange(pl) || (op.shape === 'rect' && platDist(pl, op.backRow, op.backCol) <= getEffectiveRange(pl)))
                 .sort((a, b) => {
                   const aRide = isHeroRiding(opp, a) ? 1 : 0;
                   const bRide = isHeroRiding(opp, b) ? 1 : 0;
@@ -15359,7 +15381,7 @@
                 return true;
               }
               const oppMounted = oppPlats.some(op => isHeroRiding(opp, op));
-              if (!oppMounted && platDist(pl, opp.hero.row, opp.hero.col) <= pl.range) {
+              if (!oppMounted && platDist(pl, opp.hero.row, opp.hero.col) <= getEffectiveRange(pl)) {
                 spendPlatAction(ai, pl);
                 if (cost > 0) spendEP(ai, cost);
                 resolveCombatAttack(ai, pl, opp.hero.row, opp.hero.col, null, opp);
@@ -15391,7 +15413,7 @@
           case 'CONTEST_CENTER': {
             const nodeKey = '3,2';
             if (!G.nodes[nodeKey] || G.nodes[nodeKey].type !== 'red') return false;
-            const dist = spaceToNodeDist(ai.hero.row, ai.hero.col, 3, 2);
+            const dist = getEffectiveNodeDist(ai, 3, 2);
             const cost = 1 + dist;
             if (ai.energyPool >= cost && cost <= 4) {
               spendEP(ai, cost);
@@ -15410,7 +15432,7 @@
               const bp = bay.blueprint;
               if (getPilotLevel(ai) < SHAPE_PILOT_REQ[bp.shape]) continue;
               for (const [r, c] of cells) {
-                const cost = bp.stars + boardDist(ai.hero.row, ai.hero.col, r, c);
+                const cost = getSummonCost(ai, bp, r, c);
                 const backCell = canSummonAt(ai, bp, r, c);
                 if (backCell && ai.energyPool >= cost) {
                   spendEP(ai, cost);
@@ -15451,7 +15473,7 @@
             for (const [nr, nc] of nodes) {
               const k = `${nr},${nc}`;
               if (G.nodes[k] || (nr === 3 && nc === 2)) continue;
-              const cost = 1 + spaceToNodeDist(ai.hero.row, ai.hero.col, nr, nc);
+              const cost = 1 + getEffectiveNodeDist(ai, nr, nc);
               if (ai.energyPool >= cost + reserve || (fsm.state === 'OPENING' && ai.energyPool >= cost)) {
                 spendEP(ai, cost);
                 if (hasPool) ai.stonePool--;
@@ -15470,15 +15492,17 @@
             const target = oppPlats[0] ? { r: oppPlats[0].row, c: oppPlats[0].col } : { r: opp.hero.row, c: opp.hero.col };
             const dir = pid === 2 ? 1 : -1;
             const movers = myPlats
-              .filter(pl => canUsePlatAction(ai, pl) && platDist(pl, target.r, target.c) > pl.range)
+              .filter(pl => canUsePlatAction(ai, pl) && platDist(pl, target.r, target.c) > getEffectiveRange(pl))
               .sort((a, b) => (isHeroRiding(ai, b) ? 1 : 0) - (isHeroRiding(ai, a) ? 1 : 0));
             for (const pl of movers) {
-              const cost = SHAPE_COST[pl.shape];
+              const useSlip = hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed;
+              const cost = useSlip ? 0 : SHAPE_COST[pl.shape];
               const nr = pl.row + dir;
               if (nr < 0 || nr > 5) continue;
               if (ai.energyPool >= cost && canMovePlatformTo(ai, nr, pl.col, pl)) {
                 spendPlatAction(ai, pl);
                 if (cost > 0) spendEP(ai, cost);
+                if (useSlip) pl.slipstreamUsed = true;
                 const wasRiding = isHeroRiding(ai, pl);
                 pl.row = nr;
                 if (pl.shape === 'rect') pl.backRow += dir;
@@ -15553,7 +15577,7 @@
               for (let r = 0; r < 6; r++) {
                 for (let c = 0; c < 4; c++) {
                   if (!hasOppStoneAdj(r, c)) continue;
-                  const cost = bp.stars + boardDist(ai.hero.row, ai.hero.col, r, c);
+                  const cost = getSummonCost(ai, bp, r, c);
                   const backCell = canSummonAt(ai, bp, r, c);
                   if (backCell && ai.energyPool >= cost) {
                     spendEP(ai, cost);
@@ -15628,7 +15652,7 @@
               const [nr, nc] = mirrorNode(pid, raw);
               const k = `${nr},${nc}`;
               if (G.nodes[k] || (nr === 3 && nc === 2)) continue;
-              const cost = 1 + spaceToNodeDist(ai.hero.row, ai.hero.col, nr, nc);
+              const cost = 1 + getEffectiveNodeDist(ai, nr, nc);
               if (ai.energyPool >= cost + reserve) {
                 spendEP(ai, cost);
                 if (hasPool) ai.stonePool--;
@@ -15665,7 +15689,7 @@
           case 'ORB_CLIMB': {
             // Orbit Collector: prioritizes absorbing Red Telepastones or Orbital Meditating to climb Pilot Lv
             if (G.nodes['3,2'] && G.nodes['3,2'].type === 'red') {
-              const cost = 1 + spaceToNodeDist(ai.hero.row, ai.hero.col, 3, 2);
+              const cost = 1 + getEffectiveNodeDist(ai, 3, 2);
               if (ai.energyPool >= cost) {
                 spendEP(ai, cost);
                 initiateAbsorbOrDuel(ai, '3,2', 3, 2);
@@ -15813,7 +15837,7 @@
       for (const pl of G.platforms.filter(x => x.owner === 2 && canUsePlatAction(ai, x))) {
         const cost = SHAPE_COST[pl.shape];
         if (ai.energyPool >= cost) {
-          const enemyPlats = G.platforms.filter(x => x.owner === 1 && platDist(pl, x.row, x.col) <= pl.range);
+          const enemyPlats = G.platforms.filter(x => x.owner === 1 && platDist(pl, x.row, x.col) <= getEffectiveRange(pl));
           if (enemyPlats.length > 0) {
             const t = enemyPlats[0];
             spendPlatAction(ai, pl);
@@ -15821,7 +15845,7 @@
             resolveCombatAttack(ai, pl, t.row, t.col, t, null);
             return;
           }
-          if (platDist(pl, opp.hero.row, opp.hero.col) <= pl.range) {
+          if (platDist(pl, opp.hero.row, opp.hero.col) <= getEffectiveRange(pl)) {
             spendPlatAction(ai, pl);
             spendEP(ai, cost);
             resolveCombatAttack(ai, pl, opp.hero.row, opp.hero.col, null, opp);
@@ -15834,7 +15858,7 @@
           const bp = bay.blueprint;
           for (let r = 0; r <= 4; r++) {
             for (let c = 0; c < 4; c++) {
-              const cost = bp.stars + boardDist(ai.hero.row, ai.hero.col, r, c);
+              const cost = getSummonCost(ai, bp, r, c);
               const backCell = canSummonAt(ai, bp, r, c);
               if (ai.energyPool >= cost && backCell) {
                 spendEP(ai, cost);
@@ -15861,7 +15885,7 @@
           for (const [nr, nc] of spaceNodes(targetR, ai.hero.col)) {
             const k = `${nr},${nc}`;
             if (!G.nodes[k] && !(nr === 3 && nc === 2)) {
-              const cost = 1 + spaceToNodeDist(ai.hero.row, ai.hero.col, nr, nc);
+              const cost = 1 + getEffectiveNodeDist(ai, nr, nc);
               if (ai.energyPool >= cost) {
                 spendEP(ai, cost);
                 ai.stonePool--;
@@ -15876,10 +15900,12 @@
         }
 
       for (const pl of G.platforms.filter(x => x.owner === 2 && canUsePlatAction(ai, x))) {
-        const cost = SHAPE_COST[pl.shape];
+        const useSlip = hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed;
+        const cost = useSlip ? 0 : SHAPE_COST[pl.shape];
         if (ai.energyPool >= cost && pl.row < 5 && canMovePlatformTo(ai, pl.row + 1, pl.col, pl)) {
           spendPlatAction(ai, pl);
-          spendEP(ai, cost);
+          if (cost > 0) spendEP(ai, cost);
+          if (useSlip) pl.slipstreamUsed = true;
           pl.row += 1;
           if (pl.shape === 'rect') pl.backRow += 1;
           SFX.play('click');
@@ -15922,7 +15948,7 @@
       for (const pl of readyPlats) {
         const cost = SHAPE_COST[pl.shape];
         if (ai.energyPool >= cost) {
-          const enemyPlats = G.platforms.filter(x => x.owner === oppId && platDist(pl, x.row, x.col) <= pl.range)
+          const enemyPlats = G.platforms.filter(x => x.owner === oppId && platDist(pl, x.row, x.col) <= getEffectiveRange(pl))
             .sort((a, b) => a.hp - b.hp || b.stars - a.stars);
           if (enemyPlats.length > 0) {
             const t = enemyPlats[0];
@@ -15931,7 +15957,7 @@
             resolveCombatAttack(ai, pl, t.row, t.col, t, null);
             return;
           }
-          if (platDist(pl, opp.hero.row, opp.hero.col) <= pl.range) {
+          if (platDist(pl, opp.hero.row, opp.hero.col) <= getEffectiveRange(pl)) {
             spendPlatAction(ai, pl);
             spendEP(ai, cost);
             resolveCombatAttack(ai, pl, opp.hero.row, opp.hero.col, null, opp);
@@ -16017,7 +16043,7 @@
           .filter(([k, v]) => v.type === 'red')
           .map(([k]) => {
             const [nr, nc] = k.split(',').map(Number);
-            return { k, nr, nc, cost: 1 + spaceToNodeDist(ai.hero.row, ai.hero.col, nr, nc) };
+            return { k, nr, nc, cost: 1 + getEffectiveNodeDist(ai, nr, nc) };
           })
           .filter(t => (!hasHomeBaseAdvantage(opp) || (t.nr !== oppHomeRow && t.nr !== oppHomeRow + 1)) && t.cost <= ai.energyPool && t.cost <= 5)
           .sort((a, b) => a.cost - b.cost);
@@ -16036,7 +16062,7 @@
         const bp = bay.blueprint;
         for (const r of summonRows) {
           for (let c = 0; c < 4; c++) {
-            const cost = bp.stars + boardDist(ai.hero.row, ai.hero.col, r, c);
+            const cost = getSummonCost(ai, bp, r, c);
             const backCell = canSummonAt(ai, bp, r, c);
             if (ai.energyPool >= cost && backCell) {
               spendEP(ai, cost);
@@ -16072,7 +16098,7 @@
           for (const [nr, nc] of spaceNodes(r, ai.hero.col)) {
             const k = `${nr},${nc}`;
             if (!G.nodes[k] && !(nr === 3 && nc === 2)) {
-              const cost = 1 + spaceToNodeDist(ai.hero.row, ai.hero.col, nr, nc);
+              const cost = 1 + getEffectiveNodeDist(ai, nr, nc);
               if (ai.energyPool >= cost && cost <= 3) {
                 spendEP(ai, cost);
                 ai.stonePool--;
@@ -16089,7 +16115,8 @@
 
       // 9. Advance platforms toward nearest enemy platform or Hero
       for (const pl of G.platforms.filter(x => x.owner === aiId && canUsePlatAction(ai, x))) {
-        const cost = SHAPE_COST[pl.shape];
+        const useSlip = hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed;
+        const cost = useSlip ? 0 : SHAPE_COST[pl.shape];
         if (ai.energyPool < cost) continue;
         const nearestEnemyPlat = G.platforms
           .filter(x => x.owner === oppId)
@@ -16111,7 +16138,8 @@
           const wasRiding = isHeroRiding(ai, pl);
           const dr = bestMove[0] - pl.row, dc = bestMove[1] - pl.col;
           spendPlatAction(ai, pl);
-          spendEP(ai, cost);
+          if (cost > 0) spendEP(ai, cost);
+          if (useSlip) pl.slipstreamUsed = true;
           pl.row = bestMove[0]; pl.col = bestMove[1];
           if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
           if (wasRiding) { ai.hero.row += dr; ai.hero.col += dc; }
@@ -16174,7 +16202,7 @@
       for (const pl of readyPlats) {
         const cost = SHAPE_COST[pl.shape];
         if (ai.energyPool >= cost) {
-          const enemyPlats = G.platforms.filter(x => x.owner === oppId && platDist(pl, x.row, x.col) <= pl.range)
+          const enemyPlats = G.platforms.filter(x => x.owner === oppId && platDist(pl, x.row, x.col) <= getEffectiveRange(pl))
             .sort((a, b) => {
               const aShield = (oppRiding && a.id === oppRiding.id) ? -10 : 0;
               const bShield = (oppRiding && b.id === oppRiding.id) ? -10 : 0;
@@ -16187,7 +16215,7 @@
             resolveCombatAttack(ai, pl, t.row, t.col, t, null);
             return;
           }
-          if (platDist(pl, opp.hero.row, opp.hero.col) <= pl.range) {
+          if (platDist(pl, opp.hero.row, opp.hero.col) <= getEffectiveRange(pl)) {
             spendPlatAction(ai, pl);
             spendEP(ai, cost);
             resolveCombatAttack(ai, pl, opp.hero.row, opp.hero.col, null, opp);
@@ -16293,7 +16321,7 @@
           .filter(([k, v]) => v.type === 'red')
           .map(([k]) => {
             const [nr, nc] = k.split(',').map(Number);
-            return { k, nr, nc, cost: 1 + spaceToNodeDist(ai.hero.row, ai.hero.col, nr, nc) };
+            return { k, nr, nc, cost: 1 + getEffectiveNodeDist(ai, nr, nc) };
           })
           .filter(t => (!hasHomeBaseAdvantage(opp) || (t.nr !== oppHomeRow && t.nr !== oppHomeRow + 1)) && t.cost <= ai.energyPool)
           .sort((a, b) => a.cost - b.cost);
@@ -16320,7 +16348,7 @@
         const candidates = [];
         for (let r = 4; r >= 0; r--) {
           for (let c = 0; c < 4; c++) {
-            const cost = bp.stars + boardDist(ai.hero.row, ai.hero.col, r, c);
+            const cost = getSummonCost(ai, bp, r, c);
             const backCell = canSummonAt(ai, bp, r, c);
             if (ai.energyPool >= cost && backCell) {
               const onHero = (r === ai.hero.row && c === ai.hero.col) ? -10 : 0;
@@ -16365,7 +16393,7 @@
             for (const [nr, nc] of spaceNodes(r, c)) {
               const k = `${nr},${nc}`;
               if (!G.nodes[k] && !(nr === 3 && nc === 2)) {
-                const cost = 1 + spaceToNodeDist(ai.hero.row, ai.hero.col, nr, nc);
+                const cost = 1 + getEffectiveNodeDist(ai, nr, nc);
                 if (ai.energyPool >= cost && cost <= maxStoneCost) {
                   const existingAdj = spaceNodes(r, c).filter(([ar, ac]) => G.nodes[`${ar},${ac}`]).length;
                   const score = cost - existingAdj * 1.5 - nr * 0.25;
@@ -16393,7 +16421,8 @@
       const movable = G.platforms.filter(x => x.owner === aiId && canUsePlatAction(ai, x))
         .sort((a, b) => (isHeroRiding(ai, b) ? 1 : 0) - (isHeroRiding(ai, a) ? 1 : 0));
       for (const pl of movable) {
-        const cost = SHAPE_COST[pl.shape];
+        const useSlip = hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed;
+        const cost = useSlip ? 0 : SHAPE_COST[pl.shape];
         if (ai.energyPool < cost) continue;
         const nearestOppPlat = G.platforms.filter(x => x.owner === oppId).sort((a, b) => platDist(pl, a.row, a.col) - platDist(pl, b.row, b.col))[0];
         const target = oppRiding || nearestOppPlat || { row: opp.hero.row, col: opp.hero.col };
@@ -16417,7 +16446,8 @@
           const wasRiding = isHeroRiding(ai, pl);
           const dr = bestMove[0] - pl.row, dc = bestMove[1] - pl.col;
           spendPlatAction(ai, pl);
-          spendEP(ai, cost);
+          if (cost > 0) spendEP(ai, cost);
+          if (useSlip) pl.slipstreamUsed = true;
           pl.row = bestMove[0]; pl.col = bestMove[1];
           if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
           if (wasRiding) { ai.hero.row += dr; ai.hero.col += dc; }
@@ -16517,7 +16547,7 @@
           }
         }
         if (ai.energyPool >= cost) {
-          const enemyPlats = G.platforms.filter(x => x.owner === oppId && platDist(pl, x.row, x.col) <= pl.range)
+          const enemyPlats = G.platforms.filter(x => x.owner === oppId && platDist(pl, x.row, x.col) <= getEffectiveRange(pl))
             .sort((a, b) => {
               const aKill = a.hp <= Math.ceil(pl.atk * 0.6) ? -12 : 0;
               const bKill = b.hp <= Math.ceil(pl.atk * 0.6) ? -12 : 0;
@@ -16532,7 +16562,7 @@
             resolveCombatAttack(ai, pl, t.row, t.col, t, null);
             return;
           }
-          if (platDist(pl, opp.hero.row, opp.hero.col) <= pl.range && (spendableEP >= cost || opp.hp <= pl.atk)) {
+          if (platDist(pl, opp.hero.row, opp.hero.col) <= getEffectiveRange(pl) && (spendableEP >= cost || opp.hp <= pl.atk)) {
             spendPlatAction(ai, pl);
             spendEP(ai, cost);
             resolveCombatAttack(ai, pl, opp.hero.row, opp.hero.col, null, opp);
@@ -16567,7 +16597,55 @@
 
       // 0-action special abilities (Mortar / Swarm) when enemy is low or clustered
       if (spendableEP >= 3) {
-        const sentinel = G.platforms.find(x => x.owner === aiId && hasBpAbility(x, 'shrapnel_mortar'));
+        // P3 Lower-tier parity: greedy triggers for Nanite Mend, Phase Barrage, Cataclysm Core, Split Focus, and Point-Defense
+      for (const pl of G.platforms.filter(x => x.owner === aiId && canUsePlatAction(ai, x))) {
+        if (hasBpAbility(pl, 'nanite_mend') && !pl.mendedThisRound && ai.energyPool >= 2) {
+          const healTgt = G.platforms
+            .filter(a => a.owner === aiId && a.hp < a.maxHp && platDist(pl, a.row, a.col) <= 2)
+            .sort((a, b) => (b.maxHp - b.hp) - (a.maxHp - a.hp) || (b.stars - a.stars))[0];
+          if (healTgt && SimEngine.executeBatchAbility(ai, opp, { type: 'nanite_mend', platId: pl.id, targetId: healTgt.id, r: healTgt.row, c: healTgt.col, cost: 2 })) return;
+        }
+        if (hasBpAbility(pl, 'cataclysm_core') && !pl.cataclysmUsed && ai.energyPool >= 4) {
+          let bestZ = null, bestScore = 0;
+          for (let r = 0; r < 5; r++) {
+            for (let c = 0; c < 3; c++) {
+              if (platDist(pl, r, c) > 3) continue;
+              const zc = [[r, c], [r, c + 1], [r + 1, c], [r + 1, c + 1]];
+              const hits = G.platforms.filter(en => en.owner === oppId && platCells(en).some(([er, ec]) => zc.some(([zr, zc2]) => er === zr && ec === zc2)));
+              const kills = hits.filter(en => en.hp <= 2 && !hasTetherWallProtection(en, G)).length;
+              const sc = hits.length * 2 + kills * 3;
+              if ((hits.length >= 2 || kills >= 1) && sc > bestScore) { bestScore = sc; bestZ = { r, c }; }
+            }
+          }
+          if (bestZ && SimEngine.executeBatchAbility(ai, opp, { type: 'cataclysm_core', platId: pl.id, r: bestZ.r, c: bestZ.c, cost: 4 })) return;
+        }
+        if (hasBpAbility(pl, 'phase_barrage') && !pl.phaseBarrageUsed && ai.energyPool >= 3) {
+          const pbTgt = G.platforms
+            .filter(en => en.owner === oppId && platDist(pl, en.row, en.col) <= 3)
+            .sort((a, b) => getEffectiveArmor(b) - getEffectiveArmor(a) || a.hp - b.hp)[0];
+          if (pbTgt && SimEngine.executeBatchAbility(ai, opp, { type: 'phase_barrage', platId: pl.id, targetId: pbTgt.id, r: pbTgt.row, c: pbTgt.col, cost: 3 })) return;
+        }
+        if (hasBpAbility(pl, 'split_focus') && ai.energyPool >= 1) {
+          const adj = G.platforms.filter(en => en.owner === oppId && platDist(pl, en.row, en.col) <= getEffectiveRange(pl));
+          if (adj.length >= 2) {
+            spendPlatAction(ai, pl); spendEP(ai, 1);
+            resolveCombatAttack(ai, pl, adj[1].row, adj[1].col, adj[1], null, { r: adj[0].row, c: adj[0].col, targetPlat: adj[0], targetHero: null });
+            return;
+          }
+        }
+      }
+      const pdsLev = G.platforms.find(x => x.owner === aiId && hasBpAbility(x, 'point_defense'));
+      if (pdsLev && ai.energyPool >= 2) {
+        const adjEn = G.platforms.find(en => en.owner === oppId && platDist(pdsLev, en.row, en.col) === 1 && en.hp <= 1);
+        if (adjEn) {
+          UIState.fxPaused = false;
+          G.actionMode = { type: 'pds', platId: pdsLev.id };
+          onCellClick(adjEn.row, adjEn.col, true);
+          return;
+        }
+      }
+
+      const sentinel = G.platforms.find(x => x.owner === aiId && hasBpAbility(x, 'shrapnel_mortar'));
         if (sentinel) {
           const nearestMortarPlat = G.platforms.filter(x => x.owner === oppId).sort((a, b) => platDist(sentinel, a.row, a.col) - platDist(sentinel, b.row, b.col))[0];
           const tgt = oppRiding || nearestMortarPlat || opp.hero;
@@ -16586,7 +16664,7 @@
               spawnCombatFloat(tr, tc, '-1 SPLASH', 'dmg');
               addLog(`${ai.name} fired Shrapnel Mortar (d4=${roll}) at (${tr + 1},${tc + 1})!`, 'text-purple-300 font-bold');
               G.platforms.filter(x => x.owner === oppId && platDist(x, tr, tc) <= 1).forEach(tp => {
-                tp.hp -= Math.max(0, 1 - (tp.armor || 0));
+                tp.hp -= Math.max(0, 1 - getEffectiveArmor(tp));
                 if (tp.hp <= 0) destroyPlatform(tp, ai, opp, { skipApexDrain: true });
               });
               if (boardDist(opp.hero.row, opp.hero.col, tr, tc) <= 1 && !platformAt(opp.hero.row, opp.hero.col)) {
@@ -16669,7 +16747,7 @@
           .filter(([k, v]) => v.type === 'red')
           .map(([k]) => {
             const [nr, nc] = k.split(',').map(Number);
-            return { k, nr, nc, cost: 1 + spaceToNodeDist(ai.hero.row, ai.hero.col, nr, nc) };
+            return { k, nr, nc, cost: 1 + getEffectiveNodeDist(ai, nr, nc) };
           })
           .filter(t => (!hasHomeBaseAdvantage(opp) || (t.nr !== oppHomeRow && t.nr !== oppHomeRow + 1)) && (spendableEP >= t.cost || (t.nr === 3 && t.nc === 2 && ai.energyPool >= t.cost)))
           .filter(t => (ai.energyPool - t.cost) >= opp.energyPool - 2 || spaceToNodeDist(opp.hero.row, opp.hero.col, t.nr, t.nc) > 2)
@@ -16739,7 +16817,7 @@
         for (let r = 0; r < 6; r++) {
           for (let c = 0; c < 4; c++) {
             const dist = boardDist(ai.hero.row, ai.hero.col, r, c);
-            const cost = bp.stars + dist;
+            const cost = getSummonCost(ai, bp, r, c);
             const backCell = canSummonAt(ai, bp, r, c);
             if ((spendableEP >= cost || (G.platforms.filter(x => x.owner === aiId).length === 0 && ai.energyPool >= cost)) && backCell) {
               const onHero = (r === ai.hero.row && c === ai.hero.col) ? -14 : 0;
@@ -16785,7 +16863,7 @@
             for (const [nr, nc] of spaceNodes(r, c)) {
               const k = `${nr},${nc}`;
               if (!G.nodes[k] && !(nr === 3 && nc === 2)) {
-                const dist = spaceToNodeDist(ai.hero.row, ai.hero.col, nr, nc);
+                const dist = getEffectiveNodeDist(ai, nr, nc);
                 const cost = 1 + dist;
                 if (spendableEP >= cost && cost <= 3) {
                   const existingAdj = spaceNodes(r, c).filter(([ar, ac]) => G.nodes[`${ar},${ac}`]).length;
@@ -16814,13 +16892,14 @@
       const movable = G.platforms.filter(x => x.owner === aiId && canUsePlatAction(ai, x))
         .sort((a, b) => (isHeroRiding(ai, b) ? 1 : 0) - (isHeroRiding(ai, a) ? 1 : 0));
       for (const pl of movable) {
-        const cost = SHAPE_COST[pl.shape];
+        const useSlip = hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed;
+        const cost = useSlip ? 0 : SHAPE_COST[pl.shape];
         if (spendableEP < cost) continue;
         const target = oppRiding || G.platforms.filter(x => x.owner === oppId).sort((a, b) => a.hp - b.hp)[0] || opp.hero;
         const tRow = target.row !== undefined ? target.row : opp.hero.row;
         const tCol = target.col !== undefined ? target.col : opp.hero.col;
         const curDist = platDist(pl, tRow, tCol);
-        if (curDist <= pl.range) continue; // Already in range; don't walk past target
+        if (curDist <= getEffectiveRange(pl)) continue; // Already in range; don't walk past target
         let bestMove = null;
         let bestDist = curDist;
         for (let r = 0; r < 6; r++) {
@@ -16840,7 +16919,8 @@
           const wasRiding = isHeroRiding(ai, pl);
           const dr = bestMove[0] - pl.row, dc = bestMove[1] - pl.col;
           spendPlatAction(ai, pl);
-          spendEP(ai, cost);
+          if (cost > 0) spendEP(ai, cost);
+          if (useSlip) pl.slipstreamUsed = true;
           pl.row = bestMove[0]; pl.col = bestMove[1];
           if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
           if (wasRiding) { ai.hero.row += dr; ai.hero.col += dc; }
@@ -16913,7 +16993,7 @@
           }
         }
         if (ai.energyPool >= cost) {
-          const enemyPlats = oppPlats.filter(x => platDist(pl, x.row, x.col) <= pl.range)
+          const enemyPlats = oppPlats.filter(x => platDist(pl, x.row, x.col) <= getEffectiveRange(pl))
             .sort((a, b) => {
               const aKill = a.hp <= Math.ceil(pl.atk * 0.65) ? -14 : 0;
               const bKill = b.hp <= Math.ceil(pl.atk * 0.65) ? -14 : 0;
@@ -16928,7 +17008,7 @@
             resolveCombatAttack(ai, pl, t.row, t.col, t, null);
             return;
           }
-          if (platDist(pl, opp.hero.row, opp.hero.col) <= pl.range && (spendableEP >= cost || opp.hp <= pl.atk || phase === 'late')) {
+          if (platDist(pl, opp.hero.row, opp.hero.col) <= getEffectiveRange(pl) && (spendableEP >= cost || opp.hp <= pl.atk || phase === 'late')) {
             spendPlatAction(ai, pl);
             spendEP(ai, cost);
             resolveCombatAttack(ai, pl, opp.hero.row, opp.hero.col, null, opp);
@@ -16962,7 +17042,55 @@
 
       // 1b. Siege Sentinel Shrapnel Mortar (3 EP, 0-action)
       if (spendableEP >= 3) {
-        const sentinel = aiPlats.find(x => hasBpAbility(x, 'shrapnel_mortar'));
+        // P3 Lower-tier parity: greedy triggers for Nanite Mend, Phase Barrage, Cataclysm Core, Split Focus, and Point-Defense
+      for (const pl of G.platforms.filter(x => x.owner === aiId && canUsePlatAction(ai, x))) {
+        if (hasBpAbility(pl, 'nanite_mend') && !pl.mendedThisRound && ai.energyPool >= 2) {
+          const healTgt = G.platforms
+            .filter(a => a.owner === aiId && a.hp < a.maxHp && platDist(pl, a.row, a.col) <= 2)
+            .sort((a, b) => (b.maxHp - b.hp) - (a.maxHp - a.hp) || (b.stars - a.stars))[0];
+          if (healTgt && SimEngine.executeBatchAbility(ai, opp, { type: 'nanite_mend', platId: pl.id, targetId: healTgt.id, r: healTgt.row, c: healTgt.col, cost: 2 })) return;
+        }
+        if (hasBpAbility(pl, 'cataclysm_core') && !pl.cataclysmUsed && ai.energyPool >= 4) {
+          let bestZ = null, bestScore = 0;
+          for (let r = 0; r < 5; r++) {
+            for (let c = 0; c < 3; c++) {
+              if (platDist(pl, r, c) > 3) continue;
+              const zc = [[r, c], [r, c + 1], [r + 1, c], [r + 1, c + 1]];
+              const hits = G.platforms.filter(en => en.owner === oppId && platCells(en).some(([er, ec]) => zc.some(([zr, zc2]) => er === zr && ec === zc2)));
+              const kills = hits.filter(en => en.hp <= 2 && !hasTetherWallProtection(en, G)).length;
+              const sc = hits.length * 2 + kills * 3;
+              if ((hits.length >= 2 || kills >= 1) && sc > bestScore) { bestScore = sc; bestZ = { r, c }; }
+            }
+          }
+          if (bestZ && SimEngine.executeBatchAbility(ai, opp, { type: 'cataclysm_core', platId: pl.id, r: bestZ.r, c: bestZ.c, cost: 4 })) return;
+        }
+        if (hasBpAbility(pl, 'phase_barrage') && !pl.phaseBarrageUsed && ai.energyPool >= 3) {
+          const pbTgt = G.platforms
+            .filter(en => en.owner === oppId && platDist(pl, en.row, en.col) <= 3)
+            .sort((a, b) => getEffectiveArmor(b) - getEffectiveArmor(a) || a.hp - b.hp)[0];
+          if (pbTgt && SimEngine.executeBatchAbility(ai, opp, { type: 'phase_barrage', platId: pl.id, targetId: pbTgt.id, r: pbTgt.row, c: pbTgt.col, cost: 3 })) return;
+        }
+        if (hasBpAbility(pl, 'split_focus') && ai.energyPool >= 1) {
+          const adj = G.platforms.filter(en => en.owner === oppId && platDist(pl, en.row, en.col) <= getEffectiveRange(pl));
+          if (adj.length >= 2) {
+            spendPlatAction(ai, pl); spendEP(ai, 1);
+            resolveCombatAttack(ai, pl, adj[1].row, adj[1].col, adj[1], null, { r: adj[0].row, c: adj[0].col, targetPlat: adj[0], targetHero: null });
+            return;
+          }
+        }
+      }
+      const pdsLev = G.platforms.find(x => x.owner === aiId && hasBpAbility(x, 'point_defense'));
+      if (pdsLev && ai.energyPool >= 2) {
+        const adjEn = G.platforms.find(en => en.owner === oppId && platDist(pdsLev, en.row, en.col) === 1 && en.hp <= 1);
+        if (adjEn) {
+          UIState.fxPaused = false;
+          G.actionMode = { type: 'pds', platId: pdsLev.id };
+          onCellClick(adjEn.row, adjEn.col, true);
+          return;
+        }
+      }
+
+      const sentinel = aiPlats.find(x => hasBpAbility(x, 'shrapnel_mortar'));
         if (sentinel) {
           const tgt = oppRiding || oppPlats[0] || opp.hero;
           const tr = tgt.row !== undefined ? tgt.row : opp.hero.row;
@@ -16980,7 +17108,7 @@
               spawnCombatFloat(tr, tc, '-1 SPLASH', 'dmg');
               addLog(`${ai.name} fired Shrapnel Mortar (d4=${roll}) at (${tr + 1},${tc + 1})!`, 'text-purple-300 font-bold');
               G.platforms.filter(x => x.owner === oppId && platDist(x, tr, tc) <= 1).forEach(tp => {
-                tp.hp -= Math.max(0, 1 - (tp.armor || 0));
+                tp.hp -= Math.max(0, 1 - getEffectiveArmor(tp));
                 if (tp.hp <= 0) destroyPlatform(tp, ai, opp, { skipApexDrain: true });
               });
               if (boardDist(opp.hero.row, opp.hero.col, tr, tc) <= 1 && !platformAt(opp.hero.row, opp.hero.col)) {
@@ -17061,7 +17189,7 @@
             if (ai.regen - SHAPE_STONES[bp.shape] < 1) return false;
             for (const r of (aiId === 1 ? [5,4,3,2,1] : [0,1,2,3,4])) {
               for (let c = 0; c < 4; c++) {
-                const cost = bp.stars + boardDist(ai.hero.row, ai.hero.col, r, c);
+                const cost = getSummonCost(ai, bp, r, c);
                 if (ai.energyPool >= cost && canSummonAt(ai, bp, r, c)) return true;
               }
             }
@@ -17115,7 +17243,7 @@
         for (const r of (aiId === 1 ? [5,4,3,2,1] : [0,1,2,3,4])) {
           for (let c = 0; c < 4; c++) {
             const dist = boardDist(ai.hero.row, ai.hero.col, r, c);
-            const cost = bp.stars + dist;
+            const cost = getSummonCost(ai, bp, r, c);
             const backCell = canSummonAt(ai, bp, r, c);
             if ((spendableEP >= cost || (aiPlats.length === 0 && ai.energyPool >= cost)) && backCell) {
               const onHero = (r === ai.hero.row && c === ai.hero.col) ? -16 : 0;
@@ -17143,7 +17271,7 @@
           .filter(([k, v]) => v.type === 'red')
           .map(([k]) => {
             const [nr, nc] = k.split(',').map(Number);
-            return { k, nr, nc, cost: 1 + spaceToNodeDist(ai.hero.row, ai.hero.col, nr, nc) };
+            return { k, nr, nc, cost: 1 + getEffectiveNodeDist(ai, nr, nc) };
           })
           .filter(t => (!hasHomeBaseAdvantage(opp) || (t.nr !== oppHomeRow && t.nr !== oppHomeRow + 1)) && (spendableEP >= t.cost || (t.nr === 3 && t.nc === 2 && ai.energyPool >= t.cost)))
           .filter(t => (ai.energyPool - t.cost) >= opp.energyPool - 1 || spaceToNodeDist(opp.hero.row, opp.hero.col, t.nr, t.nc) > 2 || ai.orbit.length >= 6)
@@ -17270,7 +17398,7 @@
             for (const [nr, nc] of spaceNodes(r, c)) {
               const k = `${nr},${nc}`;
               if (!G.nodes[k] && !(nr === 3 && nc === 2)) {
-                const dist = spaceToNodeDist(ai.hero.row, ai.hero.col, nr, nc);
+                const dist = getEffectiveNodeDist(ai, nr, nc);
                 const cost = 1 + dist;
                 if (spendableEP >= cost && cost <= 3) {
                   const existingAdj = spaceNodes(r, c).filter(([ar, ac]) => G.nodes[`${ar},${ac}`]).length;
@@ -17299,13 +17427,14 @@
       const movable = aiPlats.filter(x => canUsePlatAction(ai, x))
         .sort((a, b) => (isHeroRiding(ai, b) ? 1 : 0) - (isHeroRiding(ai, a) ? 1 : 0));
       for (const pl of movable) {
-        const cost = SHAPE_COST[pl.shape];
+        const useSlip = hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed;
+        const cost = useSlip ? 0 : SHAPE_COST[pl.shape];
         if (spendableEP < cost) continue;
         const target = oppRiding || oppPlats.slice().sort((a, b) => a.hp - b.hp)[0] || opp.hero;
         const tRow = target.row !== undefined ? target.row : opp.hero.row;
         const tCol = target.col !== undefined ? target.col : opp.hero.col;
         const curDist = platDist(pl, tRow, tCol);
-        if (curDist <= pl.range) continue;
+        if (curDist <= getEffectiveRange(pl)) continue;
         let bestMove = null;
         let bestDist = curDist;
         for (let r = 0; r < 6; r++) {
@@ -17324,7 +17453,8 @@
           const wasRiding = isHeroRiding(ai, pl);
           const dr = bestMove[0] - pl.row, dc = bestMove[1] - pl.col;
           spendPlatAction(ai, pl);
-          spendEP(ai, cost);
+          if (cost > 0) spendEP(ai, cost);
+          if (useSlip) pl.slipstreamUsed = true;
           pl.row = bestMove[0]; pl.col = bestMove[1];
           if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
           if (wasRiding) { ai.hero.row += dr; ai.hero.col += dc; }
@@ -17464,7 +17594,17 @@
         if (getPilotLevel(p) < SHAPE_PILOT_REQ[bp.shape] || !p.dock.some(b => b.shape === bp.shape && b.status === 'equipped' && b.blueprint && b.blueprint.id === bp.id)) return false;
         let stones = 0;
         for (const [nr, nc] of spaceNodes(r, c)) if (st.nodes[`${nr},${nc}`]) stones++;
-        if (stones < SHAPE_STONES[bp.shape]) return false;
+        if (stones < SHAPE_STONES[bp.shape]) {
+          if (bp.shape === 'circle') {
+            const nearBay = st.platforms.some(ally =>
+              ally.owner === p.id && hasBpAbility(ally, 'forward_bay') &&
+              ally.backRow !== undefined && ally.backCol !== undefined &&
+              boardDist(ally.backRow, ally.backCol, r, c) === 1
+            );
+            if (nearBay) return [r, c];
+          }
+          return false;
+        }
         if (bp.shape !== 'rect') return [r, c];
         const dirs = p.id === 1 ? [[1,0],[0,1],[0,-1],[-1,0]] : [[-1,0],[0,1],[0,-1],[1,0]];
         for (const [dr, dc] of dirs) {
@@ -17524,8 +17664,456 @@
         if (modelCenterRedSpawn && sNext.round >= 3 && !sNext.nodes['3,2'] && Math.random() < 0.5) {
           sNext.nodes['3,2'] = { type: 'red', owner: 0 };
         }
-        sNext.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; pl.obliteratedThisRound = false; pl.retaliatedThisRound = false; });
+        sNext.reactionsLocked = false;
+        sNext.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; pl.obliteratedThisRound = false; pl.retaliatedThisRound = false; pl.slipstreamUsed = false; pl.refractionUsed = false; pl.energyTapUsed = false; pl.relayEchoUsed = false; pl.phaseBarrageUsed = false; pl.mendedThisRound = false; pl.launchUsed = false; pl.boostUsed = false; pl.bonusActionUsed = false; pl.freeBonusAction = false; pl.eventHorizonUsed = false; pl.cataclysmUsed = false; pl.sunderedArmor = 0; pl.sunderedDef = 0; });
         return sNext;
+      };
+
+      const simGenBatchAbilities = (st, pid, acts, isRoot = true) => {
+        const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
+        const oppHome = pid === 1 ? 0 : 5;
+        const myPlats = st.platforms.filter(x => x.owner === pid);
+        const oppPlats = st.platforms.filter(x => x.owner !== pid);
+        for (const pl of myPlats) {
+          const canAct = ((pl.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[pl.shape] || 1) || simRiding(p, pl));
+          // 1. Phase Barrage (Rift Artillery: 3 EP, 1 Action, 1/Round, range 3, ignores Armor & blocking)
+          if (hasBpAbility(pl, 'phase_barrage') && canAct && !pl.phaseBarrageUsed && p.energyPool >= 3) {
+            const pCells = simPlatCells(pl);
+            const expRaw = pl.atk * 0.5 + (pl.atkBonus || 0) * 0.5;
+            const pbTargets = [];
+            for (const tp of oppPlats) {
+              const td = Math.min(...pCells.flatMap(([pr, pc]) => simPlatCells(tp).map(([tr, tc]) => boardDist(pr, pc, tr, tc))));
+              if (td > 0 && td <= 3) {
+                const expBlk = op.energyPool >= SHAPE_COST[tp.shape] ? tp.def * 0.25 : 0;
+                const expNet = Math.max(0, expRaw - expBlk);
+                const effArm = getEffectiveArmor(tp, st);
+                const armorBypassBonus = effArm > 0 ? (28 + effArm * 24) : -14;
+                pbTargets.push({ type: 'phase_barrage', platId: pl.id, targetId: tp.id, r: tp.row, c: tp.col, cost: 3, pri: 114 + expNet * 10 + armorBypassBonus + (expNet >= tp.hp ? 45 : 0) });
+              }
+            }
+            const hd = Math.min(...pCells.map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col)));
+            if (hd > 0 && hd <= 3) {
+              const opMounted = oppPlats.some(x => simRiding(op, x));
+              pbTargets.push({ type: 'phase_barrage', platId: pl.id, targetId: null, r: op.hero.row, c: op.hero.col, cost: 3, pri: (!opMounted && expRaw >= op.hp) ? 200 : 122 });
+            }
+            pbTargets.sort((a, b) => b.pri - a.pri);
+            for (const a of pbTargets.slice(0, isRoot ? 2 : 1)) acts.push(a);
+          }
+          // 2. Cataclysm Core (Omega Behemoth: 4 EP, 1 Action, 1/Round, 2x2 zone within range 3, 2 true dmg + locks Reactions)
+          if (hasBpAbility(pl, 'cataclysm_core') && canAct && !pl.cataclysmUsed && p.energyPool >= 4 && oppPlats.length > 0) {
+            const pCells = simPlatCells(pl);
+            const zones = [];
+            for (let r = 0; r < 5; r++) {
+              for (let c = 0; c < 3; c++) {
+                if (Math.min(...pCells.map(([pr, pc]) => boardDist(pr, pc, r, c))) > 3) continue;
+                const zc = [[r, c], [r, c + 1], [r + 1, c], [r + 1, c + 1]];
+                let score = 0, hits = 0;
+                for (const en of oppPlats) {
+                  if (simPlatCells(en).some(([er, ec]) => zc.some(([zr, zc2]) => er === zr && ec === zc2))) {
+                    const minHp = hasTetherWallProtection(en, st) ? 1 : 0;
+                    const dealt = en.hp - Math.max(minHp, en.hp - 2);
+                    if (dealt > 0) {
+                      hits++;
+                      score += dealt * 22 + (en.hp - dealt <= 0 ? 45 : 0) + (simRiding(op, en) ? 15 : 0);
+                    }
+                  }
+                }
+                if (hits > 0) zones.push({ type: 'cataclysm_core', platId: pl.id, r, c, cost: 4, pri: 95 + score + (hits >= 2 ? 30 : 0) });
+              }
+            }
+            zones.sort((a, b) => b.pri - a.pri);
+            for (const z of zones.slice(0, isRoot ? 2 : 1)) acts.push(z);
+          }
+          // 3. Nanite Mend (Pulse Medic: 2 EP, 1 Action, 1/Round, heal 2 HP to ally within range 2)
+          if (hasBpAbility(pl, 'nanite_mend') && canAct && !pl.mendedThisRound && p.energyPool >= 2) {
+            const pCells = simPlatCells(pl);
+            const healTgts = [];
+            for (const ally of myPlats) {
+              const maxHp = ally.maxHp || ally.hp;
+              if (ally.hp >= maxHp) continue;
+              const ad = Math.min(...pCells.flatMap(([pr, pc]) => simPlatCells(ally).map(([ar, ac]) => boardDist(pr, pc, ar, ac))));
+              if (ad <= 2) {
+                const healAmt = Math.min(2, maxHp - ally.hp);
+                healTgts.push({ type: 'nanite_mend', platId: pl.id, targetId: ally.id, r: ally.row, c: ally.col, cost: 2, pri: 84 + healAmt * 18 + (ally.stars || 1) * 4 + (simRiding(p, ally) ? 20 : 0) });
+              }
+            }
+            healTgts.sort((a, b) => b.pri - a.pri);
+            for (const h of healTgts.slice(0, isRoot ? 2 : 1)) acts.push(h);
+          }
+          // 4. Hangar Launch (Monolith Carrier: 3 EP, 1 Action, 1/Round, adjacent Circle/Square gets 1 free bonus action)
+          if (hasBpAbility(pl, 'hangar_launch') && canAct && !pl.launchUsed && p.energyPool >= 3) {
+            const pCells = simPlatCells(pl);
+            const launchTgts = [];
+            for (const ally of myPlats) {
+              if (ally.id === pl.id || ally.shape === 'rect' || ally.bonusActionUsed) continue;
+              if ((ally.actionsUsedThisRound || 0) === 0 && !ally.usedThisRound) continue;
+              const adj = simPlatCells(ally).some(([ar, ac]) => pCells.some(([pr, pc]) => boardDist(pr, pc, ar, ac) === 1));
+              if (adj) {
+                const allyRng = getEffectiveRange(ally, st);
+                const hasTgt = oppPlats.some(en => simPlatCells(ally).some(([ar, ac]) => simPlatCells(en).some(([er, ec]) => boardDist(ar, ac, er, ec) <= allyRng)));
+                launchTgts.push({ type: 'hangar_launch', platId: pl.id, targetId: ally.id, r: ally.row, c: ally.col, cost: 3, pri: 96 + (ally.atk || 1) * 8 + (hasTgt ? 28 : 0) });
+              }
+            }
+            launchTgts.sort((a, b) => b.pri - a.pri);
+            if (launchTgts.length > 0) acts.push(launchTgts[0]);
+          }
+          // 5. Conduit Boost (Overclock Forge: 2 EP, 0-Action, 1/Round, adjacent ally gets +1 action)
+          if (hasBpAbility(pl, 'conduit_boost') && !pl.boostUsed && p.energyPool >= 2) {
+            const pCells = simPlatCells(pl);
+            const boostTgts = [];
+            for (const ally of myPlats) {
+              if (ally.id === pl.id || ally.bonusActionUsed) continue;
+              if ((ally.actionsUsedThisRound || 0) === 0 && !ally.usedThisRound) continue;
+              const adj = simPlatCells(ally).some(([ar, ac]) => pCells.some(([pr, pc]) => boardDist(pr, pc, ar, ac) === 1));
+              if (adj) {
+                const allyRng = getEffectiveRange(ally, st);
+                const hasTgt = oppPlats.some(en => simPlatCells(ally).some(([ar, ac]) => simPlatCells(en).some(([er, ec]) => boardDist(ar, ac, er, ec) <= allyRng)));
+                boostTgts.push({ type: 'conduit_boost', platId: pl.id, targetId: ally.id, r: ally.row, c: ally.col, cost: 2, pri: 108 + (ally.atk || 1) * 8 + (hasTgt ? 28 : 0) });
+              }
+            }
+            boostTgts.sort((a, b) => b.pri - a.pri);
+            if (boostTgts.length > 0) acts.push(boostTgts[0]);
+          }
+          // 6. Overcharge Dash (Volt Skirmisher: 2 EP, 1 Action, move up to 3 tiles ignoring blockers)
+          if (hasBpAbility(pl, 'overcharge_dash') && canAct && p.energyPool >= 2) {
+            const tgt = oppPlats[0] || op.hero;
+            const curD = boardDist(pl.row, pl.col, tgt.row, tgt.col);
+            const dashes = [];
+            for (let r = 0; r < 6; r++) {
+              if (r === oppHome) continue;
+              for (let c = 0; c < 4; c++) {
+                const md = boardDist(pl.row, pl.col, r, c);
+                if (md === 0 || md > 3) continue;
+                const dCells = [[r, c]];
+                if (pl.shape === 'rect') {
+                  const r2 = r + (pl.backRow - pl.row), c2 = c + (pl.backCol - pl.col);
+                  if (r2 < 0 || r2 >= 6 || c2 < 0 || c2 >= 4) continue;
+                  dCells.push([r2, c2]);
+                }
+                let blocked = false;
+                for (const [cr, cc] of dCells) {
+                  const occ = simPlatAt(st, cr, cc), eh = simHeroAt(st, cr, cc);
+                  if (cr === oppHome || (occ && occ.id !== pl.id) || (eh && eh.id !== pid)) { blocked = true; break; }
+                }
+                if (blocked) continue;
+                const dt = boardDist(r, c, tgt.row, tgt.col);
+                if (dt < curD) {
+                  dashes.push({ type: 'overcharge_dash', platId: pl.id, r, c, cost: 2, dt, pri: (dt <= getEffectiveRange(pl, st) ? 94 : 74) + (curD - dt) * 6 });
+                }
+              }
+            }
+            dashes.sort((a, b) => b.pri - a.pri || a.dt - b.dt);
+            for (const dm of dashes.slice(0, isRoot ? 2 : 1)) acts.push({ type: dm.type, platId: dm.platId, r: dm.r, c: dm.c, cost: dm.cost, pri: dm.pri });
+          }
+          // 7. Tractor Surge (Grav-Puller: 2 EP, 1 Action, pull enemy within range 2 one tile closer)
+          if (hasBpAbility(pl, 'tractor_surge') && canAct && p.energyPool >= 2) {
+            const pCells = simPlatCells(pl);
+            const pullTgts = [];
+            for (const tp of oppPlats) {
+              if (isDisplacementImmune(tp, st)) continue;
+              const td = Math.min(...pCells.flatMap(([pr, pc]) => simPlatCells(tp).map(([tr, tc]) => boardDist(pr, pc, tr, tc))));
+              if (td > 1 && td <= 2) {
+                const followUp = myPlats.some(a => a.id !== pl.id && ((a.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[a.shape] || 1)) && boardDist(a.row, a.col, tp.row, tp.col) <= getEffectiveRange(a, st) + 1);
+                pullTgts.push({ type: 'tractor_surge', platId: pl.id, targetId: tp.id, r: tp.row, c: tp.col, cost: 2, pri: 102 + (tp.stars || 1) * 6 + (simRiding(op, tp) ? 20 : 0) + (followUp ? 22 : 0) });
+              }
+            }
+            pullTgts.sort((a, b) => b.pri - a.pri);
+            for (const pt of pullTgts.slice(0, isRoot ? 2 : 1)) acts.push(pt);
+          }
+          // 8. Event Horizon (Singularity Ark: 4 EP, 0-Action, 1/Round, pull all enemies within 2 tiles 1 space closer)
+          if (hasBpAbility(pl, 'event_horizon') && !pl.eventHorizonUsed && p.energyPool >= 4) {
+            const pCells = simPlatCells(pl);
+            const pullable = oppPlats.filter(en =>
+              !isDisplacementImmune(en, st) &&
+              simPlatCells(en).some(([er, ec]) => pCells.some(([pr, pc]) => boardDist(pr, pc, er, ec) <= 2))
+            );
+            if (pullable.length > 0) {
+              acts.push({ type: 'event_horizon', platId: pl.id, cost: 4, pri: 94 + pullable.length * 28 });
+            }
+          }
+        }
+      };
+
+      const simApplyBatchAbility = (st, pid, act, stochastic = true) => {
+        const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
+        const rollDmg = (dice, bonus = 0) => {
+          if (!stochastic) return dice * 0.5 + bonus * 0.5;
+          let h = bonus;
+          for (let i = 0; i < dice; i++) if (d(4) >= 3) h++;
+          return h;
+        };
+        if (act.type === 'phase_barrage') {
+          const pl = st.platforms.find(x => x.id === act.platId);
+          if (pl && !pl.phaseBarrageUsed) {
+            pl.phaseBarrageUsed = true;
+            if (!simRiding(p, pl)) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
+            p.energyPool -= act.cost;
+            const raw = rollDmg(pl.atk, pl.atkBonus || 0);
+            const tp = act.targetId ? st.platforms.find(x => x.id === act.targetId) : null;
+            if (tp) {
+              const defBlk = op.energyPool >= SHAPE_COST[tp.shape] ? rollDmg(tp.def, 0) * 0.5 : 0;
+              const dmg = tryRefractionCatch(op, tp, Math.max(0, raw - defBlk), true, st);
+              tp.hp -= dmg;
+              if (tp.hp <= 0) {
+                st.platforms = st.platforms.filter(x => x.id !== tp.id);
+                const db = op.dock.find(b => b.id === tp.dockBayId) || op.dock.find(b => b.shape === tp.shape && b.status === 'deployed');
+                if (db) { db.status = 'empty'; db.blueprint = null; }
+                if (simRiding(op, tp)) op.hp = Math.max(0, op.hp - 1);
+              }
+            } else {
+              simApplyHeroDmg(st, op, raw);
+            }
+          }
+          return true;
+        }
+        if (act.type === 'cataclysm_core') {
+          const pl = st.platforms.find(x => x.id === act.platId);
+          if (pl && !pl.cataclysmUsed) {
+            pl.cataclysmUsed = true;
+            st.reactionsLocked = true;
+            if (!simRiding(p, pl)) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
+            p.energyPool -= act.cost;
+            const zc = [[act.r, act.c], [act.r, act.c + 1], [act.r + 1, act.c], [act.r + 1, act.c + 1]];
+            st.platforms.filter(en => en.owner !== pid && simPlatCells(en).some(([er, ec]) => zc.some(([zr, zc2]) => er === zr && ec === zc2))).forEach(en => {
+              const minHp = hasTetherWallProtection(en, st) ? 1 : 0;
+              en.hp = Math.max(minHp, en.hp - 2);
+            });
+            st.platforms = st.platforms.filter(x => x.hp > 0);
+          }
+          return true;
+        }
+        if (act.type === 'nanite_mend') {
+          const pl = st.platforms.find(x => x.id === act.platId);
+          const tp = st.platforms.find(x => x.id === act.targetId);
+          if (pl && tp && !pl.mendedThisRound) {
+            pl.mendedThisRound = true;
+            if (!simRiding(p, pl)) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
+            p.energyPool -= act.cost;
+            const maxHp = tp.maxHp || tp.hp;
+            tp.hp = Math.min(maxHp, tp.hp + 2);
+          }
+          return true;
+        }
+        if (act.type === 'hangar_launch') {
+          const pl = st.platforms.find(x => x.id === act.platId);
+          const tp = st.platforms.find(x => x.id === act.targetId);
+          if (pl && tp && !pl.launchUsed && !tp.bonusActionUsed) {
+            pl.launchUsed = true;
+            tp.bonusActionUsed = true;
+            tp.freeBonusAction = true;
+            tp.actionsUsedThisRound = Math.max(0, (tp.actionsUsedThisRound || 0) - 1);
+            tp.usedThisRound = tp.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[tp.shape] || 1);
+            if (!simRiding(p, pl)) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
+            p.energyPool -= act.cost;
+          }
+          return true;
+        }
+        if (act.type === 'conduit_boost') {
+          const pl = st.platforms.find(x => x.id === act.platId);
+          const tp = st.platforms.find(x => x.id === act.targetId);
+          if (pl && tp && !pl.boostUsed && !tp.bonusActionUsed) {
+            pl.boostUsed = true;
+            tp.bonusActionUsed = true;
+            tp.actionsUsedThisRound = Math.max(0, (tp.actionsUsedThisRound || 0) - 1);
+            tp.usedThisRound = tp.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[tp.shape] || 1);
+            p.energyPool -= act.cost;
+          }
+          return true;
+        }
+        if (act.type === 'overcharge_dash') {
+          const pl = st.platforms.find(x => x.id === act.platId);
+          if (pl) {
+            const wasR = simRiding(p, pl), dr = act.r - pl.row, dc = act.c - pl.col;
+            if (!wasR) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
+            p.energyPool -= act.cost;
+            pl.row = act.r; pl.col = act.c;
+            if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
+            if (wasR) { p.hero.row += dr; p.hero.col += dc; }
+          }
+          return true;
+        }
+        if (act.type === 'tractor_surge') {
+          const pl = st.platforms.find(x => x.id === act.platId);
+          const tp = st.platforms.find(x => x.id === act.targetId);
+          if (pl && tp) {
+            if (!simRiding(p, pl)) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
+            p.energyPool -= act.cost;
+            displacePlatform(tp, pl.row, pl.col, 'pull', st);
+          }
+          return true;
+        }
+        if (act.type === 'event_horizon') {
+          const pl = st.platforms.find(x => x.id === act.platId);
+          if (pl && !pl.eventHorizonUsed) {
+            pl.eventHorizonUsed = true;
+            p.energyPool -= act.cost;
+            const pCells = simPlatCells(pl);
+            const targets = st.platforms
+              .filter(en => en.owner !== pid && simPlatCells(en).some(([er, ec]) => pCells.some(([pr, pc]) => boardDist(pr, pc, er, ec) <= 2)))
+              .map(en => ({ en, d: Math.min(...simPlatCells(en).flatMap(([er, ec]) => pCells.map(([pr, pc]) => boardDist(pr, pc, er, ec)))) }))
+              .sort((a, b) => a.d - b.d);
+            for (const { en } of targets) displacePlatform(en, pl.row, pl.col, 'pull', st);
+          }
+          return true;
+        }
+        return false;
+      };
+
+
+      const simComputeRawAtk = (st, pid, pl, tp, stochastic = true) => {
+        const p = st.players[pid];
+        const dampened = st.platforms.some(en => en.owner !== pid && hasBpAbility(en, 'signal_dampener') &&
+          simPlatCells(pl).some(([pr, pc]) => simPlatCells(en).some(([er, ec]) => boardDist(pr, pc, er, ec) <= 2)));
+        const effBonus = Math.max(0, (pl.atkBonus || 0) - (dampened ? 1 : 0));
+        const isExplosive = !!(pl.explosive || hasBpAbility(pl, 'explosive'));
+        let raw = 0;
+        if (!stochastic) {
+          raw = pl.atk * (isExplosive ? 0.75 : 0.5) + effBonus * 0.5;
+        } else {
+          raw = effBonus;
+          for (let i = 0; i < pl.atk; i++) {
+            const r = d(4);
+            if (isExplosive && r === 4) raw += 2;
+            else if (r >= 3) raw += 1;
+          }
+        }
+        if (hasBpAbility(pl, 'focal_flare') && p.energyPool >= 2) {
+          p.energyPool -= 2;
+          raw += stochastic ? (d(4) >= 3 ? 1 : 0) : 0.5;
+        }
+        if (tp && hasBpAbility(pl, 'refracted_lance')) {
+          const adjStone = simPlatCells(tp).some(([tr, tc]) => spaceNodes(tr, tc).some(([nr, nc]) => !!st.nodes[`${nr},${nc}`]));
+          if (adjStone) raw += 1;
+        }
+        return raw;
+      };
+
+      const simApplyOnHitPassives = (st, pid, pl, tp, dmg) => {
+        const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
+        if (dmg > 0 && tp) {
+          if (hasBpAbility(pl, 'chain_spark')) {
+            const arcTgt = st.platforms.find(x => x.owner !== pid && x.id !== tp.id &&
+              simPlatCells(x).some(([xr, xc]) => simPlatCells(tp).some(([tr, tc]) => boardDist(xr, xc, tr, tc) === 1)));
+            if (arcTgt) {
+              const floor = hasTetherWallProtection(arcTgt, st) ? 1 : 0;
+              arcTgt.hp = Math.max(floor, arcTgt.hp - 1);
+              if (arcTgt.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== arcTgt.id);
+            }
+          }
+          if (hasBpAbility(pl, 'energy_tap') && !pl.energyTapUsed && op.energyPool >= 1) {
+            pl.energyTapUsed = true;
+            op.energyPool -= 1;
+            p.energyPool = Math.min(18, p.energyPool + 1);
+          }
+          if (hasBpAbility(pl, 'sunder_plating')) {
+            if (getEffectiveArmor(tp, st) > 0) tp.sunderedArmor = (tp.sunderedArmor || 0) + 1;
+            else tp.sunderedDef = (tp.sunderedDef || 0) + 1;
+          }
+          if (hasBpAbility(pl, 'polarity_eject') && p.energyPool >= 3 && tp.hp > 0) {
+            p.energyPool -= 3;
+            displacePlatform(tp, pl.row, pl.col, 'push', st);
+            const nonRedIdx = op.orbit.findIndex(s => s !== 'red');
+            if (nonRedIdx !== -1) op.orbit.splice(nonRedIdx, 1);
+          }
+        }
+        if (tp && hasBpAbility(pl, 'recoil_slide')) {
+          const dr = Math.sign(pl.row - tp.row), dc = Math.sign(pl.col - tp.col);
+          const nr = pl.row + dr, nc = pl.col + dc;
+          if ((dr !== 0 || dc !== 0) && nr >= 0 && nr < 6 && nc >= 0 && nc < 4 && simCanMovePlat(st, p, nr, nc, pl)) {
+            const wasR = simRiding(p, pl);
+            pl.row = nr; pl.col = nc;
+            if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
+            if (wasR) { p.hero.row += dr; p.hero.col += dc; }
+          }
+        }
+      };
+
+      const simEvalBatchAuras = (st, pid) => {
+        const p = st.players[pid];
+        let bonus = 0;
+        const myPlats = st.platforms.filter(x => x.owner === pid);
+        const oppPlats = st.platforms.filter(x => x.owner !== pid);
+        const hasDockOrHand = p.hand.length > 0 || p.dock.some(b => b.status === 'equipped');
+        const hasCircleReady = p.hand.some(c => c.shape === 'circle') || p.dock.some(b => b.status === 'equipped' && b.shape === 'circle');
+        const hasRedOrStone = p.stonePool > 0 || Object.values(st.nodes).some(n => n && n.type === 'red');
+        for (const pl of myPlats) {
+          const pCells = simPlatCells(pl);
+          if (hasBpAbility(pl, 'aegis_bastion')) {
+            const adj = myPlats.filter(a => a.id !== pl.id && simPlatCells(a).some(([ar, ac]) => pCells.some(([pr, pc]) => boardDist(pr, pc, ar, ac) === 1))).length;
+            bonus += adj * 14;
+          }
+          if (hasBpAbility(pl, 'tether_wall')) {
+            const adj = myPlats.filter(a => a.id !== pl.id && simPlatCells(a).some(([ar, ac]) => pCells.some(([pr, pc]) => boardDist(pr, pc, ar, ac) === 1))).length;
+            bonus += adj * 8;
+          }
+          if (hasBpAbility(pl, 'gravitic_anchor')) {
+            const adj = myPlats.filter(a => a.id !== pl.id && simPlatCells(a).some(([ar, ac]) => pCells.some(([pr, pc]) => boardDist(pr, pc, ar, ac) === 1))).length;
+            bonus += adj * 7;
+          }
+          if (hasBpAbility(pl, 'ley_anchor') && hasDockOrHand) bonus += 10;
+          if (pl.shape === 'rect' && hasBpAbility(pl, 'forward_bay') && hasCircleReady) bonus += 10;
+          if (hasBpAbility(pl, 'psychic_relay') && hasRedOrStone) bonus += 9;
+          if (hasBpAbility(pl, 'relay_echo')) {
+            const near = myPlats.filter(a => a.id !== pl.id && simPlatCells(a).some(([ar, ac]) => pCells.some(([pr, pc]) => boardDist(pr, pc, ar, ac) <= 2))).length;
+            bonus += near * 9;
+          }
+          if (hasBpAbility(pl, 'signal_dampener')) {
+            const damp = oppPlats.filter(e => simPlatCells(e).some(([er, ec]) => pCells.some(([pr, pc]) => boardDist(pr, pc, er, ec) <= 2))).length;
+            bonus += damp * 11;
+          }
+        }
+        return bonus;
+      };
+
+      const executeBatchAbility = (ai, opp, chosen) => {
+        if (!chosen || !chosen.type) return false;
+        const aiId = ai.id;
+        if (['phase_barrage', 'cataclysm_core', 'nanite_mend', 'overcharge_dash', 'tractor_surge'].includes(chosen.type)) {
+          const pl = G.platforms.find(x => x.id === chosen.platId);
+          if (pl) {
+            const prevLogLen = G.log ? G.log.length : 0;
+            UIState.fxPaused = false;
+            G.actionMode = { type: chosen.type, platId: pl.id };
+            onCellClick(chosen.r, chosen.c, true);
+            if (!G.winner && G.activePlayer === aiId && !ai.passed && (G.log ? G.log.length : 0) === prevLogLen) doPass();
+            return true;
+          }
+        } else if (chosen.type === 'hangar_launch' || chosen.type === 'conduit_boost') {
+          const pl = G.platforms.find(x => x.id === chosen.platId);
+          if (pl) {
+            const prevLogLen = G.log ? G.log.length : 0;
+            UIState.fxPaused = false;
+            G.actionMode = { type: chosen.type, platId: pl.id };
+            onCellClick(chosen.r, chosen.c, true);
+            if (!G.winner && G.activePlayer === aiId && !ai.passed) {
+              if ((G.log ? G.log.length : 0) === prevLogLen) doPass();
+              else maybeTriggerAI(false);
+            }
+            return true;
+          }
+        } else if (chosen.type === 'event_horizon') {
+          const pl = G.platforms.find(x => x.id === chosen.platId);
+          if (pl && !pl.eventHorizonUsed && ai.energyPool >= 4) {
+            pl.eventHorizonUsed = true;
+            spendEP(ai, 4);
+            const targets = G.platforms
+              .filter(en => en.owner !== aiId && platCells(en).some(([er, ec]) => platDist(pl, er, ec) <= 2))
+              .map(en => ({ en, d: Math.min(...platCells(en).map(([er, ec]) => platDist(pl, er, ec))) }))
+              .sort((a, b) => a.d - b.d);
+            let pulledCount = 0;
+            for (const { en } of targets) {
+              const res = displacePlatform(en, pl.row, pl.col, 'pull', G);
+              if (res.moved) { pulledCount++; spawnCombatFloat(res.r, res.c, 'HORIZON PULL', 'dmg'); }
+              else if (res.reason === 'gravitic_anchor') { spawnCombatFloat(en.row, en.col, 'ANCHORED', 'blk'); }
+            }
+            SFX.play('duel');
+            addLog(`${pl.name} activates Event Horizon (4 EP, 0-Action) — pulled ${pulledCount} enemy platform(s)!`, 'text-purple-300 font-bold');
+            render();
+            if (!G.winner && G.activePlayer === aiId && !ai.passed) maybeTriggerAI(false);
+            return true;
+          }
+        }
+        return false;
       };
 
       const runISMCTSTurn = ({ aiId, oppId, unseenPool, rootState = null, maxIters, timeBudgetMs = 500, maxDepth = 8, rolloutPlies = 8, rolloutBias = 0.78, progBiasWeight = 0.25, ucbC = 1.05, evalScale = 300, modelCenterRedSpawn = false, genActions, applyAction, evaluate }) => {
@@ -17632,6 +18220,7 @@
         try { EngineBridge.setThinkingStatus(''); } catch (_) {}
         if (!chosen || !chosen.type) { doPass(); return; }
         const aiId = ai.id, oppId = opp.id;
+        if (executeBatchAbility(ai, opp, chosen)) return;
 if (chosen.type === 'atk_plat') {
           const pl = G.platforms.find(x => x.id === chosen.platId);
           const tp = G.platforms.find(x => x.id === chosen.targetId);
@@ -17650,9 +18239,11 @@ if (chosen.type === 'atk_plat') {
           const pl = G.platforms.find(x => x.id === chosen.platId);
           if (pl) {
             const wasR = isHeroRiding(ai, pl);
+            const dr = chosen.r - pl.row, dc = chosen.c - pl.col;
             spendPlatAction(ai, pl); spendEP(ai, chosen.cost);
             pl.row = chosen.r; pl.col = chosen.c;
-            if (wasR) { ai.hero.row = chosen.r; ai.hero.col = chosen.c; }
+            if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
+            if (wasR) { ai.hero.row += dr; ai.hero.col += dc; }
             G.recentAnim = { kind: 'move_plat', platId: pl.id, heroPid: wasR ? ai.id : null, ts: Date.now() };
             const tp = chosen.targetId ? G.platforms.find(x => x.id === chosen.targetId) : null;
             const th = !tp && opp.hero.row === chosen.tr && opp.hero.col === chosen.tc ? opp : null;
@@ -17753,7 +18344,9 @@ if (chosen.type === 'atk_plat') {
           if (pl) {
             pl._prevPos = { row: pl.row, col: pl.col, round: G.round };
             const wasR = isHeroRiding(ai, pl), dr = chosen.r - pl.row, dc = chosen.c - pl.col;
-            spendPlatAction(ai, pl); spendEP(ai, chosen.cost);
+            const useSlip = hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed && !platformAt(chosen.r, chosen.c);
+            const moveCost = useSlip ? 0 : chosen.cost;
+            spendPlatAction(ai, pl); if (moveCost > 0) spendEP(ai, moveCost); if (useSlip) pl.slipstreamUsed = true;
             pl.row = chosen.r; pl.col = chosen.c;
             if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
             if (wasR) { ai.hero.row += dr; ai.hero.col += dc; }
@@ -17826,6 +18419,11 @@ if (chosen.type === 'atk_plat') {
           `const simCanSummon = ${simCanSummon.toString()};`,
           `const simCanMovePlat = ${simCanMovePlat.toString()};`,
           `const simAdvanceRound = ${simAdvanceRound.toString()};`,
+          `const simGenBatchAbilities = ${simGenBatchAbilities.toString()};`,
+          `const simApplyBatchAbility = ${simApplyBatchAbility.toString()};`,
+          `const simComputeRawAtk = ${simComputeRawAtk.toString()};`,
+          `const simApplyOnHitPassives = ${simApplyOnHitPassives.toString()};`,
+          `const simEvalBatchAuras = ${simEvalBatchAuras.toString()};`,
           `const ArchetypeAI = (() => { const scoreStateBonus = ${ArchetypeAI.scoreStateBonus.toString()}; const actionBias = ${ArchetypeAI.actionBias.toString()}; return { scoreStateBonus, actionBias }; })();`,
           `const runISMCTSTurn = ${runISMCTSTurn.toString()};`,
           `self.onmessage = function(e) {`,
@@ -17948,7 +18546,7 @@ if (chosen.type === 'atk_plat') {
         }
       };
 
-      return { buildUnseenPool, cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simAdvanceRound, runISMCTSTurn, buildWorkerSource, runISMCTSAsync, executeChosenAction, terminateWorker };
+      return { buildUnseenPool, cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simAdvanceRound, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility, runISMCTSTurn, buildWorkerSource, runISMCTSAsync, executeChosenAction, terminateWorker };
     })();
 
     function runMasterAITurn() {
@@ -17959,7 +18557,7 @@ if (chosen.type === 'atk_plat') {
       if (ai.passed || !ai.isAI || G.winner) return;
 
       // Fast lightweight state helpers for 2-ply minimax search
-      const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat } = SimEngine;
+      const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
 
       const evaluate = (st, pid) => {
         const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1], w = MASTER_WEIGHTS;
@@ -18012,6 +18610,7 @@ if (chosen.type === 'atk_plat') {
         for (const v of Object.values(st.nodes)) if (v.type === 'grey' && v.owner === pid) myStones++;
         sc += myStones * w.stoneCluster;
         if (st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype) {
+          sc += simEvalBatchAuras(st, pid);
           sc += ArchetypeAI.scoreStateBonus(st, pid, st.aiPersonalities[pid].archetype);
         }
         return sc;
@@ -18023,10 +18622,10 @@ if (chosen.type === 'atk_plat') {
         for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
           const cost = SHAPE_COST[pl.shape];
           if (p.energyPool < cost) continue;
-          for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= pl.range)) {
+          for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= getEffectiveRange(pl, st))) {
             acts.push({ type: 'atk_plat', platId: pl.id, targetId: tp.id, cost });
           }
-          if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= pl.range) {
+          if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= getEffectiveRange(pl, st)) {
             if (hasBpAbility(pl, 'obliteration_beam') && !pl.obliteratedThisRound) {
               acts.push({ type: 'obliteration', platId: pl.id, cost });
             }
@@ -18083,7 +18682,7 @@ if (chosen.type === 'atk_plat') {
             if (v.type !== 'red') continue;
             const [nr, nc] = k.split(',').map(Number);
             if (simHomeAdv(st, op) && (nr === oppHome || nr === oppHome + 1)) continue;
-            const cost = 1 + spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+            const cost = 1 + getEffectiveNodeDist(p, nr, nc, st);
             if (p.energyPool >= cost) {
               const oppNear = spaceToNodeDist(op.hero.row, op.hero.col, nr, nc) <= 2 || st.platforms.some(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => spaceToNodeDist(pr, pc, nr, nc))) <= 1);
               if (!oppNear || (p.energyPool - cost) >= op.energyPool - 1) {
@@ -18108,7 +18707,7 @@ if (chosen.type === 'atk_plat') {
           let best = null;
           for (let r = 0; r < 6; r++) {
             for (let c = 0; c < 4; c++) {
-              const cost = bp.stars + boardDist(p.hero.row, p.hero.col, r, c);
+              const cost = getSummonCost(p, bp, r, c, st);
               const bc = simCanSummon(st, p, bp, r, c);
               if (p.energyPool >= cost && bc) {
                 const sc = (r === p.hero.row && c === p.hero.col ? -10 : 0) + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
@@ -18125,7 +18724,7 @@ if (chosen.type === 'atk_plat') {
               for (const [nr, nc] of spaceNodes(r, c)) {
                 const k = `${nr},${nc}`;
                 if (!st.nodes[k] && !(nr === 3 && nc === 2)) {
-                  const cost = 1 + spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+                  const cost = 1 + getEffectiveNodeDist(p, nr, nc, st);
                   if (p.energyPool >= cost && cost <= 3) {
                     const adj = spaceNodes(r, c).filter(([ar, ac]) => st.nodes[`${ar},${ac}`]).length;
                     cands.push({ key: k, nr, nc, cost, sc: cost - adj * 1.6 + Math.abs(r - 2.5) * 0.3 });
@@ -18138,7 +18737,7 @@ if (chosen.type === 'atk_plat') {
           if (cands[0]) acts.push({ type: 'stone', ...cands[0] });
         }
         for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
-          const cost = SHAPE_COST[pl.shape];
+          const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
           if (p.energyPool < cost) continue;
           const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
           let best = null, bestD = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col)));
@@ -18153,6 +18752,7 @@ if (chosen.type === 'atk_plat') {
           }
           if (best) acts.push({ type: 'move_plat', platId: pl.id, r: best[0], c: best[1], cost });
         }
+        simGenBatchAbilities(st, pid, acts, true);
         if (p.hand.length < getHandCap(p) && p.energyPool >= 1 && (G.players[pid].deck.length > 0 || G.players[pid].discard.length > 0)) acts.push({ type: 'draw' });
         if (p.regen <= 4 && p.energyPool >= 3) acts.push({ type: 'pow_med' });
         if (p.orbit.length < 8 && p.energyPool >= 1 && (p.stonePool > 0 || p.energyBank > 0) && (p.energyPool <= 3 || acts.length === 0)) acts.push({ type: 'orb_med' });
@@ -18161,14 +18761,21 @@ if (chosen.type === 'atk_plat') {
       };
 
       const applySimAction = (st, pid, act) => {
+        if (simApplyBatchAbility(st, pid, act, false)) return;
         const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
         if (act.type === 'atk_plat') {
           const pl = st.platforms.find(x => x.id === act.platId), tp = st.platforms.find(x => x.id === act.targetId);
           if (pl && tp) {
             if (!simRiding(p, pl)) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
             p.energyPool -= act.cost;
-            const dmg = Math.max(0, pl.atk * 0.5 - (op.energyPool >= SHAPE_COST[tp.shape] ? tp.def * 0.25 : 0));
+            const isRanged = getEffectiveRange(pl, st) >= 2;
+            pl.relayEchoUsed = true;
+            const rawAtk = simComputeRawAtk(st, pid, pl, tp, false);
+            const effDef = Math.max(1, (tp.def || 1) - (tp.sunderedDef || 0));
+            const rawDmg = Math.max(0, rawAtk - (op.energyPool >= SHAPE_COST[tp.shape] ? effDef * 0.25 : 0) - getEffectiveArmor(tp, st));
+            const dmg = tryRefractionCatch(op, tp, rawDmg, isRanged, st);
             tp.hp -= dmg;
+            simApplyOnHitPassives(st, pid, pl, tp, dmg);
             if (tp.hp <= 0) {
               st.platforms = st.platforms.filter(x => x.id !== tp.id);
               const db = op.dock.find(b => b.id === tp.dockBayId) || op.dock.find(b => b.shape === tp.shape && b.status === 'deployed'); if (db) { db.status = 'empty'; db.blueprint = null; }
@@ -18208,7 +18815,7 @@ if (chosen.type === 'atk_plat') {
             p.energyPool -= act.cost;
             p.regen = Math.max(1, p.regen - SHAPE_STONES[bp.shape]);
             bay.status = 'deployed';
-            st.platforms.push({ id: st.nextPlatId++, owner: pid, dockBayId: bay.id, bpId: bp.id, abilityId: bp.abilityId || null, abilityIds: Array.isArray(bp.abilityIds) ? [...bp.abilityIds] : null, shape: bp.shape, stars: bp.stars, hp: bp.hp, move: bp.move, range: bp.range, atk: bp.atk, def: bp.def, row: act.r, col: act.c, backRow: act.bc[0], backCol: act.bc[1], actionsUsedThisRound: 0, usedThisRound: false });
+            st.platforms.push({ id: st.nextPlatId++, owner: pid, dockBayId: bay.id, bpId: bp.id, abilityId: bp.abilityId || null, abilityIds: Array.isArray(bp.abilityIds) ? [...bp.abilityIds] : null, shape: bp.shape, stars: bp.stars, hp: bp.hp, maxHp: bp.hp, move: bp.move, range: bp.range, atk: bp.atk, atkBonus: bp.atkBonus || 0, def: bp.def, armor: bp.armor || 0, explosive: !!bp.explosive, phase: !!bp.phase, pierce: !!bp.pierce, row: act.r, col: act.c, backRow: act.bc[0], backCol: act.bc[1], actionsUsedThisRound: 0, usedThisRound: false });
           }
         } else if (act.type === 'stone') {
           p.energyPool -= act.cost;
@@ -18219,6 +18826,7 @@ if (chosen.type === 'atk_plat') {
           if (pl) {
             const wasR = simRiding(p, pl), dr = act.r - pl.row, dc = act.c - pl.col;
             if (!wasR) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
+            if (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed && act.cost === 0) pl.slipstreamUsed = true;
             p.energyPool -= act.cost;
             pl.row = act.r; pl.col = act.c;
             if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
@@ -18239,6 +18847,7 @@ if (chosen.type === 'atk_plat') {
             const wasR = simRiding(p, pl), dr = act.r - pl.row, dc = act.c - pl.col;
             if (!wasR) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
             p.energyPool -= act.cost; pl.row = act.r; pl.col = act.c;
+            if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
             if (wasR) { p.hero.row += dr; p.hero.col += dc; }
             const tp = act.targetId ? st.platforms.find(x => x.id === act.targetId) : null;
             if (tp) { tp.hp -= pl.atk * 0.5; if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
@@ -18247,7 +18856,7 @@ if (chosen.type === 'atk_plat') {
         } else if (act.type === 'mortar') {
           p.energyPool -= act.cost;
           st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, act.r, act.c))) <= 1).forEach(tp => {
-            tp.hp -= Math.max(0, 0.5 - (tp.armor || 0) * 0.5);
+            tp.hp -= Math.max(0, 0.5 - getEffectiveArmor(tp, st) * 0.5);
           });
           st.platforms = st.platforms.filter(x => x.hp > 0);
         } else if (act.type === 'pds') {
@@ -18400,11 +19009,15 @@ if (chosen.type === 'atk_plat') {
         addLog(`${ai.name} placed a Summoning Stone at (${chosen.nr},${chosen.nc}).`, 'text-purple-300');
         endActionTurn();
         return;
+      } else if (executeBatchAbility(ai, opp, chosen)) {
+        return;
       } else if (chosen.type === 'move_plat') {
         const pl = G.platforms.find(x => x.id === chosen.platId);
         if (pl) {
           const wasR = isHeroRiding(ai, pl), dr = chosen.r - pl.row, dc = chosen.c - pl.col;
-          spendPlatAction(ai, pl); spendEP(ai, chosen.cost);
+          const useSlip = hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed && !platformAt(chosen.r, chosen.c);
+          const moveCost = useSlip ? 0 : chosen.cost;
+          spendPlatAction(ai, pl); if (moveCost > 0) spendEP(ai, moveCost); if (useSlip) pl.slipstreamUsed = true;
           pl.row = chosen.r; pl.col = chosen.c;
           if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
           if (wasR) { ai.hero.row += dr; ai.hero.col += dc; }
@@ -18429,10 +19042,12 @@ if (chosen.type === 'atk_plat') {
         const pl = G.platforms.find(x => x.id === chosen.platId);
         if (pl) {
           const wasR = isHeroRiding(ai, pl);
+          const dr = chosen.r - pl.row, dc = chosen.c - pl.col;
           spendPlatAction(ai, pl);
           spendEP(ai, chosen.cost);
           pl.row = chosen.r; pl.col = chosen.c;
-          if (wasR) { ai.hero.row = chosen.r; ai.hero.col = chosen.c; }
+          if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
+          if (wasR) { ai.hero.row += dr; ai.hero.col += dc; }
           G.recentAnim = { kind: 'move_plat', platId: pl.id, heroPid: wasR ? ai.id : null, ts: Date.now() };
           const tp = chosen.targetId ? G.platforms.find(x => x.id === chosen.targetId) : null;
           const th = !tp && opp.hero.row === chosen.tr && opp.hero.col === chosen.tc ? opp : null;
@@ -18513,11 +19128,11 @@ if (chosen.type === 'atk_plat') {
             const bp = bay.blueprint;
             if (getPilotLevel(ai) < SHAPE_PILOT_REQ[bp.shape]) return false;
             for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) {
-              if (canSummonAt(ai, bp, r, c) && bp.stars + boardDist(ai.hero.row, ai.hero.col, r, c) === ep1) return true;
+              if (canSummonAt(ai, bp, r, c) && getSummonCost(ai, bp, r, c) === ep1) return true;
             }
             return false;
           });
-          const unlocksCenterRed = G.nodes['3,2'] && G.nodes['3,2'].type === 'red' && (1 + spaceToNodeDist(ai.hero.row, ai.hero.col, 3, 2)) === ep1 && ai.orbit.length < 8;
+          const unlocksCenterRed = G.nodes['3,2'] && G.nodes['3,2'].type === 'red' && (1 + getEffectiveNodeDist(ai, 3, 2)) === ep1 && ai.orbit.length < 8;
           const isLateFinish = G.round >= 11 && (opp.hp <= 8 || countOrbit(ai, 'red') >= 5) && ai.energyPool < 5;
           const isEmergencyCash = ai.hp <= 6 && ai.energyPool < 3;
           const isOrbitFullCash = ai.orbit.length >= 8 && ai.energyPool < 7;
@@ -18553,7 +19168,7 @@ if (chosen.type === 'atk_plat') {
         if (runUpperAIPreSearchEconomy(ai, opp, 'conservative')) return;
 
         // Note: deck arrays are NEVER copied or inspected — zero deck peeking!
-        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat } = SimEngine;
+        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
 
         const evaluate = (st, pid) => {
           const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
@@ -18652,7 +19267,8 @@ if (chosen.type === 'atk_plat') {
           for (const v of Object.values(st.nodes)) if (v.type === 'grey' && v.owner === pid) myStones++;
           sc += myStones * w.stoneCluster;
           if (st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype) {
-            sc += ArchetypeAI.scoreStateBonus(st, pid, st.aiPersonalities[pid].archetype);
+            sc += simEvalBatchAuras(st, pid);
+          sc += ArchetypeAI.scoreStateBonus(st, pid, st.aiPersonalities[pid].archetype);
           }
           return sc;
         };
@@ -18663,10 +19279,10 @@ if (chosen.type === 'atk_plat') {
           for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
             const cost = SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
-            for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= pl.range)) {
+            for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= getEffectiveRange(pl, st))) {
               acts.push({ type: 'atk_plat', platId: pl.id, targetId: tp.id, cost });
             }
-            if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= pl.range) {
+            if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= getEffectiveRange(pl, st)) {
               if (hasBpAbility(pl, 'obliteration_beam') && !pl.obliteratedThisRound) {
                 acts.push({ type: 'obliteration', platId: pl.id, cost });
               }
@@ -18729,9 +19345,9 @@ if (chosen.type === 'atk_plat') {
               if (v.type !== 'red') continue;
               const [nr, nc] = k.split(',').map(Number);
               if (simHomeAdv(st, op) && (nr === oppHome || nr === oppHome + 1)) continue;
-              const cost = 1 + spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+              const cost = 1 + getEffectiveNodeDist(p, nr, nc, st);
               if (p.energyPool >= cost) {
-                const aiNodeDist = spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+                const aiNodeDist = getEffectiveNodeDist(p, nr, nc, st);
                 const oppNear = spaceToNodeDist(op.hero.row, op.hero.col, nr, nc) <= 2 || st.platforms.some(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => spaceToNodeDist(pr, pc, nr, nc))) <= 1);
                 const remAfter = p.energyPool - cost;
                 const pushRiskHigh = aiNodeDist <= 2 && op.energyPool >= 4 && remAfter < 4;
@@ -18759,7 +19375,7 @@ if (chosen.type === 'atk_plat') {
             const spots = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
-                const cost = bp.stars + boardDist(p.hero.row, p.hero.col, r, c);
+                const cost = getSummonCost(p, bp, r, c, st);
                 const bc = simCanSummon(st, p, bp, r, c);
                 if (p.energyPool >= cost && bc) {
                   const sc = (r === p.hero.row && c === p.hero.col ? -10 : 0) + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
@@ -18779,7 +19395,7 @@ if (chosen.type === 'atk_plat') {
                   const k = `${nr},${nc}`;
                   if (!st.nodes[k] && !(nr === 3 && nc === 2) && !seen.has(k)) {
                     seen.add(k);
-                    const cost = 1 + spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+                    const cost = 1 + getEffectiveNodeDist(p, nr, nc, st);
                     if (p.energyPool >= cost && cost <= 3) {
                       const adj = spaceNodes(r, c).filter(([ar, ac]) => st.nodes[`${ar},${ac}`]).length;
                       const neededStones = p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'rect') ? 3 : (p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'square') ? 2 : 1);
@@ -18794,7 +19410,7 @@ if (chosen.type === 'atk_plat') {
             for (const scnd of cands.slice(0, multiBranch ? 3 : 1)) acts.push({ type: 'stone', ...scnd });
           }
           for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
-            const cost = SHAPE_COST[pl.shape];
+            const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
             const moves = [];
@@ -18809,6 +19425,7 @@ if (chosen.type === 'atk_plat') {
             moves.sort((a, b) => a.dt - b.dt);
             for (const mv of moves.slice(0, multiBranch ? 2 : 1)) acts.push({ type: 'move_plat', platId: pl.id, r: mv.r, c: mv.c, cost });
           }
+          simGenBatchAbilities(st, pid, acts, multiBranch);
           if ((p.hand.length + (p.virtualDraws || 0)) < getHandCap(p) && p.energyPool >= 1 && (p.deckCount - (p.virtualDraws || 0)) > 0) acts.push({ type: 'draw' });
           if (p.regen <= 4 && p.energyPool >= 2) {
             const pmEP = Math.min(5, p.energyPool, 6 - p.regen);
@@ -18822,6 +19439,7 @@ if (chosen.type === 'atk_plat') {
         };
 
         const applySimAction = (st, pid, act) => {
+          if (simApplyBatchAbility(st, pid, act, false)) return;
           const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
           if (act.type === 'atk_plat') {
             const pl = st.platforms.find(x => x.id === act.platId), tp = st.platforms.find(x => x.id === act.targetId);
@@ -18830,9 +19448,14 @@ if (chosen.type === 'atk_plat') {
               p.energyPool -= act.cost;
               const react = hasBpAbility(tp, 'reactive_plating') && op.energyPool >= 2 ? 0.5 : 0;
               const phalanxOv = hasBpAbility(tp, 'phalanx') && op.energyPool >= 3 && pl.atk >= 4 ? 2.0 : (op.energyPool >= SHAPE_COST[tp.shape] ? tp.def * 0.25 : 0);
-              const armor = hasBpAbility(tp, 'heavy_plating') ? 1 : 0;
-              const dmg = Math.max(0, pl.atk * 0.5 + (pl.atkBonus || 0) * 0.5 - phalanxOv - react - armor);
+              const isRanged = getEffectiveRange(pl, st) >= 2;
+              pl.relayEchoUsed = true;
+              const armor = getEffectiveArmor(tp, st);
+              const rawAtk = simComputeRawAtk(st, pid, pl, tp, false);
+              const rawDmg = Math.max(0, rawAtk - phalanxOv - react - armor);
+              const dmg = tryRefractionCatch(op, tp, rawDmg, isRanged, st);
               tp.hp -= dmg;
+              simApplyOnHitPassives(st, pid, pl, tp, dmg);
               if (tp.hp <= 0) {
                 st.platforms = st.platforms.filter(x => x.id !== tp.id);
                 const db = op.dock.find(b => b.id === tp.dockBayId) || op.dock.find(b => b.shape === tp.shape && b.status === 'deployed'); if (db) { db.status = 'empty'; db.blueprint = null; }
@@ -18873,7 +19496,7 @@ if (chosen.type === 'atk_plat') {
             if (bay) {
               const bp = bay.blueprint;
               p.energyPool -= act.cost; p.regen = Math.max(1, p.regen - SHAPE_STONES[bp.shape]); bay.status = 'deployed';
-              st.platforms.push({ id: st.nextPlatId++, owner: pid, dockBayId: bay.id, bpId: bp.id, abilityId: bp.abilityId || null, abilityIds: Array.isArray(bp.abilityIds) ? [...bp.abilityIds] : null, shape: bp.shape, stars: bp.stars, hp: bp.hp, move: bp.move, range: bp.range, atk: bp.atk, atkBonus: bp.atkBonus || 0, def: bp.def, row: act.r, col: act.c, backRow: act.bc[0], backCol: act.bc[1], actionsUsedThisRound: 0, usedThisRound: false });
+              st.platforms.push({ id: st.nextPlatId++, owner: pid, dockBayId: bay.id, bpId: bp.id, abilityId: bp.abilityId || null, abilityIds: Array.isArray(bp.abilityIds) ? [...bp.abilityIds] : null, shape: bp.shape, stars: bp.stars, hp: bp.hp, maxHp: bp.hp, move: bp.move, range: bp.range, atk: bp.atk, atkBonus: bp.atkBonus || 0, def: bp.def, armor: bp.armor || 0, explosive: !!bp.explosive, phase: !!bp.phase, pierce: !!bp.pierce, row: act.r, col: act.c, backRow: act.bc[0], backCol: act.bc[1], actionsUsedThisRound: 0, usedThisRound: false });
             }
           } else if (act.type === 'stone') {
             p.energyPool -= act.cost;
@@ -18884,6 +19507,7 @@ if (chosen.type === 'atk_plat') {
             if (pl) {
               const wasR = simRiding(p, pl), dr = act.r - pl.row, dc = act.c - pl.col;
               if (!wasR) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
+              if (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed && act.cost === 0) pl.slipstreamUsed = true;
               p.energyPool -= act.cost; pl.row = act.r; pl.col = act.c;
               if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
               if (wasR) { p.hero.row += dr; p.hero.col += dc; }
@@ -18906,6 +19530,7 @@ if (chosen.type === 'atk_plat') {
               const wasR = simRiding(p, pl), dr = act.r - pl.row, dc = act.c - pl.col;
               if (!wasR) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
               p.energyPool -= act.cost; pl.row = act.r; pl.col = act.c;
+              if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
               if (wasR) { p.hero.row += dr; p.hero.col += dc; }
               const tp = act.targetId ? st.platforms.find(x => x.id === act.targetId) : null;
               if (tp) { tp.hp -= pl.atk * 0.5; if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
@@ -18914,7 +19539,7 @@ if (chosen.type === 'atk_plat') {
           } else if (act.type === 'mortar') {
             p.energyPool -= act.cost;
             st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, act.r, act.c))) <= 1).forEach(tp => {
-              tp.hp -= Math.max(0, 0.5 - (tp.armor || 0) * 0.5);
+              tp.hp -= Math.max(0, 0.5 - getEffectiveArmor(tp, st) * 0.5);
             });
             st.platforms = st.platforms.filter(x => x.hp > 0);
           } else if (act.type === 'pds') {
@@ -19033,10 +19658,12 @@ if (chosen.type === 'atk_plat') {
           const pl = G.platforms.find(x => x.id === chosen.platId);
           if (pl) {
             const wasR = isHeroRiding(ai, pl);
+            const dr = chosen.r - pl.row, dc = chosen.c - pl.col;
             spendPlatAction(ai, pl);
             spendEP(ai, chosen.cost);
             pl.row = chosen.r; pl.col = chosen.c;
-            if (wasR) { ai.hero.row = chosen.r; ai.hero.col = chosen.c; }
+            if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
+            if (wasR) { ai.hero.row += dr; ai.hero.col += dc; }
             G.recentAnim = { kind: 'move_plat', platId: pl.id, heroPid: wasR ? ai.id : null, ts: Date.now() };
             const tp = chosen.targetId ? G.platforms.find(x => x.id === chosen.targetId) : null;
             const th = !tp && opp.hero.row === chosen.tr && opp.hero.col === chosen.tc ? opp : null;
@@ -19124,12 +19751,16 @@ if (chosen.type === 'atk_plat') {
           addLog(`${ai.name} placed a Summoning Stone at (${chosen.nr},${chosen.nc}).`, 'text-purple-300');
           endActionTurn();
           return;
+        } else if (executeBatchAbility(ai, opp, chosen)) {
+          return;
         } else if (chosen.type === 'move_plat') {
           const pl = G.platforms.find(x => x.id === chosen.platId);
           if (pl) {
             pl._prevPos = { row: pl.row, col: pl.col, round: G.round };
             const wasR = isHeroRiding(ai, pl), dr = chosen.r - pl.row, dc = chosen.c - pl.col;
-            spendPlatAction(ai, pl); spendEP(ai, chosen.cost);
+            const useSlip = hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed && !platformAt(chosen.r, chosen.c);
+            const moveCost = useSlip ? 0 : chosen.cost;
+            spendPlatAction(ai, pl); if (moveCost > 0) spendEP(ai, moveCost); if (useSlip) pl.slipstreamUsed = true;
             pl.row = chosen.r; pl.col = chosen.c;
             if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
             if (wasR) { ai.hero.row += dr; ai.hero.col += dc; }
@@ -19251,7 +19882,7 @@ if (chosen.type === 'atk_plat') {
 
         // Build unseen card pool for ISMCTS Determinization (zero deck peeking!)
         const unseenPool = SimEngine.buildUnseenPool(ai, opp);
-        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat } = SimEngine;
+        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
 
         const oppModel = (G.oppModel && G.oppModel[oppId]) || { duelTotal: 0, dangerPush: 0, dangerTotal: 0, telepaThrows: 0 };
 
@@ -19341,7 +19972,8 @@ if (chosen.type === 'atk_plat') {
           sc += (p.hand.length + (p.virtualDraws || 0)) * w.handCard;
           if ((p.hand.length + (p.virtualDraws || 0)) < 3) sc -= (3 - (p.hand.length + (p.virtualDraws || 0))) * 3.0;
           if (st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype && typeof ArchetypeAI !== 'undefined') {
-            sc += ArchetypeAI.scoreStateBonus(st, pid, st.aiPersonalities[pid].archetype);
+            sc += simEvalBatchAuras(st, pid);
+          sc += ArchetypeAI.scoreStateBonus(st, pid, st.aiPersonalities[pid].archetype);
           }
           return sc;
         };
@@ -19353,13 +19985,13 @@ if (chosen.type === 'atk_plat') {
             const cost = SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             const expRaw = pl.atk * 0.5 + (pl.atkBonus || 0) * 0.5;
-            for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).flatMap(([pr, pc]) => simPlatCells(x).map(([tr, tc]) => boardDist(pr, pc, tr, tc)))) <= pl.range)) {
+            for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).flatMap(([pr, pc]) => simPlatCells(x).map(([tr, tc]) => boardDist(pr, pc, tr, tc)))) <= getEffectiveRange(pl, st))) {
               const expBlk = op.energyPool >= SHAPE_COST[tp.shape] ? tp.def * 0.25 : 0;
-              const expNet = Math.max(0, expRaw - expBlk - (tp.armor || 0));
+              const expNet = Math.max(0, expRaw - expBlk - getEffectiveArmor(tp, st));
               const platPri = expNet < 0.7 ? 25 : (110 + expNet * 10 + (expNet >= tp.hp ? 45 : 0) + (simRiding(op, tp) ? 15 : 0));
               acts.push({ type: 'atk_plat', platId: pl.id, targetId: tp.id, cost, pri: platPri });
             }
-            if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= pl.range) {
+            if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= getEffectiveRange(pl, st)) {
               const opMounted = st.platforms.some(x => x.owner !== pid && simRiding(op, x));
               const isLethal = !opMounted && expRaw >= op.hp;
               if (hasBpAbility(pl, 'obliteration_beam') && !pl.obliteratedThisRound) {
@@ -19374,7 +20006,7 @@ if (chosen.type === 'atk_plat') {
             const spots = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
-                const cost = bp.stars + boardDist(p.hero.row, p.hero.col, r, c);
+                const cost = getSummonCost(p, bp, r, c, st);
                 const bc = simCanSummon(st, p, bp, r, c);
                 if (p.energyPool >= cost && bc) {
                   const sc = (r === p.hero.row && c === p.hero.col ? -10 : 0) + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
@@ -19399,7 +20031,7 @@ if (chosen.type === 'atk_plat') {
               if (v.type !== 'red') continue;
               const [nr, nc] = k.split(',').map(Number);
               if (simHomeAdv(st, op) && (nr === oppHome || nr === oppHome + 1)) continue;
-              const cost = 1 + spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+              const cost = 1 + getEffectiveNodeDist(p, nr, nc, st);
               if (p.energyPool >= cost) {
                 const oppDistToNode = spaceToNodeDist(op.hero.row, op.hero.col, nr, nc);
                 const oppCanContest = op.energyPool >= (1 + oppDistToNode);
@@ -19430,7 +20062,7 @@ if (chosen.type === 'atk_plat') {
                   const k = `${nr},${nc}`;
                   if (!st.nodes[k] && !(nr === 3 && nc === 2) && !seen.has(k)) {
                     seen.add(k);
-                    const cost = 1 + spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+                    const cost = 1 + getEffectiveNodeDist(p, nr, nc, st);
                     if (p.energyPool >= cost && cost <= 3) {
                       const adj = spaceNodes(r, c).filter(([ar, ac]) => st.nodes[`${ar},${ac}`]).length;
                       const neededStones = p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'rect') ? 3 : (p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'square') ? 2 : 1);
@@ -19445,7 +20077,7 @@ if (chosen.type === 'atk_plat') {
             for (const scnd of cands.slice(0, isRoot ? 3 : 1)) acts.push({ type: 'stone', ...scnd, pri: 65 });
           }
           for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
-            const cost = SHAPE_COST[pl.shape];
+            const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
             const moves = [];
@@ -19458,7 +20090,7 @@ if (chosen.type === 'atk_plat') {
               }
             }
             moves.sort((a, b) => a.dt - b.dt);
-            const alreadyInRange = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col))) <= pl.range;
+            const alreadyInRange = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col))) <= getEffectiveRange(pl, st);
             for (const mv of moves.slice(0, isRoot ? 2 : 1)) acts.push({ type: 'move_plat', platId: pl.id, r: mv.r, c: mv.c, cost, pri: alreadyInRange ? 32 : 82 });
           }
           if (p.energyPool >= 1) {
@@ -19506,7 +20138,7 @@ if (chosen.type === 'atk_plat') {
                 for (let c = 0; c < 4; c++) {
                   if (boardDist(pl.row, pl.col, r, c) !== 2) continue;
                   const splashPlats = st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, r, c))) <= 1);
-                  const dmgPlats = splashPlats.reduce((sum, tp) => sum + Math.max(0, 1 - (tp.armor || 0)) * (tp.hp <= 1 ? 2.2 : 1), 0);
+                  const dmgPlats = splashPlats.reduce((sum, tp) => sum + Math.max(0, 1 - getEffectiveArmor(tp, st)) * (tp.hp <= 1 ? 2.2 : 1), 0);
                   const heroSplash = (boardDist(op.hero.row, op.hero.col, r, c) <= 1 && !simPlatAt(st, op.hero.row, op.hero.col)) ? (op.hp <= 3 ? 3.5 : 1.5) : 0;
                   const mScore = dmgPlats + heroSplash;
                   if (mScore > bestMScore) { bestMScore = mScore; bestM = { r, c, mScore }; }
@@ -19543,13 +20175,17 @@ if (chosen.type === 'atk_plat') {
                 acts.push({ type: 'split_atk', platId: pl.id, t1: adjTgts[0], t2: adjTgts[1], cost: 1, pri: (adjTgts[0].low || adjTgts[1].low) ? 124 : 98 });
               }
             }
-            if (pl.shape === 'rect' && canAct && p.energyPool >= 1) {
+            const pivotCost = hasBpAbility(pl, 'gyro_sweep') ? 2 : 1;
+            if (pl.shape === 'rect' && canAct && p.energyPool >= pivotCost) {
               const dr = pl.backRow - pl.row, dc = pl.backCol - pl.col;
               const nr = pl.row + dc, nc = pl.col - dr;
               const oppHome = pid === 1 ? 0 : 5;
               if (nr >= 0 && nr < 6 && nc >= 0 && nc < 4 && nr !== oppHome && !simPlatAt(st, nr, nc)) {
                 const eh = simHeroAt(st, nr, nc);
-                if (!eh || eh.id === pid) acts.push({ type: 'pivot_rect', platId: pl.id, nr, nc, cost: 1, pri: 42 });
+                if (!eh || eh.id === pid) {
+                  const gyroHits = hasBpAbility(pl, 'gyro_sweep') ? st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, nr, nc))) === 1).length : 0;
+                  acts.push({ type: 'pivot_rect', platId: pl.id, nr, nc, cost: pivotCost, pri: 42 + gyroHits * 44 });
+                }
               }
             }
           }
@@ -19557,6 +20193,7 @@ if (chosen.type === 'atk_plat') {
             acts.push({ type: 'pass', pri: 5 });
           }
           if (acts.length === 0) acts.push({ type: 'pass', pri: 10 });
+          simGenBatchAbilities(st, pid, acts, isRoot);
           const _archId = (st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype) || null;
           if (_archId && typeof ArchetypeAI !== 'undefined' && ArchetypeAI.actionBias) {
             for (const _a of acts) _a.pri = (_a.pri || 0) + ArchetypeAI.actionBias(_a, st, pid, _archId);
@@ -19566,6 +20203,7 @@ if (chosen.type === 'atk_plat') {
         };
 
         const applyGMAction = (st, pid, act, stochastic = true) => {
+          if (simApplyBatchAbility(st, pid, act, stochastic)) return;
           const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
           const rollDmg = (dice, bonus = 0) => {
             if (!stochastic) return dice * 0.5 + bonus * 0.5;
@@ -19578,10 +20216,15 @@ if (chosen.type === 'atk_plat') {
             if (pl && tp) {
               if (!simRiding(p, pl)) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
               p.energyPool -= act.cost;
-              const raw = rollDmg(pl.atk, pl.atkBonus || 0);
-              const defBlk = op.energyPool >= SHAPE_COST[tp.shape] ? rollDmg(tp.def, 0) * 0.5 : 0;
-              const dmg = Math.max(0, raw - defBlk - (tp.armor || 0));
+              const isRanged = getEffectiveRange(pl, st) >= 2;
+              pl.relayEchoUsed = true;
+              const raw = simComputeRawAtk(st, pid, pl, tp, stochastic);
+              const effDef = Math.max(1, (tp.def || 1) - (tp.sunderedDef || 0));
+              const defBlk = op.energyPool >= SHAPE_COST[tp.shape] ? rollDmg(effDef, 0) * 0.5 : 0;
+              const rawDmg = Math.max(0, raw - defBlk - getEffectiveArmor(tp, st));
+              const dmg = tryRefractionCatch(op, tp, rawDmg, isRanged, st);
               tp.hp -= dmg;
+              simApplyOnHitPassives(st, pid, pl, tp, dmg);
               if (tp.hp <= 0) {
                 st.platforms = st.platforms.filter(x => x.id !== tp.id);
                 const db = op.dock.find(b => b.id === tp.dockBayId) || op.dock.find(b => b.shape === tp.shape && b.status === 'deployed');
@@ -19603,6 +20246,67 @@ if (chosen.type === 'atk_plat') {
               if (!simRiding(p, pl)) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
               p.energyPool -= act.cost;
               simApplyHeroDmg(st, op, rollDmg(pl.atk, pl.atkBonus || 0));
+            }
+          } else if (act.type === 'blitz') {
+            const pl = st.platforms.find(x => x.id === act.platId);
+            if (pl) {
+              const wasR = simRiding(p, pl), dr = act.r - pl.row, dc = act.c - pl.col;
+              if (!wasR) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
+              p.energyPool -= act.cost; pl.row = act.r; pl.col = act.c;
+              if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
+              if (wasR) { p.hero.row += dr; p.hero.col += dc; }
+              const tp = act.targetId ? st.platforms.find(x => x.id === act.targetId) : null;
+              if (tp) { tp.hp -= rollDmg(pl.atk, 0); if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
+              else simApplyHeroDmg(st, op, rollDmg(pl.atk, 0));
+            }
+          } else if (act.type === 'mortar') {
+            p.energyPool -= act.cost;
+            if (!stochastic || d(4) >= 3) {
+              const mult = stochastic ? 1 : 0.5;
+              st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, act.r, act.c))) <= 1).forEach(tp => {
+                tp.hp -= Math.max(0, mult - getEffectiveArmor(tp, st) * mult);
+              });
+              st.platforms = st.platforms.filter(x => x.hp > 0);
+              if (boardDist(op.hero.row, op.hero.col, act.r, act.c) <= 1 && !simPlatAt(st, op.hero.row, op.hero.col)) op.hp = Math.max(0, op.hp - mult);
+            }
+          } else if (act.type === 'pds') {
+            p.energyPool -= act.cost;
+            if (!stochastic || d(4) >= 3) {
+              const mult = stochastic ? 1 : 0.5;
+              const tp = act.targetId ? st.platforms.find(x => x.id === act.targetId) : null;
+              if (tp) { tp.hp -= Math.max(0, mult - getEffectiveArmor(tp, st) * mult); if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
+              else simApplyHeroDmg(st, op, mult);
+            }
+          } else if (act.type === 'siphon') {
+            p.energyPool -= act.cost;
+            if (st.nodes[act.key]) { delete st.nodes[act.key]; p.orbit.push('red'); }
+          } else if (act.type === 'split_atk') {
+            const pl = st.platforms.find(x => x.id === act.platId);
+            if (pl) {
+              if (!simRiding(p, pl)) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
+              p.energyPool -= act.cost;
+              for (const t of [act.t1, act.t2]) {
+                const dmg1 = rollDmg(1, 0);
+                const tp = t.targetId ? st.platforms.find(x => x.id === t.targetId) : null;
+                if (tp) { const d1 = tryRefractionCatch(op, tp, Math.max(0, dmg1 - getEffectiveArmor(tp, st)), getEffectiveRange(pl, st) >= 2, st); tp.hp -= d1; if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
+                else simApplyHeroDmg(st, op, dmg1);
+              }
+            }
+          } else if (act.type === 'pivot_rect') {
+            const pl = st.platforms.find(x => x.id === act.platId);
+            if (pl && pl.shape === 'rect') {
+              if (!simRiding(p, pl)) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
+              p.energyPool -= act.cost;
+              const wasBack = p.hero.row === pl.backRow && p.hero.col === pl.backCol;
+              pl.backRow = act.nr; pl.backCol = act.nc;
+              if (wasBack) { p.hero.row = act.nr; p.hero.col = act.nc; }
+              if (hasBpAbility(pl, 'gyro_sweep')) {
+                st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, act.nr, act.nc))) === 1).forEach(tp => {
+                  const floor = hasTetherWallProtection(tp, st) ? 1 : 0;
+                  tp.hp = Math.max(floor, tp.hp - 1);
+                });
+                st.platforms = st.platforms.filter(x => x.hp > 0);
+              }
             }
           } else if (act.type === 'move_hero') {
             p.energyPool -= 1; p.hero.row = act.r; p.hero.col = act.c;
@@ -19627,7 +20331,7 @@ if (chosen.type === 'atk_plat') {
             if (bay) {
               const bp = bay.blueprint;
               p.energyPool -= act.cost; p.regen = Math.max(1, p.regen - SHAPE_STONES[bp.shape]); bay.status = 'deployed';
-              st.platforms.push({ id: st.nextPlatId++, owner: pid, dockBayId: bay.id, bpId: bp.id, abilityId: bp.abilityId || null, abilityIds: Array.isArray(bp.abilityIds) ? [...bp.abilityIds] : null, shape: bp.shape, stars: bp.stars, hp: bp.hp, move: bp.move, range: bp.range, atk: bp.atk, atkBonus: bp.atkBonus || 0, def: bp.def, row: act.r, col: act.c, backRow: act.bc[0], backCol: act.bc[1], actionsUsedThisRound: 0, usedThisRound: false });
+              st.platforms.push({ id: st.nextPlatId++, owner: pid, dockBayId: bay.id, bpId: bp.id, abilityId: bp.abilityId || null, abilityIds: Array.isArray(bp.abilityIds) ? [...bp.abilityIds] : null, shape: bp.shape, stars: bp.stars, hp: bp.hp, maxHp: bp.hp, move: bp.move, range: bp.range, atk: bp.atk, atkBonus: bp.atkBonus || 0, def: bp.def, armor: bp.armor || 0, explosive: !!bp.explosive, phase: !!bp.phase, pierce: !!bp.pierce, row: act.r, col: act.c, backRow: act.bc[0], backCol: act.bc[1], actionsUsedThisRound: 0, usedThisRound: false });
             }
           } else if (act.type === 'stone') {
             p.energyPool -= act.cost;
@@ -19638,6 +20342,7 @@ if (chosen.type === 'atk_plat') {
             if (pl) {
               const wasR = simRiding(p, pl), dr = act.r - pl.row, dc = act.c - pl.col;
               if (!wasR) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
+              if (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed && act.cost === 0) pl.slipstreamUsed = true;
               p.energyPool -= act.cost; pl.row = act.r; pl.col = act.c;
               if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
               if (wasR) { p.hero.row += dr; p.hero.col += dc; }
@@ -19720,7 +20425,7 @@ if (chosen.type === 'atk_plat') {
 
         // Build unseen card pool for ISMCTS Determinization (zero deck peeking!)
         const unseenPool = SimEngine.buildUnseenPool(ai, opp);
-        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat } = SimEngine;
+        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
 
         const oppModel = (G.oppModel && G.oppModel[oppId]) || { duelTotal: 0, dangerPush: 0, dangerTotal: 0, telepaThrows: 0 };
         const bossEvalCache = new Map();
@@ -19833,7 +20538,8 @@ if (chosen.type === 'atk_plat') {
           if ((p.hand.length + (p.virtualDraws || 0)) < 3) sc -= (3 - (p.hand.length + (p.virtualDraws || 0))) * 3.0;
 
           if (st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype && typeof ArchetypeAI !== 'undefined') {
-            sc += ArchetypeAI.scoreStateBonus(st, pid, st.aiPersonalities[pid].archetype);
+            sc += simEvalBatchAuras(st, pid);
+          sc += ArchetypeAI.scoreStateBonus(st, pid, st.aiPersonalities[pid].archetype);
           }
           if (bossEvalCache.size < 30000) bossEvalCache.set(ck, sc);
           return sc;
@@ -19846,13 +20552,13 @@ if (chosen.type === 'atk_plat') {
             const cost = SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             const expRaw = pl.atk * 0.5 + (pl.atkBonus || 0) * 0.5;
-            for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).flatMap(([pr, pc]) => simPlatCells(x).map(([tr, tc]) => boardDist(pr, pc, tr, tc)))) <= pl.range)) {
+            for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).flatMap(([pr, pc]) => simPlatCells(x).map(([tr, tc]) => boardDist(pr, pc, tr, tc)))) <= getEffectiveRange(pl, st))) {
               const expBlk = op.energyPool >= SHAPE_COST[tp.shape] ? tp.def * 0.25 : 0;
-              const expNet = Math.max(0, expRaw - expBlk - (tp.armor || 0));
+              const expNet = Math.max(0, expRaw - expBlk - getEffectiveArmor(tp, st));
               const platPri = expNet < 0.7 ? 25 : (114 + expNet * 11 + (expNet >= tp.hp ? 48 : 0) + (simRiding(op, tp) ? 18 : 0));
               acts.push({ type: 'atk_plat', platId: pl.id, targetId: tp.id, cost, pri: platPri });
             }
-            if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= pl.range) {
+            if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= getEffectiveRange(pl, st)) {
               const opMounted = st.platforms.some(x => x.owner !== pid && simRiding(op, x));
               const isLethal = !opMounted && expRaw >= op.hp;
               if (hasBpAbility(pl, 'obliteration_beam') && !pl.obliteratedThisRound) {
@@ -19867,7 +20573,7 @@ if (chosen.type === 'atk_plat') {
             const spots = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
-                const cost = bp.stars + boardDist(p.hero.row, p.hero.col, r, c);
+                const cost = getSummonCost(p, bp, r, c, st);
                 const bc = simCanSummon(st, p, bp, r, c);
                 if (p.energyPool >= cost && bc) {
                   const sc = (r === p.hero.row && c === p.hero.col ? -11 : 0) + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
@@ -19892,7 +20598,7 @@ if (chosen.type === 'atk_plat') {
               if (v.type !== 'red') continue;
               const [nr, nc] = k.split(',').map(Number);
               if (simHomeAdv(st, op) && (nr === oppHome || nr === oppHome + 1)) continue;
-              const cost = 1 + spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+              const cost = 1 + getEffectiveNodeDist(p, nr, nc, st);
               if (p.energyPool >= cost) {
                 const oppDistToNode = spaceToNodeDist(op.hero.row, op.hero.col, nr, nc);
                 const oppCanContest = op.energyPool >= (1 + oppDistToNode);
@@ -19921,7 +20627,7 @@ if (chosen.type === 'atk_plat') {
                   const k = `${nr},${nc}`;
                   if (!st.nodes[k] && !(nr === 3 && nc === 2) && !seen.has(k)) {
                     seen.add(k);
-                    const cost = 1 + spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+                    const cost = 1 + getEffectiveNodeDist(p, nr, nc, st);
                     if (p.energyPool >= cost && cost <= 3) {
                       const adj = spaceNodes(r, c).filter(([ar, ac]) => st.nodes[`${ar},${ac}`]).length;
                       const neededStones = p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'rect') ? 3 : (p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'square') ? 2 : 1);
@@ -19936,7 +20642,7 @@ if (chosen.type === 'atk_plat') {
             for (const scnd of cands.slice(0, isRoot ? 3 : 1)) acts.push({ type: 'stone', ...scnd, pri: 68 });
           }
           for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
-            const cost = SHAPE_COST[pl.shape];
+            const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
             const moves = [];
@@ -19949,7 +20655,7 @@ if (chosen.type === 'atk_plat') {
               }
             }
             moves.sort((a, b) => a.dt - b.dt);
-            const alreadyInRange = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col))) <= pl.range;
+            const alreadyInRange = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col))) <= getEffectiveRange(pl, st);
             for (const mv of moves.slice(0, isRoot ? 2 : 1)) acts.push({ type: 'move_plat', platId: pl.id, r: mv.r, c: mv.c, cost, pri: alreadyInRange ? 32 : 85 });
           }
           if (p.energyPool >= 1) {
@@ -19996,7 +20702,7 @@ if (chosen.type === 'atk_plat') {
                 for (let c = 0; c < 4; c++) {
                   if (boardDist(pl.row, pl.col, r, c) !== 2) continue;
                   const splashPlats = st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, r, c))) <= 1);
-                  const dmgPlats = splashPlats.reduce((sum, tp) => sum + Math.max(0, 1 - (tp.armor || 0)) * (tp.hp <= 1 ? 2.2 : 1), 0);
+                  const dmgPlats = splashPlats.reduce((sum, tp) => sum + Math.max(0, 1 - getEffectiveArmor(tp, st)) * (tp.hp <= 1 ? 2.2 : 1), 0);
                   const heroSplash = (boardDist(op.hero.row, op.hero.col, r, c) <= 1 && !simPlatAt(st, op.hero.row, op.hero.col)) ? (op.hp <= 3 ? 3.5 : 1.5) : 0;
                   const mScore = dmgPlats + heroSplash;
                   if (mScore > bestMScore) { bestMScore = mScore; bestM = { r, c, mScore }; }
@@ -20033,13 +20739,17 @@ if (chosen.type === 'atk_plat') {
                 acts.push({ type: 'split_atk', platId: pl.id, t1: adjTgts[0], t2: adjTgts[1], cost: 1, pri: (adjTgts[0].low || adjTgts[1].low) ? 128 : 100 });
               }
             }
-            if (pl.shape === 'rect' && canAct && p.energyPool >= 1) {
+            const pivotCost = hasBpAbility(pl, 'gyro_sweep') ? 2 : 1;
+            if (pl.shape === 'rect' && canAct && p.energyPool >= pivotCost) {
               const dr = pl.backRow - pl.row, dc = pl.backCol - pl.col;
               const nr = pl.row + dc, nc = pl.col - dr;
               const oppHome = pid === 1 ? 0 : 5;
               if (nr >= 0 && nr < 6 && nc >= 0 && nc < 4 && nr !== oppHome && !simPlatAt(st, nr, nc)) {
                 const eh = simHeroAt(st, nr, nc);
-                if (!eh || eh.id === pid) acts.push({ type: 'pivot_rect', platId: pl.id, nr, nc, cost: 1, pri: 44 });
+                if (!eh || eh.id === pid) {
+                  const gyroHits = hasBpAbility(pl, 'gyro_sweep') ? st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, nr, nc))) === 1).length : 0;
+                  acts.push({ type: 'pivot_rect', platId: pl.id, nr, nc, cost: pivotCost, pri: 44 + gyroHits * 44 });
+                }
               }
             }
           }
@@ -20047,6 +20757,7 @@ if (chosen.type === 'atk_plat') {
             acts.push({ type: 'pass', pri: 5 });
           }
           if (acts.length === 0) acts.push({ type: 'pass', pri: 10 });
+          simGenBatchAbilities(st, pid, acts, isRoot);
           const _archId = (st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype) || null;
           if (_archId && typeof ArchetypeAI !== 'undefined' && ArchetypeAI.actionBias) {
             for (const _a of acts) _a.pri = (_a.pri || 0) + ArchetypeAI.actionBias(_a, st, pid, _archId);
@@ -20056,6 +20767,7 @@ if (chosen.type === 'atk_plat') {
         };
 
         const applyBossAction = (st, pid, act, stochastic = true) => {
+          if (simApplyBatchAbility(st, pid, act, stochastic)) return;
           const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
           const rollDmg = (dice, bonus = 0) => {
             if (!stochastic) return dice * 0.5 + bonus * 0.5;
@@ -20068,10 +20780,15 @@ if (chosen.type === 'atk_plat') {
             if (pl && tp) {
               if (!simRiding(p, pl)) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
               p.energyPool -= act.cost;
-              const raw = rollDmg(pl.atk, pl.atkBonus || 0);
-              const defBlk = op.energyPool >= SHAPE_COST[tp.shape] ? rollDmg(tp.def, 0) * 0.5 : 0;
-              const dmg = Math.max(0, raw - defBlk - (tp.armor || 0));
+              const isRanged = getEffectiveRange(pl, st) >= 2;
+              pl.relayEchoUsed = true;
+              const raw = simComputeRawAtk(st, pid, pl, tp, stochastic);
+              const effDef = Math.max(1, (tp.def || 1) - (tp.sunderedDef || 0));
+              const defBlk = op.energyPool >= SHAPE_COST[tp.shape] ? rollDmg(effDef, 0) * 0.5 : 0;
+              const rawDmg = Math.max(0, raw - defBlk - getEffectiveArmor(tp, st));
+              const dmg = tryRefractionCatch(op, tp, rawDmg, isRanged, st);
               tp.hp -= dmg;
+              simApplyOnHitPassives(st, pid, pl, tp, dmg);
               if (tp.hp <= 0) {
                 st.platforms = st.platforms.filter(x => x.id !== tp.id);
                 const db = op.dock.find(b => b.id === tp.dockBayId) || op.dock.find(b => b.shape === tp.shape && b.status === 'deployed');
@@ -20100,6 +20817,7 @@ if (chosen.type === 'atk_plat') {
               const wasR = simRiding(p, pl), dr = act.r - pl.row, dc = act.c - pl.col;
               if (!wasR) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
               p.energyPool -= act.cost; pl.row = act.r; pl.col = act.c;
+              if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
               if (wasR) { p.hero.row += dr; p.hero.col += dc; }
               const tp = act.targetId ? st.platforms.find(x => x.id === act.targetId) : null;
               if (tp) { tp.hp -= rollDmg(pl.atk, 0); if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
@@ -20110,7 +20828,7 @@ if (chosen.type === 'atk_plat') {
             if (!stochastic || d(4) >= 3) {
               const mult = stochastic ? 1 : 0.5;
               st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, act.r, act.c))) <= 1).forEach(tp => {
-                tp.hp -= Math.max(0, mult - (tp.armor || 0) * mult);
+                tp.hp -= Math.max(0, mult - getEffectiveArmor(tp, st) * mult);
               });
               st.platforms = st.platforms.filter(x => x.hp > 0);
               if (boardDist(op.hero.row, op.hero.col, act.r, act.c) <= 1 && !simPlatAt(st, op.hero.row, op.hero.col)) op.hp = Math.max(0, op.hp - mult);
@@ -20120,7 +20838,7 @@ if (chosen.type === 'atk_plat') {
             if (!stochastic || d(4) >= 3) {
               const mult = stochastic ? 1 : 0.5;
               const tp = act.targetId ? st.platforms.find(x => x.id === act.targetId) : null;
-              if (tp) { tp.hp -= Math.max(0, mult - (tp.armor || 0) * mult); if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
+              if (tp) { tp.hp -= Math.max(0, mult - getEffectiveArmor(tp, st) * mult); if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
               else simApplyHeroDmg(st, op, mult);
             }
           } else if (act.type === 'siphon') {
@@ -20134,7 +20852,7 @@ if (chosen.type === 'atk_plat') {
               for (const t of [act.t1, act.t2]) {
                 const dmg1 = rollDmg(1, 0);
                 const tp = t.targetId ? st.platforms.find(x => x.id === t.targetId) : null;
-                if (tp) { tp.hp -= Math.max(0, dmg1 - (tp.armor || 0)); if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
+                if (tp) { const d1 = tryRefractionCatch(op, tp, Math.max(0, dmg1 - getEffectiveArmor(tp, st)), getEffectiveRange(pl, st) >= 2, st); tp.hp -= d1; if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
                 else simApplyHeroDmg(st, op, dmg1);
               }
             }
@@ -20146,6 +20864,13 @@ if (chosen.type === 'atk_plat') {
               const wasBack = p.hero.row === pl.backRow && p.hero.col === pl.backCol;
               pl.backRow = act.nr; pl.backCol = act.nc;
               if (wasBack) { p.hero.row = act.nr; p.hero.col = act.nc; }
+              if (hasBpAbility(pl, 'gyro_sweep')) {
+                st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, act.nr, act.nc))) === 1).forEach(tp => {
+                  const floor = hasTetherWallProtection(tp, st) ? 1 : 0;
+                  tp.hp = Math.max(floor, tp.hp - 1);
+                });
+                st.platforms = st.platforms.filter(x => x.hp > 0);
+              }
             }
           } else if (act.type === 'move_hero') {
             p.energyPool -= 1; p.hero.row = act.r; p.hero.col = act.c;
@@ -20170,7 +20895,7 @@ if (chosen.type === 'atk_plat') {
             if (bay) {
               const bp = bay.blueprint;
               p.energyPool -= act.cost; p.regen = Math.max(1, p.regen - SHAPE_STONES[bp.shape]); bay.status = 'deployed';
-              st.platforms.push({ id: st.nextPlatId++, owner: pid, dockBayId: bay.id, bpId: bp.id, abilityId: bp.abilityId || null, abilityIds: Array.isArray(bp.abilityIds) ? [...bp.abilityIds] : null, shape: bp.shape, stars: bp.stars, hp: bp.hp, move: bp.move, range: bp.range, atk: bp.atk, atkBonus: bp.atkBonus || 0, def: bp.def, row: act.r, col: act.c, backRow: act.bc[0], backCol: act.bc[1], actionsUsedThisRound: 0, usedThisRound: false });
+              st.platforms.push({ id: st.nextPlatId++, owner: pid, dockBayId: bay.id, bpId: bp.id, abilityId: bp.abilityId || null, abilityIds: Array.isArray(bp.abilityIds) ? [...bp.abilityIds] : null, shape: bp.shape, stars: bp.stars, hp: bp.hp, maxHp: bp.hp, move: bp.move, range: bp.range, atk: bp.atk, atkBonus: bp.atkBonus || 0, def: bp.def, armor: bp.armor || 0, explosive: !!bp.explosive, phase: !!bp.phase, pierce: !!bp.pierce, row: act.r, col: act.c, backRow: act.bc[0], backCol: act.bc[1], actionsUsedThisRound: 0, usedThisRound: false });
             }
           } else if (act.type === 'stone') {
             p.energyPool -= act.cost;
@@ -20181,6 +20906,7 @@ if (chosen.type === 'atk_plat') {
             if (pl) {
               const wasR = simRiding(p, pl), dr = act.r - pl.row, dc = act.c - pl.col;
               if (!wasR) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
+              if (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed && act.cost === 0) pl.slipstreamUsed = true;
               p.energyPool -= act.cost; pl.row = act.r; pl.col = act.c;
               if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
               if (wasR) { p.hero.row += dr; p.hero.col += dc; }
@@ -20252,7 +20978,7 @@ if (chosen.type === 'atk_plat') {
 
         // Build unseen card pool for ISMCTS Determinization (zero deck peeking!)
         const unseenPool = SimEngine.buildUnseenPool(ai, opp);
-        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat } = SimEngine;
+        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
 
         const oppModel = (G.oppModel && G.oppModel[oppId]) || { duelTotal: 0, dangerPush: 0, dangerTotal: 0, telepaThrows: 0 };
         const bossEvalCache = new Map();
@@ -20363,7 +21089,8 @@ if (chosen.type === 'atk_plat') {
           if ((p.hand.length + (p.virtualDraws || 0)) < 3) sc -= (3 - (p.hand.length + (p.virtualDraws || 0))) * 3.0;
 
           if (st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype && typeof ArchetypeAI !== 'undefined') {
-            sc += ArchetypeAI.scoreStateBonus(st, pid, st.aiPersonalities[pid].archetype);
+            sc += simEvalBatchAuras(st, pid);
+          sc += ArchetypeAI.scoreStateBonus(st, pid, st.aiPersonalities[pid].archetype);
           }
           if (bossEvalCache.size < 30000) bossEvalCache.set(ck, sc);
           return sc;
@@ -20376,13 +21103,13 @@ if (chosen.type === 'atk_plat') {
             const cost = SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             const expRaw = pl.atk * 0.5 + (pl.atkBonus || 0) * 0.5;
-            for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).flatMap(([pr, pc]) => simPlatCells(x).map(([tr, tc]) => boardDist(pr, pc, tr, tc)))) <= pl.range)) {
+            for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).flatMap(([pr, pc]) => simPlatCells(x).map(([tr, tc]) => boardDist(pr, pc, tr, tc)))) <= getEffectiveRange(pl, st))) {
               const expBlk = op.energyPool >= SHAPE_COST[tp.shape] ? tp.def * 0.25 : 0;
-              const expNet = Math.max(0, expRaw - expBlk - (tp.armor || 0));
+              const expNet = Math.max(0, expRaw - expBlk - getEffectiveArmor(tp, st));
               const platPri = expNet < 0.7 ? 25 : (114 + expNet * 11 + (expNet >= tp.hp ? 48 : 0) + (simRiding(op, tp) ? 18 : 0));
               acts.push({ type: 'atk_plat', platId: pl.id, targetId: tp.id, cost, pri: platPri });
             }
-            if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= pl.range) {
+            if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= getEffectiveRange(pl, st)) {
               const opMounted = st.platforms.some(x => x.owner !== pid && simRiding(op, x));
               const isLethal = !opMounted && expRaw >= op.hp;
               if (hasBpAbility(pl, 'obliteration_beam') && !pl.obliteratedThisRound) {
@@ -20397,7 +21124,7 @@ if (chosen.type === 'atk_plat') {
             const spots = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
-                const cost = bp.stars + boardDist(p.hero.row, p.hero.col, r, c);
+                const cost = getSummonCost(p, bp, r, c, st);
                 const bc = simCanSummon(st, p, bp, r, c);
                 if (p.energyPool >= cost && bc) {
                   const sc = (r === p.hero.row && c === p.hero.col ? -11 : 0) + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
@@ -20422,7 +21149,7 @@ if (chosen.type === 'atk_plat') {
               if (v.type !== 'red') continue;
               const [nr, nc] = k.split(',').map(Number);
               if (simHomeAdv(st, op) && (nr === oppHome || nr === oppHome + 1)) continue;
-              const cost = 1 + spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+              const cost = 1 + getEffectiveNodeDist(p, nr, nc, st);
               if (p.energyPool >= cost) {
                 const oppDistToNode = spaceToNodeDist(op.hero.row, op.hero.col, nr, nc);
                 const oppCanContest = op.energyPool >= (1 + oppDistToNode);
@@ -20455,7 +21182,7 @@ if (chosen.type === 'atk_plat') {
                   const k = `${nr},${nc}`;
                   if (!st.nodes[k] && !(nr === 3 && nc === 2) && !seen.has(k)) {
                     seen.add(k);
-                    const cost = 1 + spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+                    const cost = 1 + getEffectiveNodeDist(p, nr, nc, st);
                     if (p.energyPool >= cost && cost <= 3) {
                       const adj = spaceNodes(r, c).filter(([ar, ac]) => st.nodes[`${ar},${ac}`]).length;
                       const neededStones = p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'rect') ? 3 : (p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'square') ? 2 : 1);
@@ -20470,7 +21197,7 @@ if (chosen.type === 'atk_plat') {
             for (const scnd of cands.slice(0, isRoot ? 3 : 1)) acts.push({ type: 'stone', ...scnd, pri: 68 });
           }
           for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
-            const cost = SHAPE_COST[pl.shape];
+            const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
             const moves = [];
@@ -20483,7 +21210,7 @@ if (chosen.type === 'atk_plat') {
               }
             }
             moves.sort((a, b) => a.dt - b.dt);
-            const alreadyInRange = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col))) <= pl.range;
+            const alreadyInRange = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col))) <= getEffectiveRange(pl, st);
             for (const mv of moves.slice(0, isRoot ? 2 : 1)) acts.push({ type: 'move_plat', platId: pl.id, r: mv.r, c: mv.c, cost, pri: alreadyInRange ? 32 : 85 });
           }
           if (p.energyPool >= 1) {
@@ -20530,7 +21257,7 @@ if (chosen.type === 'atk_plat') {
                 for (let c = 0; c < 4; c++) {
                   if (boardDist(pl.row, pl.col, r, c) !== 2) continue;
                   const splashPlats = st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, r, c))) <= 1);
-                  const dmgPlats = splashPlats.reduce((sum, tp) => sum + Math.max(0, 1 - (tp.armor || 0)) * (tp.hp <= 1 ? 2.2 : 1), 0);
+                  const dmgPlats = splashPlats.reduce((sum, tp) => sum + Math.max(0, 1 - getEffectiveArmor(tp, st)) * (tp.hp <= 1 ? 2.2 : 1), 0);
                   const heroSplash = (boardDist(op.hero.row, op.hero.col, r, c) <= 1 && !simPlatAt(st, op.hero.row, op.hero.col)) ? (op.hp <= 3 ? 3.5 : 1.5) : 0;
                   const mScore = dmgPlats + heroSplash;
                   if (mScore > bestMScore) { bestMScore = mScore; bestM = { r, c, mScore }; }
@@ -20567,13 +21294,17 @@ if (chosen.type === 'atk_plat') {
                 acts.push({ type: 'split_atk', platId: pl.id, t1: adjTgts[0], t2: adjTgts[1], cost: 1, pri: (adjTgts[0].low || adjTgts[1].low) ? 128 : 100 });
               }
             }
-            if (pl.shape === 'rect' && canAct && p.energyPool >= 1) {
+            const pivotCost = hasBpAbility(pl, 'gyro_sweep') ? 2 : 1;
+            if (pl.shape === 'rect' && canAct && p.energyPool >= pivotCost) {
               const dr = pl.backRow - pl.row, dc = pl.backCol - pl.col;
               const nr = pl.row + dc, nc = pl.col - dr;
               const oppHome = pid === 1 ? 0 : 5;
               if (nr >= 0 && nr < 6 && nc >= 0 && nc < 4 && nr !== oppHome && !simPlatAt(st, nr, nc)) {
                 const eh = simHeroAt(st, nr, nc);
-                if (!eh || eh.id === pid) acts.push({ type: 'pivot_rect', platId: pl.id, nr, nc, cost: 1, pri: 44 });
+                if (!eh || eh.id === pid) {
+                  const gyroHits = hasBpAbility(pl, 'gyro_sweep') ? st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, nr, nc))) === 1).length : 0;
+                  acts.push({ type: 'pivot_rect', platId: pl.id, nr, nc, cost: pivotCost, pri: 44 + gyroHits * 44 });
+                }
               }
             }
           }
@@ -20582,6 +21313,7 @@ if (chosen.type === 'atk_plat') {
             acts.push({ type: 'pass', pri: underThreat && p.energyPool > 0 ? 1 : 5 });
           }
           if (acts.length === 0) acts.push({ type: 'pass', pri: 10 });
+          simGenBatchAbilities(st, pid, acts, isRoot);
           const _archId = (st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype) || null;
           if (_archId && typeof ArchetypeAI !== 'undefined' && ArchetypeAI.actionBias) {
             for (const _a of acts) _a.pri = (_a.pri || 0) + ArchetypeAI.actionBias(_a, st, pid, _archId);
@@ -20591,6 +21323,7 @@ if (chosen.type === 'atk_plat') {
         };
 
         const applyBossAction = (st, pid, act, stochastic = true) => {
+          if (simApplyBatchAbility(st, pid, act, stochastic)) return;
           const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
           const rollDmg = (dice, bonus = 0) => {
             if (!stochastic) return dice * 0.5 + bonus * 0.5;
@@ -20603,10 +21336,15 @@ if (chosen.type === 'atk_plat') {
             if (pl && tp) {
               if (!simRiding(p, pl)) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
               p.energyPool -= act.cost;
-              const raw = rollDmg(pl.atk, pl.atkBonus || 0);
-              const defBlk = op.energyPool >= SHAPE_COST[tp.shape] ? rollDmg(tp.def, 0) * 0.5 : 0;
-              const dmg = Math.max(0, raw - defBlk - (tp.armor || 0));
+              const isRanged = getEffectiveRange(pl, st) >= 2;
+              pl.relayEchoUsed = true;
+              const raw = simComputeRawAtk(st, pid, pl, tp, stochastic);
+              const effDef = Math.max(1, (tp.def || 1) - (tp.sunderedDef || 0));
+              const defBlk = op.energyPool >= SHAPE_COST[tp.shape] ? rollDmg(effDef, 0) * 0.5 : 0;
+              const rawDmg = Math.max(0, raw - defBlk - getEffectiveArmor(tp, st));
+              const dmg = tryRefractionCatch(op, tp, rawDmg, isRanged, st);
               tp.hp -= dmg;
+              simApplyOnHitPassives(st, pid, pl, tp, dmg);
               if (tp.hp <= 0) {
                 st.platforms = st.platforms.filter(x => x.id !== tp.id);
                 const db = op.dock.find(b => b.id === tp.dockBayId) || op.dock.find(b => b.shape === tp.shape && b.status === 'deployed');
@@ -20635,6 +21373,7 @@ if (chosen.type === 'atk_plat') {
               const wasR = simRiding(p, pl), dr = act.r - pl.row, dc = act.c - pl.col;
               if (!wasR) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
               p.energyPool -= act.cost; pl.row = act.r; pl.col = act.c;
+              if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
               if (wasR) { p.hero.row += dr; p.hero.col += dc; }
               const tp = act.targetId ? st.platforms.find(x => x.id === act.targetId) : null;
               if (tp) { tp.hp -= rollDmg(pl.atk, 0); if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
@@ -20645,7 +21384,7 @@ if (chosen.type === 'atk_plat') {
             if (!stochastic || d(4) >= 3) {
               const mult = stochastic ? 1 : 0.5;
               st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, act.r, act.c))) <= 1).forEach(tp => {
-                tp.hp -= Math.max(0, mult - (tp.armor || 0) * mult);
+                tp.hp -= Math.max(0, mult - getEffectiveArmor(tp, st) * mult);
               });
               st.platforms = st.platforms.filter(x => x.hp > 0);
               if (boardDist(op.hero.row, op.hero.col, act.r, act.c) <= 1 && !simPlatAt(st, op.hero.row, op.hero.col)) op.hp = Math.max(0, op.hp - mult);
@@ -20655,7 +21394,7 @@ if (chosen.type === 'atk_plat') {
             if (!stochastic || d(4) >= 3) {
               const mult = stochastic ? 1 : 0.5;
               const tp = act.targetId ? st.platforms.find(x => x.id === act.targetId) : null;
-              if (tp) { tp.hp -= Math.max(0, mult - (tp.armor || 0) * mult); if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
+              if (tp) { tp.hp -= Math.max(0, mult - getEffectiveArmor(tp, st) * mult); if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
               else simApplyHeroDmg(st, op, mult);
             }
           } else if (act.type === 'siphon') {
@@ -20669,7 +21408,7 @@ if (chosen.type === 'atk_plat') {
               for (const t of [act.t1, act.t2]) {
                 const dmg1 = rollDmg(1, 0);
                 const tp = t.targetId ? st.platforms.find(x => x.id === t.targetId) : null;
-                if (tp) { tp.hp -= Math.max(0, dmg1 - (tp.armor || 0)); if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
+                if (tp) { const d1 = tryRefractionCatch(op, tp, Math.max(0, dmg1 - getEffectiveArmor(tp, st)), getEffectiveRange(pl, st) >= 2, st); tp.hp -= d1; if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
                 else simApplyHeroDmg(st, op, dmg1);
               }
             }
@@ -20681,6 +21420,13 @@ if (chosen.type === 'atk_plat') {
               const wasBack = p.hero.row === pl.backRow && p.hero.col === pl.backCol;
               pl.backRow = act.nr; pl.backCol = act.nc;
               if (wasBack) { p.hero.row = act.nr; p.hero.col = act.nc; }
+              if (hasBpAbility(pl, 'gyro_sweep')) {
+                st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, act.nr, act.nc))) === 1).forEach(tp => {
+                  const floor = hasTetherWallProtection(tp, st) ? 1 : 0;
+                  tp.hp = Math.max(floor, tp.hp - 1);
+                });
+                st.platforms = st.platforms.filter(x => x.hp > 0);
+              }
             }
           } else if (act.type === 'move_hero') {
             p.energyPool -= 1; p.hero.row = act.r; p.hero.col = act.c;
@@ -20705,7 +21451,7 @@ if (chosen.type === 'atk_plat') {
             if (bay) {
               const bp = bay.blueprint;
               p.energyPool -= act.cost; p.regen = Math.max(1, p.regen - SHAPE_STONES[bp.shape]); bay.status = 'deployed';
-              st.platforms.push({ id: st.nextPlatId++, owner: pid, dockBayId: bay.id, bpId: bp.id, abilityId: bp.abilityId || null, abilityIds: Array.isArray(bp.abilityIds) ? [...bp.abilityIds] : null, shape: bp.shape, stars: bp.stars, hp: bp.hp, move: bp.move, range: bp.range, atk: bp.atk, atkBonus: bp.atkBonus || 0, def: bp.def, row: act.r, col: act.c, backRow: act.bc[0], backCol: act.bc[1], actionsUsedThisRound: 0, usedThisRound: false });
+              st.platforms.push({ id: st.nextPlatId++, owner: pid, dockBayId: bay.id, bpId: bp.id, abilityId: bp.abilityId || null, abilityIds: Array.isArray(bp.abilityIds) ? [...bp.abilityIds] : null, shape: bp.shape, stars: bp.stars, hp: bp.hp, maxHp: bp.hp, move: bp.move, range: bp.range, atk: bp.atk, atkBonus: bp.atkBonus || 0, def: bp.def, armor: bp.armor || 0, explosive: !!bp.explosive, phase: !!bp.phase, pierce: !!bp.pierce, row: act.r, col: act.c, backRow: act.bc[0], backCol: act.bc[1], actionsUsedThisRound: 0, usedThisRound: false });
             }
           } else if (act.type === 'stone') {
             p.energyPool -= act.cost;
@@ -20716,6 +21462,7 @@ if (chosen.type === 'atk_plat') {
             if (pl) {
               const wasR = simRiding(p, pl), dr = act.r - pl.row, dc = act.c - pl.col;
               if (!wasR) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
+              if (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed && act.cost === 0) pl.slipstreamUsed = true;
               p.energyPool -= act.cost; pl.row = act.r; pl.col = act.c;
               if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
               if (wasR) { p.hero.row += dr; p.hero.col += dc; }
@@ -22399,8 +23146,22 @@ if (chosen.type === 'atk_plat') {
             } else if (mode.type === 'overcharge_dash') {
               const pl = G.platforms.find(x => x.id === mode.platId);
               const oppHome = p.id === 1 ? 0 : 5;
-              const eh = heroAt(r, c);
-              if (pl && boardDist(pl.row, pl.col, r, c) > 0 && boardDist(pl.row, pl.col, r, c) <= 3 && r !== oppHome && !platformAt(r, c) && (!eh || eh.id === p.id)) {
+              let dashOk = !!(pl && boardDist(pl.row, pl.col, r, c) > 0 && boardDist(pl.row, pl.col, r, c) <= 3);
+              if (dashOk) {
+                const dCells = [[r, c]];
+                if (pl.shape === 'rect') {
+                  const r2 = r + (pl.backRow - pl.row), c2 = c + (pl.backCol - pl.col);
+                  if (r2 < 0 || r2 >= 6 || c2 < 0 || c2 >= 4) dashOk = false;
+                  else dCells.push([r2, c2]);
+                }
+                if (dashOk) {
+                  for (const [cr, cc] of dCells) {
+                    const occ = platformAt(cr, cc), eh = heroAt(cr, cc);
+                    if (cr === oppHome || (occ && occ.id !== pl.id) || (eh && eh.id !== p.id)) { dashOk = false; break; }
+                  }
+                }
+              }
+              if (dashOk) {
                 cell.classList.add('valid-target');
                 cellCostBadge = '2 EP';
               }
@@ -31555,7 +32316,7 @@ if (chosen.type === 'atk_plat') {
         { id: 'signal_dampener', bpMap: 'null_beacon', req: 'Unlock Null Beacon', name: 'Signal Dampener', mod: 1, apex: false, cat: 'defense', desc: 'Aura: Enemies starting round within 2 lose 1 ATK bonus.' },
         { id: 'nanite_mend', bpMap: 'pulse_medic', req: 'Unlock Pulse Medic', name: 'Nanite Mend', mod: 1, apex: false, cat: 'defense', desc: 'Active (2 EP, 1/Rd): Restores 2 HP to friendly unit within 2.' },
         { id: 'sunder_plating', bpMap: 'bastion_breaker', req: 'Unlock Bastion Breaker', name: 'Sunder Plating', mod: 1, apex: false, cat: 'burn', desc: 'On Hit: Strips 1 Armor or applies -1d4 DEF rest of round.' },
-        { id: 'forward_bay', bpMap: 'rampart_carrier', req: 'Unlock Rampart Carrier', name: 'Forward Bay', mod: 1, apex: false, cat: 'mobility', desc: 'Friendly Circles may summon adjacent to this unit Back tile.' },
+        { id: 'forward_bay', bpMap: 'rampart_carrier', req: 'Unlock Rampart Carrier', name: 'Forward Bay', mod: 1, apex: false, rectOnly: true, cat: 'mobility', desc: 'Friendly Circles may summon adjacent to this unit Back tile.' },
         { id: 'hangar_launch', bpMap: 'monolith_carrier', req: 'Unlock Monolith Carrier', name: 'Hangar Launch', mod: 2, apex: false, cat: 'mobility', desc: 'Active (3 EP, 1/Rd): Adjacent Circle/Square gains 1 free bonus action.' },
         // Batch 3 Atomic Abilities (Extreme Campaign Unlocks)
         { id: 'refraction_catch', bpMap: 'prism_intercept', req: 'Unlock Prism Intercept', name: 'Refraction Catch', mod: 1, apex: false, cat: 'defense', desc: 'Reaction (1 EP, 1/Rd): Reduces ranged/throw dmg to adjacent ally by 2.' },
@@ -31563,7 +32324,7 @@ if (chosen.type === 'atk_plat') {
         { id: 'gravitic_anchor', bpMap: 'mag_warden', req: 'Unlock Mag Warden', name: 'Gravitic Anchor', mod: 1, apex: false, cat: 'defense', desc: 'Self & adjacent allies are immune to enemy pull/push displacement.' },
         { id: 'conduit_boost', bpMap: 'overclock_forge', req: 'Unlock Overclock Forge', name: 'Conduit Boost', mod: 2, apex: false, cat: 'mobility', desc: '0-Action (2 EP, 1/Rd): Grants adjacent ally +1 action this round.' },
         { id: 'polarity_eject', bpMap: 'orbit_shredder', req: 'Unlock Orbit Shredder', name: 'Polarity Eject', mod: 2, apex: false, cat: 'burn', desc: 'On Hit (3 EP): Pushes hit enemy 1 tile & ejects 1 non-Red Orbit stone.' },
-        { id: 'gyro_sweep', bpMap: 'vortex_cruiser', req: 'Unlock Vortex Cruiser', name: 'Gyro Sweep', mod: 2, apex: false, cat: 'burn', desc: 'Replaces Pivot (2 EP): Pivots 90° and deals 1 dmg around new Back tile.' },
+        { id: 'gyro_sweep', bpMap: 'vortex_cruiser', req: 'Unlock Vortex Cruiser', name: 'Gyro Sweep', mod: 2, apex: false, rectOnly: true, cat: 'burn', desc: 'Replaces Pivot (2 EP): Pivots 90° and deals 1 dmg around new Back tile.' },
         { id: 'event_horizon', bpMap: 'singularity_ark', req: 'Unlock Singularity Ark', name: 'Event Horizon', mod: 3, apex: true, cat: 'apex', desc: '0-Action (4 EP, 1/Rd): Pulls all enemies within 2 closer (closest first).' },
         { id: 'cataclysm_core', bpMap: 'omega_behemoth', req: 'Unlock Omega Behemoth', name: 'Cataclysm Core', mod: 3, apex: true, cat: 'apex', desc: 'Active (4 EP, 1/Rd): 2×2 zone for 2 true dmg & locks Reactions this turn.' }
       ];
@@ -31824,14 +32585,16 @@ if (chosen.type === 'atk_plat') {
         const isApex = ui.cardType === 'apex';
         const unlockedAbils = new Set((p.unlocks.abilities || []).map(x => String(x).toLowerCase()));
         if (!isApex && ABILITIES.find(a => a.id === ui.abilId)?.apex) ui.abilId = 'none';
+        if (ui.shape !== 'rect' && ABILITIES.find(a => a.id === ui.abilId)?.rectOnly) ui.abilId = 'none';
         document.getElementById('tdLabSlotAbil').innerHTML = ABILITIES.map(a => {
           const apexLock = a.apex && !isApex;
+          const shapeLock = !!a.rectOnly && ui.shape !== 'rect';
           const ownedBpsSet = new Set(p.unlocks.ownedBlueprints || []);
           const baseBpIds = SaveManager.BASE_BLUEPRINT_IDS || [];
           const unlockedByBp = !!(a.bpMap && ownedBpsSet.has(a.bpMap) && !baseBpIds.includes(a.bpMap));
           const progLock = !ui.sandboxAll && a.id !== 'none' && a.id !== 'static_discharge' && !unlockedAbils.has(a.name.toLowerCase()) && !unlockedByBp;
-          const locked = apexLock || progLock;
-          const sub = apexLock ? 'APEX CARD ONLY' : (progLock ? `🔒 ${a.req || 'Progression Unlock'}` : a.cat.toUpperCase());
+          const locked = apexLock || shapeLock || progLock;
+          const sub = apexLock ? 'APEX CARD ONLY' : (shapeLock ? 'RECTANGLE ONLY' : (progLock ? `🔒 ${a.req || 'Progression Unlock'}` : a.cat.toUpperCase()));
           return `<button type="button" class="td-abil-opt" data-v="${a.id}" ${locked ? 'disabled' : ''} style="${btnStyle(ui.abilId === a.id, locked)}"><div style="display:flex;justify-content:space-between;font-weight:700;color:#fff;"><span>${a.name}</span><span style="color:${a.apex ? '#f0abfc' : '#fcd34d'};">+${a.mod}★</span></div><div style="font-size:9px;color:#94a3b8;">${sub}</div></button>`;
         }).join('');
 
