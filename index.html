@@ -46,7 +46,8 @@
           name: 'TelepaDUELS v3 — Tactical Psychic Arena',
           short_name: 'TelepaDUELS',
           start_url: window.location.href,
-          display: 'standalone',
+          display: 'fullscreen',
+          display_override: ['fullscreen', 'standalone'],
           orientation: 'portrait',
           background_color: '#070b14',
           theme_color: '#070b14',
@@ -6507,6 +6508,25 @@
     overflow-y: visible !important;
     overflow-x: visible !important;
     padding-right: 0 !important;
+  }
+
+  /* === True Fullscreen Edge-to-Edge Reset === */
+  html:fullscreen,
+  html:-webkit-full-screen,
+  html:fullscreen body,
+  html:-webkit-full-screen body {
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100vh !important;
+    background-color: #070b14 !important;
+  }
+  @media (display-mode: fullscreen) {
+    html, body {
+      width: 100vw !important;
+      height: 100dvh !important;
+      min-height: 100vh !important;
+      background-color: #070b14 !important;
+    }
   }
 
   /* === STEP 26: iOS / iPhone Touch-Scroll Bulletproofing === */
@@ -25525,21 +25545,39 @@ if (chosen.type === 'atk_plat') {
     let selectedMenuMode = 'easy';
     let selectedMenuVsAI = true;
 
+    let _userDisabledFullscreen = false;
+
+    function getFullscreenElement() {
+      return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
+    }
+
+    function isDisplayModeFullscreen() {
+      return !!(window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches);
+    }
+
     function isStandalonePWA() {
       return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
     }
 
     function canUseFullscreenApi() {
       const el = document.documentElement;
-      const supported = !!(el && (el.requestFullscreen || el.webkitRequestFullscreen));
-      const enabled = (typeof document.fullscreenEnabled === 'boolean')
-        ? document.fullscreenEnabled
-        : (typeof document.webkitFullscreenEnabled === 'boolean' ? document.webkitFullscreenEnabled : supported);
-      return supported && enabled;
+      const supported = !!(el && (el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen));
+      if (!supported) return false;
+      if (typeof document.fullscreenEnabled === 'boolean') return document.fullscreenEnabled;
+      if (typeof document.webkitFullscreenEnabled === 'boolean') return document.webkitFullscreenEnabled;
+      if (typeof document.mozFullScreenEnabled === 'boolean') return document.mozFullScreenEnabled;
+      return true;
+    }
+
+    function isNativeFullscreen() {
+      return !!(getFullscreenElement() || isDisplayModeFullscreen());
     }
 
     function isAppFullscreen() {
-      return !!(document.fullscreenElement || document.webkitFullscreenElement || isStandalonePWA());
+      if (isNativeFullscreen()) return true;
+      // Only treat standalone PWA mode as fullscreen when the platform exposes no Fullscreen API (e.g. iOS Safari)
+      if (!canUseFullscreenApi() && isStandalonePWA()) return true;
+      return false;
     }
 
     function getFullscreenLabel() {
@@ -25548,38 +25586,63 @@ if (chosen.type === 'atk_plat') {
       return 'OFF';
     }
 
-    async function enterAppFullscreen() {
+    async function enterAppFullscreen(opts = {}) {
+      const silent = !!(opts && opts.silent);
       try {
-        if (isStandalonePWA()) {
-          if (typeof showToast === 'function') showToast('Already running in Fullscreen App Mode (Home Screen).', 'info');
-          return;
+        if (isNativeFullscreen()) {
+          if (!silent && typeof showToast === 'function') showToast('Already in Fullscreen.', 'info');
+          return true;
         }
         if (!canUseFullscreenApi()) {
-          if (typeof showToast === 'function') showToast('iPhone Safari blocks browser fullscreen — tap Share → Add to Home Screen for true fullscreen!', 'info');
-          return;
+          if (!silent && typeof showToast === 'function') {
+            if (isStandalonePWA()) {
+              showToast('Running in iOS Home Screen App Mode (maximum fullscreen supported by iOS).', 'info');
+            } else {
+              showToast('iPhone Safari blocks browser fullscreen — tap Share → Add to Home Screen for true fullscreen!', 'info');
+            }
+          }
+          return false;
         }
         const el = document.documentElement;
-        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-          if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
-          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        if (el.requestFullscreen) {
+          try {
+            await el.requestFullscreen({ navigationUI: 'hide' });
+          } catch (optErr) {
+            await el.requestFullscreen();
+          }
+        } else if (el.webkitRequestFullscreen) {
+          await Promise.resolve(el.webkitRequestFullscreen());
+        } else if (el.mozRequestFullScreen) {
+          await Promise.resolve(el.mozRequestFullScreen());
+        } else if (el.msRequestFullscreen) {
+          await Promise.resolve(el.msRequestFullscreen());
         }
+        return !!getFullscreenElement();
       } catch (e) {
-        if (typeof showToast === 'function') showToast('Fullscreen blocked by browser — tap Share → Add to Home Screen for fullscreen.', 'info');
+        if (!silent && typeof showToast === 'function') {
+          showToast('Fullscreen blocked by browser — tap Share → Add to Home Screen for fullscreen.', 'info');
+        }
+        return false;
       }
     }
 
     async function toggleAppFullscreen() {
       try {
-        if (isStandalonePWA()) {
-          if (typeof showToast === 'function') showToast('Already in Fullscreen App Mode (launched from Home Screen).', 'info');
-          return;
-        }
-        if (document.fullscreenElement || document.webkitFullscreenElement) {
+        const fsEl = getFullscreenElement();
+        if (fsEl) {
+          _userDisabledFullscreen = true;
           if (document.exitFullscreen) await document.exitFullscreen();
           else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-        } else {
-          await enterAppFullscreen();
+          else if (document.mozCancelFullScreen) document.mozCancelFullScreen();
+          else if (document.msExitFullscreen) document.msExitFullscreen();
+          return;
         }
+        if (isDisplayModeFullscreen()) {
+          if (typeof showToast === 'function') showToast('Already running in true Fullscreen App Mode.', 'info');
+          return;
+        }
+        _userDisabledFullscreen = false;
+        await enterAppFullscreen({ silent: false });
       } catch (e) {}
     }
 
@@ -27865,9 +27928,6 @@ if (chosen.type === 'atk_plat') {
       };
       window.__applyUiMode = applyUiMode;
       applyUiMode(uiMode);
-      // Full-viewport edge-to-edge mode is active by default via CSS without triggering
-      // the browser's native "Press Esc to exit full screen" popup. True OS fullscreen
-      // remains available on demand via the Options -> Fullscreen button.
       const _syncFsLabels = () => {
         const label = getFullscreenLabel();
         const s1 = document.getElementById('startOptFullscreenState');
@@ -27876,8 +27936,37 @@ if (chosen.type === 'atk_plat') {
         if (s2) s2.textContent = label;
       };
       if (typeof document !== 'undefined') {
-        document.addEventListener('fullscreenchange', _syncFsLabels);
-        document.addEventListener('webkitfullscreenchange', _syncFsLabels);
+        ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(evt => {
+          document.addEventListener(evt, _syncFsLabels);
+        });
+        // On mobile devices, automatically enter true immersive fullscreen (hiding top/bottom bars)
+        // on the first user gesture after launch, unless the user explicitly exited via Options.
+        const _isMobileLaunch = () => (
+          document.body.classList.contains('mobile-mode') ||
+          (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+          window.innerWidth <= 1023
+        );
+        let _autoFsArmed = true;
+        const _tryAutoMobileFullscreen = () => {
+          if (!_autoFsArmed || _userDisabledFullscreen) return;
+          if (!_isMobileLaunch() || !canUseFullscreenApi() || isNativeFullscreen()) return;
+          _autoFsArmed = false;
+          enterAppFullscreen({ silent: true }).then((ok) => {
+            _syncFsLabels();
+            if (!ok && !_userDisabledFullscreen) {
+              // Re-arm once in case the first event type was not accepted as a fullscreen gesture
+              setTimeout(() => { if (!isNativeFullscreen() && !_userDisabledFullscreen) _autoFsArmed = true; }, 400);
+            }
+          });
+        };
+        window.addEventListener('click', _tryAutoMobileFullscreen, { capture: true, passive: true });
+        window.addEventListener('touchend', _tryAutoMobileFullscreen, { capture: true, passive: true });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && !_userDisabledFullscreen && !isNativeFullscreen()) {
+            _autoFsArmed = true;
+          }
+        });
+        _syncFsLabels();
       }
 
       document.getElementById('uiModeDeskBtn').onclick = () => { SFX.play('click'); applyUiMode('desktop'); };
