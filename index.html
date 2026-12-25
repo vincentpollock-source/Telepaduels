@@ -6508,6 +6508,90 @@
     overflow-x: visible !important;
     padding-right: 0 !important;
   }
+
+  /* === STEP 26: iOS / iPhone Touch-Scroll Bulletproofing === */
+  @media (max-width: 1023px), (pointer: coarse) {
+    #startMenuOverlay,
+    #tdLabOverlay,
+    #quitOverlay {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    #startMenuOverlay::before,
+    #quitOverlay::before {
+      display: none !important;
+    }
+    #startMenuOverlay {
+      display: block !important;
+      position: fixed !important;
+      top: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-height: 100dvh !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+      overscroll-behavior-y: contain !important;
+      touch-action: pan-y !important;
+      padding: max(12px, env(safe-area-inset-top)) 12px max(28px, env(safe-area-inset-bottom)) 12px !important;
+    }
+    #startMenuOverlay .aaa-menu-shell {
+      display: block !important;
+      margin: 0 auto max(24px, env(safe-area-inset-bottom)) auto !important;
+      overflow: visible !important;
+    }
+    #tdLabOverlay.is-open {
+      display: block !important;
+      position: fixed !important;
+      top: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-height: 100dvh !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+      overscroll-behavior-y: contain !important;
+      touch-action: pan-y !important;
+      padding: max(10px, env(safe-area-inset-top)) 10px max(28px, env(safe-area-inset-bottom)) 10px !important;
+    }
+    #tdLabOverlay > .td-lab-shell {
+      overflow: visible !important;
+      margin-bottom: max(24px, env(safe-area-inset-bottom)) !important;
+    }
+    #modalCard {
+      -webkit-overflow-scrolling: touch !important;
+      overscroll-behavior-y: contain !important;
+      touch-action: pan-y !important;
+    }
+    #startMenuOverlay *,
+    #tdLabOverlay *,
+    #modalCard * {
+      touch-action: pan-y !important;
+    }
+    body.mobile-mode #boardScrollArea {
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+      touch-action: pan-y !important;
+      justify-content: flex-start !important;
+      padding-top: 4px !important;
+      padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+    }
+    body.mobile-mode #desktopMainGrid[data-mobile-tab="p1"] #p1Wing,
+    body.mobile-mode #desktopMainGrid[data-mobile-tab="dock"] #p1Wing,
+    body.mobile-mode #desktopMainGrid[data-mobile-tab="stats"] #p1Wing,
+    body.mobile-mode #desktopMainGrid[data-mobile-tab="p2"] #p2Wing {
+      -webkit-overflow-scrolling: touch !important;
+      overscroll-behavior-y: contain !important;
+      touch-action: pan-y !important;
+    }
+  }
 </style>
 
 </head>
@@ -25441,22 +25525,55 @@ if (chosen.type === 'atk_plat') {
     let selectedMenuMode = 'easy';
     let selectedMenuVsAI = true;
 
+    function isStandalonePWA() {
+      return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+    }
+
+    function canUseFullscreenApi() {
+      const el = document.documentElement;
+      const supported = !!(el && (el.requestFullscreen || el.webkitRequestFullscreen));
+      const enabled = (typeof document.fullscreenEnabled === 'boolean')
+        ? document.fullscreenEnabled
+        : (typeof document.webkitFullscreenEnabled === 'boolean' ? document.webkitFullscreenEnabled : supported);
+      return supported && enabled;
+    }
+
     function isAppFullscreen() {
-      return !!(document.fullscreenElement || document.webkitFullscreenElement || window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches);
+      return !!(document.fullscreenElement || document.webkitFullscreenElement || isStandalonePWA());
+    }
+
+    function getFullscreenLabel() {
+      if (isAppFullscreen()) return 'ON';
+      if (!canUseFullscreenApi()) return 'ADD APP';
+      return 'OFF';
     }
 
     async function enterAppFullscreen() {
       try {
+        if (isStandalonePWA()) {
+          if (typeof showToast === 'function') showToast('Already running in Fullscreen App Mode (Home Screen).', 'info');
+          return;
+        }
+        if (!canUseFullscreenApi()) {
+          if (typeof showToast === 'function') showToast('iPhone Safari blocks browser fullscreen — tap Share → Add to Home Screen for true fullscreen!', 'info');
+          return;
+        }
         const el = document.documentElement;
         if (!document.fullscreenElement && !document.webkitFullscreenElement) {
           if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
           else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
         }
-      } catch (e) {}
+      } catch (e) {
+        if (typeof showToast === 'function') showToast('Fullscreen blocked by browser — tap Share → Add to Home Screen for fullscreen.', 'info');
+      }
     }
 
     async function toggleAppFullscreen() {
       try {
+        if (isStandalonePWA()) {
+          if (typeof showToast === 'function') showToast('Already in Fullscreen App Mode (launched from Home Screen).', 'info');
+          return;
+        }
         if (document.fullscreenElement || document.webkitFullscreenElement) {
           if (document.exitFullscreen) await document.exitFullscreen();
           else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
@@ -27166,7 +27283,7 @@ if (chosen.type === 'atk_plat') {
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <button id="optFullscreenBtn" class="aaa-opt-tile flex-col items-center justify-center gap-0.5 py-2.5 text-[11px]">
                 <span>Fullscreen</span>
-                <span id="optFullscreenState" class="text-[10px] text-cyan-300">${isAppFullscreen() ? 'ON' : 'OFF'}</span>
+                <span id="optFullscreenState" class="text-[10px] text-cyan-300">${getFullscreenLabel()}</span>
               </button>
               <button id="optSoundBtn" class="aaa-opt-tile flex-col items-center justify-center gap-0.5 py-2.5 text-[11px]">
                 <span>Sound Effects</span>
@@ -27264,7 +27381,7 @@ if (chosen.type === 'atk_plat') {
           SFX.play('click');
           toggleAppFullscreen().then(() => {
             const st = document.getElementById('optFullscreenState');
-            if (st) st.textContent = isAppFullscreen() ? 'ON' : 'OFF';
+            if (st) st.textContent = getFullscreenLabel();
           });
         };
       }
@@ -27735,7 +27852,7 @@ if (chosen.type === 'atk_plat') {
       // the browser's native "Press Esc to exit full screen" popup. True OS fullscreen
       // remains available on demand via the Options -> Fullscreen button.
       const _syncFsLabels = () => {
-        const label = isAppFullscreen() ? 'ON' : 'OFF';
+        const label = getFullscreenLabel();
         const s1 = document.getElementById('startOptFullscreenState');
         if (s1) s1.textContent = label;
         const s2 = document.getElementById('optFullscreenState');
@@ -27970,7 +28087,7 @@ if (chosen.type === 'atk_plat') {
         const ms = document.getElementById('startOptMusicState');
         if (ms) { ms.textContent = BGM.enabled ? 'ON' : 'OFF'; ms.className = BGM.enabled ? 'text-emerald-300' : 'text-rose-300'; }
         const fs = document.getElementById('startOptFullscreenState');
-        if (fs) fs.textContent = isAppFullscreen() ? 'ON' : 'OFF';
+        if (fs) fs.textContent = getFullscreenLabel();
         const sum = document.getElementById('startOptUiModeState');
         if (sum) sum.textContent = document.body.classList.contains('mobile-mode') ? 'Mobile' : 'Desktop';
         const smv = document.getElementById('startOptMasterVol');
