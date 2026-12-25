@@ -877,8 +877,8 @@
     .grid-board {
       position: relative;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      grid-template-rows: repeat(6, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(6, minmax(0, 1fr));
       aspect-ratio: 4 / 6;
       width: 100%;
       border: 2px solid #334155;
@@ -2502,6 +2502,12 @@
     text-transform: uppercase;
     color: #f8fafc;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
   }
   .td-unit-stats {
     display: inline-flex;
@@ -2661,7 +2667,7 @@
   #duelRevealOverlay {
     position: fixed;
     inset: 0;
-    z-index: var(--z-duel-reveal);
+    z-index: 9500 !important;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2671,6 +2677,38 @@
     pointer-events: none;
   }
   #duelRevealOverlay.hidden { display: none !important; }
+  #duelRevealOverlay.interactive { pointer-events: auto; cursor: pointer; }
+  @keyframes fxPlatChargeAura {
+    0% { opacity: 0; transform: scale(0.86); }
+    25% { opacity: 0.95; transform: scale(1.04); }
+    65% { opacity: 1; transform: scale(1.08); }
+    100% { opacity: 0; transform: scale(1.18); }
+  }
+  @keyframes fxPlatChargeRing {
+    0% { opacity: 0.95; transform: scale(1.65); }
+    70% { opacity: 0.9; transform: scale(0.75); }
+    100% { opacity: 0; transform: scale(0.35); }
+  }
+  @keyframes fxPlatDestroyBlast {
+    0% { opacity: 1; transform: scale(0.25); }
+    35% { opacity: 0.95; transform: scale(1.15); }
+    100% { opacity: 0; transform: scale(1.75); }
+  }
+  @keyframes fxSmokeBloom {
+    0% { opacity: 0.72; transform: scale(0.45); }
+    55% { opacity: 0.45; transform: scale(1.25); }
+    100% { opacity: 0; transform: scale(1.85); }
+  }
+  @keyframes fxTokenChargePulse {
+    0% { filter: brightness(1) drop-shadow(0 0 0px rgba(255,255,255,0)); transform: scale(1); }
+    35% { filter: brightness(1.9) drop-shadow(0 0 18px var(--charge-col, #38bdf8)); transform: scale(1.09); }
+    72% { filter: brightness(2.2) drop-shadow(0 0 26px var(--charge-col, #38bdf8)); transform: scale(1.12); }
+    100% { filter: brightness(1) drop-shadow(0 0 0px rgba(255,255,255,0)); transform: scale(1); }
+  }
+  .td-ability-charging {
+    animation: fxTokenChargePulse 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+    z-index: 40 !important;
+  }
   .duel-reveal-stage {
     display: flex;
     align-items: center;
@@ -5333,11 +5371,33 @@
     padding: 0 !important;
     border: 2px solid rgba(148, 163, 184, 0.34) !important;
     box-sizing: border-box !important;
+    aspect-ratio: 4 / 6 !important;
   }
   .grid-board {
     border: 0 !important;
     border-radius: 14px !important;
     width: 100% !important;
+    height: 100% !important;
+    aspect-ratio: 4 / 6 !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(6, minmax(0, 1fr)) !important;
+    box-sizing: border-box !important;
+  }
+  #gridBoard .cell,
+  .grid-board .cell {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    contain: layout size;
+  }
+  #gridBoard .platform-token {
+    max-width: 92% !important;
+    max-height: 92% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
     box-sizing: border-box !important;
   }
   .node-layer {
@@ -7515,8 +7575,8 @@
     }
     const BLUEPRINTS = [
       { id: 'vanguard', name: 'Vanguard Bolt (Circle)', stars: 1, shape: 'circle', hp: 1, move: 1, range: 1, atk: 1, atkBonus: 0, def: 1, abilityIds: ['static_discharge'], ability: 'Static Discharge (Passive): On destruction, deals 1 damage to all adjacent enemy platforms and unmounted Heroes.' },
-      { id: 'twin_needle', name: 'Twin Needle (Circle)', stars: 2, shape: 'circle', hp: 2, move: 1, range: 1, atk: 2, atkBonus: 0, def: 2, abilityIds: ['split_focus'], ability: 'Split Focus (Attack): Choose Focused (2d4 vs. 1 target) or Split Focus (1d4 each vs. 2 targets in range).' },
-      { id: 'kinetic_striker', name: 'Kinetic Striker (Circle)', stars: 2, shape: 'circle', hp: 2, move: 1, range: 1, atk: 1, atkBonus: 1, def: 2, abilityIds: ['recoil_slide'], ability: 'Recoil Slide (Passive): After attacking, automatically slides 1 space directly away from the target (if unobstructed).' },
+      { id: 'twin_needle', name: 'Twin Needle (Circle)', stars: 2, shape: 'circle', hp: 2, move: 2, range: 1, atk: 2, atkBonus: 0, def: 2, abilityIds: ['split_focus'], ability: 'Split Focus (Attack): Choose Focused (2d4 vs. 1 target) or Split Focus (1d4 each vs. 2 targets in range).' },
+      { id: 'kinetic_striker', name: 'Kinetic Striker (Circle)', stars: 2, shape: 'circle', hp: 2, move: 1, range: 1, atk: 2, atkBonus: 1, def: 2, abilityIds: ['recoil_slide'], ability: 'Recoil Slide (Passive): After attacking, automatically slides 1 space directly away from the target (if unobstructed).' },
       { id: 'aegis_battery', name: 'Aegis Battery (Circle)', stars: 3, shape: 'circle', hp: 3, move: 1, range: 1, atk: 3, atkBonus: 0, def: 4, abilityIds: ['grid_defense'], ability: 'Grid Defense (Passive): Adjacent friendly platforms gain +1d4 DEF when they defend.' },
       { id: 'phalanx', name: 'Phalanx Interceptor (Circle)', stars: 4, shape: 'circle', hp: 4, move: 1, range: 1, atk: 2, atkBonus: 0, def: 4, abilityIds: ['aegis_overdrive'], ability: 'Aegis Overdrive (3 EP, Reaction): Roll 8d4 DEF instead of 4d4 when defending. After defending (standard or Overdrive), moves 1 space toward the attacker if unobstructed.' },
       { id: 'longshot', name: 'Longshot Array (Circle)', stars: 4, shape: 'circle', hp: 4, move: 2, range: 2, atk: 4, atkBonus: 0, def: 2, abilityIds: ['focal_flare'], ability: 'Focal Flare (2 EP, Auto-Attack): When attacking, automatically spends 2 EP to reroll 1 blank die (1–2) if you rolled any.' },
@@ -8426,6 +8486,141 @@
             });
             return;
           }
+          if (type === 'red_spawn') {
+            // Crimson crystalline materialization chime + sub-gravity pulse
+            const sub = this.ctx.createOscillator();
+            const subG = this.ctx.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(118, now);
+            sub.frequency.exponentialRampToValueAtTime(48, now + 0.34);
+            subG.gain.setValueAtTime(0.001, now);
+            subG.gain.linearRampToValueAtTime(0.18, now + 0.03);
+            subG.gain.exponentialRampToValueAtTime(0.0008, now + 0.38);
+            sub.connect(subG); subG.connect(out);
+            this.cleanupOnEnd(sub, [sub, subG]);
+            sub.start(now); sub.stop(now + 0.40);
+            [0, 4, 7].forEach((deg, i) => {
+              const t = now + 0.04 + i * 0.055;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'sine';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg, 2), t);
+              g.gain.setValueAtTime(0.0008, t);
+              g.gain.linearRampToValueAtTime(0.075, t + 0.015);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.42);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.44);
+            });
+            return;
+          }
+          if (type === 'red_absorb') {
+            // Ascending harmonic shimmer sweep + orbit lock-in chime
+            [0, 2, 4, 7].forEach((deg, i) => {
+              const t = now + i * 0.05;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = i === 3 ? 'triangle' : 'sine';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg, 1 + (i > 2 ? 1 : 0)), t);
+              g.gain.setValueAtTime(0.0008, t);
+              g.gain.linearRampToValueAtTime(i === 3 ? 0.10 : 0.068, t + 0.014);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.34);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.36);
+            });
+            return;
+          }
+          if (type === 'telepathrow_launch') {
+            // High-energy kinetic whoosh + rising telekinetic whistle
+            this.playNoise(now, 0.24, 1400, 1.8, 0.095, out);
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'sawtooth';
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(600, now);
+            lp.frequency.exponentialRampToValueAtTime(3200, now + 0.22);
+            o.frequency.setValueAtTime(this.getKeyFreq(0, 1), now);
+            o.frequency.exponentialRampToValueAtTime(this.getKeyFreq(7, 2), now + 0.24);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.085, now + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
+            o.connect(lp); lp.connect(g); g.connect(out);
+            if (space) g.connect(space);
+            this.cleanupOnEnd(o, [o, lp, g]);
+            o.start(now); o.stop(now + 0.30);
+            return;
+          }
+          if (type === 'telepathrow_impact') {
+            // Deep crimson sub-thud + crystalline shatter burst
+            const sub = this.ctx.createOscillator();
+            const subG = this.ctx.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(140, now);
+            sub.frequency.exponentialRampToValueAtTime(34, now + 0.32);
+            subG.gain.setValueAtTime(0.24, now);
+            subG.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
+            sub.connect(subG); subG.connect(out);
+            this.cleanupOnEnd(sub, [sub, subG]);
+            sub.start(now); sub.stop(now + 0.38);
+            this.playNoise(now, 0.22, 2400, 1.4, 0.12, out);
+            this.playNoise(now + 0.04, 0.18, 4200, 2.2, 0.075, out);
+            return;
+          }
+          if (type === 'mount') {
+            // Crisp mechanical cockpit lock-in + warm thruster hum
+            this.playNoise(now, 0.045, 2200, 2.4, 0.065, out);
+            [0, 4].forEach((deg, i) => {
+              const t = now + i * 0.055;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'triangle';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg, 1), t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.085, t + 0.012);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.18);
+              o.connect(g); g.connect(out);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.20);
+            });
+            return;
+          }
+          if (type === 'dismount') {
+            // Pressurized release hiss + soft landing drop
+            this.playNoise(now, 0.09, 3100, 1.6, 0.055, out);
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(this.getKeyFreq(4, 1), now);
+            o.frequency.exponentialRampToValueAtTime(this.getKeyFreq(0, 0), now + 0.14);
+            g.gain.setValueAtTime(0.075, now);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+            o.connect(g); g.connect(out);
+            this.cleanupOnEnd(o, [o, g]);
+            o.start(now); o.stop(now + 0.18);
+            return;
+          }
+          if (type === 'ascension_burst') {
+            // Grand resonant harmonic swell + 8-stone cascading shimmer
+            [0, 2, 4, 7, 9, 11, 12, 14].forEach((deg, i) => {
+              const t = now + i * 0.065;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = i % 2 === 0 ? 'triangle' : 'sine';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg % 7, 1 + Math.floor(deg / 7)), t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.088, t + 0.03);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.72);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.75);
+            });
+            return;
+          }
         } catch (e) {}
       }
     };
@@ -8442,6 +8637,9 @@
       movementIdx: 0,
       movementStep: 0,
       battleStep: 0,
+      victoryStep: 0,
+      rectSoloUnlocked: false,
+      rectSoloStartBar: 0,
       tension: 0.25,     // Smoothed live combat tension [0..1]
       momentum: 0.0,     // Player advantage [-1..+1]
       eventHeat: 0.0,    // Real-time combat adrenaline spike from impacts/duels [0..0.4]
@@ -8890,6 +9088,15 @@
         const baseRoot = Math.min(45, Math.max(36, (track && track.rootMidi ? track.rootMidi : 40) - 7)); // C2..A2 dark register
         return this.midiToFreq(baseRoot + darkScale[idx] + oct * 12);
       },
+      // True Harmonic Minor scale quantizer (Root, 2, b3, 4, 5, b6, #7) anchored to the battle's dark root
+      harmonicMinorFreq(track, deg, octaveShift = 2) {
+        const hmScale = [0, 2, 3, 5, 7, 8, 11];
+        const len = hmScale.length;
+        const oct = Math.floor(deg / len) + octaveShift;
+        const idx = ((deg % len) + len) % len;
+        const baseRoot = Math.min(45, Math.max(36, (track && track.rootMidi ? track.rootMidi : 40) - 7));
+        return this.midiToFreq(baseRoot + hmScale[idx] + oct * 12);
+      },
       resetOut() {
         const busNodes = [
           this.echoIn, this.echoDelay, this.echoHp, this.echoFilter, this.echoFb, this.echoWet,
@@ -8908,9 +9115,12 @@
       },
       getStepDur() {
         const tr = this.getCurrentTrack();
+        if (this.context === 'victory_ko') return 60 / 84 / 4;
+        if (this.context === 'victory_ascension') return 60 / 92 / 4;
         if (this.context === 'battle' && !this.manualTrackId) {
-          // Slow, relentless march of machines down an endless highway of doom (68-76 BPM)
-          const doomBpm = Math.max(68, Math.min(76, Math.round((tr.bpm || 100) * 0.70)));
+          // Gritty glitch-hop industrial rock tempo, subtly accelerating (+0..5 BPM) as the match escalates
+          const roundLift = (typeof G !== 'undefined' && G && G.round) ? Math.min(4, Math.floor((G.round - 1) * 0.5)) : 0;
+          const doomBpm = Math.max(70, Math.min(82, Math.round((tr.bpm || 100) * 0.72) + roundLift + (this.rectSoloUnlocked ? 2 : 0)));
           return 60 / doomBpm / 4;
         }
         // Brooding gothic archway menu tempo (62-70 BPM)
@@ -9044,6 +9254,7 @@
           this.chugHeat = Math.min(1.0, this.chugHeat + 0.16);
         } else if (type === 'summon' || type === 'orbit_gain' || type === 'levelup' || type === 'promote') {
           this.eventHeat = Math.min(0.50, this.eventHeat + 0.08);
+          if (type === 'summon' && this.context === 'battle') this.checkRectSoloUnlock();
         } else if (type === 'win') {
           this.duck(0.55, 0.45);
           this.eventHeat = 0;
@@ -9074,10 +9285,12 @@
         this.tension = this.tension * 0.72 + targetTension * 0.28;
         this.momentum = Math.max(-1, Math.min(1, (p1Pct - p2Pct) * 1.4));
         this.turnOwner = G.activePlayer || 1;
+        if (this.context === 'battle') this.checkRectSoloUnlock();
 
-        // Dark brooding filter contour (stays gloomy, opens slightly with high tension)
+        // Dark brooding filter contour (opens wider when Harmonic Minor solo or high tension is active)
         if (this.masterFilter && SFX.ctx && this.context === 'battle') {
-          const targetCut = (this.turnOwner === 1 ? 3400 : 2600) + this.tension * 1100;
+          const soloLift = this.rectSoloUnlocked ? 950 : 0;
+          const targetCut = (this.turnOwner === 1 ? 3500 : 2800) + this.tension * 1150 + soloLift;
           try { this.masterFilter.frequency.setTargetAtTime(targetCut, SFX.ctx.currentTime, 0.25); } catch (e) {}
         }
       },
@@ -9188,46 +9401,64 @@
         // Subtle mechanical knock transient
         SFX.playNoise(t, 0.032, 680, 1.4, vol * 0.28, out);
       },
-      // 2. Endless Highway of Doom Bass: slow, inexorable grinding machine bass (zero muddy hum)
-      playDoomBass(freq, dur, vol, when, grit = 0.5) {
+      // 2. Distorted Industrial Whole-Note Fuzz Bass (warm asymmetric overdrive, tucked volume, zero sub-mud)
+      playDoomBass(freq, dur, vol, when, grit = 0.65) {
         if (!SFX.ctx || !freq) return;
         const out = this.getOut();
         if (!out) return;
         const t = Math.max(when, SFX.ctx.currentTime + 0.002);
-        const saw = SFX.ctx.createOscillator();
+        const saw1 = SFX.ctx.createOscillator();
+        const saw2 = SFX.ctx.createOscillator();
         const sub = SFX.ctx.createOscillator();
-        const sawG = SFX.ctx.createGain();
+        const saw1G = SFX.ctx.createGain();
+        const saw2G = SFX.ctx.createGain();
         const subG = SFX.ctx.createGain();
         const shaper = SFX.ctx.createWaveShaper();
+        const hp = SFX.ctx.createBiquadFilter();
+        const gritPeak = SFX.ctx.createBiquadFilter();
         const lp = SFX.ctx.createBiquadFilter();
         const g = SFX.ctx.createGain();
 
-        saw.type = 'sawtooth';
+        saw1.type = 'sawtooth';
+        saw2.type = 'sawtooth';
         sub.type = 'triangle';
-        saw.frequency.setValueAtTime(freq, t);
+        saw1.frequency.setValueAtTime(freq, t);
+        saw2.frequency.setValueAtTime(freq, t);
+        saw2.detune.setValueAtTime(7, t); // rich analog chorus before fuzz
         sub.frequency.setValueAtTime(freq, t);
-        sawG.gain.setValueAtTime(0.70, t);
-        subG.gain.setValueAtTime(0.36, t);
+        saw1G.gain.setValueAtTime(0.76, t);
+        saw2G.gain.setValueAtTime(0.36, t);
+        subG.gain.setValueAtTime(0.22, t); // lighter sub so distorted midrange growl carries clearly
 
-        shaper.curve = this.getDriveCurve(18 + Math.round(grit * 14));
-        shaper.oversample = '2x';
+        shaper.curve = this.getDriveCurve(32 + Math.round(grit * 18));
+        shaper.oversample = '4x';
+
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(52, t);
+        hp.Q.setValueAtTime(0.7, t);
+
+        gritPeak.type = 'peaking';
+        gritPeak.frequency.setValueAtTime(620, t);
+        gritPeak.Q.setValueAtTime(1.2, t);
+        gritPeak.gain.setValueAtTime(3.2, t);
 
         lp.type = 'lowpass';
-        lp.Q.setValueAtTime(2.2, t);
-        lp.frequency.setValueAtTime(290 + grit * 420, t);
-        lp.frequency.exponentialRampToValueAtTime(125, t + Math.min(dur * 0.88, 0.58));
+        lp.Q.setValueAtTime(2.5, t);
+        lp.frequency.setValueAtTime(420 + grit * 560, t);
+        lp.frequency.exponentialRampToValueAtTime(195 + grit * 90, t + Math.min(dur * 0.90, 2.4));
 
-        g.gain.setValueAtTime(0.0008, t);
-        g.gain.linearRampToValueAtTime(vol, t + 0.015);
-        g.gain.setValueAtTime(vol * 0.78, t + Math.max(0.05, dur * 0.52));
-        g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+        const att = Math.min(0.035, dur * 0.04);
+        g.gain.setValueAtTime(0.0006, t);
+        g.gain.linearRampToValueAtTime(vol, t + att);
+        g.gain.setValueAtTime(vol * 0.86, t + Math.max(att + 0.05, dur * 0.72));
+        g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
 
-        saw.connect(sawG); sub.connect(subG);
-        sawG.connect(shaper); subG.connect(shaper);
-        shaper.connect(lp); lp.connect(g); g.connect(out);
-        this.cleanupOnEnd(saw, [saw, sub, sawG, subG, shaper, lp, g]);
-        saw.start(t); sub.start(t);
-        saw.stop(t + dur + 0.025); sub.stop(t + dur + 0.025);
+        saw1.connect(saw1G); saw2.connect(saw2G); sub.connect(subG);
+        saw1G.connect(shaper); saw2G.connect(shaper); subG.connect(shaper);
+        shaper.connect(hp); hp.connect(gritPeak); gritPeak.connect(lp); lp.connect(g); g.connect(out);
+        this.cleanupOnEnd(saw1, [saw1, saw2, sub, saw1G, saw2G, subG, shaper, hp, gritPeak, lp, g]);
+        saw1.start(t); saw2.start(t); sub.start(t);
+        saw1.stop(t + dur + 0.03); saw2.stop(t + dur + 0.03); sub.stop(t + dur + 0.03);
       },
       // 3. Industrial Metallic Anvil / Girder Clang (authentic inharmonic iron partials in cathedral reverb)
       playAnvilClang(when, vol = 0.055, baseFreq = 340, pan = 0) {
@@ -9397,6 +9628,187 @@
         o1.start(t); o2.start(t);
         o1.stop(t + dur + 0.025); o2.stop(t + dur + 0.025);
       },
+      // Tight palm-muted 16th-note heavy metal power-chord chug on the scale root (6 rapid hits on every Rectangle summon)
+      playPalmMutedMetalChug(freq, dur, vol, when, pan = 0, accented = false) {
+        if (!SFX.ctx || !freq) return;
+        const out = (typeof SFX.getOut === 'function' ? SFX.getOut() : null) || this.getOut() || SFX.ctx.destination;
+        if (!out) return;
+        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const f = freq > 140 ? freq * 0.5 : freq;
+        const o1 = SFX.ctx.createOscillator();
+        const o2 = SFX.ctx.createOscillator();
+        const o3 = SFX.ctx.createOscillator();
+        const shaper = SFX.ctx.createWaveShaper();
+        const hp = SFX.ctx.createBiquadFilter();
+        const chunk = SFX.ctx.createBiquadFilter();
+        const lp = SFX.ctx.createBiquadFilter();
+        const g = SFX.ctx.createGain();
+
+        o1.type = 'sawtooth';
+        o2.type = 'sawtooth';
+        o3.type = 'sawtooth';
+        o1.frequency.setValueAtTime(f, t);
+        o2.frequency.setValueAtTime(f * 1.498, t); // tight power-chord 5th
+        o3.frequency.setValueAtTime(f * 2.0, t);   // octave grit
+        o2.detune.setValueAtTime(-5, t);
+        o3.detune.setValueAtTime(6, t);
+
+        shaper.curve = this.getDriveCurve(38);
+        shaper.oversample = '4x';
+
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(85, t);
+        // Classic palm-muted bridge chug resonance around 240 Hz
+        chunk.type = 'peaking';
+        chunk.frequency.setValueAtTime(240, t);
+        chunk.Q.setValueAtTime(2.0, t);
+        chunk.gain.setValueAtTime(accented ? 4.5 : 6.0, t);
+
+        lp.type = 'lowpass';
+        lp.Q.setValueAtTime(2.4, t);
+        lp.frequency.setValueAtTime(accented ? 1850 : 1220, t);
+        lp.frequency.exponentialRampToValueAtTime(accented ? 420 : 250, t + Math.min(dur * 0.85, accented ? 0.24 : 0.075));
+
+        g.gain.setValueAtTime(0.0008, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+
+        o1.connect(shaper); o2.connect(shaper); o3.connect(shaper);
+        shaper.connect(hp); hp.connect(chunk); chunk.connect(lp); lp.connect(g);
+        const panner = this.connectWithPan(g, out, pan);
+        const nodes = [o1, o2, o3, shaper, hp, chunk, lp, g];
+        if (panner) nodes.push(panner);
+        this.cleanupOnEnd(o1, nodes);
+        o1.start(t); o2.start(t); o3.start(t);
+        o1.stop(t + dur + 0.025); o2.stop(t + dur + 0.025); o3.stop(t + dur + 0.025);
+      },
+      // Play the 6-hit palm-muted 16th-note heavy metal root chug SFX whenever a Rectangle platform is summoned
+      triggerRectSummonChug() {
+        if (typeof EngineBridge !== 'undefined' && EngineBridge.headless) return;
+        if (!SFX.enabled && !this.enabled) return;
+        if (typeof SFX.init === 'function' && !SFX.ctx) { try { SFX.init(); } catch (e) {} }
+        if (!SFX.ctx) return;
+        if (SFX.ctx.state === 'suspended') { try { SFX.ctx.resume(); } catch (e) {} }
+        const tr = this.getCurrentTrack();
+        const rootF = this.doomFreq(tr, 0, 0);
+        const step16 = Math.max(0.11, Math.min(0.17, this.getStepDur()));
+        const startT = SFX.ctx.currentTime + 0.025;
+        // 6 rapid 16th-note palm-muted root chugs (hits 1-5 tight & percussive, hit 6 accented ring-out)
+        for (let i = 0; i < 6; i++) {
+          const isFinal = (i === 5);
+          const hitDur = isFinal ? step16 * 2.1 : step16 * 0.72;
+          const hitVol = isFinal ? 0.068 : (0.056 + (i % 2 === 0 ? 0.006 : 0));
+          const pan = isFinal ? 0 : (i % 2 === 0 ? -0.28 : 0.28);
+          this.playPalmMutedMetalChug(rootF, hitDur, hitVol, startT + i * step16, pan, isFinal);
+        }
+      },
+      // Mark Capital Engaged state when the first Rectangle enters the battlefield
+      checkRectSoloUnlock() {
+        if (this.rectSoloUnlocked || typeof G === 'undefined' || !G || !Array.isArray(G.platforms)) return;
+        const hasRect = G.platforms.some(pl => pl && pl.shape === 'rect');
+        if (!hasRect) return;
+        this.rectSoloUnlocked = true;
+        this.rectSoloStartBar = Math.floor(this.battleStep / 16);
+        this.syncNowPlayingUI();
+      },
+      // 8. Glitch-Hop Micro-Stutter / Rhythmic Bit-Chop Fill (adds gritty kinetic variety on turnarounds)
+      playGlitchStutter(freq, dur, vol, when, pan = 0) {
+        if (!SFX.ctx || !freq) return;
+        const out = this.getOut();
+        if (!out) return;
+        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const o = SFX.ctx.createOscillator();
+        const shaper = SFX.ctx.createWaveShaper();
+        const bp = SFX.ctx.createBiquadFilter();
+        const g = SFX.ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(freq * 2, t);
+        o.frequency.exponentialRampToValueAtTime(freq, t + dur);
+        shaper.curve = this.getDriveCurve(26);
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1450, t);
+        bp.Q.setValueAtTime(2.4, t);
+        g.gain.setValueAtTime(0.0005, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+        o.connect(shaper); shaper.connect(bp); bp.connect(g);
+        const panner = this.connectWithPan(g, out, pan);
+        const echo = this.getEchoOut();
+        if (echo) (panner || g).connect(echo);
+        const nodes = [o, shaper, bp, g];
+        if (panner) nodes.push(panner);
+        this.cleanupOnEnd(o, nodes);
+        o.start(t); o.stop(t + dur + 0.02);
+      },
+      // 9. Soaring Overdriven Harmonic Minor Lead Guitar / Synth Soloist (vibrato + pitch-bend + cathedral tail)
+      playHarmonicSolo(freq, dur, vol, when, pan = 0, slideFromFreq = null) {
+        if (!SFX.ctx || !freq) return;
+        const out = this.getOut();
+        if (!out) return;
+        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const o1 = SFX.ctx.createOscillator();
+        const o2 = SFX.ctx.createOscillator();
+        const o2G = SFX.ctx.createGain();
+        const lfo = SFX.ctx.createOscillator();
+        const lfoG = SFX.ctx.createGain();
+        const shaper = SFX.ctx.createWaveShaper();
+        const hp = SFX.ctx.createBiquadFilter();
+        const cab = SFX.ctx.createBiquadFilter();
+        const g = SFX.ctx.createGain();
+
+        o1.type = 'sawtooth';
+        o2.type = 'square';
+        if (slideFromFreq && slideFromFreq > 0) {
+          o1.frequency.setValueAtTime(slideFromFreq, t);
+          o1.frequency.exponentialRampToValueAtTime(freq, t + Math.min(0.11, dur * 0.28));
+          o2.frequency.setValueAtTime(slideFromFreq * 2, t);
+          o2.frequency.exponentialRampToValueAtTime(freq * 2, t + Math.min(0.11, dur * 0.28));
+        } else {
+          o1.frequency.setValueAtTime(freq, t);
+          o2.frequency.setValueAtTime(freq * 2, t);
+        }
+        o2.detune.setValueAtTime(6, t);
+        o2G.gain.setValueAtTime(0.18, t);
+
+        // Expressive rock vibrato blooms on sustained notes
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(5.8, t);
+        lfoG.gain.setValueAtTime(0.0, t);
+        lfoG.gain.linearRampToValueAtTime(freq * 0.0085, t + Math.min(0.28, dur * 0.45));
+        lfo.connect(lfoG);
+        lfoG.connect(o1.frequency);
+
+        shaper.curve = this.getDriveCurve(24);
+        shaper.oversample = '2x';
+
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(240, t);
+
+        // Singing guitar-cabinet formant filter
+        cab.type = 'lowpass';
+        cab.Q.setValueAtTime(1.8, t);
+        cab.frequency.setValueAtTime(1900, t);
+        cab.frequency.linearRampToValueAtTime(3400, t + Math.min(0.14, dur * 0.25));
+        cab.frequency.exponentialRampToValueAtTime(1450, t + dur);
+
+        const att = Math.min(0.032, dur * 0.14);
+        g.gain.setValueAtTime(0.0005, t);
+        g.gain.linearRampToValueAtTime(vol, t + att);
+        g.gain.setValueAtTime(vol * 0.85, t + Math.max(att + 0.02, dur * 0.70));
+        g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+
+        o1.connect(shaper);
+        o2.connect(o2G); o2G.connect(shaper);
+        shaper.connect(hp); hp.connect(cab); cab.connect(g);
+        const panner = this.connectWithPan(g, out, pan);
+        const cath = this.getCathedralOut();
+        if (cath) (panner || g).connect(cath);
+        const nodes = [o1, o2, o2G, lfo, lfoG, shaper, hp, cab, g];
+        if (panner) nodes.push(panner);
+        this.cleanupOnEnd(o1, nodes);
+        o1.start(t); o2.start(t); lfo.start(t);
+        o1.stop(t + dur + 0.04); o2.stop(t + dur + 0.04); lfo.stop(t + dur + 0.04);
+      },
       tick(when) {
         if (!this.enabled || !this.playing || !SFX.ctx) return;
         const now = when || SFX.ctx.currentTime;
@@ -9404,11 +9816,142 @@
         const sd = this.getStepDur();
 
         // =====================================================================
-        // BATTLE MODE: MARCH OF MACHINES DOWN AN ENDLESS HIGHWAY OF DOOM
+        // VICTORY MODE A: KO ANTHEM (CRUSHING DARK ARENA ROCK / HARMONIC MINOR FANFARE)
+        // =====================================================================
+        if (this.context === 'victory_ko') {
+          const s = this.victoryStep % 16;
+          const bar = Math.floor(this.victoryStep / 16);
+          const barMod = bar % 8;
+          // Heroic dark arena rock progression: i -> VI -> VII -> i | iv -> VI -> V(#7) -> i
+          const koProg = [0, 5, 6, 0, 3, 5, 4, 0];
+          const rDeg = koProg[barMod];
+
+          // Whole-note distorted arena bass pedal
+          if (s === 0) {
+            this.playDoomBass(this.doomFreq(tr, rDeg, 0), sd * 15.2, 0.038, now, 0.78);
+          }
+          // Crushing half-time arena rock drums
+          if (s === 0 || s === 10 || (barMod === 7 && s === 14)) {
+            this.playMachineStomp(now, s === 0 ? 0.115 : 0.082);
+          }
+          if (s === 8) {
+            this.playAnvilClang(now, 0.062, barMod % 2 === 0 ? 330 : 295, barMod % 2 === 0 ? -0.2 : 0.2);
+          }
+          // Triumphant drop-tuned power-chord guitar punctuation
+          if (s === 0 || s === 3 || s === 8 || (barMod % 2 === 1 && s === 14)) {
+            this.playDoomChug(this.doomFreq(tr, rDeg, 0), sd * 1.4, 0.044, now, s % 4 === 0 ? -0.34 : 0.34);
+          }
+          // Gothic organ triumphant chord swell every 2 bars
+          if (s === 0 && barMod % 2 === 0) {
+            const orgF = [
+              this.harmonicMinorFreq(tr, rDeg, 1),
+              this.harmonicMinorFreq(tr, rDeg + 2, 1),
+              this.harmonicMinorFreq(tr, rDeg + 4, 1)
+            ];
+            this.playGothicOrgan(orgF, sd * 28, 0.026, now, 880);
+          }
+          // Opening & turnaround iron cathedral toll
+          if (s === 0 && (barMod === 0 || barMod === 4)) {
+            this.playCathedralToll(this.doomFreq(tr, rDeg, 1), 3.6, 0.046, now, 0);
+          }
+          // Soaring Harmonic Minor Victory Guitar Fanfare (2 contrasting 4-bar phrases)
+          const fanfareA = [
+            [0, -1, -1, 4, 7, -1, -1, -1, 6, -1, 7, -1, 9, -1, -1, -1],
+            [7, -1, 5, -1, 4, -1, -1, -1, -1, -1, 4, 5, 6, -1, -1, -1],
+            [7, -1, -1, 9, 11, -1, -1, -1, 9, -1, 7, -1, 6, -1, 7, -1],
+            [7, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 6, -1, -1, -1]
+          ];
+          const fanfareB = [
+            [7, -1, 9, -1, 10, -1, 9, 7, 5, -1, 7, -1, 9, -1, -1, -1],
+            [11, -1, -1, 9, 7, -1, 5, -1, 4, -1, 5, 6, 7, -1, -1, -1],
+            [11, -1, 12, -1, 13, -1, 12, 11, 13, -1, 14, -1, -1, -1, -1, -1],
+            [14, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
+          ];
+          const phrase = barMod < 4 ? fanfareA[barMod] : fanfareB[barMod - 4];
+          const fDeg = phrase[s];
+          if (fDeg >= 0) {
+            const isHold = (s === 0 || s === 4 || s === 8 || s === 10 || s === 12);
+            const lf = this.harmonicMinorFreq(tr, fDeg, 2);
+            const slideFrom = (fDeg === 7 || fDeg === 14) ? this.harmonicMinorFreq(tr, fDeg - 1, 2) : null;
+            this.playHarmonicSolo(lf, sd * (isHold ? 5.2 : 2.6), 0.048, now, barMod % 2 === 0 ? -0.14 : 0.14, slideFrom);
+          }
+          this.step++;
+          this.victoryStep++;
+          return;
+        }
+
+        // =====================================================================
+        // VICTORY MODE B: RED ORBIT ASCENSION (DARK COSMIC APOTHEOSIS)
+        // =====================================================================
+        if (this.context === 'victory_ascension') {
+          const s = this.victoryStep % 16;
+          const bar = Math.floor(this.victoryStep / 16);
+          const barMod = bar % 8;
+          // Transcendent Harmonic-Minor-to-Apotheosis progression: i -> VI -> III -> VII | iv -> VI -> V(#7) -> I
+          const ascProg = [0, 5, 2, 6, 3, 5, 4, 0];
+          const rDeg = ascProg[barMod];
+
+          // Deep, warm distorted whole-note bass anchor (low & majestic)
+          if (s === 0) {
+            this.playDoomBass(this.doomFreq(tr, rDeg, 0), sd * 15.5, 0.032, now, 0.52);
+          }
+          // Majestic Gothic Pipe Organ + luminous upper-octave choir pad every 2 bars
+          if (s === 0 && barMod % 2 === 0) {
+            const isPicardy = (barMod === 6);
+            const orgF = [
+              this.harmonicMinorFreq(tr, rDeg, 1),
+              this.harmonicMinorFreq(tr, rDeg + 2, 1),
+              this.harmonicMinorFreq(tr, rDeg + 4, 1)
+            ];
+            this.playGothicOrgan(orgF, sd * 30, 0.030, now, 1150);
+            const padF = [
+              this.harmonicMinorFreq(tr, rDeg, 2),
+              this.harmonicMinorFreq(tr, rDeg + 4, 2),
+              this.harmonicMinorFreq(tr, rDeg + (isPicardy ? 6 : 7), 2)
+            ];
+            this.playWarmPad(padF, sd * 30, 0.036, now, 2200);
+          }
+          // Surging 3-octave Red-Orbit crystalline arpeggio climbing into the heavens
+          const ascArp = [0, 2, 4, 7, 9, 11, 14, 11, 9, 7, 11, 14, 13, 14, 16, 14];
+          const aDeg = ascArp[s];
+          const octLift = bar < 2 ? 1 : 2;
+          const pan = Math.sin(this.victoryStep * 0.45) * 0.58;
+          this.playNeonBell(this.harmonicMinorFreq(tr, rDeg + aDeg, octLift), sd * 4.5, 0.030 + (s % 4 === 0 ? 0.010 : 0), now, 1.35, pan);
+
+          // Ethereal pulse kick & shimmering bell toll on bar transitions
+          if (s === 0 || s === 8) {
+            this.playSoftKick(now, s === 0 ? 0.058 : 0.036);
+          }
+          if (s === 0 && barMod % 4 === 0) {
+            this.playCathedralToll(this.harmonicMinorFreq(tr, rDeg, 1), 4.0, 0.044, now, -0.25);
+          }
+          // Soaring Ascension Lead Melody (silky overdrive singing high above the organ & bells)
+          const ascLead = [
+            [7, -1, -1, -1, 9, -1, 11, -1, 14, -1, -1, -1, 13, -1, 14, -1],
+            [11, -1, -1, -1, 9, -1, 7, -1, 6, -1, 7, -1, 9, -1, -1, -1],
+            [10, -1, -1, 11, 14, -1, -1, -1, 13, -1, 14, -1, 16, -1, -1, -1],
+            [14, -1, -1, -1, 13, -1, 14, -1, 14, -1, -1, -1, -1, -1, -1, -1]
+          ];
+          const lDeg = ascLead[barMod % 4][s];
+          if (lDeg >= 0) {
+            const lf = this.harmonicMinorFreq(tr, lDeg, 2);
+            const slideFrom = (lDeg === 14 || lDeg === 16) ? this.harmonicMinorFreq(tr, lDeg - 1, 2) : null;
+            this.playHarmonicSolo(lf, sd * 5.6, 0.040, now, barMod % 2 === 0 ? 0.16 : -0.16, slideFrom);
+          }
+          this.step++;
+          this.victoryStep++;
+          return;
+        }
+
+        // =====================================================================
+        // BATTLE MODE: EVOLVING GLITCH-HOP INDUSTRIAL ROCK (+ HARMONIC MINOR RECT SOLO)
         // =====================================================================
         if (this.context === 'battle' && !this.manualTrackId) {
           const s = this.battleStep % 16;
-          const bar = Math.floor(this.battleStep / 16) % 64;
+          const totalBar = Math.floor(this.battleStep / 16);
+          const bar = totalBar % 32;
+          const sec = Math.floor(bar / 8); // 0:Ignition, 1:Glitch-Syncopation, 2:Cathedral Breakdown, 3:Full-Throttle Climax
+          const barInSec = bar % 8;
           if (s === 0) {
             this.updateAdaptiveState();
             if (bar % 2 === 0) this.syncNowPlayingUI();
@@ -9416,63 +9959,88 @@
           const ten = this.tension;
           const dmgRatio = this.damageRatio || 0;
           const cHeat = Math.max(dmgRatio, this.chugHeat || 0);
-          // Dark Phrygian-Doom harmonic progression (Root -> b6 -> b2 -> Root)
-          const doomProg = [0, 0, 6, 1, 0, 0, 4, 1];
-          const rootDeg = doomProg[bar % doomProg.length];
+          const roundNum = (typeof G !== 'undefined' && G && G.round) ? G.round : 1;
+          const matchStage = Math.min(2, Math.floor((roundNum - 1) / 3)); // 0:Early, 1:Mid, 2:Late
 
-          // Layer 1: Inexorable March of Machines Bass (slow, heavy, relentless quarter-note treads)
-          const isMarchBeat = (s === 0 || s === 4 || s === 8 || s === 12);
-          const isTurnStep = (bar % 2 === 1 && s === 14);
-          if (isMarchBeat || isTurnStep) {
-            const bDeg = isTurnStep ? (rootDeg + 1) : (s === 12 && bar % 4 === 3 ? 4 : rootDeg); // b2 or tritone dread
-            const bf = this.doomFreq(tr, bDeg, 0);
-            const bDur = isMarchBeat ? sd * 2.9 : sd * 1.4;
-            const bVol = (isMarchBeat ? 0.064 : 0.044) + ten * 0.018;
-            this.playDoomBass(bf, bDur, bVol, now, 0.35 + ten * 0.55);
+          // 4 evolving dark progressions across the 32-bar cycle
+          const progs = [
+            [0, 0, 6, 1, 0, 0, 4, 1], // Sec 0: Classic Phrygian-Doom baseline
+            [0, 3, 6, 1, 0, 5, 4, 1], // Sec 1: Glitch-Hop ascending grit
+            [6, 6, 5, 5, 3, 3, 4, 1], // Sec 2: Cathedral tension breakdown
+            [0, 1, 3, 4, 6, 5, 4, 1]  // Sec 3: Full-throttle industrial climax
+          ];
+          const rootDeg = progs[sec][barInSec];
+
+          // Layer 1: WHOLE-NOTE Distorted Industrial Bass (once per bar, tucked lower volume, rich fuzz growl)
+          if (s === 0) {
+            const bf = this.doomFreq(tr, rootDeg, 0);
+            const bVol = 0.036 + ten * 0.010; // noticeably lower & cleaner than old quarter-note bass
+            this.playDoomBass(bf, sd * 15.2, bVol, now, 0.55 + ten * 0.45);
           }
 
-          // Layer 2: Heavy Mechanical Piston Stomp + Industrial Metallic Clanging
-          if (s === 0 || s === 10 || (ten >= 0.50 && s === 6)) {
-            this.playMachineStomp(now, (s === 0 ? 0.105 : 0.078) + ten * 0.028);
+          // Layer 2: Evolving Glitch-Hop Industrial Drums, Anvil Clangs & Micro-Stutter Fills
+          const stompHit = (s === 0) ||
+            (sec !== 2 && s === 10) ||
+            (sec === 1 && s === 6) ||
+            (sec === 3 && (s === 6 || (barInSec % 2 === 1 && s === 14))) ||
+            (ten >= 0.55 && s === 6);
+          if (stompHit) {
+            this.playMachineStomp(now, (s === 0 ? 0.098 : 0.070) + ten * 0.024);
           }
-          // Heavy iron anvil / girder clang on beat 3 (step 8) + eerie distant clang on odd bar turnarounds
+          // Heavy iron anvil / girder snare on beat 3 (step 8) + syncopated turnaround hits
           if (s === 8) {
-            const clangPitch = bar % 2 === 0 ? 310 : 275;
-            this.playAnvilClang(now, 0.056 + ten * 0.022, clangPitch, (bar % 2 === 0 ? -0.22 : 0.22));
-          } else if (bar % 2 === 1 && s === 14 && ten >= 0.35) {
-            this.playAnvilClang(now, 0.036 + ten * 0.015, 420, 0.35);
+            const clangPitch = (barInSec % 2 === 0 ? 310 : 275) + (sec === 3 ? 25 : 0);
+            this.playAnvilClang(now, 0.052 + ten * 0.020, clangPitch, bar % 2 === 0 ? -0.22 : 0.22);
+          } else if (barInSec % 2 === 1 && s === 14 && (sec >= 1 || ten >= 0.32)) {
+            this.playAnvilClang(now, 0.034 + ten * 0.014, 420, 0.35);
           }
-          // Pneumatic steam / piston hiss on off-beats
+          // Pneumatic steam hiss & glitch-hop syncopated hi-hat ticks
           if (s === 4 || s === 12) {
-            this.playPistonHiss(now, 0.014 + ten * 0.008, s === 12 ? 0.16 : 0.09);
+            this.playPistonHiss(now, 0.013 + ten * 0.008, s === 12 ? 0.16 : 0.09);
+          }
+          if ((sec >= 1 || matchStage >= 1) && (s === 2 || s === 7 || s === 11 || s === 15)) {
+            this.playSoftTick(now, 0.009 + ten * 0.005, s === 15);
+          }
+          // Glitch-hop turnaround micro-stutter fills (evolves across sections & rounds)
+          const isGlitchFill = (sec === 1 && barInSec % 2 === 1 && (s === 14 || s === 15)) ||
+            (sec === 3 && barInSec % 2 === 1 && (s === 12 || s === 14 || s === 15)) ||
+            (matchStage >= 1 && barInSec === 7 && (s === 13 || s === 14 || s === 15));
+          if (isGlitchFill) {
+            const gDeg = s === 15 ? rootDeg + 1 : rootDeg + 4;
+            this.playGlitchStutter(this.doomFreq(tr, gDeg, 1), sd * 0.85, 0.026 + ten * 0.012, now, s % 2 === 0 ? -0.45 : 0.45);
           }
 
-          // Layer 3: Dark Gothic Archway Organ Swell (every 4 bars, somber minor/fifth doom chord)
-          if (s === 0 && bar % 4 === 0) {
+          // Layer 3: Dark Gothic Archway Organ Swell (every 4 bars, or every 2 bars during Cathedral Breakdown)
+          const organPeriod = (sec === 2) ? 2 : 4;
+          if (s === 0 && barInSec % organPeriod === 0) {
             const orgFreqs = [
               this.doomFreq(tr, rootDeg, 1),
-              this.doomFreq(tr, rootDeg + 2, 1), // minor 3rd
-              this.doomFreq(tr, rootDeg + 5, 1)  // fifth
+              this.doomFreq(tr, rootDeg + 2, 1),
+              this.doomFreq(tr, rootDeg + 5, 1)
             ];
-            this.playGothicOrgan(orgFreqs, sd * 26, 0.022 + ten * 0.010, now, 620 + ten * 260);
+            this.playGothicOrgan(orgFreqs, sd * (sec === 2 ? 22 : 26), 0.022 + ten * 0.010, now, 640 + sec * 90 + ten * 260);
           }
 
-          // Layer 4: Distant Iron Cathedral Bell Toll (every 8 bars, haunting & ominous)
-          if (s === 0 && bar % 8 === 0) {
+          // Layer 4: Distant Iron Cathedral Bell Toll (every 8 bars, or every 4 bars in Cathedral Breakdown)
+          if (s === 0 && (barInSec === 0 || (sec === 2 && barInSec === 4))) {
             const bellF = this.doomFreq(tr, rootDeg, 1);
-            this.playCathedralToll(bellF, 3.4, 0.044 + ten * 0.014, now, -0.28);
+            this.playCathedralToll(bellF, 3.4, 0.042 + ten * 0.014, now, barInSec === 0 ? -0.28 : 0.28);
           }
 
-          // Layer 5: Drop-Tuned Dark Industrial Guitar Chugs (intensifies when Heroes take damage / combat heats up)
-          if (cHeat >= 0.14 || ten >= 0.40) {
-            const chugHit = (s === 0 || s === 2 || s === 8) || (cHeat >= 0.42 && (s === 6 || s === 14));
+          // Layer 5: Drop-Tuned Dark Industrial Guitar Chugs (evolves by section, round, & combat heat)
+          if (sec !== 2 && (cHeat >= 0.12 || ten >= 0.36 || sec === 3 || matchStage >= 1)) {
+            const chugHit = (s === 0 || s === 2 || s === 8) ||
+              ((sec === 1 || sec === 3 || cHeat >= 0.38) && (s === 6 || s === 14)) ||
+              (sec === 3 && barInSec % 2 === 1 && s === 10);
             if (chugHit) {
               const cDeg = (s === 14) ? 1 : (s === 6 ? 4 : rootDeg);
               const cf = this.doomFreq(tr, cDeg, 0);
-              const pan = (s % 4 === 0) ? -0.32 : 0.32;
-              this.playDoomChug(cf, sd * 1.15, 0.034 + cHeat * 0.024, now, pan);
+              const pan = (s % 4 === 0) ? -0.34 : 0.34;
+              this.playDoomChug(cf, sd * 1.15, 0.032 + cHeat * 0.022 + (sec === 3 ? 0.008 : 0), now, pan);
             }
           }
+
+          // (First Rectangle arrival triggers one-time 6-hit palm-muted 16th-note metal chug via checkRectSoloUnlock)
 
           this.step++;
           this.battleStep++;
@@ -9584,9 +10152,14 @@
         const nowEl = document.getElementById('optNowPlaying');
         if (nowEl) {
           const cur = this.getCurrentTrack();
-          if (this.context === 'battle' && !this.manualTrackId) {
+          if (this.context === 'victory_ko') {
+            nowEl.textContent = `KO Victory Anthem • Harmonic Minor Finale`;
+          } else if (this.context === 'victory_ascension') {
+            nowEl.textContent = `Red Orbit Ascension • Cosmic Apotheosis`;
+          } else if (this.context === 'battle' && !this.manualTrackId) {
             const pct = Math.round(this.tension * 100);
-            nowEl.textContent = `Adaptive Score (${pct}% Tension) • ${cur.title}`;
+            const soloTag = this.rectSoloUnlocked ? ' • Capital Engaged' : '';
+            nowEl.textContent = `Adaptive Score (${pct}% Tension${soloTag}) • ${cur.title}`;
           } else {
             nowEl.textContent = `${cur.roman}. ${cur.title} • ${cur.modeName}`;
           }
@@ -9594,13 +10167,22 @@
       },
       setMode(newMode) {
         if (EngineBridge.headless) { EngineBridge.emit('bgm', this.getCurrentTrack().id); return; }
-        const nextCtx = (newMode === 'battle') ? 'battle' : 'menu';
+        const nextCtx = (newMode === 'battle' || newMode === 'victory_ko' || newMode === 'victory_ascension') ? newMode : 'menu';
         if (this.context !== nextCtx) {
           this.context = nextCtx;
           if (nextCtx === 'battle') {
             this.battleStep = 0;
+            this.rectSoloUnlocked = false;
+            this.rectSoloStartBar = 0;
             this.eventHeat = 0.08;
             this.updateAdaptiveState();
+          } else if (nextCtx === 'victory_ko' || nextCtx === 'victory_ascension') {
+            this.victoryStep = 0;
+            this.eventHeat = 0;
+            this.chugHeat = 0;
+            if (this.masterFilter && SFX.ctx) {
+              try { this.masterFilter.frequency.setTargetAtTime(nextCtx === 'victory_ascension' ? 6200 : 4800, SFX.ctx.currentTime, 0.2); } catch (e) {}
+            }
           } else if (this.masterFilter && SFX.ctx) {
             // Restore full silky warmth for the 30-minute menu suite (without resetting its position!)
             try { this.masterFilter.frequency.setTargetAtTime(5800, SFX.ctx.currentTime, 0.25); } catch (e) {}
@@ -10220,6 +10802,9 @@
         retaliatedThisRound: false
       };
       G.platforms.push(newPlat);
+      if (newPlat.shape === 'rect' && typeof BGM !== 'undefined' && typeof BGM.triggerRectSummonChug === 'function') {
+        BGM.triggerRectSummonChug();
+      }
       G.recentAnim = { kind: 'summon', platId: newPlat.id, ts: Date.now() };
       if (typeof setLastActionHighlight === 'function') {
         setLastActionHighlight('summon', null, { r: newPlat.row, c: newPlat.col }, p.id);
@@ -11122,8 +11707,10 @@
         G.winner = { pid: 2, reason: 'Filled Hero Orbit with 8 Red Telepastones!' };
       }
       if (G.winner) {
+        const _isAscWin = /Red Telepastones/i.test(G.winner.reason || '');
+        if (_isAscWin && G.winner.pid > 0) CombatFX.playAscensionBurst(G.winner.pid);
         SFX.play('win');
-        if (!G.rankedLadder && !G.rankedSpectate) BGM.setMode('gameover');
+        if (!G.rankedLadder && !G.rankedSpectate) BGM.setMode(_isAscWin ? 'victory_ascension' : 'victory_ko');
         if (G.winner.pid === 0) {
           addLog(`DRAW! ${G.winner.reason}`, 'text-amber-300 font-bold');
         } else {
@@ -11139,14 +11726,47 @@
       return false;
     }
 
+    function getEscalationBonus(round = (typeof G !== 'undefined' && G ? G.round : 1)) {
+      if (!round || round < 10) return 0;
+      return Math.min(4, Math.floor((round - 8) / 2));
+    }
+
     function runOpeningPhase() {
-      // 1. Spawn check 1d4 (3-4 spawns) starting Round 3
+      // 1. Spawn check 1d4 (3-4 spawns) starting Round 3; guaranteed Round 10+ Escalation
       if (G.round < 3) {
         addLog(`Opening Phase (Round ${G.round}): Telepastone spawns begin in Round 3.`, 'text-slate-400');
+      } else if (G.round >= 10) {
+        const escBonus = getEscalationBonus(G.round);
+        if (!G.nodes['3,2']) {
+          G.nodes['3,2'] = { type: 'red', owner: 0 };
+          CombatFX.playRedStoneSpawn(3, 2);
+          addLog(`Orbital Escalation (Round ${G.round}, +${escBonus} ATK): Guaranteed Red Telepastone spawned at center (3,2)!`, 'text-rose-300 font-bold');
+        } else if (G.round >= 12) {
+          const midNodes = [[2,1],[2,2],[2,3],[3,1],[3,3],[4,1],[4,2],[4,3]].filter(([nr, nc]) => !G.nodes[`${nr},${nc}`]);
+          if (midNodes.length > 0) {
+            const [sr, sc] = midNodes[Math.floor(Math.random() * midNodes.length)];
+            G.nodes[`${sr},${sc}`] = { type: 'red', owner: 0 };
+            CombatFX.playRedStoneSpawn(sr, sc);
+            addLog(`Orbital Escalation (Round ${G.round}, +${escBonus} ATK): Surge Red Telepastone spawned at (${sr},${sc})!`, 'text-rose-300 font-bold');
+          } else {
+            addLog(`Orbital Escalation (Round ${G.round}): All attacks gain +${escBonus} Overdrive damage!`, 'text-amber-300 font-bold');
+          }
+        } else {
+          addLog(`Orbital Escalation (Round ${G.round}): All attacks gain +${escBonus} Overdrive damage!`, 'text-amber-300 font-bold');
+        }
+        // Round 16+ Orbital Entropy breaks entrenched defensive mirrors
+        if (G.round >= 16 && !G.isTutorial) {
+          for (const pid of [1, 2]) {
+            G.players[pid].hp = Math.max(0, G.players[pid].hp - 1);
+          }
+          addLog(`Orbital Entropy (Round ${G.round}): Both Heroes take 1 direct collapse damage!`, 'text-rose-400 font-bold');
+          if (checkWin()) return;
+        }
       } else {
         const spawnRoll = d(4);
         if (spawnRoll >= 3 && !G.nodes['3,2']) {
           G.nodes['3,2'] = { type: 'red', owner: 0 };
+          CombatFX.playRedStoneSpawn(3, 2);
           addLog(`Opening Phase (d4=${spawnRoll}): New Red Telepastone spawned at center node (3,2)!`, 'text-rose-300');
         } else {
           addLog(`Opening Phase (d4=${spawnRoll}): No central spawn.`, 'text-slate-400');
@@ -11538,6 +12158,7 @@
         if (enemyHero && enemyHero.id !== p.id) return;
         if (occ && occ.owner !== p.id) return;
         const _oldHR = p.hero.row, _oldHC = p.hero.col;
+        const _wasRiding = G.platforms.some(pl => pl.owner === p.id && isHeroRiding(p, pl));
         spendEP(p, 1);
         p.hero.row = r;
         p.hero.col = c;
@@ -11546,7 +12167,14 @@
         if (typeof setLastActionHighlight === 'function') {
           setLastActionHighlight('move', { r: _oldHR, c: _oldHC }, { r, c }, p.id);
         }
-        SFX.play('click');
+        if (occ && occ.owner === p.id) {
+          CombatFX.playHeroMount(r, c, p.id, true);
+        } else if (_wasRiding) {
+          CombatFX.playHeroMount(r, c, p.id, false);
+        } else {
+          SFX.play('click');
+          CombatFX.holdForFX(320);
+        }
         addLog(`${p.name} ${mode.dismount ? 'dismounted/moved' : 'moved'} Hero to (${r + 1},${c + 1}) for 1 EP.`, 'text-amber-300');
         triggerRetaliatoryJudgement(p, r, c, null);
         if (G.isTutorial && !p.isAI && occ && occ.owner === p.id && !G.rideTipShown) {
@@ -11576,6 +12204,7 @@
         spendEP(p, cost);
         summonFromDockBay(p, bay, r, c, backCell);
         SFX.play('summon');
+        CombatFX.holdForFX(460);
         addLog(`${p.name} summoned ${bp.name} at (${r + 1},${c + 1}) for ${cost} EP.`, 'text-emerald-300');
         endActionTurn();
       } else if (mode.type === 'summon_orient') {
@@ -11643,6 +12272,8 @@
           setLastActionHighlight('move', { r: r - dr, c: c - dc }, { r, c }, p.id);
         }
         SFX.play('click');
+        if (useSlipstream) CombatFX.playAbilityCharge(pl, 'SLIPSTREAM', '#38bdf8', 720);
+        else CombatFX.holdForFX(380);
         addLog(`${p.name} moved ${pl.name} to (${r + 1},${c + 1}) for ${cost} EP${useSlipstream ? ' (Slipstream)' : ''}.`, 'text-cyan-300');
         triggerRetaliatoryJudgement(p, r, c, pl);
         endActionTurn();
@@ -11676,6 +12307,7 @@
         G.recentAnim = { kind: 'move_plat', platId: pl.id, heroPid: wasRiding ? p.id : null, ts: Date.now() };
         if (typeof setLastActionHighlight === 'function') setLastActionHighlight('move', { r: oldR, c: oldC }, { r, c }, p.id);
         SFX.play('click');
+        CombatFX.playAbilityCharge(pl, 'OVERCHARGE DASH', '#38bdf8', 860);
         addLog(`${pl.name} used Overcharge Dash (2 EP) to (${r + 1},${c + 1})!`, 'text-cyan-300 font-bold');
         triggerRetaliatoryJudgement(p, r, c, pl);
         endActionTurn();
@@ -11690,6 +12322,7 @@
         pl.phaseBarrageUsed = true;
         spendPlatAction(p, pl);
         spendEP(p, 3);
+        CombatFX.playAbilityCharge(pl, 'PHASE BARRAGE', '#c084fc', 920);
         resolveCombatAttack(p, pl, r, c, targetPlat, targetHero, null, false, { ignoreArmor: true, phaseBarrage: true });
       } else if (mode.type === 'nanite_mend') {
         const pl = G.platforms.find(x => x.id === mode.platId);
@@ -11704,6 +12337,7 @@
         const healed = tp.hp - beforeHp;
         SFX.play('shield');
         spawnCombatFloat(r, c, `+${healed} HP`, 'def');
+        CombatFX.playAbilityCharge(pl, 'NANITE MEND', '#34d399', 840);
         addLog(`${pl.name} used Nanite Mend (2 EP) on ${tp.name} (+${healed} HP → ${tp.hp}/${tp.maxHp})!`, 'text-emerald-300 font-bold');
         endActionTurn();
       } else if (mode.type === 'hangar_launch') {
@@ -11720,6 +12354,7 @@
         spendEP(p, 3);
         SFX.play('summon');
         spawnCombatFloat(tp.row, tp.col, 'LAUNCHED!', 'def');
+        CombatFX.playAbilityCharge(pl, 'HANGAR LAUNCH', '#38bdf8', 840);
         addLog(`${pl.name} used Hangar Launch (3 EP) — ${tp.name} gains 1 free bonus move or attack!`, 'text-cyan-300 font-bold');
         G.actionMode = null;
         G.selectedBoardItem = { type: 'platform', platId: tp.id, row: tp.row, col: tp.col };
@@ -11732,6 +12367,7 @@
         if (!tp || tp.owner === p.id || platDist(pl, r, c) > 2) return;
         spendPlatAction(p, pl);
         spendEP(p, 2);
+        CombatFX.playAbilityCharge(pl, 'TRACTOR SURGE', '#a855f7', 860);
         const res = displacePlatform(tp, pl.row, pl.col, 'pull', G);
         SFX.play(res.moved ? 'move' : 'shield');
         if (res.moved) {
@@ -11754,6 +12390,7 @@
         spendEP(p, 2);
         SFX.play('summon');
         spawnCombatFloat(tp.row, tp.col, '+1 ACTION', 'def');
+        CombatFX.playAbilityCharge(pl, 'CONDUIT BOOST', '#fbbf24', 820);
         addLog(`${pl.name} used Conduit Boost (2 EP, 0-Action) — ${tp.name} gains +1 action this round!`, 'text-cyan-300 font-bold');
         G.actionMode = null;
         render();
@@ -11770,6 +12407,7 @@
         const hitEnemies = G.platforms.filter(en =>
           en.owner !== p.id && platCells(en).some(([er, ec]) => zoneCells.some(([zr, zc]) => er === zr && ec === zc))
         );
+        CombatFX.playAbilityCharge(pl, 'CATACLYSM CORE', '#fb7185', 1080);
         addLog(`${pl.name} unleashes Cataclysm Core (4 EP) on 2×2 zone (${r + 1},${c + 1})–(${r + 2},${c + 2}) — Reactions LOCKED this turn!`, 'text-rose-400 font-bold');
         hitEnemies.forEach(en => {
           const minHp = hasTetherWallProtection(en, G) ? 1 : 0;
@@ -11796,6 +12434,7 @@
           if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
           if (wasRiding) { p.hero.row += dr; p.hero.col += dc; }
           SFX.play('click');
+          CombatFX.playAbilityCharge(pl, 'BLITZ MANEUVER', '#fbbf24', 760);
           triggerRetaliatoryJudgement(p, r, c, pl);
           const opp = G.players[p.id === 1 ? 2 : 1];
           const hasTarget = (platDist(pl, opp.hero.row, opp.hero.col) <= pl.range) ||
@@ -12150,6 +12789,7 @@
     function doPivotRectangle(pl, opts = {}) {
       const p = G.players[G.activePlayer];
       const isGyro = !!(opts && opts.gyroSweep) || hasBpAbility(pl, 'gyro_sweep');
+      if (isGyro) CombatFX.playAbilityCharge(pl, 'GYRO SWEEP', '#fb923c', 880);
       const pivotCost = isGyro ? 2 : 1;
       if (!pl || pl.shape !== 'rect' || !canUsePlatAction(p, pl) || p.energyPool < pivotCost) return;
       const oppHome = p.id === 1 ? 0 : 5;
@@ -12549,30 +13189,29 @@
           return;
         }
         UIState.fxPaused = true;
+        SFX.play('telepathrow_launch');
+        const finishSeq = (breatheMs) => {
+          setTimeout(() => {
+            if (Date.now() >= (this.holdUntil || 0)) UIState.fxPaused = false;
+            if (onDone) onDone();
+          }, breatheMs);
+        };
         const startTravel = () => {
-          this.playRedStoneTravel(startXY, endXY, 540, () => {
+          this.playRedStoneTravel(startXY, endXY, 620, () => {
+            if (outcome === 'hit') SFX.play('telepathrow_impact');
             if (onImpact) onImpact();
             if (outcome === 'catch') {
-              this.playRedStoneCatchSwirl(endXY, ownerId, () => {
-                UIState.fxPaused = false;
-                if (onDone) onDone();
-              });
+              SFX.play('red_absorb');
+              this.playRedStoneCatchSwirl(endXY, ownerId, () => finishSeq(260));
             } else if (outcome === 'hit') {
-              this.playRedStoneShatter(endXY, () => {
-                UIState.fxPaused = false;
-                if (onDone) onDone();
-              });
+              this.playRedStoneShatter(endXY, () => finishSeq(340));
             } else if (outcome === 'block') {
               const tr = Math.max(0, Math.min(5, Math.floor(endXY.y / 100)));
               const tc = Math.max(0, Math.min(3, Math.floor(endXY.x / 100)));
               this.playShieldBlock(tr, tc, ownerId, false);
-              setTimeout(() => {
-                UIState.fxPaused = false;
-                if (onDone) onDone();
-              }, 380);
+              finishSeq(440);
             } else {
-              UIState.fxPaused = false;
-              if (onDone) onDone();
+              finishSeq(240);
             }
           });
         };
@@ -12581,6 +13220,103 @@
         } else {
           startTravel();
         }
+      },
+      playRedStoneSpawn(nr = 3, nc = 2) {
+        if (!this.getSvg() || EngineBridge.headless) return;
+        SFX.play('red_spawn');
+        const { x, y } = this.nodeXY(nr, nc);
+        const g = this.el('g');
+        const outer = this.el('circle', {
+          cx: x, cy: y, r: 44, fill: 'none', stroke: '#fb7185', 'stroke-width': '3.5',
+          class: 'fx-anim-origin', filter: 'url(#fxGlow)',
+          style: 'animation: fxPlatChargeRing 680ms cubic-bezier(0.16,1,0.3,1) forwards;'
+        });
+        g.appendChild(outer);
+        const flare = this.el('circle', {
+          cx: x, cy: y, r: 22, fill: '#f43f5e', opacity: '0.88',
+          class: 'fx-anim-origin', filter: 'url(#fxGlow)',
+          style: 'animation: fxPlatDestroyBlast 700ms ease-out forwards;'
+        });
+        g.appendChild(flare);
+        this.spawnSparks(x, y, '#fda4af', 10, 48, 620);
+        this.flashBoard('rgba(244,63,94,0.22)');
+        this.spawn(g, 760);
+        this.holdForFX(780);
+      },
+      playRedStoneAbsorb(player, nr = null, nc = null) {
+        if (!this.getSvg() || EngineBridge.headless || !player || !player.hero) return;
+        SFX.play('red_absorb');
+        const hXY = this.cellXY(player.hero.row, player.hero.col);
+        const g = this.el('g');
+        if (nr !== null && nc !== null) {
+          const nXY = this.nodeXY(nr, nc);
+          const arc = this.el('line', {
+            x1: nXY.x, y1: nXY.y, x2: hXY.x, y2: hXY.y,
+            stroke: '#fb7185', 'stroke-width': '3.5', 'stroke-linecap': 'round',
+            filter: 'url(#fxGlow)'
+          });
+          arc.animate([{ opacity: 0.95 }, { opacity: 0 }], { duration: 540, fill: 'forwards' });
+          g.appendChild(arc);
+        }
+        const halo = this.el('circle', {
+          cx: hXY.x, cy: hXY.y, r: 38, fill: 'none', stroke: '#f43f5e', 'stroke-width': '3.5',
+          class: 'fx-anim-origin', filter: 'url(#fxGlow)',
+          style: 'animation: fxPlatChargeRing 680ms ease-out forwards;'
+        });
+        g.appendChild(halo);
+        this.spawnSparks(hXY.x, hXY.y, '#fbbf24', 10, 44, 580);
+        this.spawn(g, 720);
+        this.holdForFX(760);
+      },
+      playHeroMount(r, c, ownerId, isMount = true) {
+        if (!this.getSvg() || EngineBridge.headless) return;
+        SFX.play(isMount ? 'mount' : 'dismount');
+        const { x, y } = this.cellXY(r, c);
+        const col = ownerId === 1 ? '#fbbf24' : '#c084fc';
+        const g = this.el('g');
+        const ring = this.el('circle', {
+          cx: x, cy: y, r: isMount ? 34 : 26, fill: 'none', stroke: col, 'stroke-width': '3',
+          class: 'fx-anim-origin', filter: 'url(#fxGlow)',
+          style: isMount
+            ? 'animation: fxPlatChargeRing 460ms ease-out forwards;'
+            : 'animation: fxPlatDestroyBlast 440ms ease-out forwards;'
+        });
+        g.appendChild(ring);
+        this.spawnSparks(x, y, col, 8, 36, 420);
+        this.spawn(g, 480);
+        this.holdForFX(480);
+      },
+      playAscensionBurst(winnerPid) {
+        if (!this.getSvg() || EngineBridge.headless) return;
+        SFX.play('ascension_burst');
+        const wp = (typeof G !== 'undefined' && G && G.players && G.players[winnerPid]) ? G.players[winnerPid] : null;
+        const center = (wp && wp.hero) ? this.cellXY(wp.hero.row, wp.hero.col) : { x: 200, y: 300 };
+        const g = this.el('g');
+        for (let ringIdx = 0; ringIdx < 3; ringIdx++) {
+          const ring = this.el('circle', {
+            cx: center.x, cy: center.y, r: 58 + ringIdx * 42, fill: 'none',
+            stroke: ringIdx % 2 === 0 ? '#fb7185' : '#fbbf24', 'stroke-width': String(5 - ringIdx),
+            class: 'fx-anim-origin', filter: 'url(#fxGlow)',
+            style: `animation: fxPlatDestroyBlast ${860 + ringIdx * 180}ms ease-out ${ringIdx * 110}ms forwards;`
+          });
+          g.appendChild(ring);
+        }
+        for (let i = 0; i < 8; i++) {
+          const ang = (Math.PI * 2 * i) / 8;
+          const ray = this.el('line', {
+            x1: center.x, y1: center.y,
+            x2: center.x + Math.cos(ang) * 180, y2: center.y + Math.sin(ang) * 180,
+            stroke: i % 2 === 0 ? '#f43f5e' : '#fcd34d', 'stroke-width': '3.5', 'stroke-linecap': 'round',
+            filter: 'url(#fxGlow)'
+          });
+          ray.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1100, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(ray);
+        }
+        this.spawnSparks(center.x, center.y, '#fcd34d', 18, 120, 980);
+        this.spawnSparks(center.x, center.y, '#fb7185', 16, 95, 920);
+        this.flashBoard('rgba(251,113,133,0.42)');
+        this.spawn(g, 1300);
+        this.holdForFX(1250);
       },
       platXY(pl) {
         if (!pl) return { x: 200, y: 300 };
@@ -12937,6 +13673,7 @@
       },
       playMortar(attackerId, pl, tr, tc, hit = true) {
         if (typeof SFX !== 'undefined' && SFX.playMortarSfx) SFX.playMortarSfx(hit);
+        this.playAbilityCharge(pl, 'SHRAPNEL MORTAR', '#fb923c', 960);
         if (!this.getSvg()) return;
         const start = this.platXY(pl);
         const end = this.cellXY(tr, tc);
@@ -13012,6 +13749,7 @@
       },
       playPds(attackerId, pl, tr, tc) {
         if (typeof SFX !== 'undefined' && SFX.playPdsSfx) SFX.playPdsSfx();
+        this.playAbilityCharge(pl, 'POINT-DEFENSE', '#38bdf8', 780);
         if (!this.getSvg()) return;
         const start = this.platXY(pl);
         const end = this.cellXY(tr, tc);
@@ -13024,10 +13762,222 @@
           }, delay);
         });
       },
+      // Unified gameplay-pause breathing controller for all animations (instant in headless mode)
+      holdUntil: 0,
+      holdTimer: null,
+      holdForFX(ms = 550, onDone = null) {
+        if (typeof EngineBridge !== 'undefined' && EngineBridge.headless) {
+          if (typeof onDone === 'function') onDone();
+          return;
+        }
+        const reduced = (typeof window !== 'undefined' && typeof window.tdPrefersReducedMotion === 'function' && window.tdPrefersReducedMotion());
+        const dur = Math.max(120, Math.round(ms * (reduced ? 0.42 : 1.0)));
+        const targetTime = Date.now() + dur;
+        if (targetTime > this.holdUntil) this.holdUntil = targetTime;
+        UIState.fxPaused = true;
+        if (this.holdTimer) clearTimeout(this.holdTimer);
+        const scheduleRelease = () => {
+          const rem = this.holdUntil - Date.now();
+          if (rem > 12) {
+            this.holdTimer = setTimeout(scheduleRelease, rem);
+            return;
+          }
+          this.holdTimer = null;
+          const duelOv = typeof document !== 'undefined' ? document.getElementById('duelRevealOverlay') : null;
+          const duelOpen = !!(duelOv && !duelOv.classList.contains('hidden'));
+          if (!duelOpen) UIState.fxPaused = false;
+          if (typeof onDone === 'function') { try { onDone(); } catch (e) {} }
+          if (!UIState.fxPaused && typeof maybeTriggerAI === 'function') maybeTriggerAI(false);
+        };
+        this.holdTimer = setTimeout(scheduleRelease, Math.max(16, this.holdUntil - Date.now()));
+      },
+      // Full-platform glowing charge-up & light-up sequence whenever a unit triggers a special ability
+      playAbilityCharge(pl, label = 'ABILITY', color = '#38bdf8', holdMs = 880) {
+        if (!pl) return;
+        this.holdForFX(holdMs);
+        if (!this.getSvg()) return;
+        const cells = (pl.shape === 'rect' && pl.backRow !== undefined && pl.backCol !== undefined)
+          ? [[pl.row, pl.col], [pl.backRow, pl.backCol]]
+          : [[pl.row, pl.col]];
+        // Light up the actual DOM token(s) for this platform
+        if (typeof document !== 'undefined') {
+          const toks = document.querySelectorAll(`[data-plat-id="${pl.id}"], [data-id="plat-${pl.id}"]`);
+          toks.forEach(tok => {
+            tok.style.setProperty('--charge-col', color);
+            tok.classList.remove('td-ability-charging');
+            void tok.offsetWidth;
+            tok.classList.add('td-ability-charging');
+            setTimeout(() => tok.classList.remove('td-ability-charging'), 740);
+          });
+        }
+        const g = this.el('g');
+        const pts = cells.map(([cr, cc]) => this.cellXY(cr, cc));
+        const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
+        const cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+
+        // Luminous full-footprint energy envelope across every tile of the platform
+        if (pl.shape === 'rect' && pts.length === 2) {
+          const minX = Math.min(pts[0].x, pts[1].x) - 34;
+          const minY = Math.min(pts[0].y, pts[1].y) - 34;
+          const w = Math.abs(pts[1].x - pts[0].x) + 68;
+          const h = Math.abs(pts[1].y - pts[0].y) + 68;
+          const auraRect = this.el('rect', {
+            x: minX, y: minY, width: w, height: h, rx: 14,
+            fill: color, 'fill-opacity': '0.32', stroke: '#ffffff', 'stroke-width': '3.5',
+            filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+            style: 'animation: fxPlatChargeAura 720ms cubic-bezier(0.22,1,0.36,1) forwards;'
+          });
+          g.appendChild(auraRect);
+        } else {
+          const rAura = pl.shape === 'square' ? 38 : 32;
+          const aura = this.el('circle', {
+            cx, cy, r: rAura,
+            fill: color, 'fill-opacity': '0.34', stroke: '#ffffff', 'stroke-width': '3.5',
+            filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+            style: 'animation: fxPlatChargeAura 720ms cubic-bezier(0.22,1,0.36,1) forwards;'
+          });
+          g.appendChild(aura);
+        }
+
+        // Converging energy charge rings pulling into the platform
+        [0, 140].forEach((delay, idx) => {
+          const ring = this.el('circle', {
+            cx, cy, r: idx === 0 ? 48 : 34,
+            fill: 'none', stroke: idx === 0 ? color : '#ffffff',
+            'stroke-width': idx === 0 ? '3.5' : '2.2', 'stroke-dasharray': '12 7',
+            filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+            style: `animation: fxPlatChargeRing 520ms ${delay}ms cubic-bezier(0.3,0,0.2,1) forwards;`
+          });
+          g.appendChild(ring);
+        });
+
+        // 10 converging energy particles spiraling inward
+        for (let i = 0; i < 10; i++) {
+          const ang = (Math.PI * 2 * i) / 10;
+          const sx = cx + Math.cos(ang) * 52;
+          const sy = cy + Math.sin(ang) * 52;
+          const dot = this.el('circle', {
+            cx: 0, cy: 0, r: i % 2 === 0 ? 3.5 : 2.5,
+            fill: i % 2 === 0 ? '#ffffff' : color, filter: 'url(#fxGlow)'
+          });
+          dot.animate([
+            { transform: `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) scale(1.2)`, opacity: 0.95 },
+            { transform: `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px) scale(0.3)`, opacity: 0 }
+          ], { duration: 480, delay: i * 18, easing: 'cubic-bezier(0.4,0,0.2,1)', fill: 'forwards' });
+          g.appendChild(dot);
+        }
+
+        this.spawn(g, 820);
+        if (label && typeof spawnCombatFloat === 'function') {
+          spawnCombatFloat(pl.row, pl.col, label, 'def', 40);
+        }
+      },
+      // Full-platform multi-stage destruction explosion with hull debris, shockwaves & smoke bloom
+      playPlatformDestroy(plat, attackerId = 1) {
+        if (!plat) return;
+        const isRect = plat.shape === 'rect';
+        const isSquare = plat.shape === 'square';
+        this.holdForFX(isRect ? 1280 : 1080);
+        if (!this.getSvg()) return;
+        const cells = (isRect && plat.backRow !== undefined && plat.backCol !== undefined)
+          ? [[plat.row, plat.col], [plat.backRow, plat.backCol]]
+          : [[plat.row, plat.col]];
+        this.flashBoard(isRect ? 'rgba(251,146,60,0.44)' : 'rgba(244,63,94,0.32)');
+        if (typeof window.tdShakeForDamage === 'function') window.tdShakeForDamage(isRect ? 10 : (isSquare ? 7 : 5));
+
+        const pts = cells.map(([cr, cc]) => this.cellXY(cr, cc));
+        const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
+        const cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+
+        // Stage 1 (0ms): Blinding full-footprint breach flash + expanding shockwave rings
+        const g1 = this.el('g');
+        pts.forEach((pt, idx) => {
+          const core = this.el('circle', {
+            cx: pt.x, cy: pt.y, r: isRect ? 42 : (isSquare ? 38 : 30),
+            fill: '#ffffff', stroke: '#fbbf24', 'stroke-width': '5',
+            filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+            style: `animation: fxPlatDestroyBlast 540ms ${idx * 85}ms cubic-bezier(0.16,1,0.3,1) forwards;`
+          });
+          g1.appendChild(core);
+          const ring = this.el('circle', {
+            cx: pt.x, cy: pt.y, r: isRect ? 66 : 54,
+            fill: 'none', stroke: '#f97316', 'stroke-width': '4.5',
+            filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+            style: `animation: fxRingExpand 680ms ${idx * 90}ms ease-out forwards;`
+          });
+          g1.appendChild(ring);
+        });
+        this.spawn(g1, 860);
+
+        // Stage 2 (130ms): Staggered secondary plasma fireballs + spinning hull shrapnel across footprint
+        const burstCount = isRect ? 5 : (isSquare ? 4 : 3);
+        for (let b = 0; b < burstCount; b++) {
+          setTimeout(() => {
+            if (!this.getSvg()) return;
+            const anchor = pts[b % pts.length];
+            const ox = anchor.x + (Math.random() - 0.5) * 34;
+            const oy = anchor.y + (Math.random() - 0.5) * 34;
+            const bg = this.el('g');
+            const fb = this.el('circle', {
+              cx: ox, cy: oy, r: 22 + Math.random() * 14,
+              fill: b % 2 === 0 ? '#fb923c' : '#ef4444', stroke: '#fef08a', 'stroke-width': '3',
+              filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+              style: 'animation: fxPlatDestroyBlast 520ms ease-out forwards;'
+            });
+            bg.appendChild(fb);
+            this.spawn(bg, 560);
+            this.spawnSparks(ox, oy, b % 2 === 0 ? '#fbbf24' : '#f97316', isRect ? 10 : 7, isRect ? 78 : 58, 620);
+          }, 110 + b * 115);
+        }
+
+        // Flying spinning hull debris fragments
+        const debrisG = this.el('g');
+        const debrisCount = isRect ? 20 : (isSquare ? 15 : 11);
+        const hullCol = plat.owner === 1 ? '#38bdf8' : '#f43f5e';
+        for (let i = 0; i < debrisCount; i++) {
+          const ang = (Math.PI * 2 * i) / debrisCount + (Math.random() - 0.5) * 0.4;
+          const dist = 46 + Math.random() * (isRect ? 74 : 52);
+          const tx = cx + Math.cos(ang) * dist;
+          const ty = cy + Math.sin(ang) * dist;
+          const rot = Math.round((Math.random() - 0.5) * 540);
+          const frag = this.el('rect', {
+            x: -4, y: -2.5, width: 7 + Math.random() * 5, height: 4 + Math.random() * 3, rx: 1,
+            fill: i % 3 === 0 ? '#fde047' : (i % 3 === 1 ? '#fb923c' : hullCol),
+            filter: 'url(#fxGlow)'
+          });
+          frag.animate([
+            { transform: `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px) rotate(0deg) scale(1.1)`, opacity: 1 },
+            { transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) rotate(${rot}deg) scale(0.35)`, opacity: 0 }
+          ], { duration: 760 + Math.random() * 240, delay: 40 + (i % 4) * 35, easing: 'cubic-bezier(0.16,1,0.3,1)', fill: 'forwards' });
+          debrisG.appendChild(frag);
+        }
+        this.spawn(debrisG, 1120);
+
+        // Stage 3 (340ms): Lingering dark scorch/smoke plume so the destruction breathes
+        setTimeout(() => {
+          if (!this.getSvg()) return;
+          const sg = this.el('g');
+          pts.forEach((pt, idx) => {
+            const smoke = this.el('circle', {
+              cx: pt.x, cy: pt.y, r: isRect ? 46 : 36,
+              fill: 'rgba(15,23,42,0.72)', stroke: 'rgba(251,146,60,0.45)', 'stroke-width': '2',
+              class: 'fx-anim-origin',
+              style: `animation: fxSmokeBloom 760ms ${idx * 80}ms ease-out forwards;`
+            });
+            sg.appendChild(smoke);
+          });
+          this.spawn(sg, 900);
+        }, 320);
+      },
       playAttack(attackerId, pl, tr, tc, opts = {}) {
         if (typeof SFX !== 'undefined' && SFX.playWeapon && pl) SFX.playWeapon(pl, opts);
         if (typeof TDHooks !== 'undefined' && Array.isArray(TDHooks.onCombatAttack)) {
           for (const fn of TDHooks.onCombatAttack) { try { fn(attackerId, pl, tr, tc, opts); } catch (e) {} }
+        }
+        if (opts.obliterationBeam) {
+          this.playAbilityCharge(pl, 'OBLITERATION BEAM', '#c084fc', 1150);
+        } else {
+          this.holdForFX(opts.phaseBarrage ? 880 : 540);
         }
         if (!this.getSvg() || !pl) return;
         const start = this.platXY(pl);
@@ -13048,7 +13998,7 @@
           this.playLaser(start.x, start.y, end.x, end.y, color, { capital: isRect, railgun: isRail });
         } else {
           this.playMeleeSlash(start.x, start.y, end.x, end.y, color, hasBpAbility(pl, 'twin_needle'));
-          this.spawnSparks(end.x, end.y, color, pl.shape === 'square' ? 9 : 5, pl.shape === 'square' ? 42 : 28, 280);
+          this.spawnSparks(end.x, end.y, color, pl.shape === 'square' ? 11 : 7, pl.shape === 'square' ? 48 : 34, 420);
         }
       }
     };
@@ -13174,6 +14124,8 @@
           if (reroll >= 3) h += 1;
           addLog(`Focal Flare (2 EP) rerolled a blank → ${reroll}!`, 'text-cyan-300');
         }
+        const escDmg = typeof getEscalationBonus === 'function' ? getEscalationBonus(G.round) : 0;
+        if (escDmg > 0) h += escDmg;
         return { rolls, h };
       };
 
@@ -13619,8 +14571,8 @@
 
     function destroyPlatform(plat, attacker, defender, opts = {}) {
       SFX.play('destroy');
-      CombatFX.playHitImpact(plat.row, plat.col, attacker ? attacker.id : 1, true);
-      spawnCombatFloat(plat.row, plat.col, 'DESTROYED', 'destroy', 220);
+      CombatFX.playPlatformDestroy(plat, attacker ? attacker.id : 1);
+      spawnCombatFloat(plat.row, plat.col, 'DESTROYED', 'destroy', 260);
       G.platforms = G.platforms.filter(x => x.id !== plat.id);
       const bay = defender.dock.find(b => b.id === plat.dockBayId) || defender.dock.find(b => b.shape === plat.shape && b.status === 'deployed');
       if (bay) {
@@ -13661,6 +14613,7 @@
     function captureRedStoneToOrbit(player, catchLogPrefix, onDone) {
       if (player.orbit.length < 8) {
         player.orbit.push('red'); if (G.stats && G.stats.redCaptured) G.stats.redCaptured[player.id] = (G.stats.redCaptured[player.id] || 0) + 1;
+        CombatFX.playRedStoneAbsorb(player);
         addLog(`${catchLogPrefix} Absorbed Red Telepastone into Orbit!`, 'text-emerald-300 font-bold');
         if (onDone) onDone();
         return;
@@ -14190,9 +15143,7 @@
         const dirA = stanceA === 'push' ? rollA : (stanceA === 'pull' ? -rollA : 0);
         const dirB = stanceB === 'pull' ? rollB : (stanceB === 'push' ? -rollB : 0);
         const net = dirA + dirB;
-        if (typeof window.tdShowDuelReveal === 'function') {
-          window.tdShowDuelReveal(pA, stanceA, rollsA, rollA, pB, stanceB, rollsB, rollB, net);
-        }
+        const finishDuelResolution = () => {
         if (net !== 0 && G.stats && G.stats.duelsWon) {
           const dWinPid = net > 0 ? pA.id : pB.id;
           const dLosePid = dWinPid === 1 ? 2 : 1;
@@ -14372,6 +15323,12 @@
             if (cEP > 0) { spendEP(target, cEP); for (let i = 0; i < cEP; i++) cRoll += d(4); }
             finalizeCatchOrDamage(cEP, cRoll);
           };
+        }
+        };
+        if (typeof window.tdShowDuelReveal === 'function' && !(typeof EngineBridge !== 'undefined' && EngineBridge.headless)) {
+          window.tdShowDuelReveal(pA, stanceA, rollsA, rollA, pB, stanceB, rollsB, rollB, net, finishDuelResolution);
+        } else {
+          finishDuelResolution();
         }
       };
 
@@ -14965,7 +15922,7 @@
       if (G.aiVsAI && G.spectatorPaused && !immediate) return;
       const p = G.players[G.activePlayer];
       if (!p || !p.isAI || p.passed) return;
-      const delay = immediate ? 25 : (G.aiVsAI ? (G.aiSpeedMs || 1500) : 500);
+      const delay = immediate ? 25 : (G.aiVsAI ? (G.aiSpeedMs || 1650) : 780);
       aiTurnTimer = setTimeout(() => {
         aiTurnTimer = null;
         if (G.winner || UIState.menuPaused || G.isTutorial) return;
@@ -18096,6 +19053,7 @@
           if (pl && !pl.eventHorizonUsed && ai.energyPool >= 4) {
             pl.eventHorizonUsed = true;
             spendEP(ai, 4);
+            CombatFX.playAbilityCharge(pl, 'EVENT HORIZON', '#a855f7', 960);
             const targets = G.platforms
               .filter(en => en.owner !== aiId && platCells(en).some(([er, ec]) => platDist(pl, er, ec) <= 2))
               .map(en => ({ en, d: Math.min(...platCells(en).map(([er, ec]) => platDist(pl, er, ec))) }))
@@ -23899,6 +24857,24 @@ if (chosen.type === 'atk_plat') {
       }
     }
 
+    function clampCardToViewport(cardEl) {
+      if (!cardEl || typeof window === 'undefined') return;
+      requestAnimationFrame(() => {
+        try {
+          const rect = cardEl.getBoundingClientRect();
+          const pad = 10;
+          let dx = 0, dy = 0;
+          if (rect.left < pad) dx = pad - rect.left;
+          else if (rect.right > window.innerWidth - pad) dx = (window.innerWidth - pad) - rect.right;
+          if (rect.top < pad) dy = pad - rect.top;
+          else if (rect.bottom > window.innerHeight - pad) dy = (window.innerHeight - pad) - rect.bottom;
+          if (dx !== 0 || dy !== 0) {
+            cardEl.style.transform = `translate(${Math.round(dx)}px, ${Math.round(dy)}px)`;
+          }
+        } catch (e) {}
+      });
+    }
+
     function renderRadialMenu() {
       const rm = document.getElementById('radialMenu');
       if (!rm) return;
@@ -23936,7 +24912,7 @@ if (chosen.type === 'atk_plat') {
               <button id="phxStayBtn" type="button" class="aaa-rx-btn slate">Stay Put</button>
             </div>
           `;
-          rm.appendChild(card);
+          rm.appendChild(card); clampCardToViewport(card);
           card.querySelectorAll('.phx-adv-btn').forEach(btn => {
             btn.onclick = () => rx.onSelect(rx.tiles[Number(btn.dataset.phxIdx)]);
           });
@@ -23965,7 +24941,7 @@ if (chosen.type === 'atk_plat') {
               <button id="smartReactDef" class="aaa-rx-btn purple">Defend (${curEP} EP)</button>
             </div>
           `;
-          rm.appendChild(card);
+          rm.appendChild(card); clampCardToViewport(card);
           const slider = card.querySelector('#smartReactSlider');
           const readout = card.querySelector('#smartReactReadout');
           const reactBtn = card.querySelector('#smartReactDef');
@@ -23996,7 +24972,7 @@ if (chosen.type === 'atk_plat') {
               <button id="smartSkipDef" class="aaa-rx-btn slate">Take Hit (0 EP)</button>
             </div>
           `;
-          rm.appendChild(card);
+          rm.appendChild(card); clampCardToViewport(card);
           card.querySelector('#smartSkipDef').onclick = () => rx.onSkip();
           if (rx.canStd) card.querySelector('#smartDoDef').onclick = () => rx.onDefend();
           if (rx.canOverdrive) card.querySelector('#smartOverdriveDef').onclick = () => rx.onOverdrive();
@@ -24035,7 +25011,7 @@ if (chosen.type === 'atk_plat') {
             <button id="smartOrientCancelFullBtn" class="w-full py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-[10.5px] font-bold text-slate-300">Cancel</button>
           </div>
         `;
-        rm.appendChild(card);
+        rm.appendChild(card); clampCardToViewport(card);
         card.querySelector('#smartOrientRotateBtn').onclick = () => {
           m.dirIdx = (m.dirIdx + 1) % m.dirs.length;
           SFX.play('click');
@@ -24271,7 +25247,7 @@ if (chosen.type === 'atk_plat') {
             </div>`;
           })()}
         `;
-        rm.appendChild(card);
+        rm.appendChild(card); clampCardToViewport(card);
         card.querySelector('#smartBackBtn').onclick = () => { G.radialSubmenu = null; render(); };
         card.querySelectorAll('.rf-btn').forEach(btn => {
           btn.onclick = () => { G.radialThrowForce = Number(btn.dataset.f); renderRadialMenu(); };
@@ -24547,7 +25523,7 @@ if (chosen.type === 'atk_plat') {
         card.innerHTML = inEnemyTelepaSub
           ? `${headerHtml}${effectiveSubHeader}${enemyTelepaHtml}`
           : `${headerHtml}${cardStatsHtml}${effectiveSubHeader}${emptyMsgHtml}<div id="smartActionGrid" class="grid grid-cols-2 gap-1.5"></div>`;
-        rm.appendChild(card);
+        rm.appendChild(card); clampCardToViewport(card);
 
         if (inEnemyTelepaSub) {
           card.querySelectorAll('.et-src-btn').forEach(btn => {
@@ -24895,6 +25871,7 @@ if (chosen.type === 'atk_plat') {
         if (selPlat.eventHorizonUsed || p.energyPool < 4) return;
         selPlat.eventHorizonUsed = true;
         spendEP(p, 4);
+        CombatFX.playAbilityCharge(selPlat, 'EVENT HORIZON', '#a855f7', 960);
         const targets = G.platforms
           .filter(en => en.owner !== p.id && platCells(en).some(([er, ec]) => platDist(selPlat, er, ec) <= 2))
           .map(en => ({ en, d: Math.min(...platCells(en).map(([er, ec]) => platDist(selPlat, er, ec))) }))
@@ -28496,7 +29473,7 @@ if (chosen.type === 'atk_plat') {
           const forfeiterName = G.players[forfeiterPid].name;
           G.winner = { pid: winnerPid, reason: `${forfeiterName} forfeited the match.` };
           SFX.play('win');
-          if (!G.rankedLadder && !G.rankedSpectate) BGM.setMode('gameover');
+          if (!G.rankedLadder && !G.rankedSpectate) BGM.setMode(/Red Telepastones/i.test(G.winner.reason || '') ? 'victory_ascension' : 'victory_ko');
           addLog(`FORFEIT! ${forfeiterName} forfeited. ${G.players[winnerPid].name} wins!`, 'text-rose-300 font-bold');
           showWinModal();
         };
@@ -32189,8 +33166,8 @@ if (chosen.type === 'atk_plat') {
                 <input id="tdDeckName" type="text" maxlength="28" value="My Custom 99★ Deck" class="td-lab-input" style="width:auto;min-width:170px;" aria-label="Custom deck name" />
                 <button id="tdSaveDeckBtn" type="button" class="td-lab-btn td-lab-btn-emerald">Save &amp; Equip (99★)</button>
                 <button id="tdTestDeckBtn" type="button" class="td-lab-btn td-lab-btn-cyan-soft">Test vs. AI</button>
-                <button id="tdExportDeckBtn" type="button" class="td-lab-btn">Copy JSON</button>
-                <button id="tdImportDeckBtn" type="button" class="td-lab-btn">Import JSON</button>
+                <button id="tdExportDeckBtn" type="button" class="td-lab-btn">Copy Deck Code</button>
+                <button id="tdImportDeckBtn" type="button" class="td-lab-btn">Import Code</button>
               </div>
             </div>
             <div class="td-lab-bar-track">
@@ -33132,12 +34109,40 @@ if (chosen.type === 'atk_plat') {
         toast(`Saved & equipped "${name}" (99/99★) for real matches!`);
         renderAll();
       };
+      const encodeDeckCode = (name, entries, customBps) => {
+        const cleanEntries = {};
+        Object.entries(entries || {}).forEach(([k, v]) => {
+          const n = Math.max(0, Math.floor(Number(v) || 0));
+          if (n > 0) cleanEntries[k] = n;
+        });
+        const usedCustom = (customBps || []).filter(bp => cleanEntries[bp.id] > 0);
+        const obj = { v: 1, n: String(name || 'Custom Deck').slice(0, 28), e: cleanEntries };
+        if (usedCustom.length > 0) obj.c = usedCustom;
+        const json = JSON.stringify(obj);
+        const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        return 'TD1-' + b64;
+      };
+      const decodeDeckCode = (raw) => {
+        const txt = String(raw || '').trim();
+        if (!txt) throw new Error('Empty deck code');
+        if (txt.startsWith('TD1-')) {
+          const b64 = txt.slice(4).replace(/-/g, '+').replace(/_/g, '/');
+          const padded = b64 + '==='.slice((b64.length + 3) % 4);
+          const json = decodeURIComponent(escape(atob(padded)));
+          const data = JSON.parse(json);
+          return { name: data.n || 'Imported Deck', entries: data.e || {}, customBlueprints: Array.isArray(data.c) ? data.c : [] };
+        }
+        const data = JSON.parse(txt);
+        return { name: data.name || 'Imported Deck', entries: data.entries || data.e || {}, customBlueprints: Array.isArray(data.customBlueprints) ? data.customBlueprints : [] };
+      };
+      window.tdEncodeDeckCode = encodeDeckCode;
+      window.tdDecodeDeckCode = decodeDeckCode;
       const _impBtn = document.getElementById('tdImportDeckBtn');
       if (_impBtn) _impBtn.onclick = () => {
-        const raw = prompt('Paste Deck JSON to import (supports Wishlist/Draft decks):');
+        const raw = prompt('Paste a shareable Deck Code (TD1-...) or legacy Deck JSON:');
         if (!raw) return;
         try {
-          const parsed = JSON.parse(raw);
+          const parsed = decodeDeckCode(raw);
           const next = {};
           if (parsed && parsed.entries) {
             if (Array.isArray(parsed.entries)) {
@@ -33146,19 +34151,31 @@ if (chosen.type === 'atk_plat') {
               Object.entries(parsed.entries).forEach(([k, v]) => { if (Number(v) > 0) next[k] = Math.floor(Number(v)); });
             }
           }
-          if (Object.keys(next).length === 0) return toast('No valid deck entries found in JSON.');
+          if (Object.keys(next).length === 0) return toast('No valid deck entries found in code.');
+          let addedCustom = 0;
+          if (Array.isArray(parsed.customBlueprints) && parsed.customBlueprints.length > 0) {
+            const prog = getProg();
+            if (!Array.isArray(prog.customBlueprints)) prog.customBlueprints = [];
+            parsed.customBlueprints.forEach(bp => {
+              if (bp && bp.id && !prog.customBlueprints.some(x => x.id === bp.id)) {
+                prog.customBlueprints.unshift(bp);
+                addedCustom++;
+              }
+            });
+            if (addedCustom > 0 && typeof SaveManager !== 'undefined' && SaveManager.save) SaveManager.save();
+          }
           ui.draftQty = next;
           if (parsed.name && document.getElementById('tdDeckName')) document.getElementById('tdDeckName').value = String(parsed.name).slice(0, 28);
-          toast('Imported deck! Any missing copies are highlighted for crafting.');
+          toast(addedCustom > 0 ? `Imported deck + ${addedCustom} forged blueprint(s)!` : 'Imported deck! Any missing copies are highlighted for crafting.');
           renderAll();
         } catch (e) {
-          toast('Invalid JSON format.');
+          toast('Invalid Deck Code or JSON format.');
         }
       };
       document.getElementById('tdClearDeckBtn').onclick = () => { ui.draftQty = {}; renderAll(); };
       document.getElementById('tdExportDeckBtn').onclick = () => {
         const p = getProg();
-        const payload = JSON.stringify({ name: document.getElementById('tdDeckName').value, ...deckTotals(p), entries: ui.draftQty }, null, 2);
+        const payload = encodeDeckCode(document.getElementById('tdDeckName').value, ui.draftQty, p.customBlueprints || []);
         const fallbackCopy = () => {
           try {
             const ta = document.createElement('textarea');
@@ -33169,12 +34186,12 @@ if (chosen.type === 'atk_plat') {
             ta.select();
             const ok = document.execCommand('copy');
             ta.remove();
-            toast(ok ? 'Deck JSON copied to clipboard!' : 'Clipboard copy failed.');
+            toast(ok ? 'Shareable Deck Code (TD1-...) copied!' : 'Clipboard copy failed.');
           } catch (_) { toast('Clipboard copy failed.'); }
         };
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           navigator.clipboard.writeText(payload)
-            .then(() => toast('Deck JSON copied to clipboard!'))
+            .then(() => toast('Shareable Deck Code (TD1-...) copied!'))
             .catch(() => fallbackCopy());
         } else {
           fallbackCopy();
@@ -33493,9 +34510,13 @@ if (chosen.type === 'atk_plat') {
   }
 
   // --- AAA Force-Reveal Dice Theatrics Overlay (~1350ms) ---
-  function showDuelRevealOverlay(pA, stanceA, rollsA, rollA, pB, stanceB, rollsB, rollB, net) {
+  function showDuelRevealOverlay(pA, stanceA, rollsA, rollA, pB, stanceB, rollsB, rollB, net, onDone = null) {
     const ov = document.getElementById('duelRevealOverlay');
-    if (!ov || typeof EngineBridge !== 'undefined' && EngineBridge.headless) return;
+    if (!ov || (typeof EngineBridge !== 'undefined' && EngineBridge.headless)) {
+      if (typeof onDone === 'function') onDone();
+      return;
+    }
+    if (typeof UIState !== 'undefined') UIState.fxPaused = true;
     if (typeof SFX !== 'undefined' && SFX.play) SFX.play('duel_reveal');
     const stLabel = s => s === 'push' ? '&#9650; PUSH' : (s === 'pull' ? '&#9660; PULL' : '&#9670; HOLD');
     const stColor = s => s === 'push' ? '#fb7185' : (s === 'pull' ? '#34d399' : '#94a3b8');
@@ -33537,13 +34558,42 @@ if (chosen.type === 'atk_plat') {
           <div class="aaa-tug-p2" style="width:${pctB}%"></div>
           <div class="aaa-tug-spark" style="left:${pctA}%"></div>
         </div>
+        <div style="text-align:center;font-size:10px;color:#94a3b8;letter-spacing:0.08em;text-transform:uppercase;margin-top:6px;">Paused &mdash; Click or press Space to continue</div>
       </div>
     `;
     ov.classList.remove('hidden');
+    ov.classList.add('interactive');
     clearTimeout(window.__tdDuelRevealTimer);
-    window.__tdDuelRevealTimer = setTimeout(() => {
+    if (window.__tdDuelRevealKeyHandler) {
+      document.removeEventListener('keydown', window.__tdDuelRevealKeyHandler, true);
+      window.__tdDuelRevealKeyHandler = null;
+    }
+    let finished = false;
+    const dismiss = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(window.__tdDuelRevealTimer);
+      if (window.__tdDuelRevealKeyHandler) {
+        document.removeEventListener('keydown', window.__tdDuelRevealKeyHandler, true);
+        window.__tdDuelRevealKeyHandler = null;
+      }
+      ov.onclick = null;
+      ov.classList.remove('interactive');
       ov.classList.add('hidden');
-    }, tdPrefersReducedMotion() ? 550 : 1350);
+      if (typeof UIState !== 'undefined' && !(typeof CombatFX !== 'undefined' && CombatFX.holdUntil > Date.now())) {
+        UIState.fxPaused = false;
+      }
+      if (typeof onDone === 'function') onDone();
+    };
+    ov.onclick = dismiss;
+    window.__tdDuelRevealKeyHandler = (e) => {
+      if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') {
+        e.preventDefault();
+        dismiss();
+      }
+    };
+    document.addEventListener('keydown', window.__tdDuelRevealKeyHandler, true);
+    window.__tdDuelRevealTimer = setTimeout(dismiss, tdPrefersReducedMotion() ? 950 : 2650);
   }
   window.tdShowDuelReveal = showDuelRevealOverlay;
 
