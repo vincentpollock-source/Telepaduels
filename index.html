@@ -6663,7 +6663,41 @@
       }
     }
 
-    @media (max-height: 500px) and (orientation: landscape) {
+    /* Prevent iOS Safari forced auto-zoom on <16px text/select inputs */
+    @media (pointer: coarse), (any-pointer: coarse) {
+      input[type="text"],
+      input[type="search"],
+      input[type="email"],
+      input[type="number"],
+      input:not([type]),
+      textarea,
+      select {
+        font-size: 16px !important;
+      }
+    }
+    body.mobile-mode input[type="text"],
+    body.mobile-mode input[type="search"],
+    body.mobile-mode input[type="email"],
+    body.mobile-mode input[type="number"],
+    body.mobile-mode input:not([type]),
+    body.mobile-mode textarea,
+    body.mobile-mode select {
+      font-size: 16px !important;
+    }
+
+    /* Landscape notch / Dynamic Island safe-area clearance */
+    @media (orientation: landscape) {
+      #startMenuOverlay,
+      #tdLabOverlay {
+        padding-left: max(0.75rem, env(safe-area-inset-left)) !important;
+        padding-right: max(0.75rem, env(safe-area-inset-right)) !important;
+      }
+      #floatingMenuWrap {
+        right: max(0.5rem, env(safe-area-inset-right)) !important;
+      }
+    }
+
+    @media (max-height: 540px) and (orientation: landscape) {
       #startTitleView {
         padding-top: 0.75rem !important;
         padding-bottom: 0.75rem !important;
@@ -32339,11 +32373,26 @@ if (chosen.type === 'atk_plat') {
       document.getElementById('tdExportDeckBtn').onclick = () => {
         const p = getProg();
         const payload = JSON.stringify({ name: document.getElementById('tdDeckName').value, ...deckTotals(p), entries: ui.draftQty }, null, 2);
-        try {
-          if (navigator.clipboard) navigator.clipboard.writeText(payload);
-          else { const ta = document.createElement('textarea'); ta.value = payload; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-          toast('Deck JSON copied to clipboard!');
-        } catch (e) { toast('Clipboard copy failed.'); }
+        const fallbackCopy = () => {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = payload;
+            ta.setAttribute('readonly', '');
+            ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            ta.remove();
+            toast(ok ? 'Deck JSON copied to clipboard!' : 'Clipboard copy failed.');
+          } catch (_) { toast('Clipboard copy failed.'); }
+        };
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(payload)
+            .then(() => toast('Deck JSON copied to clipboard!'))
+            .catch(() => fallbackCopy());
+        } else {
+          fallbackCopy();
+        }
       };
       document.querySelectorAll('.td-preset').forEach(b => b.onclick = () => {
         const k = b.dataset.preset;
