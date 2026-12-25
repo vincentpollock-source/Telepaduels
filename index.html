@@ -6697,6 +6697,27 @@
       }
     }
 
+    /* Compact mobile chrome on shorter portrait screens (iPhone 12 Safari, iPhone SE, 360x640) */
+    @media (max-height: 740px) and (orientation: portrait) {
+      body.mobile-mode #lastActionStrip {
+        min-height: 24px !important;
+        padding-top: 2px !important;
+        padding-bottom: 2px !important;
+        font-size: 11px !important;
+      }
+      body.mobile-mode #bottomHud {
+        padding-top: 4px !important;
+        padding-bottom: max(4px, env(safe-area-inset-bottom)) !important;
+      }
+      body.mobile-mode #boardScrollArea {
+        padding-top: 4px !important;
+        padding-bottom: 4px !important;
+        overflow-y: hidden !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+    }
+
     @media (max-height: 540px) and (orientation: landscape) {
       #startTitleView {
         padding-top: 0.75rem !important;
@@ -29579,18 +29600,20 @@ if (chosen.type === 'atk_plat') {
         const scrollArea = document.getElementById('boardScrollArea');
         const wrap = scrollArea ? scrollArea.querySelector('.board-wrap') : null;
         if (!scrollArea || !wrap) return;
-        if (document.body.classList.contains('mobile-mode')) {
+        const isMob = document.body.classList.contains('mobile-mode');
+        const areaH = scrollArea.clientHeight;
+        if (!areaH || areaH < 120) return;
+        // On ultra-short landscape phones (<264px height), keep scroll fallback so cells stay >= 54px
+        if (isMob && window.innerHeight <= 540 && window.innerWidth > window.innerHeight) {
           wrap.style.maxWidth = '';
           _lastBoardFitW = 0;
           return;
         }
-        const areaH = scrollArea.clientHeight;
-        if (!areaH || areaH < 120) return;
-        // #spectatorBar lives inside #bottomHud (outside #boardScrollArea), so areaH already excludes it
-        const reserve = 28;
+        const reserve = isMob ? 34 : 28;
         const availH = Math.max(180, areaH - reserve);
-        const targetW = Math.floor(Math.min(316, availH * (4 / 6)));
-        if (targetW >= 140 && (force || !_lastBoardFitW || Math.abs(targetW - _lastBoardFitW) >= 8)) {
+        const maxW = isMob ? Math.min(Math.max(180, scrollArea.clientWidth - 12), 368) : 316;
+        const targetW = Math.floor(Math.min(maxW, availH * (4 / 6)));
+        if (targetW >= 140 && (force || !_lastBoardFitW || Math.abs(targetW - _lastBoardFitW) >= 4)) {
           _lastBoardFitW = targetW;
           wrap.style.maxWidth = `${targetW}px`;
         }
