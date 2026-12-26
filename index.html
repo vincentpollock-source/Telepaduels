@@ -8329,13 +8329,13 @@
       { id: 'pulse_medic', name: 'Pulse Medic (Circle)', stars: 4, shape: 'circle', hp: 4, move: 1, range: 2, atk: 2, atkBonus: 0, def: 3, batch: 2, abilityIds: ['nanite_mend'], ability: 'Nanite Mend (2 EP, 1 Action, 1/Round): Restores 2 HP (up to max HP) to a friendly platform within range 2.' },
       { id: 'bastion_breaker', name: 'Bastion Breaker (Square)', stars: 4, shape: 'square', hp: 4, move: 2, range: 1, atk: 3, atkBonus: 0, def: 3, batch: 2, abilityIds: ['sunder_plating'], ability: 'Sunder Plating (On Hit): Strips 1 effective Armor, or if target has 0 effective Armor, reduces its DEF roll by 1d4 (min 1) for the rest of the round.' },
       { id: 'rampart_carrier', name: 'Rampart Carrier (Rectangle)', stars: 5, shape: 'rect', hp: 6, move: 1, range: 2, atk: 4, atkBonus: 0, def: 5, batch: 2, abilityIds: ['forward_bay'], ability: 'Forward Bay (Passive): Friendly Circles may summon adjacent to this unit Back tile, calculating EP distance from the Back tile.' },
-      { id: 'monolith_carrier', name: 'Monolith Carrier (Rectangle)', stars: 6, shape: 'rect', hp: 6, move: 2, range: 2, atk: 5, atkBonus: 0, def: 5, batch: 2, abilityIds: ['hangar_launch'], ability: 'Hangar Launch (3 EP, 1 Action, 1/Round): An adjacent friendly Circle or Square immediately gains 1 free bonus action (max 1 bonus action per target per round).' },
+      { id: 'monolith_carrier', name: 'Monolith Carrier (Rectangle)', stars: 6, shape: 'rect', hp: 6, move: 2, range: 2, atk: 5, atkBonus: 0, def: 5, batch: 2, abilityIds: ['hangar_launch'], ability: 'Hangar Launch (3 EP, 1 Action, 1/Round): An adjacent friendly Circle or Square (with a legal Move or Attack) immediately takes a 0 EP Move or Attack to end the turn (max 1 bonus action per target per round).' },
       // --- BATCH 3: EXTREME CAMPAIGN UNLOCKS (8 Cards) ---
       { id: 'prism_intercept', name: 'Prism Intercept (Circle)', stars: 3, shape: 'circle', hp: 3, move: 2, range: 1, atk: 2, atkBonus: 0, def: 3, batch: 3, abilityIds: ['refraction_catch'], ability: 'Refraction Catch (1 EP, Reaction, 1/Round): When an adjacent friendly platform is targeted by a ranged attack (RNG≥2) or Telepathrow, spends 1 EP to reduce damage by 2.' },
       { id: 'grav_puller', name: 'Grav-Puller (Square)', stars: 5, shape: 'square', hp: 5, move: 2, range: 2, atk: 3, atkBonus: 0, def: 4, batch: 3, abilityIds: ['tractor_surge'], ability: 'Tractor Surge (2 EP, 1 Action): Pulls an enemy platform within range 2 one tile closer along the shortest legal axis (blocked by Gravitic Anchor).' },
       { id: 'mag_warden', name: 'Mag Warden (Square)', stars: 5, shape: 'square', hp: 5, move: 1, range: 2, atk: 3, atkBonus: 0, def: 4, batch: 3, abilityIds: ['gravitic_anchor'], ability: 'Gravitic Anchor (Passive): Enemy pull or push displacement cannot move this unit or any adjacent friendly platform.' },
       { id: 'overclock_forge', name: 'Overclock Forge (Square)', stars: 6, shape: 'square', hp: 5, move: 1, range: 2, atk: 4, atkBonus: 0, def: 4, batch: 3, abilityIds: ['conduit_boost'], ability: 'Conduit Boost (2 EP, 0-Action, 1/Round): Grants an adjacent friendly platform +1 action this round (max 1 bonus action per target per round).' },
-      { id: 'orbit_shredder', name: 'Orbit Shredder (Square)', stars: 7, shape: 'square', hp: 6, move: 2, range: 2, atk: 5, atkBonus: 0, def: 5, batch: 3, abilityIds: ['polarity_eject'], ability: 'Polarity Eject (3 EP, On Hit): Pushes the hit enemy 1 tile away (blocked by Gravitic Anchor) and ejects 1 non-Red stone from the opponent Orbit if present.' },
+      { id: 'orbit_shredder', name: 'Orbit Shredder (Square)', stars: 7, shape: 'square', hp: 6, move: 2, range: 2, atk: 5, atkBonus: 0, def: 5, batch: 3, abilityIds: ['polarity_eject'], ability: 'Polarity Eject (3 EP, On Hit): Pushes the hit enemy 1 tile away (blocked by Gravitic Anchor) and ejects 1 non-Red stone from the opponent Orbit (Blue returns to Energy Bank; Grey to Stone Bank).' },
       { id: 'vortex_cruiser', name: 'Vortex Cruiser (Rectangle)', stars: 7, shape: 'rect', hp: 7, move: 2, range: 3, atk: 6, atkBonus: 0, def: 6, batch: 3, abilityIds: ['gyro_sweep'], ability: 'Gyro Sweep (2 EP, Replaces Pivot): Pivots this Rectangle 90° and deals 1 non-primary damage to all enemy platforms adjacent to the new Back tile.' },
       { id: 'singularity_ark', name: 'Singularity Ark (Rectangle)', stars: 9, shape: 'rect', hp: 9, move: 2, range: 3, atk: 7, atkBonus: 0, def: 8, batch: 3, abilityIds: ['event_horizon'], ability: 'Event Horizon (4 EP, 0-Action, 1/Round): Pulls all enemy platforms within 2 tiles 1 space closer in distance order (closest first; blocked by Gravitic Anchor).' },
       { id: 'omega_behemoth', name: 'Omega Behemoth (Rectangle)', stars: 9, shape: 'rect', hp: 9, move: 2, range: 3, atk: 7, atkBonus: 1, def: 7, batch: 3, abilityIds: ['cataclysm_core'], ability: 'Cataclysm Core (4 EP, 1 Action, 1/Round): Targets a 2×2 tile zone within range 3, dealing 2 true damage (ignores Armor/DEF) to all enemies inside and locking enemy Reactions this turn.' }
@@ -8521,7 +8521,7 @@
       { id: 'overcharge_dash', abilityKey: 'overcharge_dash', label: 'Overcharge Dash', epCost: 2, requiresAction: true, limitFlag: null, actionMode: 'overcharge_dash' },
       { id: 'phase_barrage', abilityKey: 'phase_barrage', label: 'Phase Barrage', epCost: 3, requiresAction: true, limitFlag: 'phaseBarrageUsed', actionMode: 'phase_barrage' },
       { id: 'nanite_mend', abilityKey: 'nanite_mend', label: 'Nanite Mend', epCost: 2, requiresAction: true, limitFlag: 'mendedThisRound', actionMode: 'nanite_mend' },
-      { id: 'hangar_launch', abilityKey: 'hangar_launch', label: 'Hangar Launch', epCost: 3, requiresAction: true, limitFlag: 'launchUsed', actionMode: 'hangar_launch' },
+      { id: 'hangar_launch', abilityKey: 'hangar_launch', label: 'Hangar Launch', epCost: 3, requiresAction: true, limitFlag: 'launchUsed', actionMode: 'hangar_launch', extraCheck: (p, pl) => hasAnyHangarLaunchTarget(p, pl, G), extraReason: 'No valid ally' },
       { id: 'tractor_surge', abilityKey: 'tractor_surge', label: 'Tractor Surge', epCost: 2, requiresAction: true, limitFlag: null, actionMode: 'tractor_surge' },
       { id: 'conduit_boost', abilityKey: 'conduit_boost', label: 'Conduit Boost', epCost: 2, requiresAction: false, zeroAction: true, limitFlag: 'boostUsed', actionMode: 'conduit_boost' },
       { id: 'event_horizon', abilityKey: 'event_horizon', label: 'Event Horizon', epCost: 4, requiresAction: false, zeroAction: true, limitFlag: 'eventHorizonUsed', actionMode: 'event_horizon' },
@@ -12651,6 +12651,7 @@
         platforms: [], // { id, owner, bpId, name, shape, stars, hp, maxHp, move, range, atk, atkBonus, def, ability, explosive, armor, pierce, row, col, usedThisRound }
         nextPlatId: 1,
         actionMode: null, // { type, payload }
+        pendingHangarLaunch: null, // { platId, owner } when a unit must immediately take its 0 EP Move/Attack
         selectedPlatformId: null,
         selectedBoardItem: null,
         lastActionHighlight: null,
@@ -12776,51 +12777,43 @@
       return false;
     }
 
-    function getEscalationBonus(round = (typeof G !== 'undefined' && G ? G.round : 1)) {
-      if (!round || round < 10) return 0;
-      return Math.min(4, Math.floor((round - 8) / 2));
+    const MAX_RED_STONES_IN_PLAY = 18;
+
+    function countRedStonesInPlay(state = (typeof G !== 'undefined' ? G : null)) {
+      if (!state) return 0;
+      let total = 0;
+      if (state.nodes) {
+        for (const nd of Object.values(state.nodes)) {
+          if (nd && nd.type === 'red') total++;
+        }
+      }
+      if (state.players) {
+        for (const pid of [1, 2]) {
+          const pl = state.players[pid];
+          if (pl && Array.isArray(pl.orbit)) total += countOrbit(pl, 'red');
+        }
+      }
+      return total;
     }
 
     function runOpeningPhase() {
-      // 1. Spawn check 1d4 (3-4 spawns) starting Round 3; guaranteed Round 10+ Escalation
+      // 1. Permanent Core Spawn Rule: Rounds 1-2 no spawn; Round 3+ roll 1d4 (3-4 spawns)
+      //    only if Center Nexus (3,2) is empty AND fewer than 18 Red Telepastones are in play.
       if (G.round < 3) {
         addLog(`Opening Phase (Round ${G.round}): Telepastone spawns begin in Round 3.`, 'text-slate-400');
-      } else if (G.round >= 10) {
-        const escBonus = getEscalationBonus(G.round);
-        if (!G.nodes['3,2']) {
-          G.nodes['3,2'] = { type: 'red', owner: 0 };
-          CombatFX.playRedStoneSpawn(3, 2);
-          addLog(`Orbital Escalation (Round ${G.round}, +${escBonus} ATK): Guaranteed Red Telepastone spawned at center (3,2)!`, 'text-rose-300 font-bold');
-        } else if (G.round >= 12) {
-          const midNodes = [[2,1],[2,2],[2,3],[3,1],[3,3],[4,1],[4,2],[4,3]].filter(([nr, nc]) => !G.nodes[`${nr},${nc}`]);
-          if (midNodes.length > 0) {
-            const [sr, sc] = midNodes[Math.floor(Math.random() * midNodes.length)];
-            G.nodes[`${sr},${sc}`] = { type: 'red', owner: 0 };
-            CombatFX.playRedStoneSpawn(sr, sc);
-            addLog(`Orbital Escalation (Round ${G.round}, +${escBonus} ATK): Surge Red Telepastone spawned at (${sr},${sc})!`, 'text-rose-300 font-bold');
-          } else {
-            addLog(`Orbital Escalation (Round ${G.round}): All attacks gain +${escBonus} Overdrive damage!`, 'text-amber-300 font-bold');
-          }
-        } else {
-          addLog(`Orbital Escalation (Round ${G.round}): All attacks gain +${escBonus} Overdrive damage!`, 'text-amber-300 font-bold');
-        }
-        // Round 16+ Orbital Entropy breaks entrenched defensive mirrors
-        if (G.round >= 16 && !G.isTutorial) {
-          for (const pid of [1, 2]) {
-            G.players[pid].hp = Math.max(0, G.players[pid].hp - 1);
-          }
-          addLog(`Orbital Entropy (Round ${G.round}): Both Heroes take 1 direct collapse damage!`, 'text-rose-400 font-bold');
-          if (checkWin()) return;
-        }
-      } else {
+      } else if (!G.nodes['3,2'] && countRedStonesInPlay(G) < MAX_RED_STONES_IN_PLAY) {
         const spawnRoll = d(4);
-        if (spawnRoll >= 3 && !G.nodes['3,2']) {
+        if (spawnRoll >= 3) {
           G.nodes['3,2'] = { type: 'red', owner: 0 };
           CombatFX.playRedStoneSpawn(3, 2);
           addLog(`Opening Phase (d4=${spawnRoll}): New Red Telepastone spawned at center node (3,2)!`, 'text-rose-300');
         } else {
           addLog(`Opening Phase (d4=${spawnRoll}): No central spawn.`, 'text-slate-400');
         }
+      } else if (G.nodes['3,2']) {
+        addLog(`Opening Phase: Center node (3,2) occupied — no spawn.`, 'text-slate-400');
+      } else {
+        addLog(`Opening Phase: Supply cap (${MAX_RED_STONES_IN_PLAY}/${MAX_RED_STONES_IN_PLAY} Red Telepastones in play) — no spawn.`, 'text-slate-400');
       }
 
       // 2. Stone buffer + EP gain for both players (18 EP hard cap + Home Base Advantage)
@@ -12861,11 +12854,13 @@
         pl.sunderedDefPenalty = false;
         pl.launchUsed = false;
         pl.bonusActionUsed = false;
+        pl.freeBonusAction = false;
         pl.refractionUsed = false;
         pl.boostUsed = false;
         pl.eventHorizonUsed = false;
         pl.cataclysmUsed = false;
       });
+      G.pendingHangarLaunch = null;
       G.reactionsLocked = false;
       // Batch 2: Signal Dampener aura — enemies starting round within 2 tiles get dampenedAtk = 1 (non-stacking)
       G.platforms.forEach(pl => {
@@ -12899,11 +12894,13 @@
         pl.sunderedDefPenalty = false;
         pl.launchUsed = false;
         pl.bonusActionUsed = false;
+        pl.freeBonusAction = false;
         pl.refractionUsed = false;
         pl.boostUsed = false;
         pl.eventHorizonUsed = false;
         pl.cataclysmUsed = false;
       });
+      G.pendingHangarLaunch = null;
       G.reactionsLocked = false;
       G.initiative = G.initiative === 1 ? 2 : 1;
       G.round++;
@@ -12971,12 +12968,68 @@
       return Math.max(0, getMaxPlatActions(pl) - (pl.actionsUsedThisRound || 0));
     }
 
+    function isPendingHangarLaunch(pid = null, state = (typeof G !== 'undefined' ? G : null)) {
+      if (!state || !state.pendingHangarLaunch) return false;
+      if (pid !== null && state.pendingHangarLaunch.owner !== pid) return false;
+      return !!(state.platforms && state.platforms.some(x => x.id === state.pendingHangarLaunch.platId));
+    }
+
+    function hasLegalLaunchMove(p, tp, state = (typeof G !== 'undefined' ? G : null)) {
+      if (!p || !tp || !state) return false;
+      const useLive = (typeof G !== 'undefined' && state === G);
+      const maxMove = tp.move || 0;
+      if (maxMove <= 0) return false;
+      for (let mr = 0; mr < 6; mr++) {
+        for (let mc = 0; mc < 4; mc++) {
+          const dMove = boardDist(tp.row, tp.col, mr, mc);
+          if (dMove <= 0 || dMove > maxMove) continue;
+          const ok = useLive
+            ? canMovePlatformTo(p, mr, mc, tp)
+            : (typeof SimEngine !== 'undefined' && SimEngine.simCanMovePlat ? SimEngine.simCanMovePlat(state, p, mr, mc, tp) : false);
+          if (ok) return true;
+        }
+      }
+      return false;
+    }
+
+    function hasLegalLaunchAttack(p, tp, state = (typeof G !== 'undefined' ? G : null)) {
+      if (!p || !tp || !state || !state.players) return false;
+      const opp = state.players[p.id === 1 ? 2 : 1];
+      const effRng = getEffectiveRange(tp, state);
+      if (effRng <= 0) return false;
+      if (opp && opp.hero) {
+        const hd = _unitDist(tp, opp.hero.row, opp.hero.col);
+        if (hd >= 1 && hd <= effRng) return true;
+      }
+      return (state.platforms || []).some(en =>
+        en.owner !== p.id && _unitCells(en).some(([er, ec]) => {
+          const ed = _unitDist(tp, er, ec);
+          return ed >= 1 && ed <= effRng;
+        })
+      );
+    }
+
+    function canBeHangarLaunched(p, carrier, tp, state = (typeof G !== 'undefined' ? G : null)) {
+      if (!p || !carrier || !tp || !state) return false;
+      if (tp.owner !== p.id || tp.id === carrier.id || tp.shape === 'rect' || tp.bonusActionUsed) return false;
+      const adj = _unitCells(tp).some(([pr, pc]) => _unitDist(carrier, pr, pc) === 1);
+      if (!adj) return false;
+      return hasLegalLaunchMove(p, tp, state) || hasLegalLaunchAttack(p, tp, state);
+    }
+
+    function hasAnyHangarLaunchTarget(p, carrier, state = (typeof G !== 'undefined' ? G : null)) {
+      if (!p || !carrier || !state || !Array.isArray(state.platforms)) return false;
+      return state.platforms.some(tp => canBeHangarLaunched(p, carrier, tp, state));
+    }
+
     function canUsePlatAction(p, pl) {
       if (!pl) return false;
+      if (pl.freeBonusAction || (typeof G !== 'undefined' && G && G.pendingHangarLaunch && G.pendingHangarLaunch.platId === pl.id)) return true;
       return isHeroRiding(p, pl) || (pl.actionsUsedThisRound || 0) < getMaxPlatActions(pl);
     }
 
-    function spendPlatAction(p, pl) {
+    function spendPlatAction(p, pl, isFreeBonus = false) {
+      if (isFreeBonus) return;
       if (!isHeroRiding(p, pl)) {
         pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1;
         pl.usedThisRound = pl.actionsUsedThisRound >= getMaxPlatActions(pl);
@@ -13056,6 +13109,7 @@
     function endActionTurn() {
       if (G.isTutorial) {
         G.actionMode = null;
+        G.pendingHangarLaunch = null;
         G.selectedPlatformId = null;
         G.selectedBoardItem = null;
         G.activePlayer = 1;
@@ -13065,12 +13119,14 @@
         if (_tStep !== 'exhaust_ep' && _tStep !== 'cash_blue_meditate') {
           if (G.players[1].energyPool < 8) G.players[1].energyPool = 8;
         }
-        G.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; });
+        G.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; pl.freeBonusAction = false; });
         render();
         checkTutorialProgress();
         return;
       }
       G.actionMode = null;
+      G.pendingHangarLaunch = null;
+      G.platforms.forEach(pl => { pl.freeBonusAction = false; });
       G.selectedPlatformId = null;
       G.selectedBoardItem = null;
       G.reactionsLocked = false;
@@ -13107,6 +13163,7 @@
     // =========================================================================
 
     function doOrbitalMeditation() {
+      if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       if (!spendEP(p, 1)) return;
       if (G.isTutorial && p.id === 1 && G.tutorialFlags) G.tutorialFlags.meditated = true;
@@ -13129,6 +13186,7 @@
     }
 
     function doPowerMeditate(epAmount) {
+      if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       if (epAmount < 2 || epAmount > 5) return;
       if (!spendEP(p, epAmount)) return;
@@ -13141,6 +13199,7 @@
     }
 
     function doDrawBlueprint() {
+      if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       if (p.hand.length >= getHandCap(p)) return;
       if (p.deck.length === 0 && p.discard.length > 0) {
@@ -13157,6 +13216,7 @@
     }
 
     function doEquipBlueprint(idx, bayId = null) {
+      if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       const card = p.hand[idx];
       if (!card) return;
@@ -13174,6 +13234,7 @@
     }
 
     function doDiscardFromBay(bayId) {
+      if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       if (p.isAI || G.winner) return;
       const bay = p.dock.find(b => b.id === bayId && b.status === 'equipped' && b.blueprint);
@@ -13188,6 +13249,7 @@
     }
 
     function doDiscardFromHand(idx) {
+      if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       if (p.isAI || G.winner) return;
       const card = p.hand[idx];
@@ -13200,6 +13262,7 @@
     }
 
     function doCashBlueOrbit() {
+      if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       if (p.cashedBlueThisTurn || p.energyPool >= 18) return;
       const idx = p.orbit.indexOf('blue');
@@ -13215,6 +13278,7 @@
 
     function doPass() {
       if (!G || G.winner) return;
+      if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players && G.players[G.activePlayer];
       if (!p || p.passed) return;
       p.passed = true;
@@ -13238,6 +13302,16 @@
       const mode = G.actionMode;
       if (mode && isTutorialHudTour()) { G.actionMode = null; render(); return; }
       if (!mode) {
+        if (isPendingHangarLaunch(p.id)) {
+          const launched = G.platforms.find(x => x.id === G.pendingHangarLaunch.platId);
+          if (launched) {
+            G.radialSubmenu = null;
+            G.selectedPlatformId = launched.id;
+            G.selectedBoardItem = { type: 'platform', id: launched.id, row: launched.row, col: launched.col };
+            render();
+            return;
+          }
+        }
         G.radialSubmenu = null;
         const pl = platformAt(r, c);
         const h = heroAt(r, c);
@@ -13373,16 +13447,20 @@
       } else if (mode.type === 'move_platform') {
         const pl = G.platforms.find(x => x.id === mode.platId);
         if (!pl || !canUsePlatAction(p, pl)) return;
+        if (isPendingHangarLaunch(p.id) && G.pendingHangarLaunch.platId !== pl.id) return;
         const dist = boardDist(pl.row, pl.col, r, c);
-        const useSlipstream = hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed && !platformAt(r, c);
-        const isFreeLaunch = !!pl.freeBonusAction;
+        const isFreeLaunch = !!pl.freeBonusAction || !!(G.pendingHangarLaunch && G.pendingHangarLaunch.platId === pl.id);
+        const useSlipstream = !isFreeLaunch && hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed && !platformAt(r, c);
         const cost = (useSlipstream || isFreeLaunch) ? 0 : SHAPE_COST[pl.shape];
-        if (isFreeLaunch) pl.freeBonusAction = false;
         if (dist === 0 || dist > pl.move || p.energyPool < cost) return;
         if (!canMovePlatformTo(p, r, c, pl)) return;
+        if (isFreeLaunch) {
+          pl.freeBonusAction = false;
+          if (G.pendingHangarLaunch && G.pendingHangarLaunch.platId === pl.id) G.pendingHangarLaunch = null;
+        }
         const wasRiding = isHeroRiding(p, pl);
         const dr = r - pl.row, dc = c - pl.col;
-        spendPlatAction(p, pl);
+        spendPlatAction(p, pl, isFreeLaunch);
         if (cost > 0) spendEP(p, cost);
         if (useSlipstream) pl.slipstreamUsed = true;
         pl.row = r;
@@ -13403,7 +13481,7 @@
         SFX.play('click');
         if (useSlipstream) CombatFX.playAbilityCharge(pl, 'SLIPSTREAM', '#38bdf8', 720);
         else CombatFX.holdForFX(380);
-        addLog(`${p.name} moved ${pl.name} to (${r + 1},${c + 1}) for ${cost} EP${useSlipstream ? ' (Slipstream)' : ''}.`, 'text-cyan-300');
+        addLog(`${p.name} moved ${pl.name} to (${r + 1},${c + 1}) for ${cost} EP${isFreeLaunch ? ' (Hangar Launch)' : (useSlipstream ? ' (Slipstream)' : '')}.`, 'text-cyan-300');
         triggerRetaliatoryJudgement(p, r, c, pl);
         endActionTurn();
       } else if (mode.type === 'overcharge_dash') {
@@ -13473,20 +13551,20 @@
         const pl = G.platforms.find(x => x.id === mode.platId);
         if (!pl || pl.launchUsed || !canUsePlatAction(p, pl) || p.energyPool < 3) return;
         const tp = platformAt(r, c);
-        if (!tp || tp.owner !== p.id || tp.id === pl.id || tp.shape === 'rect' || tp.bonusActionUsed) return;
-        if (!platCells(tp).some(([pr, pc]) => platDist(pl, pr, pc) === 1)) return;
+        if (!canBeHangarLaunched(p, pl, tp, G)) return;
         pl.launchUsed = true;
         tp.bonusActionUsed = true;
         tp.freeBonusAction = true;
-        tp.actionsUsedThisRound = Math.max(0, (tp.actionsUsedThisRound || 0) - 1);
         spendPlatAction(p, pl);
         spendEP(p, 3);
+        G.pendingHangarLaunch = { platId: tp.id, owner: p.id };
         SFX.play('summon');
         spawnCombatFloat(tp.row, tp.col, 'LAUNCHED!', 'def');
         CombatFX.playAbilityCharge(pl, 'HANGAR LAUNCH', '#38bdf8', 840);
-        addLog(`${pl.name} used Hangar Launch (3 EP) — ${tp.name} gains 1 free bonus move or attack!`, 'text-cyan-300 font-bold');
+        addLog(`${pl.name} used Hangar Launch (3 EP) — ${tp.name} must immediately take a 0 EP Move or Attack!`, 'text-cyan-300 font-bold');
         G.actionMode = null;
-        G.selectedBoardItem = { type: 'platform', platId: tp.id, row: tp.row, col: tp.col };
+        G.radialSubmenu = null;
+        G.selectedBoardItem = { type: 'platform', id: tp.id, row: tp.row, col: tp.col };
         G.selectedPlatformId = tp.id;
         render();
       } else if (mode.type === 'tractor_surge') {
@@ -13588,12 +13666,12 @@
       } else if (mode.type === 'attack') {
         const pl = G.platforms.find(x => x.id === mode.platId);
         if (!pl || !canUsePlatAction(p, pl)) return;
+        if (isPendingHangarLaunch(p.id) && G.pendingHangarLaunch.platId !== pl.id) return;
         const dist = platDist(pl, r, c);
         const effRng = getEffectiveRange(pl, G);
-        const cost = pl.freeBonusAction ? 0 : SHAPE_COST[pl.shape];
+        const isFreeLaunch = !!pl.freeBonusAction || !!(G.pendingHangarLaunch && G.pendingHangarLaunch.platId === pl.id);
+        const cost = isFreeLaunch ? 0 : SHAPE_COST[pl.shape];
         if (dist === 0 || dist > effRng || p.energyPool < cost) return;
-        if (dist > pl.range) pl.relayEchoUsed = true;
-        if (pl.freeBonusAction) pl.freeBonusAction = false;
         const targetPlat = platformAt(r, c);
         const targetHero = heroAt(r, c);
         if ((!targetPlat || targetPlat.owner === p.id) && (!targetHero || targetHero.id === p.id)) return;
@@ -13603,8 +13681,13 @@
           render();
           return;
         }
-        spendPlatAction(p, pl);
-        spendEP(p, cost);
+        if (dist > pl.range) pl.relayEchoUsed = true;
+        if (isFreeLaunch) {
+          pl.freeBonusAction = false;
+          if (G.pendingHangarLaunch && G.pendingHangarLaunch.platId === pl.id) G.pendingHangarLaunch = null;
+        }
+        spendPlatAction(p, pl, isFreeLaunch);
+        if (cost > 0) spendEP(p, cost);
         resolveCombatAttack(p, pl, r, c, targetPlat, targetHero, mode.splitFirst || null);
       } else if (mode.type === 'obliteration_beam') {
         const pl = G.platforms.find(x => x.id === mode.platId);
@@ -13722,6 +13805,7 @@
       if (G.winner || UIState.fxPaused || UIState.introPaused || G.passDevicePending || (_mbLock && !G.pendingReaction)) return;
       const p = G.players[G.activePlayer];
       if (p.isAI) return;
+      if (isPendingHangarLaunch(p.id)) return;
       const mode = G.actionMode;
       if (mode && isTutorialHudTour()) { G.actionMode = null; render(); return; }
       const key = `${nr},${nc}`;
@@ -15262,8 +15346,6 @@
             addLog(`Focal Flare (2 EP) rerolled a blank → ${reroll}!`, 'text-cyan-300');
           }
         }
-        const escDmg = typeof getEscalationBonus === 'function' ? getEscalationBonus(G.round) : 0;
-        if (escDmg > 0) h += escDmg;
         return { rolls, h };
       };
 
@@ -15614,9 +15696,11 @@
                   if (nonRedIdx !== -1) {
                     ejectedStone = defender.orbit.splice(nonRedIdx, 1)[0];
                     if (ejectedStone === 'grey') defender.stoneBank = (defender.stoneBank || 0) + 1;
+                    else if (ejectedStone === 'blue') defender.energyBank = (defender.energyBank || 0) + 1;
                   }
                   if (pushRes.moved) SFX.play('move');
-                  addLog(`Polarity Eject (3 EP): ${pushRes.moved ? `pushed ${targetPlat.name} to (${pushRes.r + 1},${pushRes.c + 1})` : (pushRes.reason === 'gravitic_anchor' ? `${targetPlat.name} anchored by Gravitic Anchor` : 'push blocked')}${ejectedStone ? ` & ejected 1 ${ejectedStone} stone from ${defender.name}'s Orbit!` : '!'}`, 'text-purple-300 font-bold');
+                  const ejectBankLabel = ejectedStone === 'blue' ? ' (returned to Energy Bank)' : (ejectedStone === 'grey' ? ' (returned to Stone Bank)' : '');
+                  addLog(`Polarity Eject (3 EP): ${pushRes.moved ? `pushed ${targetPlat.name} to (${pushRes.r + 1},${pushRes.c + 1})` : (pushRes.reason === 'gravitic_anchor' ? `${targetPlat.name} anchored by Gravitic Anchor` : 'push blocked')}${ejectedStone ? ` & ejected 1 ${ejectedStone} stone from ${defender.name}'s Orbit${ejectBankLabel}!` : '!'}`, 'text-purple-300 font-bold');
                 };
                 if (isAutoAttacker) {
                   executePolarityEject();
@@ -15625,7 +15709,11 @@
                 }
                 const effects = [];
                 if (canPush) effects.push(`Push ${targetPlat.name} 1 tile away`);
-                if (hasNonRed) effects.push(`Eject 1 ${defender.orbit[nonRedPreviewIdx]} stone from ${defender.name}'s Orbit`);
+                if (hasNonRed) {
+                  const previewStone = defender.orbit[nonRedPreviewIdx];
+                  const destBank = previewStone === 'blue' ? 'Energy Bank' : 'Stone Bank';
+                  effects.push(`Eject 1 ${previewStone} stone from ${defender.name}'s Orbit to their ${destBank}`);
+                }
                 render();
                 showModal(`
                   <div class="space-y-3">
@@ -18142,8 +18230,67 @@
       }
     };
 
+    function executeAIPendingHangarLaunch() {
+      if (!isPendingHangarLaunch(G.activePlayer)) return false;
+      const ai = G.players[G.activePlayer];
+      const opp = G.players[G.activePlayer === 1 ? 2 : 1];
+      const tp = G.platforms.find(x => x.id === G.pendingHangarLaunch.platId);
+      if (!ai || !opp || !tp) {
+        G.pendingHangarLaunch = null;
+        return false;
+      }
+      const effRng = getEffectiveRange(tp, G);
+      const atkTargets = [];
+      for (const en of G.platforms) {
+        if (en.owner === ai.id) continue;
+        const cells = platCells(en).filter(([er, ec]) => platDist(tp, er, ec) >= 1 && platDist(tp, er, ec) <= effRng);
+        if (cells.length > 0) {
+          const [er, ec] = cells[0];
+          const riding = isHeroRiding(opp, en);
+          const pri = (en.hp <= tp.atk ? 120 : 60) + (riding ? 40 : 0) + (en.stars || 1) * 8;
+          atkTargets.push({ r: er, c: ec, pri });
+        }
+      }
+      if (platDist(tp, opp.hero.row, opp.hero.col) >= 1 && platDist(tp, opp.hero.row, opp.hero.col) <= effRng) {
+        atkTargets.push({ r: opp.hero.row, c: opp.hero.col, pri: opp.hp <= tp.atk + 2 ? 200 : 110 });
+      }
+      if (atkTargets.length > 0) {
+        atkTargets.sort((a, b) => b.pri - a.pri);
+        UIState.fxPaused = false;
+        G.actionMode = { type: 'attack', platId: tp.id, splitMode: false };
+        onCellClick(atkTargets[0].r, atkTargets[0].c, true);
+        return true;
+      }
+      const moveTargets = [];
+      const enemyRef = G.platforms.find(x => x.owner !== ai.id) || opp.hero;
+      for (let mr = 0; mr < 6; mr++) {
+        for (let mc = 0; mc < 4; mc++) {
+          const dMove = boardDist(tp.row, tp.col, mr, mc);
+          if (dMove <= 0 || dMove > tp.move || !canMovePlatformTo(ai, mr, mc, tp)) continue;
+          const distToEnemy = boardDist(mr, mc, enemyRef.row, enemyRef.col);
+          const pri = 100 - distToEnemy * 10 - Math.abs(mr - 2.5) * 4;
+          moveTargets.push({ r: mr, c: mc, pri });
+        }
+      }
+      if (moveTargets.length > 0) {
+        moveTargets.sort((a, b) => b.pri - a.pri);
+        UIState.fxPaused = false;
+        G.actionMode = { type: 'move_platform', platId: tp.id };
+        onCellClick(moveTargets[0].r, moveTargets[0].c, true);
+        return true;
+      }
+      G.pendingHangarLaunch = null;
+      tp.freeBonusAction = false;
+      endActionTurn();
+      return true;
+    }
+
     function runAITurn() {
       if (G.winner || UIState.menuPaused) return;
+      if (isPendingHangarLaunch(G.activePlayer)) {
+        executeAIPendingHangarLaunch();
+        return;
+      }
       const lvl = getPlayerAILevel(G.activePlayer);
       const activePers = G.aiPersonalities && G.aiPersonalities[G.activePlayer];
       if (lvl === 'normal_fsm') {
@@ -19702,6 +19849,7 @@
         nodes: { ...src.nodes },
         platforms: src.platforms.map(x => ({ ...x })),
         nextPlatId: src.nextPlatId,
+        pendingHangarLaunch: src.pendingHangarLaunch ? { ...src.pendingHangarLaunch } : null,
         aiPersonalities: src.aiPersonalities || null
       });
 
@@ -19807,9 +19955,10 @@
           if (p.stonePool < 4) p.stonePool++;
         }
         sNext.round++;
-        if (modelCenterRedSpawn && sNext.round >= 3 && !sNext.nodes['3,2'] && Math.random() < 0.5) {
+        if (modelCenterRedSpawn && sNext.round >= 3 && !sNext.nodes['3,2'] && countRedStonesInPlay(sNext) < MAX_RED_STONES_IN_PLAY && Math.random() < 0.5) {
           sNext.nodes['3,2'] = { type: 'red', owner: 0 };
         }
+        sNext.pendingHangarLaunch = null;
         sNext.reactionsLocked = false;
         sNext.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; pl.obliteratedThisRound = false; pl.retaliatedThisRound = false; pl.slipstreamUsed = false; pl.refractionUsed = false; pl.siphonedEpThisRound = false; pl.relayEchoUsed = false; pl.phaseBarrageUsed = false; pl.mendedThisRound = false; pl.launchUsed = false; pl.boostUsed = false; pl.bonusActionUsed = false; pl.freeBonusAction = false; pl.eventHorizonUsed = false; pl.cataclysmUsed = false; pl.sunderedArmor = 0; pl.sunderedDef = 0; });
         return sNext;
@@ -19890,19 +20039,25 @@
             healTgts.sort((a, b) => b.pri - a.pri);
             for (const h of healTgts.slice(0, isRoot ? 2 : 1)) acts.push(h);
           }
-          // 4. Hangar Launch (Monolith Carrier: 3 EP, 1 Action, 1/Round, adjacent Circle/Square gets 1 free bonus action)
+          // 4. Hangar Launch (Monolith Carrier: 3 EP, 1 Action, 1/Round, adjacent Circle/Square with legal Move or Attack immediately takes a 0 EP Move or Attack to end turn)
           if (hasBpAbility(pl, 'hangar_launch') && canAct && !pl.launchUsed && p.energyPool >= 3) {
             const pCells = simPlatCells(pl);
             const launchTgts = [];
             for (const ally of myPlats) {
               if (ally.id === pl.id || ally.shape === 'rect' || ally.bonusActionUsed) continue;
-              if ((ally.actionsUsedThisRound || 0) === 0 && !ally.usedThisRound) continue;
               const adj = simPlatCells(ally).some(([ar, ac]) => pCells.some(([pr, pc]) => boardDist(pr, pc, ar, ac) === 1));
-              if (adj) {
-                const allyRng = getEffectiveRange(ally, st);
-                const hasTgt = oppPlats.some(en => simPlatCells(ally).some(([ar, ac]) => simPlatCells(en).some(([er, ec]) => boardDist(ar, ac, er, ec) <= allyRng)));
-                launchTgts.push({ type: 'hangar_launch', platId: pl.id, targetId: ally.id, r: ally.row, c: ally.col, cost: 3, pri: 96 + (ally.atk || 1) * 8 + (hasTgt ? 28 : 0) });
-              }
+              if (!adj) continue;
+              const hasAtk = hasLegalLaunchAttack(p, ally, st);
+              const hasMove = (() => {
+                for (let mr = 0; mr < 6; mr++) for (let mc = 0; mc < 4; mc++) {
+                  const dm = boardDist(ally.row, ally.col, mr, mc);
+                  if (dm > 0 && dm <= (ally.move || 0) && simCanMovePlat(st, p, mr, mc, ally)) return true;
+                }
+                return false;
+              })();
+              if (!hasAtk && !hasMove) continue;
+              if ((ally.actionsUsedThisRound || 0) === 0 && !ally.usedThisRound && !hasAtk) continue;
+              launchTgts.push({ type: 'hangar_launch', platId: pl.id, targetId: ally.id, r: ally.row, c: ally.col, cost: 3, pri: 96 + (ally.atk || 1) * 8 + (hasAtk ? 28 : 0) });
             }
             launchTgts.sort((a, b) => b.pri - a.pri);
             if (launchTgts.length > 0) acts.push(launchTgts[0]);
@@ -20050,11 +20205,47 @@
           if (pl && tp && !pl.launchUsed && !tp.bonusActionUsed) {
             pl.launchUsed = true;
             tp.bonusActionUsed = true;
-            tp.freeBonusAction = true;
-            tp.actionsUsedThisRound = Math.max(0, (tp.actionsUsedThisRound || 0) - 1);
-            tp.usedThisRound = tp.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[tp.shape] || 1);
             if (!simRiding(p, pl)) { pl.actionsUsedThisRound = (pl.actionsUsedThisRound || 0) + 1; pl.usedThisRound = pl.actionsUsedThisRound >= (SHAPE_MAX_ACTIONS[pl.shape] || 1); }
             p.energyPool -= act.cost;
+            // Immediately execute launched unit's 0 EP Attack or Move within the same turn
+            const effRng = getEffectiveRange(tp, st);
+            const oppPlats = st.platforms.filter(x => x.owner !== pid);
+            const inRngPlat = oppPlats.find(en => simPlatCells(tp).some(([ar, ac]) => simPlatCells(en).some(([er, ec]) => boardDist(ar, ac, er, ec) <= effRng)));
+            const heroInRng = simPlatCells(tp).some(([ar, ac]) => boardDist(ar, ac, op.hero.row, op.hero.col) <= effRng);
+            if (inRngPlat) {
+              const raw = simComputeRawAtk(st, pid, tp, inRngPlat, stochastic);
+              const defBlk = op.energyPool >= SHAPE_COST[inRngPlat.shape] ? rollDmg(inRngPlat.def, 0) * 0.5 : 0;
+              const armor = tp.pierce ? 0 : getEffectiveArmor(inRngPlat, st);
+              let dmg = Math.max(0, raw - defBlk - armor);
+              if (effRng >= 2) dmg = tryRefractionCatch(op, inRngPlat, dmg, true, st);
+              inRngPlat.hp -= dmg;
+              simApplyOnHitPassives(st, pid, tp, inRngPlat, dmg);
+              if (inRngPlat.hp <= 0) {
+                st.platforms = st.platforms.filter(x => x.id !== inRngPlat.id);
+                const db = op.dock.find(b => b.id === inRngPlat.dockBayId) || op.dock.find(b => b.shape === inRngPlat.shape && b.status === 'deployed');
+                if (db) { db.status = 'empty'; db.blueprint = null; }
+                if (simRiding(op, inRngPlat)) op.hp = Math.max(0, op.hp - 1);
+              }
+            } else if (heroInRng) {
+              const raw = simComputeRawAtk(st, pid, tp, null, stochastic);
+              simApplyHeroDmg(st, op, raw);
+            } else {
+              const enemyRef = oppPlats[0] || op.hero;
+              let bestM = null, bestD = Infinity;
+              for (let mr = 0; mr < 6; mr++) for (let mc = 0; mc < 4; mc++) {
+                const dm = boardDist(tp.row, tp.col, mr, mc);
+                if (dm > 0 && dm <= (tp.move || 0) && simCanMovePlat(st, p, mr, mc, tp)) {
+                  const dE = boardDist(mr, mc, enemyRef.row, enemyRef.col);
+                  if (dE < bestD) { bestD = dE; bestM = [mr, mc]; }
+                }
+              }
+              if (bestM) {
+                const wasR = simRiding(p, tp);
+                const dr = bestM[0] - tp.row, dc = bestM[1] - tp.col;
+                tp.row = bestM[0]; tp.col = bestM[1];
+                if (wasR) { p.hero.row += dr; p.hero.col += dc; }
+              }
+            }
           }
           return true;
         }
@@ -20114,11 +20305,13 @@
         const p = st.players[pid];
         const dampened = st.platforms.some(en => en.owner !== pid && hasBpAbility(en, 'signal_dampener') &&
           simPlatCells(pl).some(([pr, pc]) => simPlatCells(en).some(([er, ec]) => boardDist(pr, pc, er, ec) <= 2)));
-        const effBonus = Math.max(0, (pl.atkBonus || 0) - (dampened ? 1 : 0));
+        const refractedBonus = (tp && hasBpAbility(pl, 'refracted_lance') &&
+          simPlatCells(tp).some(([tr, tc]) => spaceNodes(tr, tc).some(([nr, nc]) => !!st.nodes[`${nr},${nc}`]))) ? 1 : 0;
+        const effBonus = Math.max(0, (pl.atkBonus || 0) + refractedBonus - (dampened ? 1 : 0));
         const isExplosive = !!(pl.explosive || hasBpAbility(pl, 'explosive'));
         let raw = 0;
         if (!stochastic) {
-          raw = pl.atk * (isExplosive ? 0.75 : 0.5) + effBonus * 0.5;
+          raw = pl.atk * (isExplosive ? 0.75 : 0.5) + effBonus;
         } else {
           raw = effBonus;
           for (let i = 0; i < pl.atk; i++) {
@@ -20131,10 +20324,6 @@
           p.energyPool -= 2;
           p.energyBank = (p.energyBank || 0) + 2;
           raw += stochastic ? (d(4) >= 3 ? 1 : 0) : 0.5;
-        }
-        if (tp && hasBpAbility(pl, 'refracted_lance')) {
-          const adjStone = simPlatCells(tp).some(([tr, tc]) => spaceNodes(tr, tc).some(([nr, nc]) => !!st.nodes[`${nr},${nc}`]));
-          if (adjStone) raw += 1;
         }
         return raw;
       };
@@ -20171,7 +20360,11 @@
               p.energyPool -= 3;
               p.energyBank = (p.energyBank || 0) + 3;
               displacePlatform(tp, pl.row, pl.col, 'push', st);
-              if (nonRedIdx !== -1) op.orbit.splice(nonRedIdx, 1);
+              if (nonRedIdx !== -1) {
+                const ejected = op.orbit.splice(nonRedIdx, 1)[0];
+                if (ejected === 'grey') op.stoneBank = (op.stoneBank || 0) + 1;
+                else if (ejected === 'blue') op.energyBank = (op.energyBank || 0) + 1;
+              }
             }
           }
         }
@@ -20251,6 +20444,7 @@
             onCellClick(chosen.r, chosen.c, true);
             if (!G.winner && G.activePlayer === aiId && !ai.passed) {
               if ((G.log ? G.log.length : 0) === prevLogLen) doPass();
+              else if (chosen.type === 'hangar_launch' && isPendingHangarLaunch(aiId)) executeAIPendingHangarLaunch();
               else maybeTriggerAI(false);
             }
             return true;
@@ -21565,7 +21759,7 @@ if (chosen.type === 'atk_plat') {
             sc += 55;
             if (enemyThreat <= 4 && p.energyPool >= 3 && !p.passed) sc += 9;
           }
-          if (p.regen <= 3 && p.passed && st.round <= 16) sc -= (6 - p.regen) * 5.0;
+          if (p.regen <= 3 && p.passed) sc -= (6 - p.regen) * 5.0;
           if (p.hp >= 11) {
             const myBestShape = hasRectBoard ? 3 : (st.platforms.some(x => x.owner === pid && x.shape === 'square') ? 2 : (st.platforms.some(x => x.owner === pid) ? 1 : 0));
             const opBestShape = st.platforms.some(x => x.owner !== pid && x.shape === 'rect') ? 3 : (st.platforms.some(x => x.owner !== pid && x.shape === 'square') ? 2 : (st.platforms.some(x => x.owner !== pid) ? 1 : 0));
@@ -22266,7 +22460,7 @@ if (chosen.type === 'atk_plat') {
             sc += 58;
             if (p.energyPool >= 3 && !p.passed) sc += 8;
           }
-          if (p.regen <= 3 && p.passed && st.round <= 16) sc -= (6 - p.regen) * 5.5;
+          if (p.regen <= 3 && p.passed) sc -= (6 - p.regen) * 5.5;
           if (p.passed && st.round <= 4 && p.energyPool >= 4 && p.orbit.length < 8 && (p.stonePool > 0 || p.energyBank > 0)) sc -= 8;
           if (p.passed && p.energyPool >= 6) sc -= (p.energyPool - 5) * 0.9;
           if (countOrbit(op, 'red') > 0 && op.energyPool >= 4 && p.energyPool < 2) sc -= 12;
@@ -22666,7 +22860,7 @@ if (chosen.type === 'atk_plat') {
             sc += 62;
             if (p.energyPool >= 3 && !p.passed) sc += 8;
           }
-          if (p.regen <= 3 && p.passed && st.round <= 16) sc -= (6 - p.regen) * 5.8;
+          if (p.regen <= 3 && p.passed) sc -= (6 - p.regen) * 5.8;
           if (p.passed && st.round <= 4 && p.energyPool >= 4 && p.orbit.length < 8 && (p.stonePool > 0 || p.energyBank > 0)) sc -= 8;
           if (p.passed && p.energyPool >= 6) sc -= (p.energyPool - 5) * 1.0;
           if (countOrbit(op, 'red') > 0 && op.energyPool >= 4 && p.energyPool < 2) sc -= 14;
@@ -23048,7 +23242,7 @@ if (chosen.type === 'atk_plat') {
             sc += 62;
             if (p.energyPool >= 3 && !p.passed) sc += 8;
           }
-          if (p.regen <= 3 && p.passed && st.round <= 16) sc -= (6 - p.regen) * 5.8;
+          if (p.regen <= 3 && p.passed) sc -= (6 - p.regen) * 5.8;
           if (p.passed && st.round <= 4 && p.energyPool >= 4 && p.orbit.length < 8 && (p.stonePool > 0 || p.energyBank > 0)) sc -= 8;
           if (p.passed && p.energyPool >= 6) sc -= (p.energyPool - 5) * 1.0;
           if (countOrbit(op, 'red') > 0 && op.energyPool >= 4 && p.energyPool < 2) sc -= 14;
@@ -23330,7 +23524,7 @@ if (chosen.type === 'atk_plat') {
       const m = document.getElementById('resourceSmartMenu');
       if (!m || !G || !G.players || !G.players[pid]) return;
       const p = G.players[pid];
-      if (G.activePlayer !== pid || p.isAI || G.winner) return;
+      if (G.activePlayer !== pid || p.isAI || G.winner || isPendingHangarLaunch(pid)) return;
 
       let title = '';
       let actionLabel = '';
@@ -23416,7 +23610,7 @@ if (chosen.type === 'atk_plat') {
 
     function openEndTurnSmartMenu(anchorEl, fromDockModal = false) {
       const m = document.getElementById('resourceSmartMenu');
-      if (!m || !G || G.winner) return;
+      if (!m || !G || G.winner || isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       if (!p || p.isAI) return;
 
@@ -23621,7 +23815,7 @@ if (chosen.type === 'atk_plat') {
         if (!el || !G || !G.players || !G.players[pid]) return;
         const p = G.players[pid];
         const isActive = G.activePlayer === pid && !G.winner;
-        const canAct = isActive && !p.isAI && !G.passDevicePending;
+        const canAct = isActive && !p.isAI && !G.passDevicePending && !isPendingHangarLaunch(pid);
         const isLocal2P = !G.vsAI && !G.aiVsAI && !G.isTutorial;
         const revealSecret = G.winner
           ? true
@@ -24550,8 +24744,9 @@ if (chosen.type === 'atk_plat') {
             play_stone: 'Place Stone: Tap an empty corner node.',
             summon: 'Summon: Tap a glowing tile touching enough Stones.',
             summon_orient: 'Rectangle: Rotate or Confirm orientation above.',
-            move_platform: 'Move Platform: Tap a highlighted destination tile.',
-            attack: 'Attack: Tap a red-highlighted enemy target in range.',
+            move_platform: isPendingHangarLaunch(p.id) ? 'Hangar Launch (0 EP): Tap a highlighted destination tile to end turn.' : 'Move Platform: Tap a highlighted destination tile.',
+            attack: isPendingHangarLaunch(p.id) ? 'Hangar Launch (0 EP): Tap a red-highlighted enemy target to end turn.' : 'Attack: Tap a red-highlighted enemy target in range.',
+            hangar_launch: 'Hangar Launch (3 EP): Tap an adjacent friendly Circle or Square with a legal Move or Attack.',
             blitz: m.moved ? 'Blitz (2/2): Tap an enemy target to attack.' : 'Blitz (1/2): Tap a highlighted tile to move (2 EP).',
             mortar: 'Shrapnel Mortar: Tap a tile at distance 2 (3 EP).',
             pds: 'Defense Swarm: Tap an adjacent enemy target (2 EP).',
@@ -24562,6 +24757,10 @@ if (chosen.type === 'atk_plat') {
             kinetic_siphon: 'Kinetic Siphon: Tap a Red Telepastone within distance 2.'
           };
           hintEl.textContent = modePrompts[m.type] || 'Select a highlighted target on the board.';
+          hintEl.className = 'text-cyan-300 font-semibold text-[11px]';
+        } else if (isPendingHangarLaunch(p.id) && !G.winner) {
+          const lp = G.platforms.find(x => x.id === G.pendingHangarLaunch.platId);
+          hintEl.textContent = `Hangar Launch: Choose 0 EP Move or Attack for ${lp ? lp.name.replace(/\s*\([^)]*\)/, '') : 'launched unit'} to end turn.`;
           hintEl.className = 'text-cyan-300 font-semibold text-[11px]';
         } else {
           hintEl.textContent = 'Tap a unit, tile, or node to act.';
@@ -24606,7 +24805,7 @@ if (chosen.type === 'atk_plat') {
         mobTabP1.classList.toggle('tutorial-pulse', !!(_tNeedP1Tab && document.body.classList.contains('mobile-mode') && _curMobTab !== 'p1' && !(G.actionMode && G.actionMode.type === 'summon')));
       }
       const passBtnEl = document.getElementById('passTurnBtn');
-      passBtnEl.disabled = !!G.winner || p.isAI || (G.isTutorial && !isTutorialActionAllowed('end_turn'));
+      passBtnEl.disabled = !!G.winner || p.isAI || isPendingHangarLaunch(p.id) || (G.isTutorial && !isTutorialActionAllowed('end_turn'));
       const _tEndStep = G.isTutorial ? getTutorialStepId() : null;
       passBtnEl.classList.toggle('tutorial-pulse', !!((_tEndStep === 'meditate' || (_tEndStep === 'cash_blue_meditate' && p.energyPool >= 1)) && !passBtnEl.disabled));
       const m1 = document.getElementById('mobP1Stats');
@@ -24905,13 +25104,13 @@ if (chosen.type === 'atk_plat') {
         pulse_medic: { icon: '✚2', title: 'Nanite Mend (2 EP, 1/Rd): Restores 2 HP to friendly unit within 2' },
         bastion_breaker: { icon: '⚒-1', title: 'Sunder Plating: On hit, strips 1 Armor or applies -1d4 DEF' },
         rampart_carrier: { icon: '⚓B', title: 'Forward Bay: Friendly Circles may summon adjacent to Back tile' },
-        monolith_carrier: { icon: '🚀', title: 'Hangar Launch (3 EP, 1/Rd): Adjacent Circle/Square gains 1 free bonus action' },
+        monolith_carrier: { icon: '🚀', title: 'Hangar Launch (3 EP, 1/Rd): Adjacent Circle/Square immediately takes a 0 EP Move or Attack to end turn' },
         // Batch 3
         prism_intercept: { icon: '◈-2', title: 'Refraction Catch (1 EP, 1/Rd): Reduces ranged/throw dmg to adjacent ally by 2' },
         grav_puller: { icon: '🧲', title: 'Tractor Surge (2 EP): Pulls enemy within 2 one tile closer' },
         mag_warden: { icon: '⚓', title: 'Gravitic Anchor: Immune to pull/push for self and adjacent allies' },
         overclock_forge: { icon: '⚙+1', title: 'Conduit Boost (2 EP, 0-Act, 1/Rd): Grants adjacent ally +1 action' },
-        orbit_shredder: { icon: '☄⇄', title: 'Polarity Eject (3 EP, On Hit): Pushes enemy 1 tile & ejects 1 non-Red Orbit stone' },
+        orbit_shredder: { icon: '☄⇄', title: 'Polarity Eject (3 EP, On Hit): Pushes enemy 1 tile & ejects 1 non-Red Orbit stone (Blue to Energy Bank; Grey to Stone Bank)' },
         vortex_cruiser: { icon: '↻1', title: 'Gyro Sweep (2 EP, Pivot): Pivots 90° and deals 1 dmg around new Back tile' },
         singularity_ark: { icon: '◉', title: 'Event Horizon (4 EP, 0-Act, 1/Rd): Pulls all enemies within 2 closer' },
         omega_behemoth: { icon: '☢2', title: 'Cataclysm Core (4 EP, 1/Rd): 2×2 zone for 2 true dmg & locks Reactions' }
@@ -24955,8 +25154,9 @@ if (chosen.type === 'atk_plat') {
               const pl = G.platforms.find(x => x.id === mode.platId);
               if (pl && boardDist(pl.row, pl.col, r, c) > 0 && boardDist(pl.row, pl.col, r, c) <= pl.move && canMovePlatformTo(p, r, c, pl)) {
                 cell.classList.add('valid-target');
-                const isSlip = mode.type === 'move_platform' && hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed && !platformAt(r, c);
-                cellCostBadge = mode.type === 'blitz' ? '2 EP' : (isSlip ? '0 EP' : `${SHAPE_COST[pl.shape]} EP`);
+                const isFreeMove = mode.type === 'move_platform' && (!!pl.freeBonusAction || (isPendingHangarLaunch(p.id) && G.pendingHangarLaunch.platId === pl.id));
+                const isSlip = !isFreeMove && mode.type === 'move_platform' && hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed && !platformAt(r, c);
+                cellCostBadge = mode.type === 'blitz' ? '2 EP' : ((isFreeMove || isSlip) ? '0 EP' : `${SHAPE_COST[pl.shape]} EP`);
               }
             } else if (mode.type === 'overcharge_dash') {
               const pl = G.platforms.find(x => x.id === mode.platId);
@@ -24998,7 +25198,7 @@ if (chosen.type === 'atk_plat') {
             } else if (mode.type === 'hangar_launch') {
               const pl = G.platforms.find(x => x.id === mode.platId);
               const tp = platformAt(r, c);
-              if (pl && tp && tp.owner === p.id && tp.id !== pl.id && tp.shape !== 'rect' && !tp.bonusActionUsed && platCells(tp).some(([pr, pc]) => platDist(pl, pr, pc) === 1)) {
+              if (canBeHangarLaunched(p, pl, tp, G)) {
                 cell.classList.add('valid-target');
                 cellCostBadge = 'LAUNCH';
               }
@@ -25036,7 +25236,8 @@ if (chosen.type === 'atk_plat') {
               const maxR = mode.type === 'pds' ? 1 : (pl ? getEffectiveRange(pl, G) : 1);
               if (pl && platDist(pl, r, c) <= maxR && ((tp && tp.owner !== p.id) || (th && th.id !== p.id))) {
                 cell.classList.add('attack-target');
-                cellCostBadge = mode.type === 'pds' ? '2 EP' : (mode.type === 'blitz' ? 'ATK' : `${SHAPE_COST[pl.shape]} EP`);
+                const isFreeAtk = mode.type === 'attack' && (!!pl.freeBonusAction || (isPendingHangarLaunch(p.id) && G.pendingHangarLaunch.platId === pl.id));
+                cellCostBadge = mode.type === 'pds' ? '2 EP' : (mode.type === 'blitz' ? 'ATK' : (isFreeAtk ? '0 EP' : `${SHAPE_COST[pl.shape]} EP`));
               }
             } else if (mode.type === 'mortar') {
               const pl = G.platforms.find(x => x.id === mode.platId);
@@ -25737,6 +25938,14 @@ if (chosen.type === 'atk_plat') {
       if (!rm) return;
       rm.innerHTML = '';
       const p = G.players[G.activePlayer];
+      const launchLock = !G.winner && !p.isAI && isPendingHangarLaunch(p.id);
+      if (launchLock && !G.actionMode) {
+        const lp = G.platforms.find(x => x.id === G.pendingHangarLaunch.platId);
+        if (lp) {
+          G.selectedPlatformId = lp.id;
+          G.selectedBoardItem = { type: 'platform', id: lp.id, row: lp.row, col: lp.col };
+        }
+      }
       const sel = G.selectedBoardItem;
       if (G.pendingReaction && !G.winner) {
         const rx = G.pendingReaction;
@@ -26066,8 +26275,10 @@ if (chosen.type === 'atk_plat') {
         <div class="flex items-center justify-between gap-1 pb-1 border-b border-slate-700/80">
           <span class="text-[11px] font-extrabold ${titleColor} truncate">${unitTitle}</span>
           <div class="flex items-center gap-1 shrink-0">
-            ${switchBtnHtml}
-            <button id="smartCloseBtn" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-[10px] font-bold leading-none" title="Cancel / Close">Cancel</button>
+            ${launchLock
+              ? `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 text-[9.5px] font-extrabold uppercase tracking-wider">Launch • 0 EP</span>`
+              : `${switchBtnHtml}
+            <button id="smartCloseBtn" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-[10px] font-bold leading-none" title="Cancel / Close">Cancel</button>`}
           </div>
         </div>
       `;
@@ -26226,22 +26437,32 @@ if (chosen.type === 'atk_plat') {
           }
         } else if (sel.type === 'platform') {
           if (G.radialSubmenu === 'twin_needle_atk' && hasBpAbility(selPlat, 'twin_needle')) {
-            subTitle = 'Twin Needle Attack:';
+            subTitle = launchLock ? 'Hangar Launch Attack (0 EP):' : 'Twin Needle Attack:';
             items = [
-              { id: 'atk_focused', label: 'Focused', cost: '2d4', dis: false, reason: '' },
-              { id: 'atk_split', label: 'Split Focus', cost: '1d4 + 1d4', dis: false, reason: '' }
+              { id: 'atk_focused', label: 'Focused', cost: launchLock ? '2d4 • 0 EP' : '2d4', dis: false, reason: '' },
+              { id: 'atk_split', label: 'Split Focus', cost: launchLock ? '1+1 • 0 EP' : '1d4 + 1d4', dis: false, reason: '' }
+            ];
+          } else if (launchLock && G.pendingHangarLaunch.platId === selPlat.id) {
+            const canLaunchMove = hasLegalLaunchMove(p, selPlat, G);
+            const canLaunchAtk = hasLegalLaunchAttack(p, selPlat, G);
+            subTitle = 'Hangar Launch — Choose Immediate Action:';
+            items = [
+              { id: 'move_plat', label: 'Move (Launch)', cost: '0 EP', dis: !canLaunchMove, reason: !canLaunchMove ? 'No legal move' : '' },
+              { id: 'atk_plat', label: `Attack ${selPlat.atk}d4`, cost: '0 EP', dis: !canLaunchAtk, reason: !canLaunchAtk ? 'No target in range' : '' }
             ];
           } else {
             const canPlat = canUsePlatAction(p, selPlat);
             const maxActs = getMaxPlatActions(selPlat);
             const scost = SHAPE_COST[selPlat.shape];
-            const moveFree = hasBpAbility(selPlat, 'slipstream') && !selPlat.slipstreamUsed;
+            const isFreeBonus = !!selPlat.freeBonusAction;
+            const moveFree = isFreeBonus || (hasBpAbility(selPlat, 'slipstream') && !selPlat.slipstreamUsed);
             const moveCost = moveFree ? 0 : scost;
-            const reason = !canPlat ? `Used ${maxActs}/${maxActs}` : (p.energyPool < scost ? `Need ${scost} EP` : '');
+            const atkCost = isFreeBonus ? 0 : scost;
+            const reason = !canPlat ? `Used ${maxActs}/${maxActs}` : (p.energyPool < atkCost ? `Need ${atkCost} EP` : '');
             const moveReason = !canPlat ? `Used ${maxActs}/${maxActs}` : (p.energyPool < moveCost ? `Need ${moveCost} EP` : '');
             items = [
-              { id: 'move_plat', label: moveFree ? 'Move (Slipstream)' : 'Move', cost: `${moveCost} EP`, dis: !canPlat || p.energyPool < moveCost, reason: moveReason },
-              { id: 'atk_plat', label: `Attack ${selPlat.atk}d4`, cost: `${scost} EP`, dis: !canPlat || p.energyPool < scost, reason }
+              { id: 'move_plat', label: isFreeBonus ? 'Move (Launch)' : (moveFree ? 'Move (Slipstream)' : 'Move'), cost: `${moveCost} EP`, dis: !canPlat || p.energyPool < moveCost, reason: moveReason },
+              { id: 'atk_plat', label: `Attack ${selPlat.atk}d4`, cost: `${atkCost} EP`, dis: !canPlat || p.energyPool < atkCost, reason }
             ];
             if (selPlat.owner === p.id && !isHeroRiding(p, selPlat)) {
               const hDist = platDist(selPlat, p.hero.row, p.hero.col);
@@ -26277,7 +26498,7 @@ if (chosen.type === 'atk_plat') {
         const subHeader = subTitle ? `
           <div class="flex items-center justify-between">
             <span class="text-[10px] font-bold text-cyan-300">${subTitle}</span>
-            <button id="smartBackBtn" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">&larr; Back</button>
+            ${(launchLock && !G.radialSubmenu) ? '' : '<button id="smartBackBtn" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">&larr; Back</button>'}
           </div>
         ` : '';
 
@@ -26580,6 +26801,10 @@ if (chosen.type === 'atk_plat') {
 
     function handleActionClick(id, selPlat) {
       const p = G.players[G.activePlayer];
+      if (isPendingHangarLaunch(p.id)) {
+        const launchPlatId = G.pendingHangarLaunch.platId;
+        if (!selPlat || selPlat.id !== launchPlatId || (id !== 'move_plat' && id !== 'atk_plat')) return;
+      }
       const sub = document.getElementById('actionSubmenu') || (() => {
         const el = document.createElement('div');
         el.id = 'actionSubmenu';
@@ -28938,6 +29163,7 @@ if (chosen.type === 'atk_plat') {
             nodes: state.nodes || {},
             platforms: Array.isArray(state.platforms) ? state.platforms : [],
             nextPlatId: Number.isFinite(state.nextPlatId) ? state.nextPlatId : 1,
+            pendingHangarLaunch: state.pendingHangarLaunch || null,
             oppModel: state.oppModel || { 1: createOppModel(), 2: createOppModel() },
             winner: state.winner || null,
             log: Array.isArray(state.log) ? state.log.slice(0, 120) : [],
@@ -30658,8 +30884,8 @@ if (chosen.type === 'atk_plat') {
               <div class="text-lg sm:text-xl font-extrabold text-cyan-300">36-Blueprint Overhaul &amp; Advanced Rules</div>
               <p><b>Campaign Difficulties &amp; Unlocks:</b> Clear <b>Normal</b> Rank 1–8 Gatekeepers to unlock Batch 1 (8 cards) &amp; <b>Hard</b> Campaign (1.5× ★). Clear <b>Hard</b> Rank 1–8 to unlock Batch 2 (8 cards) &amp; <b>Extreme</b> Campaign (2.25× ★). Clear <b>Extreme</b> Rank 1–8 to unlock Batch 3 (8 cards) &amp; the Extreme Conqueror badge. All 24 new cards are also available in the <b>Star Vault</b> and unlock their atomic abilities in the <b>Design Lab</b>.</p>
               <p><b>Effective Armor Aura Cap &amp; Sunder:</b> Armor auras like <i>Aegis Bastion</i> grant +1 effective Armor without mutating base stats and cap at <b>2 total Armor</b>. <i>Sunder Plating</i> strips 1 effective Armor (or −1d4 DEF, min 1, if target has 0 Armor) for the rest of the round.</p>
-              <p><b>Displacement &amp; Gravitic Anchor:</b> Pulls (<i>Tractor Surge</i>, <i>Event Horizon</i>) and pushes (<i>Polarity Eject</i>) move platforms 1 tile along the shortest legal axis (moving a mounted Hero along with them). <i>Gravitic Anchor</i> makes its bearer and adjacent allies immune to enemy displacement.</p>
-              <p><b>Reactions, Reaction Locks, 0-Action &amp; Bonus Action Cap:</b> <i>Cataclysm Core</i> deals 2 true damage in a 2×2 zone and sets a <b>Reaction Lock</b> for the turn (disabling Defend, Reactive Plating, Aegis Overdrive, and <i>Refraction Catch</i>). <b>0-Action</b> abilities (<i>Conduit Boost</i>, <i>Event Horizon</i>) do not spend a platform action. Every platform is strictly capped at <b>1 bonus action per round</b> (shared between <i>Hangar Launch</i> and <i>Conduit Boost</i>).</p>
+              <p><b>Displacement &amp; Gravitic Anchor:</b> Pulls (<i>Tractor Surge</i>, <i>Event Horizon</i>) and pushes (<i>Polarity Eject</i>) move platforms 1 tile along the shortest legal axis (moving a mounted Hero along with them). <i>Gravitic Anchor</i> makes its bearer and adjacent allies immune to enemy displacement. Ejected Blue Stones from <i>Polarity Eject</i> return to the opponent's <b>Energy Bank</b> (preserving the 18-token closed loop); ejected Grey Stones return to their Stone Bank.</p>
+              <p><b>Reactions, Reaction Locks, 0-Action &amp; Bonus Action Cap:</b> <i>Cataclysm Core</i> deals 2 true damage in a 2×2 zone and sets a <b>Reaction Lock</b> for the turn (disabling Defend, Reactive Plating, Aegis Overdrive, and <i>Refraction Catch</i>). <b>0-Action</b> abilities (<i>Conduit Boost</i>, <i>Event Horizon</i>) do not spend a platform action. Every platform is strictly capped at <b>1 bonus action per round</b> (shared between <i>Hangar Launch</i> and <i>Conduit Boost</i>). <i>Hangar Launch</i> requires an adjacent Circle or Square with at least one legal Move or Attack, which must immediately execute a <b>0 EP</b> Move or Attack to end the turn.</p>
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
               <div class="text-lg sm:text-2xl font-extrabold text-cyan-300 mb-1">Energy (EP)</div>
@@ -30679,8 +30905,8 @@ if (chosen.type === 'atk_plat') {
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
-                <div class="text-lg sm:text-xl font-extrabold text-rose-300 mb-1">New Red Stones</div>
-                <p>Starting on Round 3, a new Red stone may appear in the center of the board at the start of the round if the spot is open.</p>
+                <div class="text-lg sm:text-xl font-extrabold text-rose-300 mb-1">New Red Stones (Round 3+)</div>
+                <p>No Red stones spawn in Rounds 1–2. From Round 3 onward, during the Opening Phase, if Center Nexus (3,2) is empty and fewer than <b>18 Red stones</b> are in play (board + both Orbits), roll <b>1d4</b>: on 3–4, a new Red stone spawns at (3,2). Shattered stones return to the supply.</p>
               </div>
               <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
                 <div class="text-lg sm:text-xl font-extrabold text-purple-300 mb-1">Home Row Protection</div>
@@ -32257,6 +32483,14 @@ if (chosen.type === 'atk_plat') {
           return;
         }
         G.actionMode = null;
+        if (G && isPendingHangarLaunch(G.activePlayer)) {
+          const lp = G.platforms.find(x => x.id === G.pendingHangarLaunch.platId);
+          if (lp) {
+            G.radialSubmenu = null;
+            G.selectedPlatformId = lp.id;
+            G.selectedBoardItem = { type: 'platform', id: lp.id, row: lp.row, col: lp.col };
+          }
+        }
         CombatFX.clearDuelTracer('telepathrow');
         render();
       };
@@ -34623,13 +34857,13 @@ if (chosen.type === 'atk_plat') {
         { id: 'nanite_mend', bpMap: 'pulse_medic', req: 'Unlock Pulse Medic', name: 'Nanite Mend', mod: 1, apex: false, cat: 'defense', desc: 'Active (2 EP, 1/Rd): Restores 2 HP to friendly unit within 2.' },
         { id: 'sunder_plating', bpMap: 'bastion_breaker', req: 'Unlock Bastion Breaker', name: 'Sunder Plating', mod: 1, apex: false, cat: 'burn', desc: 'On Hit: Strips 1 Armor or applies -1d4 DEF rest of round.' },
         { id: 'forward_bay', bpMap: 'rampart_carrier', req: 'Unlock Rampart Carrier', name: 'Forward Bay', mod: 1, apex: false, rectOnly: true, cat: 'mobility', desc: 'Friendly Circles may summon adjacent to this unit Back tile.' },
-        { id: 'hangar_launch', bpMap: 'monolith_carrier', req: 'Unlock Monolith Carrier', name: 'Hangar Launch', mod: 2, apex: false, cat: 'mobility', desc: 'Active (3 EP, 1/Rd): Adjacent Circle/Square gains 1 free bonus action.' },
+        { id: 'hangar_launch', bpMap: 'monolith_carrier', req: 'Unlock Monolith Carrier', name: 'Hangar Launch', mod: 2, apex: false, cat: 'mobility', desc: 'Active (3 EP, 1/Rd): Adjacent Circle/Square immediately takes a 0 EP Move or Attack to end turn.' },
         // Batch 3 Atomic Abilities (Extreme Campaign Unlocks)
         { id: 'refraction_catch', bpMap: 'prism_intercept', req: 'Unlock Prism Intercept', name: 'Refraction Catch', mod: 1, apex: false, cat: 'defense', desc: 'Reaction (1 EP, 1/Rd): Reduces ranged/throw dmg to adjacent ally by 2.' },
         { id: 'tractor_surge', bpMap: 'grav_puller', req: 'Unlock Grav-Puller', name: 'Tractor Surge', mod: 1, apex: false, cat: 'mobility', desc: 'Active (2 EP): Pulls enemy platform within 2 one tile closer.' },
         { id: 'gravitic_anchor', bpMap: 'mag_warden', req: 'Unlock Mag Warden', name: 'Gravitic Anchor', mod: 1, apex: false, cat: 'defense', desc: 'Self & adjacent allies are immune to enemy pull/push displacement.' },
         { id: 'conduit_boost', bpMap: 'overclock_forge', req: 'Unlock Overclock Forge', name: 'Conduit Boost', mod: 2, apex: false, cat: 'mobility', desc: '0-Action (2 EP, 1/Rd): Grants adjacent ally +1 action this round.' },
-        { id: 'polarity_eject', bpMap: 'orbit_shredder', req: 'Unlock Orbit Shredder', name: 'Polarity Eject', mod: 2, apex: false, cat: 'burn', desc: 'On Hit (3 EP): Pushes hit enemy 1 tile & ejects 1 non-Red Orbit stone.' },
+        { id: 'polarity_eject', bpMap: 'orbit_shredder', req: 'Unlock Orbit Shredder', name: 'Polarity Eject', mod: 2, apex: false, cat: 'burn', desc: 'On Hit (3 EP): Pushes hit enemy 1 tile & ejects 1 non-Red Orbit stone (Blue to Energy Bank; Grey to Stone Bank).' },
         { id: 'gyro_sweep', bpMap: 'vortex_cruiser', req: 'Unlock Vortex Cruiser', name: 'Gyro Sweep', mod: 2, apex: false, rectOnly: true, cat: 'burn', desc: 'Replaces Pivot (2 EP): Pivots 90° and deals 1 dmg around new Back tile.' },
         { id: 'event_horizon', bpMap: 'singularity_ark', req: 'Unlock Singularity Ark', name: 'Event Horizon', mod: 3, apex: true, cat: 'apex', desc: '0-Action (4 EP, 1/Rd): Pulls all enemies within 2 closer (closest first).' },
         { id: 'cataclysm_core', bpMap: 'omega_behemoth', req: 'Unlock Omega Behemoth', name: 'Cataclysm Core', mod: 3, apex: true, cat: 'apex', desc: 'Active (4 EP, 1/Rd): 2×2 zone for 2 true dmg & locks Reactions this turn.' }
@@ -36317,18 +36551,15 @@ if (chosen.type === 'atk_plat') {
       const perDieMax = pl.explosive ? 2 : 1;
       const refractedBonus = (typeof hasBpAbility === 'function' && hasBpAbility(pl, 'refracted_lance') && typeof spaceNodes === 'function' && spaceNodes(r, c).some(([nr, nc]) => !!G.nodes[`${nr},${nc}`])) ? 1 : 0;
       const dampPenalty = Number(pl.dampenedAtk || 0);
-      const escBonus = typeof getEscalationBonus === 'function' ? getEscalationBonus(G.round) : 0;
       const bonus = Math.max(0, (pl.atkBonus || 0) + refractedBonus - dampPenalty);
-      const flatDmg = bonus + escBonus;
-      const rawMax = dice * perDieMax + flatDmg;
-      const rawAvg = dice * (pl.explosive ? 0.75 : 0.5) + flatDmg;
+      const rawMax = dice * perDieMax + bonus;
+      const rawAvg = dice * (pl.explosive ? 0.75 : 0.5) + bonus;
       const ignoresArmor = isBeam || isPhaseBarrage || !!pl.pierce;
       const armor = (!ignoresArmor && tp) ? effArmorOf(tp) : 0;
-      minD = Math.max(0, flatDmg - armor);
+      minD = Math.max(0, bonus - armor);
       maxD = Math.max(0, rawMax - armor);
       avgD = Math.max(0, rawAvg - armor);
       mods.push(`${dice}d4${bonus ? '+' + bonus : ''}`);
-      if (escBonus > 0) mods.push(`Escalation +${escBonus}`);
       if (isSplitFocus) mods.push(isSplitSame ? 'Split Focus 2d4' : 'Split Focus 1d4');
       if (isPhaseBarrage) mods.push('Phase Barrage');
       if (pl.explosive) mods.push('Explosive 4=2');
