@@ -8044,7 +8044,7 @@
                 <span id="startOptNowPlaying" class="text-cyan-300 font-bold truncate">Auto — Adaptive Soundscape</span>
               </div>
               <select id="startOptTrackSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-200 font-semibold focus:border-cyan-400 outline-none">
-                <option value="">Auto — 30-Min Menu Suite + Adaptive Battle Soundscape</option>
+                <option value="">Auto — Screen-Matched Hubs + Adaptive Battle Score</option>
               </select>
             </div>
           </div>
@@ -9466,18 +9466,21 @@
       volume: 0.75,
       playing: false,
       mode: 'menu_lydian',
-      context: 'menu', // 'menu' = 30-min Master Suite; 'battle' = Living Adaptive Soundscape
+      context: 'menu', // 'menu' | 'battle' | 'victory_ko' | 'victory_ascension' | 'defeat' | 'draw'
       pendingMode: null,
-      manualTrackId: null, // null = Auto (30-min Menu Suite + Adaptive Battle); trackId = lock movement
+      manualTrackId: null, // null = Auto (Screen-Matched Hubs + Adaptive Battle); trackId = lock modal theme (still adapts Menu <-> Battle)
       movementIdx: 0,
       movementStep: 0,
       battleStep: 0,
       victoryStep: 0,
       rectSoloUnlocked: false,
       rectSoloStartBar: 0,
-      tension: 0.25,     // Smoothed live combat tension [0..1]
+      tension: 0.22,     // Smoothed live combat tension [0..1]
       momentum: 0.0,     // Player advantage [-1..+1]
-      eventHeat: 0.0,    // Real-time combat adrenaline spike from impacts/duels [0..0.4]
+      eventHeat: 0.0,    // Decaying combat impact heat [0..0.35]
+      duelHeat: 0.0,     // Decaying Tug-of-War duel focus boost [0..1]
+      redProximity: 0.0, // Highest Red Stone count progress toward 8-stone Ascension [0..1]
+      highStakes: false, // True when Hero HP <= 35% or either player has 6+ Red Stones
       turnOwner: 1,
       timer: null,
       step: 0,
@@ -9496,15 +9499,26 @@
           westernMode: 'Lydian',
           rootMidi: 53, // F3
           scale: [0, 2, 4, 6, 7, 9, 11],
-          bpm: 96,
-          bars: 60, // 150.0s
-          energy: 0.25,
-          contextLabel: 'Mvt I • 2:30',
+          bpm: 82,
+          bars: 32,
+          energy: 0.24,
+          swing: 0.13,
+          bossStyle: false,
+          contextLabel: 'Title & Hub',
+          // 4 x 8-bar evolving modal journeys (Drift, Groove, Breath, Horizon)
+          sections: [
+            [0, 0, 1, 1, 4, 4, 3, 1],
+            [0, 4, 1, 5, 3, 1, 4, 0],
+            [5, 5, 4, 4, 1, 1, 0, 4],
+            [0, 1, 4, 5, 3, 4, 1, 0]
+          ],
           chordProg: [0, 0, 1, 1, 4, 4, 3, 1],
           bassProg: [0, 0, 1, 1, 4, 4, 3, 1],
           arpPat: [0, -1, 4, -1, 6, -1, 4, -1, 2, -1, 4, -1, 7, -1, 4, -1],
           leadPat: [4, -1, -1, -1, 6, -1, 7, -1, 4, -1, -1, -1, 2, -1, -1, -1],
-          filterBase: 760
+          motifA: [4, -1, -1, -1, -1, -1, 6, -1, 7, -1, -1, -1, -1, -1, -1, -1],
+          motifB: [9, -1, -1, -1, 7, -1, 6, -1, 4, -1, -1, -1, -1, -1, -1, -1],
+          filterBase: 980
         },
         {
           id: 'tutorial_ionian',
@@ -9514,15 +9528,25 @@
           westernMode: 'Ionian (Major)',
           rootMidi: 48, // C3
           scale: [0, 2, 4, 5, 7, 9, 11],
-          bpm: 100,
-          bars: 62, // 148.8s
-          energy: 0.35,
-          contextLabel: 'Mvt II • 2:29',
+          bpm: 86,
+          bars: 32,
+          energy: 0.32,
+          swing: 0.12,
+          bossStyle: false,
+          contextLabel: 'Tutorial & Manual',
+          sections: [
+            [0, 0, 4, 4, 5, 5, 3, 4],
+            [0, 3, 5, 4, 0, 2, 3, 4],
+            [5, 5, 3, 3, 0, 0, 4, 4],
+            [0, 4, 5, 3, 1, 3, 4, 0]
+          ],
           chordProg: [0, 0, 4, 4, 5, 5, 3, 4],
           bassProg: [0, 0, 4, 4, 5, 5, 3, 4],
           arpPat: [0, -1, 2, -1, 4, -1, 7, -1, 4, -1, 2, -1, 5, -1, 4, -1],
           leadPat: [7, -1, -1, -1, 4, -1, 5, -1, 4, -1, -1, -1, 2, -1, 0, -1],
-          filterBase: 820
+          motifA: [4, -1, -1, -1, 7, -1, -1, -1, 5, -1, 4, -1, -1, -1, -1, -1],
+          motifB: [7, -1, -1, -1, 9, -1, 7, -1, 4, -1, -1, -1, 2, -1, -1, -1],
+          filterBase: 1080
         },
         {
           id: 'lab_mixolydian',
@@ -9532,15 +9556,25 @@
           westernMode: 'Mixolydian',
           rootMidi: 55, // G3
           scale: [0, 2, 4, 5, 7, 9, 10],
-          bpm: 104,
-          bars: 64, // 147.7s
-          energy: 0.45,
-          contextLabel: 'Mvt III • 2:28',
+          bpm: 88,
+          bars: 32,
+          energy: 0.40,
+          swing: 0.13,
+          bossStyle: false,
+          contextLabel: 'Design Lab',
+          sections: [
+            [0, 0, 6, 6, 3, 3, 4, 6],
+            [0, 6, 3, 0, 5, 6, 3, 4],
+            [3, 3, 6, 6, 0, 0, 4, 6],
+            [0, 2, 3, 6, 4, 3, 6, 0]
+          ],
           chordProg: [0, 0, 6, 6, 3, 3, 4, 6],
           bassProg: [0, 0, 6, 6, 3, 3, 4, 6],
           arpPat: [0, -1, 4, 6, 7, -1, 4, -1, 0, -1, 3, 6, 7, -1, 4, -1],
           leadPat: [6, -1, -1, 4, 2, -1, -1, 0, 6, -1, -1, 7, 4, -1, -1, -1],
-          filterBase: 860
+          motifA: [6, -1, -1, -1, 4, -1, -1, -1, 2, -1, -1, 4, -1, -1, -1, -1],
+          motifB: [7, -1, -1, -1, 6, -1, 4, -1, 3, -1, 4, -1, -1, -1, -1, -1],
+          filterBase: 1120
         },
         {
           id: 'practice_dorian',
@@ -9550,15 +9584,25 @@
           westernMode: 'Dorian',
           rootMidi: 50, // D3
           scale: [0, 2, 3, 5, 7, 9, 10],
-          bpm: 108,
-          bars: 68, // 151.1s
-          energy: 0.52,
-          contextLabel: 'Mvt IV • 2:31',
+          bpm: 86,
+          bars: 32,
+          energy: 0.48,
+          swing: 0.14,
+          bossStyle: false,
+          contextLabel: 'Standard Duel',
+          sections: [
+            [0, 0, 3, 3, 5, 5, 6, 3],
+            [0, 3, 6, 2, 5, 3, 6, 4],
+            [5, 5, 3, 3, 2, 2, 6, 4],
+            [0, 2, 3, 5, 6, 3, 4, 0]
+          ],
           chordProg: [0, 0, 3, 3, 5, 5, 6, 3],
           bassProg: [0, 0, 3, 3, 5, 5, 6, 3],
           arpPat: [0, -1, 2, 4, 5, -1, 4, -1, 0, -1, 5, 7, 6, -1, 4, -1],
           leadPat: [5, -1, -1, 4, 2, -1, 0, -1, 5, -1, -1, 7, 6, -1, 4, -1],
-          filterBase: 880
+          motifA: [5, -1, -1, -1, 4, -1, -1, -1, 2, -1, -1, -1, 0, -1, -1, -1],
+          motifB: [7, -1, -1, -1, 6, -1, 5, -1, 4, -1, -1, -1, -1, -1, -1, -1],
+          filterBase: 1080
         },
         {
           id: 'ladder_hub_lydian_b7',
@@ -9568,123 +9612,193 @@
           westernMode: 'Lydian Dominant',
           rootMidi: 48, // C3
           scale: [0, 2, 4, 6, 7, 9, 10],
-          bpm: 106,
-          bars: 66, // 149.4s
+          bpm: 84,
+          bars: 32,
           energy: 0.42,
-          contextLabel: 'Mvt V • 2:29',
+          swing: 0.13,
+          bossStyle: false,
+          contextLabel: 'Ranked Hub',
+          sections: [
+            [0, 0, 1, 1, 6, 6, 3, 6],
+            [0, 1, 4, 6, 3, 1, 6, 0],
+            [6, 6, 4, 4, 1, 1, 0, 6],
+            [0, 3, 1, 4, 6, 4, 1, 0]
+          ],
           chordProg: [0, 0, 1, 1, 6, 6, 3, 6],
           bassProg: [0, 0, 1, 1, 6, 6, 3, 6],
           arpPat: [0, -1, 3, -1, 4, -1, 6, -1, 7, -1, 6, -1, 4, -1, 3, -1],
           leadPat: [6, -1, -1, -1, 4, -1, 3, -1, 7, -1, -1, -1, 6, -1, 4, -1],
-          filterBase: 850
+          motifA: [6, -1, -1, -1, 4, -1, -1, -1, 3, -1, -1, -1, -1, -1, -1, -1],
+          motifB: [7, -1, -1, -1, 6, -1, 4, -1, 6, -1, -1, -1, -1, -1, -1, -1],
+          filterBase: 1040
         },
         {
           id: 'practice_aeolian',
           roman: 'VI',
-          title: 'Imperial Obsidian March',
+          title: 'Obsidian Horizon',
           modeName: 'A Aeolian',
           westernMode: 'Aeolian (Minor)',
           rootMidi: 45, // A2
           scale: [0, 2, 3, 5, 7, 8, 10],
-          bpm: 104,
-          bars: 64, // 147.7s
-          energy: 0.6,
-          contextLabel: 'Mvt VI • 2:28',
+          bpm: 88,
+          bars: 32,
+          energy: 0.56,
+          swing: 0.13,
+          bossStyle: false,
+          contextLabel: 'Hard & Extreme',
+          sections: [
+            [0, 0, 5, 5, 2, 2, 6, 4],
+            [0, 5, 3, 6, 2, 5, 4, 0],
+            [5, 5, 3, 3, 6, 6, 4, 4],
+            [0, 2, 5, 3, 6, 5, 4, 0]
+          ],
           chordProg: [0, 0, 5, 5, 2, 2, 6, 4],
           bassProg: [0, 0, 5, 5, 2, 2, 6, 4],
           arpPat: [0, -1, 4, -1, 7, -1, 5, -1, 4, -1, 2, -1, 0, -1, 4, -1],
           leadPat: [0, -1, -1, -1, 4, -1, 5, -1, 7, -1, -1, 5, 4, -1, 2, -1],
-          filterBase: 800
+          motifA: [4, -1, -1, -1, 5, -1, 4, -1, 2, -1, -1, -1, -1, -1, -1, -1],
+          motifB: [7, -1, -1, -1, 5, -1, -1, -1, 4, -1, 2, -1, 0, -1, -1, -1],
+          filterBase: 1020
         },
         {
           id: 'ladder_match_dorian',
           roman: 'VII',
-          title: 'Blood Rave Protocol',
+          title: 'Neon Synapse',
           modeName: 'E Dorian',
           westernMode: 'Dorian',
           rootMidi: 52, // E3
           scale: [0, 2, 3, 5, 7, 9, 10],
-          bpm: 114,
-          bars: 72, // 151.6s
-          energy: 0.72,
-          contextLabel: 'Mvt VII • 2:32',
+          bpm: 92,
+          bars: 32,
+          energy: 0.64,
+          swing: 0.12,
+          bossStyle: false,
+          contextLabel: 'Ranked Match',
+          sections: [
+            [0, 0, 3, 3, 6, 6, 5, 6],
+            [0, 3, 5, 6, 0, 2, 3, 4],
+            [6, 6, 5, 5, 3, 3, 4, 6],
+            [0, 3, 6, 5, 3, 2, 4, 0]
+          ],
           chordProg: [0, 0, 3, 3, 6, 6, 5, 6],
           bassProg: [0, 0, 3, 3, 6, 6, 5, 6],
           arpPat: [0, -1, 4, 6, 7, -1, 5, -1, 4, -1, 2, 5, 4, -1, 0, -1],
           leadPat: [7, -1, -1, 6, 4, -1, -1, 2, 7, -1, -1, 9, 7, -1, 4, -1],
-          filterBase: 920
+          motifA: [7, -1, -1, -1, 6, -1, 4, -1, -1, -1, 2, -1, -1, -1, -1, -1],
+          motifB: [9, -1, -1, -1, 7, -1, 5, -1, 4, -1, -1, -1, -1, -1, -1, -1],
+          filterBase: 1160
         },
         {
           id: 'tournament_mixolydian',
           roman: 'VIII',
-          title: 'Citadel of Hyrule',
+          title: 'Aegis Citadel',
           modeName: 'D Mixolydian',
           westernMode: 'Mixolydian',
           rootMidi: 50, // D3
           scale: [0, 2, 4, 5, 7, 9, 10],
-          bpm: 110,
-          bars: 68, // 148.4s
-          energy: 0.65,
-          contextLabel: 'Mvt VIII • 2:28',
+          bpm: 90,
+          bars: 32,
+          energy: 0.60,
+          swing: 0.12,
+          bossStyle: false,
+          contextLabel: 'Tournament Cup',
+          sections: [
+            [0, 0, 6, 6, 3, 3, 4, 6],
+            [0, 4, 6, 3, 0, 5, 3, 4],
+            [3, 3, 4, 4, 6, 6, 0, 4],
+            [0, 6, 3, 4, 5, 6, 4, 0]
+          ],
           chordProg: [0, 0, 6, 6, 3, 3, 4, 6],
           bassProg: [0, 0, 6, 6, 3, 3, 4, 6],
           arpPat: [0, -1, 2, 4, 6, -1, 7, -1, 6, -1, 4, 2, 4, -1, 0, -1],
           leadPat: [4, -1, -1, 6, 7, -1, -1, 9, 7, -1, 6, -1, 4, -1, -1, -1],
-          filterBase: 940
+          motifA: [4, -1, -1, -1, 6, -1, 7, -1, -1, -1, 4, -1, -1, -1, -1, -1],
+          motifB: [9, -1, -1, -1, 7, -1, 6, -1, 4, -1, -1, -1, -1, -1, -1, -1],
+          filterBase: 1180
         },
         {
           id: 'gatekeeper_phrygian',
           roman: 'IX',
-          title: 'NailGun Requiem',
+          title: 'Threshold Protocol',
           modeName: 'E Phrygian',
           westernMode: 'Phrygian',
           rootMidi: 52, // E3
           scale: [0, 1, 3, 5, 7, 8, 10],
-          bpm: 116,
-          bars: 72, // 149.0s
-          energy: 0.78,
-          contextLabel: 'Mvt IX • 2:29',
+          bpm: 96,
+          bars: 32,
+          energy: 0.72,
+          swing: 0.03,
+          bossStyle: true,
+          contextLabel: 'Gatekeeper',
+          sections: [
+            [0, 0, 1, 1, 0, 0, 6, 1],
+            [0, 1, 3, 1, 0, 5, 6, 1],
+            [5, 5, 6, 6, 3, 3, 1, 1],
+            [0, 1, 5, 6, 3, 1, 6, 0]
+          ],
           chordProg: [0, 0, 1, 1, 0, 0, 6, 1],
           bassProg: [0, 0, 1, 1, 0, 0, 6, 1],
           arpPat: [0, -1, 1, 4, 5, -1, 4, -1, 0, -1, 4, 7, 5, -1, 1, -1],
           leadPat: [4, -1, -1, 5, 4, -1, 1, -1, 0, -1, -1, 4, 1, -1, 0, -1],
-          filterBase: 900
+          motifA: [4, -1, -1, -1, 5, -1, 4, -1, 1, -1, -1, -1, 0, -1, -1, -1],
+          motifB: [7, -1, -1, -1, 5, -1, 4, -1, 1, -1, -1, -1, -1, -1, -1, -1],
+          filterBase: 1040
         },
         {
           id: 'boss_locrian',
           roman: 'X',
-          title: 'Dark Tower Cataclysm',
+          title: 'Event Horizon',
           modeName: 'B Locrian',
           westernMode: 'Locrian',
           rootMidi: 47, // B2
           scale: [0, 1, 3, 5, 6, 8, 10],
-          bpm: 112,
-          bars: 70, // 150.0s
-          energy: 0.7,
-          contextLabel: 'Mvt X • 2:30',
+          bpm: 98,
+          bars: 32,
+          energy: 0.76,
+          swing: 0.02,
+          bossStyle: true,
+          contextLabel: 'Grandmaster Boss',
+          sections: [
+            [0, 0, 1, 1, 5, 5, 4, 1],
+            [0, 1, 3, 5, 6, 5, 1, 0],
+            [5, 5, 3, 3, 1, 1, 6, 1],
+            [0, 1, 4, 5, 6, 3, 1, 0]
+          ],
           chordProg: [0, 0, 1, 1, 5, 5, 4, 1],
           bassProg: [0, 0, 1, 1, 5, 5, 4, 1],
           arpPat: [0, -1, 3, -1, 4, -1, 6, -1, 4, -1, 3, -1, 1, -1, 0, -1],
           leadPat: [4, -1, -1, 6, 4, -1, -1, 1, 3, -1, -1, 4, 1, -1, -1, -1],
-          filterBase: 860
+          motifA: [3, -1, -1, -1, 4, -1, -1, -1, 1, -1, -1, -1, 0, -1, -1, -1],
+          motifB: [6, -1, -1, -1, 4, -1, 3, -1, 1, -1, -1, -1, -1, -1, -1, -1],
+          filterBase: 980
         },
         {
           id: 'final_boss_phrygian_dom',
           roman: 'XI',
-          title: 'Empire of the Singularity',
+          title: 'Singularity Core',
           modeName: 'E Phrygian Dominant',
           westernMode: 'Phrygian Dominant',
           rootMidi: 52, // E3
           scale: [0, 1, 4, 5, 7, 8, 10],
-          bpm: 118,
-          bars: 74, // 150.5s
-          energy: 0.85,
-          contextLabel: 'Mvt XI • 2:31',
+          bpm: 100,
+          bars: 32,
+          energy: 0.84,
+          swing: 0.02,
+          bossStyle: true,
+          contextLabel: 'Final Boss & Gauntlet',
+          sections: [
+            [0, 0, 1, 1, 2, 2, 5, 1],
+            [0, 1, 4, 5, 6, 5, 1, 0],
+            [5, 5, 4, 4, 2, 2, 1, 1],
+            [0, 1, 2, 4, 5, 6, 1, 0]
+          ],
           chordProg: [0, 0, 1, 1, 2, 2, 5, 1],
           bassProg: [0, 0, 1, 1, 2, 2, 5, 1],
           arpPat: [0, -1, 2, 4, 7, -1, 5, -1, 4, -1, 2, 4, 7, -1, 4, -1],
           leadPat: [7, -1, -1, 8, 7, -1, 4, -1, 2, -1, -1, 4, 2, -1, 1, -1],
-          filterBase: 980
+          motifA: [7, -1, -1, -1, 8, -1, 7, -1, 4, -1, -1, -1, 2, -1, -1, -1],
+          motifB: [9, -1, -1, -1, 7, -1, 4, -1, 2, -1, 1, -1, 0, -1, -1, -1],
+          filterBase: 1120
         },
         {
           id: 'gameover_harmonic_minor',
@@ -9694,15 +9808,25 @@
           westernMode: 'Harmonic Minor',
           rootMidi: 45, // A2
           scale: [0, 2, 3, 5, 7, 8, 11],
-          bpm: 94,
-          bars: 60, // 153.2s
+          bpm: 78,
+          bars: 32,
           energy: 0.28,
-          contextLabel: 'Mvt XII • 2:33',
+          swing: 0.13,
+          bossStyle: false,
+          contextLabel: 'Post-Match Debrief',
+          sections: [
+            [0, 0, 5, 5, 3, 3, 4, 0],
+            [0, 5, 2, 5, 3, 0, 4, 0],
+            [5, 5, 3, 3, 0, 0, 4, 4],
+            [0, 3, 5, 2, 3, 4, 0, 0]
+          ],
           chordProg: [0, 0, 5, 5, 3, 3, 4, 0],
           bassProg: [0, 0, 5, 5, 3, 3, 4, 0],
           arpPat: [0, -1, 2, -1, 4, -1, 7, -1, 6, -1, 4, -1, 2, -1, 0, -1],
           leadPat: [7, -1, -1, -1, 6, -1, 4, -1, 2, -1, -1, -1, 4, -1, 0, -1],
-          filterBase: 740
+          motifA: [4, -1, -1, -1, 2, -1, -1, -1, 0, -1, -1, -1, -1, -1, -1, -1],
+          motifB: [7, -1, -1, -1, 5, -1, 4, -1, 2, -1, -1, -1, 0, -1, -1, -1],
+          filterBase: 920
         }
       ],
       getSuiteDurationSeconds() {
@@ -9712,11 +9836,31 @@
         return 440 * Math.pow(2, (m - 69) / 12);
       },
       scaleFreq(track, deg, octaveShift = 0) {
-        const sc = track.scale;
+        const sc = (track && track.scale && track.scale.length) ? track.scale : [0, 2, 3, 5, 7, 9, 10];
+        const root = (track && typeof track.rootMidi === 'number') ? track.rootMidi : 50;
         const len = sc.length;
         const oct = Math.floor(deg / len) + octaveShift;
         const idx = ((deg % len) + len) % len;
-        return this.midiToFreq(track.rootMidi + sc[idx] + oct * 12);
+        return this.midiToFreq(root + sc[idx] + oct * 12);
+      },
+      // Voice a rich modal chord (triad + 7th/9th/sus color) cleanly inside the warm 185-540 Hz bed
+      modalChordFreqs(track, rootDeg, color = 'add9') {
+        const intervals = color === 'sus2'
+          ? [0, 1, 4, 7]
+          : (color === 'maj7' ? [0, 2, 4, 6] : (color === 'quartal' ? [0, 3, 6, 7] : [0, 2, 4, 8]));
+        return intervals.map((iv, idx) => {
+          let f = this.scaleFreq(track, rootDeg + iv, 0);
+          while (f < 185) f *= 2;
+          while (f > (idx === 3 ? 620 : 520)) f *= 0.5;
+          return f;
+        });
+      },
+      // Anchor bass fundamental cleanly in the 50-118 Hz warm sub/analog pocket
+      bassFreq(track, deg) {
+        let f = this.scaleFreq(track, deg, -1);
+        while (f > 118) f *= 0.5;
+        while (f < 48) f *= 2;
+        return f;
       },
       getTrack(idOrMode) {
         if (idOrMode) {
@@ -9728,6 +9872,7 @@
       getCurrentTrack() {
         if (this.manualTrackId) return this.getTrack(this.manualTrackId);
         if (this.context === 'battle') return this.getAdaptiveTrack();
+        if (this.context === 'defeat' || this.context === 'draw') return this.getTrack('gameover_harmonic_minor');
         return this.TRACKS[this.movementIdx % this.TRACKS.length] || this.TRACKS[0];
       },
       pickBattleTrackId() {
@@ -9739,7 +9884,6 @@
         return this.getCurrentTrack().id;
       },
       syncBattleTrack() {
-        // Master Suite flows continuously without resetting across game modes
         this.syncNowPlayingUI();
       },
       setManualTrack(trackId) {
@@ -9748,14 +9892,22 @@
           this.manualTrackId = trackId;
           this.movementIdx = idx >= 0 ? idx : 0;
           this.movementStep = 0;
+          this.battleStep = 0;
           this.mode = trackId;
           this.nextNoteTime = 0;
           this.resetOut();
           if (this.playing) this.scheduleAhead(1.6);
         } else {
-          // Resume continuous 30-minute suite flow from current movement
           this.manualTrackId = null;
-          this.mode = this.getCurrentTrack().id;
+          if (this.context === 'menu') {
+            this.movementIdx = 0;
+            this.mode = 'menu_lydian';
+          } else {
+            this.mode = this.getCurrentTrack().id;
+          }
+          this.nextNoteTime = 0;
+          this.resetOut();
+          if (this.playing) this.scheduleAhead(1.6);
         }
         this.syncNowPlayingUI();
       },
@@ -9766,47 +9918,57 @@
           const t = SFX.ctx.currentTime;
           this.masterGain = SFX.ctx.createGain();
           this.masterGain.gain.setValueAtTime(this.volume, t);
-          // Dedicated sidechain ducking bus so combat SFX breathe cleanly through the mix
+          // Dedicated sidechain-style ducking bus so combat SFX breathe cleanly through the mix
           this.duckGain = SFX.ctx.createGain();
           this.duckGain.gain.setValueAtTime(1.0, t);
-          // AAA Headroom Trim: keeps the dark industrial score sitting comfortably under gameplay SFX
+          // Calibrated headroom trim: default 75% Music sits warmly underneath gameplay SFX
           const busTrim = SFX.ctx.createGain();
-          busTrim.gain.setValueAtTime(0.36, t);
+          busTrim.gain.setValueAtTime(0.29, t);
           this.busTrim = busTrim;
 
-          // Anti-hum sub-rumble highpass (48 Hz) + low-mid hum notch (160 Hz, -5.0 dB)
+          // Sub-rumble cleanup (42 Hz)
           const masterHp = SFX.ctx.createBiquadFilter();
           masterHp.type = 'highpass';
-          masterHp.frequency.setValueAtTime(48, t);
+          masterHp.frequency.setValueAtTime(42, t);
           masterHp.Q.setValueAtTime(0.7, t);
           this.masterHp = masterHp;
 
+          // Low-mid boxiness relief (185 Hz, -3.2 dB) so warm pads and bass stay clean
           const humNotch = SFX.ctx.createBiquadFilter();
           humNotch.type = 'peaking';
-          humNotch.frequency.setValueAtTime(160, t);
-          humNotch.Q.setValueAtTime(1.15, t);
-          humNotch.gain.setValueAtTime(-5.0, t);
+          humNotch.frequency.setValueAtTime(185, t);
+          humNotch.Q.setValueAtTime(1.1, t);
+          humNotch.gain.setValueAtTime(-3.2, t);
           this.humNotch = humNotch;
 
-          // Dark brooding gothic master lowpass shelf (never bright or tinny)
+          // Upper-mid SFX pocket carve (2850 Hz, -4.2 dB) so UI/combat SFX cut effortlessly on top
+          const sfxCarve = SFX.ctx.createBiquadFilter();
+          sfxCarve.type = 'peaking';
+          sfxCarve.frequency.setValueAtTime(2850, t);
+          sfxCarve.Q.setValueAtTime(0.9, t);
+          sfxCarve.gain.setValueAtTime(-4.2, t);
+          this.sfxCarve = sfxCarve;
+
+          // Silky dynamic master lowpass (smoothly modulated by context, turn owner, tension & duels)
           const warm = SFX.ctx.createBiquadFilter();
           warm.type = 'lowpass';
-          warm.frequency.setValueAtTime(3600, t);
-          warm.Q.setValueAtTime(0.65, t);
+          warm.frequency.setValueAtTime(2800, t);
+          warm.Q.setValueAtTime(0.6, t);
           this.masterFilter = warm;
           try {
             const comp = SFX.ctx.createDynamicsCompressor();
-            comp.threshold.setValueAtTime(-18, t);
-            comp.knee.setValueAtTime(12, t);
-            comp.ratio.setValueAtTime(3.5, t);
-            comp.attack.setValueAtTime(0.012, t);
-            comp.release.setValueAtTime(0.22, t);
+            comp.threshold.setValueAtTime(-16, t);
+            comp.knee.setValueAtTime(14, t);
+            comp.ratio.setValueAtTime(3.0, t);
+            comp.attack.setValueAtTime(0.016, t);
+            comp.release.setValueAtTime(0.24, t);
             this.limiter = comp;
             this.masterGain.connect(this.duckGain);
             this.duckGain.connect(busTrim);
             busTrim.connect(masterHp);
             masterHp.connect(humNotch);
-            humNotch.connect(warm);
+            humNotch.connect(sfxCarve);
+            sfxCarve.connect(warm);
             warm.connect(comp);
             comp.connect(SFX.getOut() || SFX.ctx.destination);
           } catch (e) {
@@ -9815,128 +9977,146 @@
             this.duckGain.connect(busTrim);
             busTrim.connect(masterHp);
             masterHp.connect(humNotch);
-            humNotch.connect(warm);
+            humNotch.connect(sfxCarve);
+            sfxCarve.connect(warm);
             warm.connect(SFX.getOut() || SFX.ctx.destination);
           }
         }
         return this.masterGain;
       },
+      // Tempo-synced warm stereo tape echo (dotted-8th L / 8th R cross-feedback)
       getEchoOut() {
         const out = this.getOut();
         if (!out || !SFX.ctx) return null;
+        const dotted8 = Math.max(0.24, Math.min(0.54, this.getStepDur() * 3));
         if (!this.echoIn || this.echoCtx !== SFX.ctx) {
           this.echoCtx = SFX.ctx;
           const t = SFX.ctx.currentTime;
           const inp = SFX.ctx.createGain();
-          const del = SFX.ctx.createDelay(1.0);
-          del.delayTime.setValueAtTime(0.38, t);
-          // Highpass the echo bus at 320 Hz so delay tails stay airy with zero low-mid hum buildup
+          const delL = SFX.ctx.createDelay(1.2);
+          const delR = SFX.ctx.createDelay(1.2);
+          delL.delayTime.setValueAtTime(dotted8, t);
+          delR.delayTime.setValueAtTime(dotted8 * 0.75, t);
           const eHp = SFX.ctx.createBiquadFilter();
           eHp.type = 'highpass';
-          eHp.frequency.setValueAtTime(320, t);
+          eHp.frequency.setValueAtTime(340, t);
           eHp.Q.setValueAtTime(0.7, t);
           const filt = SFX.ctx.createBiquadFilter();
           filt.type = 'lowpass';
-          filt.frequency.setValueAtTime(1900, t);
-          filt.Q.setValueAtTime(0.8, t);
+          filt.frequency.setValueAtTime(2150, t);
+          filt.Q.setValueAtTime(0.7, t);
           const fb = SFX.ctx.createGain();
-          fb.gain.setValueAtTime(0.26, t);
+          fb.gain.setValueAtTime(0.28, t);
           const wet = SFX.ctx.createGain();
-          wet.gain.setValueAtTime(0.28, t);
-          inp.connect(del);
-          del.connect(eHp);
+          wet.gain.setValueAtTime(0.24, t);
+          inp.connect(delL);
+          delL.connect(eHp);
           eHp.connect(filt);
-          filt.connect(fb);
-          fb.connect(del);
-          filt.connect(wet);
+          filt.connect(delR);
+          delR.connect(fb);
+          fb.connect(delL);
+          const panL = this.connectWithPan(filt, wet, -0.45);
+          const panR = this.connectWithPan(delR, wet, 0.45);
           wet.connect(out);
           this.echoIn = inp;
-          this.echoDelay = del;
+          this.echoDelay = delL;
+          this.echoDelayR = delR;
           this.echoHp = eHp;
           this.echoFilter = filt;
           this.echoFb = fb;
           this.echoWet = wet;
+          this.echoPanL = panL;
+          this.echoPanR = panR;
+        } else if (this.echoDelay && this.echoDelayR) {
+          const t = SFX.ctx.currentTime;
+          try {
+            this.echoDelay.delayTime.setTargetAtTime(dotted8, t, 0.35);
+            this.echoDelayR.delayTime.setTargetAtTime(dotted8 * 0.75, t, 0.35);
+          } catch (e) {}
         }
         return this.echoIn;
       },
-      getDriveCurve(amount = 20) {
-        this._driveCurves = this._driveCurves || {};
-        const key = String(amount);
-        if (this._driveCurves[key]) return this._driveCurves[key];
-        const n = 256;
-        const curve = new Float32Array(n);
-        for (let i = 0; i < n; i++) {
-          const x = (i * 2) / n - 1;
-          curve[i] = Math.tanh((x + 0.06 * x * x) * (1 + amount * 0.12));
+      // Cached algorithmic velvet stereo plate reverb (lush Transistor / FTL ambience, zero metallic ring)
+      createSpaceImpulse(ctx, seconds = 2.1, decay = 2.8) {
+        const sr = ctx.sampleRate || 44100;
+        const len = Math.max(1, Math.floor(sr * seconds));
+        const buf = ctx.createBuffer(2, len, sr);
+        const preDelaySamples = Math.floor(sr * 0.016);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch);
+          let lpState = 0;
+          // Deterministic lightweight PRNG so impulse is smooth & identical across sessions
+          let seed = ch === 0 ? 13379 : 48271;
+          for (let i = 0; i < len; i++) {
+            if (i < preDelaySamples) { data[i] = 0; continue; }
+            seed = (seed * 16807) % 2147483647;
+            const white = (seed / 1073741823.5) - 1.0;
+            const env = Math.pow(1 - (i - preDelaySamples) / (len - preDelaySamples), decay);
+            // Soft one-pole damping keeps the tail silky and warm
+            lpState = lpState * 0.68 + white * 0.32;
+            data[i] = lpState * env * 0.42;
+          }
         }
-        this._driveCurves[key] = curve;
-        return curve;
+        return buf;
       },
-      // Cavernous Gothic Archway Reverb/Delay Bus (dark, stone-hall reflections for metallic clangs & organ)
-      getCathedralOut() {
+      getSpaceOut() {
         const out = this.getOut();
         if (!out || !SFX.ctx) return null;
-        if (!this.cathIn || this.cathCtx !== SFX.ctx) {
-          this.cathCtx = SFX.ctx;
+        if (!this.spaceIn || this.spaceCtx !== SFX.ctx) {
+          this.spaceCtx = SFX.ctx;
           const t = SFX.ctx.currentTime;
           const inp = SFX.ctx.createGain();
-          const d1 = SFX.ctx.createDelay(1.5);
-          const d2 = SFX.ctx.createDelay(1.5);
-          d1.delayTime.setValueAtTime(0.29, t);
-          d2.delayTime.setValueAtTime(0.47, t);
           const hp = SFX.ctx.createBiquadFilter();
           hp.type = 'highpass';
-          hp.frequency.setValueAtTime(260, t);
+          hp.frequency.setValueAtTime(240, t);
+          hp.Q.setValueAtTime(0.7, t);
           const lp = SFX.ctx.createBiquadFilter();
           lp.type = 'lowpass';
-          lp.frequency.setValueAtTime(1650, t);
-          const fb = SFX.ctx.createGain();
-          fb.gain.setValueAtTime(0.46, t);
+          lp.frequency.setValueAtTime(3200, t);
+          lp.Q.setValueAtTime(0.65, t);
           const wet = SFX.ctx.createGain();
-          wet.gain.setValueAtTime(0.36, t);
-          inp.connect(d1);
-          d1.connect(hp);
-          hp.connect(lp);
-          lp.connect(d2);
-          d2.connect(fb);
-          fb.connect(d1);
-          lp.connect(wet);
-          d2.connect(wet);
-          wet.connect(out);
-          this.cathIn = inp;
-          this.cathD1 = d1;
-          this.cathD2 = d2;
-          this.cathHp = hp;
-          this.cathLp = lp;
-          this.cathFb = fb;
-          this.cathWet = wet;
+          wet.gain.setValueAtTime(0.32, t);
+          this.spaceIn = inp;
+          this.spaceHp = hp;
+          this.spaceLp = lp;
+          this.spaceWet = wet;
+          try {
+            if (typeof SFX.ctx.createConvolver === 'function') {
+              const conv = SFX.ctx.createConvolver();
+              conv.normalize = true;
+              conv.buffer = this.createSpaceImpulse(SFX.ctx, 2.1, 2.7);
+              inp.connect(hp);
+              hp.connect(conv);
+              conv.connect(lp);
+              lp.connect(wet);
+              wet.connect(out);
+              this.spaceConv = conv;
+              return this.spaceIn;
+            }
+          } catch (e) {}
+          // Graceful fallback dual diffused delay if ConvolverNode is unavailable
+          const d1 = SFX.ctx.createDelay(1.0);
+          const d2 = SFX.ctx.createDelay(1.0);
+          d1.delayTime.setValueAtTime(0.19, t);
+          d2.delayTime.setValueAtTime(0.31, t);
+          const fb = SFX.ctx.createGain();
+          fb.gain.setValueAtTime(0.34, t);
+          inp.connect(hp); hp.connect(d1); d1.connect(lp); lp.connect(d2);
+          d2.connect(fb); fb.connect(d1);
+          lp.connect(wet); d2.connect(wet); wet.connect(out);
+          this.spaceD1 = d1; this.spaceD2 = d2; this.spaceFb = fb;
         }
-        return this.cathIn;
+        return this.spaceIn;
       },
-      // Dark Industrial scale quantizer: forces Phrygian-Locrian doom intervals (Root, b2, b3, 4, b5, 5, b6)
-      // so neither Menu nor Battle ever sounds happy or floaty!
-      doomFreq(track, deg, octaveShift = 0) {
-        const darkScale = [0, 1, 3, 5, 6, 7, 8]; // Dark Phrygian-Dim doom palette
-        const len = darkScale.length;
-        const oct = Math.floor(deg / len) + octaveShift;
-        const idx = ((deg % len) + len) % len;
-        const baseRoot = Math.min(45, Math.max(36, (track && track.rootMidi ? track.rootMidi : 40) - 7)); // C2..A2 dark register
-        return this.midiToFreq(baseRoot + darkScale[idx] + oct * 12);
-      },
-      // True Harmonic Minor scale quantizer (Root, 2, b3, 4, 5, b6, #7) anchored to the battle's dark root
-      harmonicMinorFreq(track, deg, octaveShift = 2) {
-        const hmScale = [0, 2, 3, 5, 7, 8, 11];
-        const len = hmScale.length;
-        const oct = Math.floor(deg / len) + octaveShift;
-        const idx = ((deg % len) + len) % len;
-        const baseRoot = Math.min(45, Math.max(36, (track && track.rootMidi ? track.rootMidi : 40) - 7));
-        return this.midiToFreq(baseRoot + hmScale[idx] + oct * 12);
+      // Alias kept for compatibility
+      getCathedralOut() {
+        return this.getSpaceOut();
       },
       resetOut() {
         const busNodes = [
-          this.echoIn, this.echoDelay, this.echoHp, this.echoFilter, this.echoFb, this.echoWet,
-          this.cathIn, this.cathD1, this.cathD2, this.cathHp, this.cathLp, this.cathFb, this.cathWet,
-          this.masterGain, this.duckGain, this.busTrim, this.masterHp, this.humNotch, this.masterFilter, this.limiter
+          this.echoIn, this.echoDelay, this.echoDelayR, this.echoHp, this.echoFilter, this.echoFb, this.echoWet, this.echoPanL, this.echoPanR,
+          this.spaceIn, this.spaceHp, this.spaceLp, this.spaceConv, this.spaceWet, this.spaceD1, this.spaceD2, this.spaceFb,
+          this.masterGain, this.duckGain, this.busTrim, this.masterHp, this.humNotch, this.sfxCarve, this.masterFilter, this.limiter
         ];
         if (this.masterGain && SFX.ctx) {
           try { this.masterGain.gain.setValueAtTime(0, SFX.ctx.currentTime); } catch (e) {}
@@ -9944,24 +10124,27 @@
         for (const n of busNodes) {
           if (n) { try { n.disconnect(); } catch (e) {} }
         }
-        this.echoIn = this.echoDelay = this.echoHp = this.echoFilter = this.echoFb = this.echoWet = this.echoCtx = null;
-        this.cathIn = this.cathD1 = this.cathD2 = this.cathHp = this.cathLp = this.cathFb = this.cathWet = this.cathCtx = null;
-        this.masterGain = this.duckGain = this.busTrim = this.masterHp = this.humNotch = this.masterFilter = this.limiter = this.masterCtx = null;
+        this.echoIn = this.echoDelay = this.echoDelayR = this.echoHp = this.echoFilter = this.echoFb = this.echoWet = this.echoPanL = this.echoPanR = this.echoCtx = null;
+        this.spaceIn = this.spaceHp = this.spaceLp = this.spaceConv = this.spaceWet = this.spaceD1 = this.spaceD2 = this.spaceFb = this.spaceCtx = null;
+        this.masterGain = this.duckGain = this.busTrim = this.masterHp = this.humNotch = this.sfxCarve = this.masterFilter = this.limiter = this.masterCtx = null;
       },
       getStepDur() {
         const tr = this.getCurrentTrack();
-        if (this.context === 'victory_ko') return 60 / 84 / 4;
-        if (this.context === 'victory_ascension') return 60 / 92 / 4;
-        if (this.context === 'defeat') return 60 / 64 / 4;
-        if (this.context === 'draw') return 60 / 70 / 4;
-        if (this.context === 'battle' && !this.manualTrackId) {
-          // Gritty glitch-hop industrial rock tempo, subtly accelerating (+0..5 BPM) as the match escalates
-          const roundLift = (typeof G !== 'undefined' && G && G.round) ? Math.min(4, Math.floor((G.round - 1) * 0.5)) : 0;
-          const doomBpm = Math.max(70, Math.min(82, Math.round((tr.bpm || 100) * 0.72) + roundLift + (this.rectSoloUnlocked ? 2 : 0)));
-          return 60 / doomBpm / 4;
+        if (this.context === 'victory_ko') return 60 / 92 / 4;
+        if (this.context === 'victory_ascension') return 60 / 96 / 4;
+        if (this.context === 'defeat') return 60 / 78 / 4;
+        if (this.context === 'draw') return 60 / 80 / 4;
+        if (this.context === 'battle') {
+          const roundNum = (typeof G !== 'undefined' && G && G.round) ? G.round : 1;
+          // True downtempo pocket (84-92 normal, lifting gently to 96-104 in Orbital Escalation & Bosses)
+          const escLift = roundNum >= 10 ? Math.min(6, 2 + Math.floor((roundNum - 10) * 0.6)) : Math.min(2, Math.floor((roundNum - 1) / 4));
+          const capLift = this.rectSoloUnlocked ? 2 : 0;
+          const maxBpm = tr.bossStyle ? 104 : 98;
+          const bpm = Math.max(78, Math.min(maxBpm, (tr.bpm || 86) + escLift + capLift));
+          return 60 / bpm / 4;
         }
-        // Brooding gothic archway menu tempo (62-70 BPM)
-        const menuBpm = Math.max(62, Math.min(70, Math.round((tr.bpm || 96) * 0.66)));
+        // Mellow Transistor-style hub/menu downtempo pocket (78-88 BPM)
+        const menuBpm = Math.max(78, Math.min(88, tr.bossStyle ? Math.round((tr.bpm || 96) * 0.86) : (tr.bpm || 82)));
         return 60 / menuBpm / 4;
       },
       cleanupOnEnd(osc, nodes) {
@@ -9970,72 +10153,6 @@
             try { n.disconnect(); } catch (e) {}
           }
         };
-      },
-      // Airy crystalline space pad (high-passed pure sines, zero low-mid hum or echo mud)
-      playWarmPad(freqs, dur, vol, when, cutoff = 820) {
-        if (!SFX.ctx || !freqs || !freqs.length) return;
-        const out = this.getOut();
-        if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
-        const hp = SFX.ctx.createBiquadFilter();
-        hp.type = 'highpass';
-        hp.frequency.setValueAtTime(220, t);
-        hp.Q.setValueAtTime(0.7, t);
-        const filt = SFX.ctx.createBiquadFilter();
-        filt.type = 'lowpass';
-        filt.Q.setValueAtTime(0.7, t);
-        filt.frequency.setValueAtTime(Math.max(320, cutoff * 0.55), t);
-        filt.frequency.linearRampToValueAtTime(Math.max(540, cutoff), t + dur * 0.4);
-        filt.frequency.exponentialRampToValueAtTime(Math.max(300, cutoff * 0.5), t + dur);
-        const g = SFX.ctx.createGain();
-        const att = Math.min(0.65, dur * 0.28);
-        g.gain.setValueAtTime(0.0005, t);
-        g.gain.linearRampToValueAtTime(vol, t + att);
-        g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
-        hp.connect(filt);
-        filt.connect(g);
-        g.connect(out);
-        const detunes = [-2, 0, 2];
-        const oscs = [];
-        for (let i = 0; i < Math.min(3, freqs.length); i++) {
-          const o = SFX.ctx.createOscillator();
-          o.type = 'sine';
-          // Lift very low pad fundamentals up an octave so they shimmer instead of humming
-          const f = freqs[i] < 185 ? freqs[i] * 2 : freqs[i];
-          o.frequency.setValueAtTime(f, t);
-          o.detune.setValueAtTime(detunes[i], t);
-          o.connect(hp);
-          o.start(t);
-          o.stop(t + dur + 0.04);
-          oscs.push(o);
-        }
-        this.cleanupOnEnd(oscs[oscs.length - 1], [...oscs, hp, filt, g]);
-      },
-      // Tight, punchy sci-fi bass (articulated pluck decay, zero sustained drone hum)
-      playDeepBass(freq, dur, vol, when, cutoff = 420) {
-        if (!SFX.ctx || !freq) return;
-        const out = this.getOut();
-        if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
-        const tightDur = Math.min(dur, 0.52);
-        const o = SFX.ctx.createOscillator();
-        const filt = SFX.ctx.createBiquadFilter();
-        const g = SFX.ctx.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(freq, t);
-        filt.type = 'lowpass';
-        filt.Q.setValueAtTime(0.9, t);
-        filt.frequency.setValueAtTime(Math.max(260, cutoff), t);
-        filt.frequency.exponentialRampToValueAtTime(Math.max(130, cutoff * 0.35), t + tightDur);
-        g.gain.setValueAtTime(0.0006, t);
-        g.gain.linearRampToValueAtTime(vol, t + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.0006, t + tightDur);
-        o.connect(filt);
-        filt.connect(g);
-        g.connect(out);
-        this.cleanupOnEnd(o, [o, filt, g]);
-        o.start(t);
-        o.stop(t + tightDur + 0.02);
       },
       connectWithPan(node, dest, pan = 0) {
         if (!SFX.ctx || !pan || typeof SFX.ctx.createStereoPanner !== 'function') {
@@ -10048,496 +10165,450 @@
         panner.connect(dest);
         return panner;
       },
-      duck(level = 0.65, releaseSec = 0.24) {
-        if (!this.duckGain || !SFX.ctx) return;
-        const t = SFX.ctx.currentTime;
-        try {
-          this.duckGain.gain.cancelScheduledValues(t);
-          this.duckGain.gain.setTargetAtTime(Math.max(0.35, Math.min(1.0, level)), t, 0.012);
-          this.duckGain.gain.setTargetAtTime(1.0, t + 0.04, Math.max(0.08, releaseSec * 0.45));
-        } catch (e) {}
-      },
-      reactToEvent(type) {
-        if (!this.playing || !this.enabled) return;
-        this.chugHeat = this.chugHeat || 0;
-        if (type === 'destroy' || type === 'shatter') {
-          this.duck(0.62, 0.30);
-          this.eventHeat = Math.min(0.50, this.eventHeat + 0.26);
-          this.chugHeat = Math.min(1.0, this.chugHeat + 0.40);
-          // Heavy industrial girder clang + distant dark iron bell toll on ship destruction
-          if (this.context === 'battle' && SFX.ctx && SFX.ctx.state === 'running') {
-            const tr = this.getCurrentTrack();
-            const now = SFX.ctx.currentTime + 0.03;
-            this.playAnvilClang(now, 0.070, 290);
-            this.playCathedralToll(this.doomFreq(tr, 0, 1), 2.8, 0.048, now + 0.04);
-          }
-        } else if (type === 'player_hit') {
-          this.duck(0.66, 0.26);
-          this.eventHeat = Math.min(0.50, this.eventHeat + 0.24);
-          this.chugHeat = Math.min(1.0, this.chugHeat + 0.50);
-          if (this.context === 'battle' && SFX.ctx && SFX.ctx.state === 'running') {
-            const tr = this.getCurrentTrack();
-            const now = SFX.ctx.currentTime + 0.02;
-            this.playDoomChug(this.doomFreq(tr, 1, 0), 0.28, 0.060, now);
-            this.playAnvilClang(now + 0.05, 0.052, 410);
-          }
-        } else if (type === 'duel' || type === 'duel_reveal') {
-          this.duck(0.68, 0.24);
-          this.eventHeat = Math.min(0.50, this.eventHeat + 0.20);
-          this.chugHeat = Math.min(1.0, this.chugHeat + 0.28);
-        } else if (type === 'hit') {
-          this.duck(0.78, 0.16);
-          this.eventHeat = Math.min(0.50, this.eventHeat + 0.12);
-          this.chugHeat = Math.min(1.0, this.chugHeat + 0.16);
-        } else if (type === 'summon' || type === 'orbit_gain' || type === 'levelup' || type === 'promote') {
-          this.eventHeat = Math.min(0.50, this.eventHeat + 0.08);
-          if (type === 'summon' && this.context === 'battle') this.checkRectSoloUnlock();
-        } else if (type === 'win') {
-          this.duck(0.55, 0.45);
-          this.eventHeat = 0;
-          this.chugHeat = 0;
-        }
-      },
-      updateAdaptiveState() {
-        this.eventHeat = Math.max(0, this.eventHeat * 0.88);
-        this.chugHeat = Math.max(0, (this.chugHeat || 0) * 0.90);
-        if (typeof G === 'undefined' || !G || !G.players || !G.players[1] || !G.players[2]) {
-          this.tension = this.tension * 0.85 + 0.25 * 0.15;
-          this.momentum = 0;
-          this.damageRatio = 0;
-          return;
-        }
-        const p1 = G.players[1];
-        const p2 = G.players[2];
-        const p1Max = p1.maxHp || 20;
-        const p2Max = p2.maxHp || 20;
-        const p1Pct = Math.max(0, Math.min(1, (p1.hp ?? p1Max) / p1Max));
-        const p2Pct = Math.max(0, Math.min(1, (p2.hp ?? p2Max) / p2Max));
-        const minHpPct = Math.min(p1Pct, p2Pct);
-        this.damageRatio = Math.max(0, Math.min(1, 1 - minHpPct));
-        const danger = minHpPct < 0.25 ? 0.58 : (minHpPct < 0.5 ? 0.36 : (1 - minHpPct) * 0.35);
-        const boardLoad = Math.min(0.24, ((G.platforms && G.platforms.length) || 0) * 0.024);
-        const roundHeat = Math.min(0.18, Math.max(0, ((G.round || 1) - 1) * 0.025));
-        const targetTension = Math.max(0.14, Math.min(1.0, danger + boardLoad + roundHeat + this.eventHeat));
-        this.tension = this.tension * 0.72 + targetTension * 0.28;
-        this.momentum = Math.max(-1, Math.min(1, (p1Pct - p2Pct) * 1.4));
-        this.turnOwner = G.activePlayer || 1;
-        if (this.context === 'battle') this.checkRectSoloUnlock();
-
-        // Dark brooding filter contour (opens wider when Harmonic Minor solo or high tension is active)
-        if (this.masterFilter && SFX.ctx && this.context === 'battle') {
-          const soloLift = this.rectSoloUnlocked ? 950 : 0;
-          const targetCut = (this.turnOwner === 1 ? 3500 : 2800) + this.tension * 1150 + soloLift;
-          try { this.masterFilter.frequency.setTargetAtTime(targetCut, SFX.ctx.currentTime, 0.25); } catch (e) {}
-        }
-      },
-      getAdaptiveTrack() {
-        // Choose harmonic palette dynamically from difficulty & tension while staying smooth & cohesive
-        if (this.manualTrackId) return this.getTrack(this.manualTrackId);
-        const lvl = (typeof G !== 'undefined' && G) ? (G.aiLevel || 'easy') : 'easy';
-        if (lvl === 'final_boss' || (typeof G !== 'undefined' && G && G.gauntlet)) return this.getTrack('final_boss_phrygian_dom');
-        if (lvl === 'grandmaster') return this.getTrack('boss_locrian');
-        if (lvl === 'master' || lvl === 'masochist') return this.getTrack('gatekeeper_phrygian');
-        if (lvl === 'hard' || lvl === 'extreme' || lvl === 'very_hard') return this.getTrack('practice_aeolian');
-        if (typeof G !== 'undefined' && G && (G.rankedLadder || G.rankedSpectate)) return this.getTrack('ladder_match_dorian');
-        return this.getTrack('practice_dorian');
-      },
-      // Crystalline electric-piano / neon bell voice (clean, spacious, stereo-panned)
-      playNeonBell(freq, dur, vol, when, bright = 1.0, pan = 0) {
-        if (!SFX.ctx || !freq) return;
-        const out = this.getOut();
-        if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
-        const o1 = SFX.ctx.createOscillator();
-        const o2 = SFX.ctx.createOscillator();
-        const g = SFX.ctx.createGain();
-        const g2 = SFX.ctx.createGain();
-        o1.type = 'sine';
-        o2.type = 'triangle';
-        o1.frequency.setValueAtTime(freq, t);
-        o2.frequency.setValueAtTime(freq * 2, t);
-        g2.gain.setValueAtTime(0.14 * bright, t);
-        g2.gain.exponentialRampToValueAtTime(0.0005, t + Math.min(dur * 0.55, 0.35));
-        g.gain.setValueAtTime(0.0006, t);
-        g.gain.linearRampToValueAtTime(vol, t + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
-        o1.connect(g);
-        o2.connect(g2);
-        g2.connect(g);
-        const panner = this.connectWithPan(g, out, pan);
-        const echo = this.getEchoOut();
-        if (echo) (panner || g).connect(echo);
-        this.cleanupOnEnd(o1, panner ? [o1, o2, g2, g, panner] : [o1, o2, g2, g]);
-        o1.start(t); o2.start(t);
-        o1.stop(t + dur + 0.03); o2.stop(t + dur + 0.03);
-      },
-      // Soft muted pulse kick (warm heartbeat, never harsh)
-      playSoftKick(when, vol = 0.075) {
-        if (!SFX.ctx) return;
-        const out = this.getOut();
-        if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
-        const o = SFX.ctx.createOscillator();
-        const g = SFX.ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(92, t);
-        o.frequency.exponentialRampToValueAtTime(38, t + 0.11);
-        g.gain.setValueAtTime(0.0008, t);
-        g.gain.linearRampToValueAtTime(vol, t + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0008, t + 0.17);
-        o.connect(g);
-        g.connect(out);
-        this.cleanupOnEnd(o, [o, g]);
-        o.start(t);
-        o.stop(t + 0.19);
-      },
-      // Subtle warm rim / pulse tap
-      playSoftRim(when, vol = 0.022) {
-        if (!SFX.ctx) return;
-        const out = this.getOut();
-        if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
-        const o = SFX.ctx.createOscillator();
-        const g = SFX.ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(340, t);
-        o.frequency.exponentialRampToValueAtTime(210, t + 0.035);
-        g.gain.setValueAtTime(vol, t);
-        g.gain.exponentialRampToValueAtTime(0.0008, t + 0.055);
-        o.connect(g);
-        g.connect(out);
-        this.cleanupOnEnd(o, [o, g]);
-        o.start(t);
-        o.stop(t + 0.065);
-      },
-      // Airy delicate hi-hat tick
-      playSoftTick(when, vol = 0.008, open = false) {
-        const out = this.getOut();
-        if (!out) return;
-        SFX.playNoise(when, open ? 0.09 : 0.024, open ? 5600 : 6800, 2.6, vol, out);
-      },
-      // 1. Machine Piston Stomp: heavy mechanical downbeat thud (tight sub + dry iron transient)
-      playMachineStomp(when, vol = 0.095) {
-        if (!SFX.ctx) return;
-        const out = this.getOut();
-        if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
-        const o = SFX.ctx.createOscillator();
-        const g = SFX.ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(88, t);
-        o.frequency.exponentialRampToValueAtTime(32, t + 0.14);
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(vol, t + 0.006);
-        g.gain.exponentialRampToValueAtTime(0.0006, t + 0.24);
-        o.connect(g);
-        g.connect(out);
-        this.cleanupOnEnd(o, [o, g]);
-        o.start(t);
-        o.stop(t + 0.26);
-        // Subtle mechanical knock transient
-        SFX.playNoise(t, 0.032, 680, 1.4, vol * 0.28, out);
-      },
-      // 2. Distorted Industrial Whole-Note Fuzz Bass (warm asymmetric overdrive, tucked volume, zero sub-mud)
-      playDoomBass(freq, dur, vol, when, grit = 0.65) {
-        if (!SFX.ctx || !freq) return;
-        const out = this.getOut();
-        if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
-        const saw1 = SFX.ctx.createOscillator();
-        const saw2 = SFX.ctx.createOscillator();
-        const sub = SFX.ctx.createOscillator();
-        const saw1G = SFX.ctx.createGain();
-        const saw2G = SFX.ctx.createGain();
-        const subG = SFX.ctx.createGain();
-        const shaper = SFX.ctx.createWaveShaper();
-        const hp = SFX.ctx.createBiquadFilter();
-        const gritPeak = SFX.ctx.createBiquadFilter();
-        const lp = SFX.ctx.createBiquadFilter();
-        const g = SFX.ctx.createGain();
-
-        saw1.type = 'sawtooth';
-        saw2.type = 'sawtooth';
-        sub.type = 'triangle';
-        saw1.frequency.setValueAtTime(freq, t);
-        saw2.frequency.setValueAtTime(freq, t);
-        saw2.detune.setValueAtTime(7, t); // rich analog chorus before fuzz
-        sub.frequency.setValueAtTime(freq, t);
-        saw1G.gain.setValueAtTime(0.76, t);
-        saw2G.gain.setValueAtTime(0.36, t);
-        subG.gain.setValueAtTime(0.22, t); // lighter sub so distorted midrange growl carries clearly
-
-        shaper.curve = this.getDriveCurve(32 + Math.round(grit * 18));
-        shaper.oversample = '4x';
-
-        hp.type = 'highpass';
-        hp.frequency.setValueAtTime(52, t);
-        hp.Q.setValueAtTime(0.7, t);
-
-        gritPeak.type = 'peaking';
-        gritPeak.frequency.setValueAtTime(620, t);
-        gritPeak.Q.setValueAtTime(1.2, t);
-        gritPeak.gain.setValueAtTime(3.2, t);
-
-        lp.type = 'lowpass';
-        lp.Q.setValueAtTime(2.5, t);
-        lp.frequency.setValueAtTime(420 + grit * 560, t);
-        lp.frequency.exponentialRampToValueAtTime(195 + grit * 90, t + Math.min(dur * 0.90, 2.4));
-
-        const att = Math.min(0.035, dur * 0.04);
-        g.gain.setValueAtTime(0.0006, t);
-        g.gain.linearRampToValueAtTime(vol, t + att);
-        g.gain.setValueAtTime(vol * 0.86, t + Math.max(att + 0.05, dur * 0.72));
-        g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
-
-        saw1.connect(saw1G); saw2.connect(saw2G); sub.connect(subG);
-        saw1G.connect(shaper); saw2G.connect(shaper); subG.connect(shaper);
-        shaper.connect(hp); hp.connect(gritPeak); gritPeak.connect(lp); lp.connect(g); g.connect(out);
-        this.cleanupOnEnd(saw1, [saw1, saw2, sub, saw1G, saw2G, subG, shaper, hp, gritPeak, lp, g]);
-        saw1.start(t); saw2.start(t); sub.start(t);
-        saw1.stop(t + dur + 0.03); saw2.stop(t + dur + 0.03); sub.stop(t + dur + 0.03);
-      },
-      // 3. Industrial Metallic Anvil / Girder Clang (authentic inharmonic iron partials in cathedral reverb)
-      playAnvilClang(when, vol = 0.055, baseFreq = 340, pan = 0) {
-        if (!SFX.ctx) return;
-        const out = this.getOut();
-        if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
-        const ratios = [1.0, 1.414, 2.756, 4.19]; // Inharmonic cold-steel partials
-        const bp = SFX.ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(baseFreq * 2.4, t);
-        bp.Q.setValueAtTime(2.2, t);
-        const g = SFX.ctx.createGain();
-        g.gain.setValueAtTime(0.0008, t);
-        g.gain.linearRampToValueAtTime(vol, t + 0.004);
-        g.gain.exponentialRampToValueAtTime(0.0005, t + 0.42);
-
-        const oscs = [];
-        for (let i = 0; i < ratios.length; i++) {
-          const o = SFX.ctx.createOscillator();
-          o.type = i % 2 === 0 ? 'square' : 'triangle';
-          o.frequency.setValueAtTime(baseFreq * ratios[i], t);
-          o.connect(bp);
-          o.start(t);
-          o.stop(t + 0.46);
-          oscs.push(o);
-        }
-        bp.connect(g);
-        const panner = this.connectWithPan(g, out, pan);
-        const cath = this.getCathedralOut();
-        if (cath) (panner || g).connect(cath);
-        const nodes = [...oscs, bp, g];
-        if (panner) nodes.push(panner);
-        this.cleanupOnEnd(oscs[0], nodes);
-        // Sharp metallic strike burst
-        SFX.playNoise(t, 0.075, 2200, 1.8, vol * 0.65, out);
-      },
-      // 4. Pneumatic Piston / Steam Vent Hiss (dark mechanical machine breath)
-      playPistonHiss(when, vol = 0.016, dur = 0.14) {
-        const out = this.getOut();
-        if (!out) return;
-        SFX.playNoise(when, dur, 3400, 1.9, vol, out);
-      },
-      // 5. Dark Gothic Pipe Organ / Stone Archway Chord (low, brooding, zero hum, cathedral reverb)
-      playGothicOrgan(freqs, dur, vol, when, cutoff = 680) {
+      // 1. Lush Stereo Analog Pad (warm triangle + soft detuned saw, slow breathing LP, plate reverb send)
+      playWarmPad(freqs, dur, vol, when, cutoff = 1100, width = 0.42) {
         if (!SFX.ctx || !freqs || !freqs.length) return;
         const out = this.getOut();
         if (!out) return;
         const t = Math.max(when, SFX.ctx.currentTime + 0.002);
         const hp = SFX.ctx.createBiquadFilter();
         hp.type = 'highpass';
-        hp.frequency.setValueAtTime(190, t);
-        const lp = SFX.ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.Q.setValueAtTime(0.9, t);
-        lp.frequency.setValueAtTime(cutoff * 0.7, t);
-        lp.frequency.linearRampToValueAtTime(cutoff, t + dur * 0.45);
-        lp.frequency.exponentialRampToValueAtTime(Math.max(240, cutoff * 0.55), t + dur);
+        hp.frequency.setValueAtTime(195, t);
+        hp.Q.setValueAtTime(0.7, t);
+
+        const filt = SFX.ctx.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.Q.setValueAtTime(0.65, t);
+        filt.frequency.setValueAtTime(Math.max(360, cutoff * 0.54), t);
+        filt.frequency.linearRampToValueAtTime(Math.max(580, cutoff), t + dur * 0.44);
+        filt.frequency.exponentialRampToValueAtTime(Math.max(320, cutoff * 0.52), t + dur);
 
         const g = SFX.ctx.createGain();
-        const att = Math.min(0.9, dur * 0.30);
+        const att = Math.min(0.85, dur * 0.30);
         g.gain.setValueAtTime(0.0005, t);
         g.gain.linearRampToValueAtTime(vol, t + att);
+        g.gain.setValueAtTime(vol * 0.92, t + Math.max(att + 0.05, dur * 0.68));
         g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
 
-        hp.connect(lp);
-        lp.connect(g);
+        hp.connect(filt);
+        filt.connect(g);
         g.connect(out);
-        const cath = this.getCathedralOut();
-        if (cath) g.connect(cath);
-
-        const oscs = [];
-        for (let i = 0; i < Math.min(3, freqs.length); i++) {
-          const o = SFX.ctx.createOscillator();
-          o.type = i === 0 ? 'sawtooth' : 'triangle';
-          o.frequency.setValueAtTime(freqs[i], t);
-          o.detune.setValueAtTime(i === 1 ? -4 : (i === 2 ? 4 : 0), t);
-          o.connect(hp);
-          o.start(t);
-          o.stop(t + dur + 0.05);
-          oscs.push(o);
+        const space = this.getSpaceOut();
+        const spSend = space ? SFX.ctx.createGain() : null;
+        if (space && spSend) {
+          spSend.gain.setValueAtTime(0.48, t);
+          g.connect(spSend);
+          spSend.connect(space);
         }
-        this.cleanupOnEnd(oscs[0], [...oscs, hp, lp, g]);
-      },
-      // 6. Distant Dark Iron Cathedral Bell Toll (somber minor-third bronze partials — gloomy, NEVER Tinkerbell)
-      playCathedralToll(freq, dur, vol, when, pan = 0) {
-        if (!SFX.ctx || !freq) return;
-        const out = this.getOut();
-        if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
-        // Classic dark church bell minor-third partial series (hum, prime, minor 3rd, fifth)
-        const base = freq > 260 ? freq * 0.5 : freq;
-        const partials = [
-          { r: 1.0, a: 0.65, d: dur },
-          { r: 1.189, a: 0.45, d: dur * 0.78 }, // gloomy minor 3rd
-          { r: 1.498, a: 0.28, d: dur * 0.62 },
-          { r: 2.0, a: 0.18, d: dur * 0.45 }
-        ];
-        const lp = SFX.ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(1400, t);
-        lp.frequency.exponentialRampToValueAtTime(420, t + dur);
-        const masterG = SFX.ctx.createGain();
-        masterG.gain.setValueAtTime(vol, t);
 
-        const nodes = [lp, masterG];
+        const nodes = [hp, filt, g];
+        if (spSend) nodes.push(spSend);
         let lastOsc = null;
-        for (const p of partials) {
-          const o = SFX.ctx.createOscillator();
-          const pg = SFX.ctx.createGain();
-          o.type = 'sine';
-          o.frequency.setValueAtTime(base * p.r, t);
-          pg.gain.setValueAtTime(0.0005, t);
-          pg.gain.linearRampToValueAtTime(p.a, t + 0.014);
-          pg.gain.exponentialRampToValueAtTime(0.0004, t + p.d);
-          o.connect(pg); pg.connect(lp);
-          o.start(t); o.stop(t + p.d + 0.04);
-          nodes.push(o, pg);
-          lastOsc = o;
+        const count = Math.min(4, freqs.length);
+        for (let i = 0; i < count; i++) {
+          let f = freqs[i];
+          if (f < 175) f *= 2;
+          const panVal = count > 1 ? (-width + (2 * width * i) / (count - 1)) : 0;
+          const oTri = SFX.ctx.createOscillator();
+          oTri.type = 'triangle';
+          oTri.frequency.setValueAtTime(f, t);
+          oTri.detune.setValueAtTime((i % 2 === 0 ? -4 : 4), t);
+
+          const oSaw = SFX.ctx.createOscillator();
+          const sawG = SFX.ctx.createGain();
+          oSaw.type = 'sawtooth';
+          oSaw.frequency.setValueAtTime(f, t);
+          oSaw.detune.setValueAtTime((i % 2 === 0 ? 6 : -6), t);
+          sawG.gain.setValueAtTime(0.24, t);
+
+          const voiceSum = SFX.ctx.createGain();
+          voiceSum.gain.setValueAtTime(0.75, t);
+          oTri.connect(voiceSum);
+          oSaw.connect(sawG); sawG.connect(voiceSum);
+          const panner = this.connectWithPan(voiceSum, hp, panVal);
+          nodes.push(oTri, oSaw, sawG, voiceSum);
+          if (panner) nodes.push(panner);
+          oTri.start(t); oSaw.start(t);
+          oTri.stop(t + dur + 0.05); oSaw.stop(t + dur + 0.05);
+          lastOsc = oTri;
         }
-        lp.connect(masterG);
-        const panner = this.connectWithPan(masterG, out, pan);
-        if (panner) nodes.push(panner);
-        const cath = this.getCathedralOut();
-        if (cath) (panner || masterG).connect(cath);
         if (lastOsc) this.cleanupOnEnd(lastOsc, nodes);
       },
-      // 7. Heavy Drop-Tuned Industrial Guitar Chug (dark, tight, gritty — zero shrill pitch bends!)
-      playDoomChug(freq, dur, vol, when, pan = 0) {
+      // 2. Clean Sub + Warm Analog Bass ('smooth' for downtempo groove, 'pulse' for boss 16th ostinatos, 'heartbeat' for high-stakes)
+      playWarmBass(freq, dur, vol, when, cutoff = 460, style = 'smooth') {
         if (!SFX.ctx || !freq) return;
         const out = this.getOut();
         if (!out) return;
         const t = Math.max(when, SFX.ctx.currentTime + 0.002);
-        const o1 = SFX.ctx.createOscillator();
-        const o2 = SFX.ctx.createOscillator();
-        const shaper = SFX.ctx.createWaveShaper();
-        const hp = SFX.ctx.createBiquadFilter();
-        const lp = SFX.ctx.createBiquadFilter();
+        const isPulse = style === 'pulse';
+        const isHeart = style === 'heartbeat';
+        const effectiveDur = isPulse ? Math.min(dur, 0.24) : (isHeart ? 0.22 : Math.min(dur, 1.35));
+
+        const sub = SFX.ctx.createOscillator();
+        const subG = SFX.ctx.createGain();
+        const body = SFX.ctx.createOscillator();
+        const bodyG = SFX.ctx.createGain();
+        const filt = SFX.ctx.createBiquadFilter();
         const g = SFX.ctx.createGain();
 
-        o1.type = 'sawtooth';
-        o2.type = 'sawtooth';
-        const f = freq > 165 ? freq * 0.5 : freq;
-        o1.frequency.setValueAtTime(f, t);
-        o2.frequency.setValueAtTime(f * 1.498, t); // dark drop-tuned power-chord 5th
-        o2.detune.setValueAtTime(-5, t);
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(freq, t);
+        if (isHeart) sub.frequency.exponentialRampToValueAtTime(Math.max(36, freq * 0.72), t + 0.14);
+        subG.gain.setValueAtTime(isHeart ? 0.92 : (isPulse ? 0.56 : 0.70), t);
 
-        shaper.curve = this.getDriveCurve(28);
-        shaper.oversample = '2x';
-        hp.type = 'highpass';
-        hp.frequency.setValueAtTime(110, t);
-        lp.type = 'lowpass';
-        lp.Q.setValueAtTime(1.6, t);
-        lp.frequency.setValueAtTime(1350, t);
-        lp.frequency.exponentialRampToValueAtTime(320, t + dur);
+        body.type = isPulse ? 'sawtooth' : 'triangle';
+        body.frequency.setValueAtTime(isPulse ? freq : freq * 2, t);
+        bodyG.gain.setValueAtTime(isHeart ? 0.08 : (isPulse ? 0.44 : 0.30), t);
 
-        g.gain.setValueAtTime(0.0008, t);
-        g.gain.linearRampToValueAtTime(vol, t + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+        filt.type = 'lowpass';
+        filt.Q.setValueAtTime(isPulse ? 2.6 : (isHeart ? 0.7 : 1.15), t);
+        const startCut = isHeart ? 160 : Math.max(240, cutoff);
+        const endCut = isHeart ? 95 : Math.max(115, cutoff * (isPulse ? 0.28 : 0.36));
+        filt.frequency.setValueAtTime(startCut, t);
+        filt.frequency.exponentialRampToValueAtTime(endCut, t + effectiveDur * 0.88);
 
-        o1.connect(shaper); o2.connect(shaper);
-        shaper.connect(hp); hp.connect(lp); lp.connect(g);
-        const panner = this.connectWithPan(g, out, pan);
-        const nodes = [o1, o2, shaper, hp, lp, g];
-        if (panner) nodes.push(panner);
-        this.cleanupOnEnd(o1, nodes);
-        o1.start(t); o2.start(t);
-        o1.stop(t + dur + 0.025); o2.stop(t + dur + 0.025);
+        const att = isPulse ? 0.006 : (isHeart ? 0.012 : 0.014);
+        g.gain.setValueAtTime(0.0005, t);
+        g.gain.linearRampToValueAtTime(vol, t + att);
+        if (!isPulse && !isHeart && effectiveDur > 0.35) {
+          g.gain.setValueAtTime(vol * 0.78, t + effectiveDur * 0.55);
+        }
+        g.gain.exponentialRampToValueAtTime(0.0005, t + effectiveDur);
+
+        sub.connect(subG); subG.connect(filt);
+        body.connect(bodyG); bodyG.connect(filt);
+        filt.connect(g);
+        g.connect(out);
+        this.cleanupOnEnd(sub, [sub, subG, body, bodyG, filt, g]);
+        sub.start(t); body.start(t);
+        sub.stop(t + effectiveDur + 0.025); body.stop(t + effectiveDur + 0.025);
       },
-      // Tight palm-muted 16th-note heavy metal power-chord chug on the scale root (6 rapid hits on every Rectangle summon)
-      playPalmMutedMetalChug(freq, dur, vol, when, pan = 0, accented = false) {
+      playDeepBass(freq, dur, vol, when, cutoff = 420) {
+        this.playWarmBass(freq, dur, vol, when, cutoff, 'smooth');
+      },
+      // 3. Warm Rhodes / Glass Electric Piano Pluck (intimate, breathing Transistor/FTL motif voice)
+      playRhodesPluck(freq, dur, vol, when, bright = 0.85, pan = 0) {
         if (!SFX.ctx || !freq) return;
-        const out = (typeof SFX.getOut === 'function' ? SFX.getOut() : null) || this.getOut() || SFX.ctx.destination;
+        const out = this.getOut();
         if (!out) return;
         const t = Math.max(when, SFX.ctx.currentTime + 0.002);
-        const f = freq > 140 ? freq * 0.5 : freq;
         const o1 = SFX.ctx.createOscillator();
         const o2 = SFX.ctx.createOscillator();
         const o3 = SFX.ctx.createOscillator();
-        const shaper = SFX.ctx.createWaveShaper();
-        const hp = SFX.ctx.createBiquadFilter();
-        const chunk = SFX.ctx.createBiquadFilter();
+        const g2 = SFX.ctx.createGain();
+        const g3 = SFX.ctx.createGain();
         const lp = SFX.ctx.createBiquadFilter();
         const g = SFX.ctx.createGain();
 
-        o1.type = 'sawtooth';
-        o2.type = 'sawtooth';
-        o3.type = 'sawtooth';
-        o1.frequency.setValueAtTime(f, t);
-        o2.frequency.setValueAtTime(f * 1.498, t); // tight power-chord 5th
-        o3.frequency.setValueAtTime(f * 2.0, t);   // octave grit
-        o2.detune.setValueAtTime(-5, t);
-        o3.detune.setValueAtTime(6, t);
+        o1.type = 'sine';
+        o2.type = 'triangle';
+        o3.type = 'sine';
+        o1.frequency.setValueAtTime(freq, t);
+        o2.frequency.setValueAtTime(freq * 2, t);
+        o3.frequency.setValueAtTime(freq * 3, t);
 
-        shaper.curve = this.getDriveCurve(38);
-        shaper.oversample = '4x';
-
-        hp.type = 'highpass';
-        hp.frequency.setValueAtTime(85, t);
-        // Classic palm-muted bridge chug resonance around 240 Hz
-        chunk.type = 'peaking';
-        chunk.frequency.setValueAtTime(240, t);
-        chunk.Q.setValueAtTime(2.0, t);
-        chunk.gain.setValueAtTime(accented ? 4.5 : 6.0, t);
+        g2.gain.setValueAtTime(0.18 * bright, t);
+        g2.gain.exponentialRampToValueAtTime(0.0005, t + Math.min(dur * 0.48, 0.42));
+        // Subtle electric-piano bell tine transient
+        g3.gain.setValueAtTime(0.055 * bright, t);
+        g3.gain.exponentialRampToValueAtTime(0.0005, t + 0.075);
 
         lp.type = 'lowpass';
-        lp.Q.setValueAtTime(2.4, t);
-        lp.frequency.setValueAtTime(accented ? 1850 : 1220, t);
-        lp.frequency.exponentialRampToValueAtTime(accented ? 420 : 250, t + Math.min(dur * 0.85, accented ? 0.24 : 0.075));
+        lp.frequency.setValueAtTime(2200 + bright * 900, t);
+        lp.frequency.exponentialRampToValueAtTime(920, t + Math.min(dur, 1.4));
 
-        g.gain.setValueAtTime(0.0008, t);
-        g.gain.linearRampToValueAtTime(vol, t + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+        g.gain.setValueAtTime(0.0005, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.009);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
 
-        o1.connect(shaper); o2.connect(shaper); o3.connect(shaper);
-        shaper.connect(hp); hp.connect(chunk); chunk.connect(lp); lp.connect(g);
+        o1.connect(lp);
+        o2.connect(g2); g2.connect(lp);
+        o3.connect(g3); g3.connect(lp);
+        lp.connect(g);
         const panner = this.connectWithPan(g, out, pan);
-        const nodes = [o1, o2, o3, shaper, hp, chunk, lp, g];
+        const echo = this.getEchoOut();
+        const space = this.getSpaceOut();
+        if (echo) (panner || g).connect(echo);
+        if (space) (panner || g).connect(space);
+        const nodes = [o1, o2, o3, g2, g3, lp, g];
         if (panner) nodes.push(panner);
         this.cleanupOnEnd(o1, nodes);
         o1.start(t); o2.start(t); o3.start(t);
-        o1.stop(t + dur + 0.025); o2.stop(t + dur + 0.025); o3.stop(t + dur + 0.025);
+        o1.stop(t + dur + 0.03); o2.stop(t + dur + 0.03); o3.stop(t + dur + 0.03);
       },
-      // Play the 6-hit palm-muted 16th-note heavy metal root chug SFX whenever a Rectangle platform is summoned
+      playNeonBell(freq, dur, vol, when, bright = 1.0, pan = 0) {
+        this.playRhodesPluck(freq, dur, vol, when, bright, pan);
+      },
+      // 4. Interlocking Filtered Synth Arp Pluck (Into the Breach / FTL forward momentum)
+      playSoftArp(freq, dur, vol, when, cutoff = 1400, pan = 0) {
+        if (!SFX.ctx || !freq) return;
+        const out = this.getOut();
+        if (!out) return;
+        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const o1 = SFX.ctx.createOscillator();
+        const o2 = SFX.ctx.createOscillator();
+        const g2 = SFX.ctx.createGain();
+        const lp = SFX.ctx.createBiquadFilter();
+        const g = SFX.ctx.createGain();
+
+        o1.type = 'triangle';
+        o2.type = 'sawtooth';
+        o1.frequency.setValueAtTime(freq, t);
+        o2.frequency.setValueAtTime(freq, t);
+        o2.detune.setValueAtTime(5, t);
+        g2.gain.setValueAtTime(0.38, t);
+
+        lp.type = 'lowpass';
+        lp.Q.setValueAtTime(1.5, t);
+        lp.frequency.setValueAtTime(Math.max(480, cutoff), t);
+        lp.frequency.exponentialRampToValueAtTime(340, t + Math.min(dur * 0.9, 0.42));
+
+        g.gain.setValueAtTime(0.0005, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+
+        o1.connect(lp);
+        o2.connect(g2); g2.connect(lp);
+        lp.connect(g);
+        const panner = this.connectWithPan(g, out, pan);
+        const echo = this.getEchoOut();
+        if (echo) (panner || g).connect(echo);
+        const nodes = [o1, o2, g2, lp, g];
+        if (panner) nodes.push(panner);
+        this.cleanupOnEnd(o1, nodes);
+        o1.start(t); o2.start(t);
+        o1.stop(t + dur + 0.03); o2.stop(t + dur + 0.03);
+      },
+      // 5. Warm Cinematic Synth Brass / Horizon Swell (Victory KO, Capital Engaged, Boss Climax)
+      playSynthBrass(freqs, dur, vol, when, cutoff = 1650) {
+        if (!SFX.ctx || !freqs || !freqs.length) return;
+        const out = this.getOut();
+        if (!out) return;
+        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const hp = SFX.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(170, t);
+        const lp = SFX.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.Q.setValueAtTime(1.15, t);
+        lp.frequency.setValueAtTime(Math.max(380, cutoff * 0.36), t);
+        lp.frequency.linearRampToValueAtTime(cutoff, t + Math.min(0.45, dur * 0.35));
+        lp.frequency.exponentialRampToValueAtTime(Math.max(420, cutoff * 0.48), t + dur);
+
+        const g = SFX.ctx.createGain();
+        const att = Math.min(0.28, dur * 0.22);
+        g.gain.setValueAtTime(0.0005, t);
+        g.gain.linearRampToValueAtTime(vol, t + att);
+        g.gain.setValueAtTime(vol * 0.88, t + Math.max(att + 0.05, dur * 0.68));
+        g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+
+        hp.connect(lp); lp.connect(g); g.connect(out);
+        const space = this.getSpaceOut();
+        if (space) g.connect(space);
+
+        const nodes = [hp, lp, g];
+        let lastOsc = null;
+        for (let i = 0; i < Math.min(3, freqs.length); i++) {
+          const oA = SFX.ctx.createOscillator();
+          const oB = SFX.ctx.createOscillator();
+          oA.type = 'sawtooth';
+          oB.type = 'sawtooth';
+          oA.frequency.setValueAtTime(freqs[i], t);
+          oB.frequency.setValueAtTime(freqs[i], t);
+          oA.detune.setValueAtTime(-7, t);
+          oB.detune.setValueAtTime(7, t);
+          oA.connect(hp); oB.connect(hp);
+          oA.start(t); oB.start(t);
+          oA.stop(t + dur + 0.04); oB.stop(t + dur + 0.04);
+          nodes.push(oA, oB);
+          lastOsc = oA;
+        }
+        if (lastOsc) this.cleanupOnEnd(lastOsc, nodes);
+      },
+      // 6. Downtempo Trip-Hop Warm Punchy Kick (Transistor low-end pocket)
+      playTripKick(when, vol = 0.095, muted = false) {
+        if (!SFX.ctx) return;
+        const out = this.getOut();
+        if (!out) return;
+        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const o = SFX.ctx.createOscillator();
+        const lp = SFX.ctx.createBiquadFilter();
+        const g = SFX.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(muted ? 86 : 112, t);
+        o.frequency.exponentialRampToValueAtTime(46, t + 0.065);
+        o.frequency.exponentialRampToValueAtTime(36, t + 0.19);
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(muted ? 210 : 880, t);
+        g.gain.setValueAtTime(0.0008, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0006, t + (muted ? 0.17 : 0.23));
+        o.connect(lp); lp.connect(g); g.connect(out);
+        this.cleanupOnEnd(o, [o, lp, g]);
+        o.start(t);
+        o.stop(t + 0.25);
+        if (!muted) {
+          SFX.playNoise(t, 0.018, 420, 1.1, vol * 0.16, out);
+        }
+      },
+      playSoftKick(when, vol = 0.075) {
+        this.playTripKick(when, vol, true);
+      },
+      // 7. Soft Reverbed Trip-Hop Brushed Snare / Rim-Clap
+      playTripSnare(when, vol = 0.044, muted = false, pan = 0) {
+        if (!SFX.ctx) return;
+        const out = this.getOut();
+        if (!out) return;
+        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const space = this.getSpaceOut();
+
+        // Warm woody drum body
+        const body = SFX.ctx.createOscillator();
+        const bodyG = SFX.ctx.createGain();
+        body.type = 'triangle';
+        body.frequency.setValueAtTime(muted ? 245 : 195, t);
+        body.frequency.exponentialRampToValueAtTime(muted ? 155 : 122, t + 0.048);
+        bodyG.gain.setValueAtTime(0.0005, t);
+        bodyG.gain.linearRampToValueAtTime(vol * (muted ? 0.58 : 0.72), t + 0.004);
+        bodyG.gain.exponentialRampToValueAtTime(0.0005, t + (muted ? 0.065 : 0.095));
+        body.connect(bodyG);
+        const panner = this.connectWithPan(bodyG, out, pan);
+        if (space) (panner || bodyG).connect(space);
+        const nodes = [body, bodyG];
+        if (panner) nodes.push(panner);
+        this.cleanupOnEnd(body, nodes);
+        body.start(t);
+        body.stop(t + 0.12);
+
+        // Soft brushed snare / clap air sent into velvet reverb
+        if (SFX.noiseBuf) {
+          const dur = muted ? 0.068 : 0.145;
+          const src = SFX.ctx.createBufferSource();
+          src.buffer = SFX.noiseBuf;
+          const bp = SFX.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(muted ? 1350 : 1850, t);
+          bp.Q.setValueAtTime(muted ? 1.6 : 1.05, t);
+          const ng = SFX.ctx.createGain();
+          ng.gain.setValueAtTime(0.0005, t);
+          ng.gain.linearRampToValueAtTime(vol * (muted ? 0.42 : 0.78), t + 0.006);
+          ng.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+          src.connect(bp); bp.connect(ng);
+          const nPan = this.connectWithPan(ng, out, pan);
+          if (space) {
+            const spG = SFX.ctx.createGain();
+            spG.gain.setValueAtTime(muted ? 0.35 : 0.62, t);
+            (nPan || ng).connect(spG);
+            spG.connect(space);
+            src.onended = () => { try { src.disconnect(); bp.disconnect(); ng.disconnect(); spG.disconnect(); if (nPan) nPan.disconnect(); } catch (e) {} };
+          } else {
+            src.onended = () => { try { src.disconnect(); bp.disconnect(); ng.disconnect(); if (nPan) nPan.disconnect(); } catch (e) {} };
+          }
+          src.start(t);
+          src.stop(t + dur + 0.02);
+        }
+      },
+      // 8. Subtle Swung Brushed Hi-Hat / Shaker (silky soft attack, never harsh)
+      playTripHat(when, vol = 0.011, open = false, pan = 0.14) {
+        if (!SFX.ctx || !SFX.noiseBuf) return;
+        const out = this.getOut();
+        if (!out) return;
+        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const dur = open ? 0.115 : 0.032;
+        const src = SFX.ctx.createBufferSource();
+        src.buffer = SFX.noiseBuf;
+        const bp = SFX.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(open ? 4900 : 6100, t);
+        bp.Q.setValueAtTime(open ? 1.4 : 2.1, t);
+        const g = SFX.ctx.createGain();
+        g.gain.setValueAtTime(0.0004, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0004, t + dur);
+        src.connect(bp); bp.connect(g);
+        const panner = this.connectWithPan(g, out, pan);
+        src.onended = () => { try { src.disconnect(); bp.disconnect(); g.disconnect(); if (panner) panner.disconnect(); } catch (e) {} };
+        src.start(t);
+        src.stop(t + dur + 0.015);
+      },
+      playSoftTick(when, vol = 0.008, open = false) {
+        this.playTripHat(when, vol, open, 0.14);
+      },
+      // 9. Warm Organic Ghost-Note Rim Tap
+      playSoftRim(when, vol = 0.020, pan = -0.18) {
+        if (!SFX.ctx) return;
+        const out = this.getOut();
+        if (!out) return;
+        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const o = SFX.ctx.createOscillator();
+        const g = SFX.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(380, t);
+        o.frequency.exponentialRampToValueAtTime(235, t + 0.032);
+        g.gain.setValueAtTime(0.0005, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + 0.055);
+        o.connect(g);
+        const panner = this.connectWithPan(g, out, pan);
+        const space = this.getSpaceOut();
+        if (space) (panner || g).connect(space);
+        const nodes = [o, g];
+        if (panner) nodes.push(panner);
+        this.cleanupOnEnd(o, nodes);
+        o.start(t);
+        o.stop(t + 0.07);
+      },
+      // Smooth transparent sidechain-style ducking so SFX always sit cleanly on top
+      duck(level = 0.65, releaseSec = 0.24) {
+        if (!this.duckGain || !SFX.ctx) return;
+        const t = SFX.ctx.currentTime;
+        try {
+          this.duckGain.gain.cancelScheduledValues(t);
+          this.duckGain.gain.setTargetAtTime(Math.max(0.32, Math.min(1.0, level)), t, 0.014);
+          this.duckGain.gain.setTargetAtTime(1.0, t + 0.045, Math.max(0.09, releaseSec * 0.52));
+        } catch (e) {}
+      },
+      // Pure ducking + smooth adaptive telemetry (zero jarring reactive anvil/chug bursts over SFX!)
+      reactToEvent(type) {
+        if (!this.playing || !this.enabled) return;
+        if (type === 'destroy' || type === 'shatter') {
+          this.duck(0.58, 0.34);
+          this.eventHeat = Math.min(0.35, this.eventHeat + 0.18);
+        } else if (type === 'player_hit') {
+          this.duck(0.62, 0.28);
+          this.eventHeat = Math.min(0.35, this.eventHeat + 0.16);
+        } else if (type === 'duel' || type === 'duel_lock' || type === 'duel_reveal') {
+          this.duck(0.66, 0.26);
+          this.eventHeat = Math.min(0.35, this.eventHeat + 0.14);
+          this.duelHeat = Math.min(1.0, Math.max(this.duelHeat || 0, type === 'duel_reveal' ? 0.55 : 0.95));
+        } else if (type === 'hit') {
+          this.duck(0.76, 0.18);
+          this.eventHeat = Math.min(0.35, this.eventHeat + 0.08);
+        } else if (type === 'summon' || type === 'orbit_gain' || type === 'levelup' || type === 'promote') {
+          this.eventHeat = Math.min(0.35, this.eventHeat + 0.06);
+          if (type === 'summon' && this.context === 'battle') this.checkRectSoloUnlock();
+        } else if (type === 'win' || type === 'defeat' || type === 'draw') {
+          this.duck(0.54, 0.45);
+          this.eventHeat = 0;
+          this.duelHeat = 0;
+        }
+      },
+      // Clean, inspiring Capital Harmonic Swell when a Rectangle warframe enters play (replaces metal chug)
       triggerRectSummonChug() {
         if (typeof EngineBridge !== 'undefined' && EngineBridge.headless) return;
-        if (!SFX.enabled && !this.enabled) return;
-        if (typeof SFX.init === 'function' && !SFX.ctx) { try { SFX.init(); } catch (e) {} }
-        if (!SFX.ctx) return;
-        if (SFX.ctx.state === 'suspended') { try { SFX.ctx.resume(); } catch (e) {} }
+        if (!this.enabled || !this.playing) return;
+        if (!SFX.ctx || SFX.ctx.state !== 'running') return;
         const tr = this.getCurrentTrack();
-        const rootF = this.doomFreq(tr, 0, 0);
-        const step16 = Math.max(0.11, Math.min(0.17, this.getStepDur()));
-        const startT = SFX.ctx.currentTime + 0.025;
-        // 6 rapid 16th-note palm-muted root chugs (hits 1-5 tight & percussive, hit 6 accented ring-out)
-        for (let i = 0; i < 6; i++) {
-          const isFinal = (i === 5);
-          const hitDur = isFinal ? step16 * 2.1 : step16 * 0.72;
-          const hitVol = isFinal ? 0.068 : (0.056 + (i % 2 === 0 ? 0.006 : 0));
-          const pan = isFinal ? 0 : (i % 2 === 0 ? -0.28 : 0.28);
-          this.playPalmMutedMetalChug(rootF, hitDur, hitVol, startT + i * step16, pan, isFinal);
-        }
+        const now = SFX.ctx.currentTime + 0.03;
+        const chord = [
+          this.scaleFreq(tr, 0, 0),
+          this.scaleFreq(tr, 4, 0),
+          this.scaleFreq(tr, 7, 0)
+        ];
+        this.playSynthBrass(chord, 1.45, 0.028, now, 1550);
+        this.playRhodesPluck(this.scaleFreq(tr, 7, 1), 1.3, 0.024, now + 0.08, 1.0, -0.22);
+        this.playRhodesPluck(this.scaleFreq(tr, 11, 1), 1.5, 0.020, now + 0.22, 0.95, 0.22);
+        this.checkRectSoloUnlock();
       },
       // Mark Capital Engaged state when the first Rectangle enters the battlefield
       checkRectSoloUnlock() {
@@ -10548,103 +10619,69 @@
         this.rectSoloStartBar = Math.floor(this.battleStep / 16);
         this.syncNowPlayingUI();
       },
-      // 8. Glitch-Hop Micro-Stutter / Rhythmic Bit-Chop Fill (adds gritty kinetic variety on turnarounds)
-      playGlitchStutter(freq, dur, vol, when, pan = 0) {
-        if (!SFX.ctx || !freq) return;
-        const out = this.getOut();
-        if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
-        const o = SFX.ctx.createOscillator();
-        const shaper = SFX.ctx.createWaveShaper();
-        const bp = SFX.ctx.createBiquadFilter();
-        const g = SFX.ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(freq * 2, t);
-        o.frequency.exponentialRampToValueAtTime(freq, t + dur);
-        shaper.curve = this.getDriveCurve(26);
-        bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(1450, t);
-        bp.Q.setValueAtTime(2.4, t);
-        g.gain.setValueAtTime(0.0005, t);
-        g.gain.linearRampToValueAtTime(vol, t + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
-        o.connect(shaper); shaper.connect(bp); bp.connect(g);
-        const panner = this.connectWithPan(g, out, pan);
-        const echo = this.getEchoOut();
-        if (echo) (panner || g).connect(echo);
-        const nodes = [o, shaper, bp, g];
-        if (panner) nodes.push(panner);
-        this.cleanupOnEnd(o, nodes);
-        o.start(t); o.stop(t + dur + 0.02);
-      },
-      // 9. Soaring Overdriven Harmonic Minor Lead Guitar / Synth Soloist (vibrato + pitch-bend + cathedral tail)
-      playHarmonicSolo(freq, dur, vol, when, pan = 0, slideFromFreq = null) {
-        if (!SFX.ctx || !freq) return;
-        const out = this.getOut();
-        if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
-        const o1 = SFX.ctx.createOscillator();
-        const o2 = SFX.ctx.createOscillator();
-        const o2G = SFX.ctx.createGain();
-        const lfo = SFX.ctx.createOscillator();
-        const lfoG = SFX.ctx.createGain();
-        const shaper = SFX.ctx.createWaveShaper();
-        const hp = SFX.ctx.createBiquadFilter();
-        const cab = SFX.ctx.createBiquadFilter();
-        const g = SFX.ctx.createGain();
-
-        o1.type = 'sawtooth';
-        o2.type = 'square';
-        if (slideFromFreq && slideFromFreq > 0) {
-          o1.frequency.setValueAtTime(slideFromFreq, t);
-          o1.frequency.exponentialRampToValueAtTime(freq, t + Math.min(0.11, dur * 0.28));
-          o2.frequency.setValueAtTime(slideFromFreq * 2, t);
-          o2.frequency.exponentialRampToValueAtTime(freq * 2, t + Math.min(0.11, dur * 0.28));
-        } else {
-          o1.frequency.setValueAtTime(freq, t);
-          o2.frequency.setValueAtTime(freq * 2, t);
+      updateAdaptiveState() {
+        this.eventHeat = Math.max(0, this.eventHeat * 0.86);
+        this.duelHeat = Math.max(0, (this.duelHeat || 0) * 0.80);
+        if (typeof G === 'undefined' || !G || !G.players || !G.players[1] || !G.players[2]) {
+          this.tension = this.tension * 0.85 + 0.22 * 0.15;
+          this.momentum = 0;
+          this.damageRatio = 0;
+          this.redProximity = 0;
+          this.highStakes = false;
+          return;
         }
-        o2.detune.setValueAtTime(6, t);
-        o2G.gain.setValueAtTime(0.18, t);
+        const p1 = G.players[1];
+        const p2 = G.players[2];
+        const p1Max = p1.maxHp || 20;
+        const p2Max = p2.maxHp || 20;
+        const p1Pct = Math.max(0, Math.min(1, (p1.hp ?? p1Max) / p1Max));
+        const p2Pct = Math.max(0, Math.min(1, (p2.hp ?? p2Max) / p2Max));
+        const minHpPct = Math.min(p1Pct, p2Pct);
+        this.damageRatio = Math.max(0, Math.min(1, 1 - minHpPct));
 
-        // Expressive rock vibrato blooms on sustained notes
-        lfo.type = 'sine';
-        lfo.frequency.setValueAtTime(5.8, t);
-        lfoG.gain.setValueAtTime(0.0, t);
-        lfoG.gain.linearRampToValueAtTime(freq * 0.0085, t + Math.min(0.28, dur * 0.45));
-        lfo.connect(lfoG);
-        lfoG.connect(o1.frequency);
+        // Track 8-Red-Stone Ascension proximity for either player
+        const p1Red = Array.isArray(p1.orbit) ? p1.orbit.filter(x => x === 'red').length : 0;
+        const p2Red = Array.isArray(p2.orbit) ? p2.orbit.filter(x => x === 'red').length : 0;
+        const maxRed = Math.max(p1Red, p2Red);
+        this.redProximity = Math.max(0, Math.min(1, maxRed / 8));
+        this.highStakes = (minHpPct <= 0.35 || maxRed >= 6);
 
-        shaper.curve = this.getDriveCurve(24);
-        shaper.oversample = '2x';
+        const hpDanger = minHpPct <= 0.25 ? 0.56 : (minHpPct <= 0.40 ? 0.34 : (1 - minHpPct) * 0.28);
+        const redDanger = maxRed >= 7 ? 0.58 : (maxRed >= 6 ? 0.38 : maxRed * 0.04);
+        const stakesDanger = Math.max(hpDanger, redDanger);
+        const boardLoad = Math.min(0.20, ((G.platforms && G.platforms.length) || 0) * 0.022);
+        const roundNum = G.round || 1;
+        const roundHeat = roundNum >= 10 ? 0.24 : Math.min(0.18, Math.max(0, (roundNum - 1) * 0.02));
+        const duelBoost = (this.duelHeat || 0) * 0.16;
+        const targetTension = Math.max(0.14, Math.min(1.0, stakesDanger + boardLoad + roundHeat + this.eventHeat + duelBoost));
+        this.tension = this.tension * 0.74 + targetTension * 0.26;
+        this.momentum = Math.max(-1, Math.min(1, (p1Pct - p2Pct) * 1.4));
+        this.turnOwner = G.activePlayer || 1;
+        if (this.context === 'battle') this.checkRectSoloUnlock();
 
-        hp.type = 'highpass';
-        hp.frequency.setValueAtTime(240, t);
-
-        // Singing guitar-cabinet formant filter
-        cab.type = 'lowpass';
-        cab.Q.setValueAtTime(1.8, t);
-        cab.frequency.setValueAtTime(1900, t);
-        cab.frequency.linearRampToValueAtTime(3400, t + Math.min(0.14, dur * 0.25));
-        cab.frequency.exponentialRampToValueAtTime(1450, t + dur);
-
-        const att = Math.min(0.032, dur * 0.14);
-        g.gain.setValueAtTime(0.0005, t);
-        g.gain.linearRampToValueAtTime(vol, t + att);
-        g.gain.setValueAtTime(vol * 0.85, t + Math.max(att + 0.02, dur * 0.70));
-        g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
-
-        o1.connect(shaper);
-        o2.connect(o2G); o2G.connect(shaper);
-        shaper.connect(hp); hp.connect(cab); cab.connect(g);
-        const panner = this.connectWithPan(g, out, pan);
-        const cath = this.getCathedralOut();
-        if (cath) (panner || g).connect(cath);
-        const nodes = [o1, o2, o2G, lfo, lfoG, shaper, hp, cab, g];
-        if (panner) nodes.push(panner);
-        this.cleanupOnEnd(o1, nodes);
-        o1.start(t); o2.start(t); lfo.start(t);
-        o1.stop(t + dur + 0.04); o2.stop(t + dur + 0.04); lfo.stop(t + dur + 0.04);
+        // Turn-based breathing & tension filter contour (warmer/calmer on your thinking turn, tighter during opponent/duels)
+        if (this.masterFilter && SFX.ctx && this.context === 'battle') {
+          const isPlayerTurn = (this.turnOwner === 1) && (this.duelHeat < 0.15);
+          const baseCut = isPlayerTurn ? 2150 : 2650;
+          const soloLift = this.rectSoloUnlocked ? 420 : 0;
+          const duelLift = (this.duelHeat || 0) * 480;
+          const targetCut = Math.min(4400, baseCut + this.tension * 1050 + soloLift + duelLift);
+          try { this.masterFilter.frequency.setTargetAtTime(targetCut, SFX.ctx.currentTime, 0.32); } catch (e) {}
+        }
+      },
+      getAdaptiveTrack() {
+        if (this.manualTrackId) return this.getTrack(this.manualTrackId);
+        if (typeof G !== 'undefined' && G) {
+          if (G.isTutorial) return this.getTrack('tutorial_ionian');
+          const lvl = G.aiLevel || 'easy';
+          if (lvl === 'final_boss' || G.gauntlet) return this.getTrack('final_boss_phrygian_dom');
+          if (lvl === 'grandmaster') return this.getTrack('boss_locrian');
+          if (lvl === 'master' || lvl === 'masochist') return this.getTrack('gatekeeper_phrygian');
+          if (G.ladder && (G.ladder.kind === 'tournament' || G.ladder.mode === 'tournament')) return this.getTrack('tournament_mixolydian');
+          if (G.rankedLadder || G.rankedSpectate) return this.getTrack('ladder_match_dorian');
+          if (lvl === 'hard' || lvl === 'extreme' || lvl === 'very_hard') return this.getTrack('practice_aeolian');
+        }
+        return this.getTrack('practice_dorian');
       },
       tick(when) {
         if (!this.enabled || !this.playing || !SFX.ctx) return;
@@ -10652,65 +10689,54 @@
         const tr = this.getCurrentTrack();
         const sd = this.getStepDur();
 
+        // Subtle 16th-note swing on odd steps (straight & tight on bossStyle tactical thriller tracks)
+        const getSwungTime = (stepIdx, customSwing) => {
+          if ((stepIdx & 1) === 0) return now;
+          const sw = (typeof customSwing === 'number') ? customSwing : (tr.swing || 0.12);
+          return now + sd * sw;
+        };
+
         // =====================================================================
-        // VICTORY MODE A: KO ANTHEM (CRUSHING DARK ARENA ROCK / HARMONIC MINOR FANFARE)
+        // VICTORY MODE A: KO TRIUMPH (UPLIFTING WARM SYNTH BRASS + GLOWING GROOVE)
         // =====================================================================
         if (this.context === 'victory_ko') {
           const s = this.victoryStep % 16;
           const bar = Math.floor(this.victoryStep / 16);
           const barMod = bar % 8;
-          // Heroic dark arena rock progression: i -> VI -> VII -> i | iv -> VI -> V(#7) -> i
-          const koProg = [0, 5, 6, 0, 3, 5, 4, 0];
+          const tSwung = getSwungTime(s, 0.12);
+          // Luminous Lydian-Major uplift anchored to the match's root
+          const winTrack = { rootMidi: tr.rootMidi || 50, scale: [0, 2, 4, 6, 7, 9, 11] };
+          const koProg = [0, 0, 4, 4, 5, 3, 4, 0];
           const rDeg = koProg[barMod];
 
-          // Whole-note distorted arena bass pedal
-          if (s === 0) {
-            this.playDoomBass(this.doomFreq(tr, rDeg, 0), sd * 15.2, 0.038, now, 0.78);
+          if (s === 0 || s === 10) {
+            this.playWarmBass(this.bassFreq(winTrack, rDeg), sd * (s === 0 ? 7.5 : 5.0), s === 0 ? 0.052 : 0.036, tSwung, 520, 'smooth');
           }
-          // Crushing half-time arena rock drums
+          if (s === 0 && barMod % 2 === 0) {
+            const padF = this.modalChordFreqs(winTrack, rDeg, barMod === 6 ? 'maj7' : 'add9');
+            this.playWarmPad(padF, sd * 30, 0.036, now, 1550, 0.50);
+            this.playSynthBrass(padF.slice(0, 3), sd * 24, 0.024, now, 1700);
+          }
+          // Glowing half-time downtempo victory groove
           if (s === 0 || s === 10 || (barMod === 7 && s === 14)) {
-            this.playMachineStomp(now, s === 0 ? 0.115 : 0.082);
+            this.playTripKick(tSwung, s === 0 ? 0.088 : 0.064, false);
           }
           if (s === 8) {
-            this.playAnvilClang(now, 0.062, barMod % 2 === 0 ? 330 : 295, barMod % 2 === 0 ? -0.2 : 0.2);
+            this.playTripSnare(now, 0.040, false, barMod % 2 === 0 ? -0.10 : 0.10);
           }
-          // Triumphant drop-tuned power-chord guitar punctuation
-          if (s === 0 || s === 3 || s === 8 || (barMod % 2 === 1 && s === 14)) {
-            this.playDoomChug(this.doomFreq(tr, rDeg, 0), sd * 1.4, 0.044, now, s % 4 === 0 ? -0.34 : 0.34);
+          if (s === 2 || s === 6 || s === 10 || s === 14 || s === 15) {
+            this.playTripHat(tSwung, s === 15 ? 0.011 : 0.009, s === 14, 0.16);
           }
-          // Gothic organ triumphant chord swell every 2 bars
-          if (s === 0 && barMod % 2 === 0) {
-            const orgF = [
-              this.harmonicMinorFreq(tr, rDeg, 1),
-              this.harmonicMinorFreq(tr, rDeg + 2, 1),
-              this.harmonicMinorFreq(tr, rDeg + 4, 1)
-            ];
-            this.playGothicOrgan(orgF, sd * 28, 0.026, now, 880);
-          }
-          // Opening & turnaround iron cathedral toll
-          if (s === 0 && (barMod === 0 || barMod === 4)) {
-            this.playCathedralToll(this.doomFreq(tr, rDeg, 1), 3.6, 0.046, now, 0);
-          }
-          // Soaring Harmonic Minor Victory Guitar Fanfare (2 contrasting 4-bar phrases)
-          const fanfareA = [
-            [0, -1, -1, 4, 7, -1, -1, -1, 6, -1, 7, -1, 9, -1, -1, -1],
-            [7, -1, 5, -1, 4, -1, -1, -1, -1, -1, 4, 5, 6, -1, -1, -1],
-            [7, -1, -1, 9, 11, -1, -1, -1, 9, -1, 7, -1, 6, -1, 7, -1],
-            [7, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 6, -1, -1, -1]
+          // Hopeful, breathing Rhodes victory melody
+          const winPhrase = [
+            [4, -1, -1, -1, 6, -1, 7, -1, -1, -1, 4, -1, -1, -1, -1, -1],
+            [-1, -1, -1, -1, 7, -1, -1, -1, 6, -1, 4, -1, 2, -1, -1, -1],
+            [4, -1, -1, -1, 7, -1, 9, -1, 11, -1, -1, -1, 9, -1, -1, -1],
+            [7, -1, -1, -1, -1, -1, 6, -1, 7, -1, -1, -1, -1, -1, -1, -1]
           ];
-          const fanfareB = [
-            [7, -1, 9, -1, 10, -1, 9, 7, 5, -1, 7, -1, 9, -1, -1, -1],
-            [11, -1, -1, 9, 7, -1, 5, -1, 4, -1, 5, 6, 7, -1, -1, -1],
-            [11, -1, 12, -1, 13, -1, 12, 11, 13, -1, 14, -1, -1, -1, -1, -1],
-            [14, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
-          ];
-          const phrase = barMod < 4 ? fanfareA[barMod] : fanfareB[barMod - 4];
-          const fDeg = phrase[s];
+          const fDeg = winPhrase[barMod % 4][s];
           if (fDeg >= 0) {
-            const isHold = (s === 0 || s === 4 || s === 8 || s === 10 || s === 12);
-            const lf = this.harmonicMinorFreq(tr, fDeg, 2);
-            const slideFrom = (fDeg === 7 || fDeg === 14) ? this.harmonicMinorFreq(tr, fDeg - 1, 2) : null;
-            this.playHarmonicSolo(lf, sd * (isHold ? 5.2 : 2.6), 0.048, now, barMod % 2 === 0 ? -0.14 : 0.14, slideFrom);
+            this.playRhodesPluck(this.scaleFreq(winTrack, fDeg, 1), sd * 6.5, 0.036, tSwung, 1.05, barMod % 2 === 0 ? -0.22 : 0.22);
           }
           this.step++;
           this.victoryStep++;
@@ -10718,62 +10744,47 @@
         }
 
         // =====================================================================
-        // VICTORY MODE B: RED ORBIT ASCENSION (DARK COSMIC APOTHEOSIS)
+        // VICTORY MODE B: RED ORBIT ASCENSION (LUMINOUS RISING SHIMMER ARPEGGIOS)
         // =====================================================================
         if (this.context === 'victory_ascension') {
           const s = this.victoryStep % 16;
           const bar = Math.floor(this.victoryStep / 16);
           const barMod = bar % 8;
-          // Transcendent Harmonic-Minor-to-Apotheosis progression: i -> VI -> III -> VII | iv -> VI -> V(#7) -> I
-          const ascProg = [0, 5, 2, 6, 3, 5, 4, 0];
+          const tSwung = getSwungTime(s, 0.08);
+          const ascTrack = { rootMidi: tr.rootMidi || 53, scale: [0, 2, 4, 6, 7, 9, 11] };
+          const ascProg = [0, 1, 4, 5, 3, 4, 1, 0];
           const rDeg = ascProg[barMod];
 
-          // Deep, warm distorted whole-note bass anchor (low & majestic)
           if (s === 0) {
-            this.playDoomBass(this.doomFreq(tr, rDeg, 0), sd * 15.5, 0.032, now, 0.52);
+            this.playWarmBass(this.bassFreq(ascTrack, rDeg), sd * 13.5, 0.044, now, 460, 'smooth');
           }
-          // Majestic Gothic Pipe Organ + luminous upper-octave choir pad every 2 bars
           if (s === 0 && barMod % 2 === 0) {
-            const isPicardy = (barMod === 6);
-            const orgF = [
-              this.harmonicMinorFreq(tr, rDeg, 1),
-              this.harmonicMinorFreq(tr, rDeg + 2, 1),
-              this.harmonicMinorFreq(tr, rDeg + 4, 1)
-            ];
-            this.playGothicOrgan(orgF, sd * 30, 0.030, now, 1150);
-            const padF = [
-              this.harmonicMinorFreq(tr, rDeg, 2),
-              this.harmonicMinorFreq(tr, rDeg + 4, 2),
-              this.harmonicMinorFreq(tr, rDeg + (isPicardy ? 6 : 7), 2)
-            ];
-            this.playWarmPad(padF, sd * 30, 0.036, now, 2200);
+            const padF = this.modalChordFreqs(ascTrack, rDeg, 'maj7');
+            this.playWarmPad(padF, sd * 31, 0.040, now, 1950, 0.58);
+            if (barMod === 0 || barMod === 4) {
+              this.playSynthBrass(padF.slice(0, 3), sd * 22, 0.020, now, 1850);
+            }
           }
-          // Surging 3-octave Red-Orbit crystalline arpeggio climbing into the heavens
-          const ascArp = [0, 2, 4, 7, 9, 11, 14, 11, 9, 7, 11, 14, 13, 14, 16, 14];
-          const aDeg = ascArp[s];
-          const octLift = bar < 2 ? 1 : 2;
-          const pan = Math.sin(this.victoryStep * 0.45) * 0.58;
-          this.playNeonBell(this.harmonicMinorFreq(tr, rDeg + aDeg, octLift), sd * 4.5, 0.030 + (s % 4 === 0 ? 0.010 : 0), now, 1.35, pan);
-
-          // Ethereal pulse kick & shimmering bell toll on bar transitions
-          if (s === 0 || s === 8) {
-            this.playSoftKick(now, s === 0 ? 0.058 : 0.036);
+          // Flowing shimmering rising 8th-note arpeggio (effortless, never frantic)
+          if (s % 2 === 0) {
+            const ascArp = [0, 2, 4, 6, 7, 9, 11, 7];
+            const aDeg = ascArp[(s / 2) % ascArp.length];
+            const octLift = (barMod >= 4 && s >= 8) ? 2 : 1;
+            const pan = Math.sin(this.victoryStep * 0.32) * 0.52;
+            const freq = this.scaleFreq(ascTrack, rDeg + aDeg, octLift);
+            this.playSoftArp(freq, sd * 3.8, 0.022 + (s % 4 === 0 ? 0.006 : 0), tSwung, 1900, pan);
+            if (s === 0 || s === 6 || s === 12) {
+              this.playRhodesPluck(freq, sd * 6.0, 0.024, tSwung, 1.15, -pan * 0.6);
+            }
           }
-          if (s === 0 && barMod % 4 === 0) {
-            this.playCathedralToll(this.harmonicMinorFreq(tr, rDeg, 1), 4.0, 0.044, now, -0.25);
+          if (s === 0 || s === 10) {
+            this.playTripKick(tSwung, s === 0 ? 0.072 : 0.048, false);
           }
-          // Soaring Ascension Lead Melody (silky overdrive singing high above the organ & bells)
-          const ascLead = [
-            [7, -1, -1, -1, 9, -1, 11, -1, 14, -1, -1, -1, 13, -1, 14, -1],
-            [11, -1, -1, -1, 9, -1, 7, -1, 6, -1, 7, -1, 9, -1, -1, -1],
-            [10, -1, -1, 11, 14, -1, -1, -1, 13, -1, 14, -1, 16, -1, -1, -1],
-            [14, -1, -1, -1, 13, -1, 14, -1, 14, -1, -1, -1, -1, -1, -1, -1]
-          ];
-          const lDeg = ascLead[barMod % 4][s];
-          if (lDeg >= 0) {
-            const lf = this.harmonicMinorFreq(tr, lDeg, 2);
-            const slideFrom = (lDeg === 14 || lDeg === 16) ? this.harmonicMinorFreq(tr, lDeg - 1, 2) : null;
-            this.playHarmonicSolo(lf, sd * 5.6, 0.040, now, barMod % 2 === 0 ? 0.16 : -0.16, slideFrom);
+          if (s === 8) {
+            this.playTripSnare(now, 0.030, true, 0.12);
+          }
+          if (s === 4 || s === 12 || s === 14) {
+            this.playTripHat(tSwung, 0.008, s === 14, -0.18);
           }
           this.step++;
           this.victoryStep++;
@@ -10781,36 +10792,45 @@
         }
 
         // =====================================================================
-        // DEFEAT / FORFEIT / DRAW MODE: SOMBER CATHEDRAL ELEGY
+        // DEFEAT / DRAW: WARM REFLECTIVE FTL-STYLE DEBRIEF (INVITING 'ONE MORE ROUND')
         // =====================================================================
         if (this.context === 'defeat' || this.context === 'draw') {
           const s = this.victoryStep % 16;
           const bar = Math.floor(this.victoryStep / 16);
           const barMod = bar % 8;
+          const tSwung = getSwungTime(s, 0.13);
           const isDrawCtx = this.context === 'draw';
-          const elegyProg = isDrawCtx ? [0, 0, 3, 3, 4, 4, 0, 0] : [0, 5, 3, 4, 0, 1, 5, 0];
-          const rDeg = elegyProg[barMod];
+          // Warm Dorian/Aeolian reflection rather than bleak doom
+          const debriefTrack = isDrawCtx
+            ? { rootMidi: 50, scale: [0, 2, 3, 5, 7, 9, 10] }  // D Dorian reflective equilibrium
+            : { rootMidi: 45, scale: [0, 2, 3, 5, 7, 8, 10] }; // A Aeolian warm starlight debrief
+          const prog = isDrawCtx ? [0, 0, 3, 3, 5, 5, 6, 3] : [0, 0, 5, 5, 3, 3, 6, 4];
+          const rDeg = prog[barMod];
 
           if (s === 0) {
-            this.playDoomBass(this.doomFreq(tr, rDeg, 0), sd * 15.2, 0.026, now, 0.25);
+            this.playWarmBass(this.bassFreq(debriefTrack, rDeg), sd * 13.0, 0.036, now, 360, 'smooth');
           }
           if (s === 0 && barMod % 2 === 0) {
-            const orgF = [
-              this.harmonicMinorFreq(tr, rDeg, 1),
-              this.harmonicMinorFreq(tr, rDeg + (isDrawCtx ? 4 : 2), 1),
-              this.harmonicMinorFreq(tr, rDeg + 4, 1)
-            ];
-            this.playGothicOrgan(orgF, sd * 30, 0.024, now, isDrawCtx ? 760 : 580);
+            const padF = this.modalChordFreqs(debriefTrack, rDeg, barMod % 4 === 0 ? 'add9' : 'sus2');
+            this.playWarmPad(padF, sd * 31, 0.036, now, isDrawCtx ? 1280 : 1120, 0.48);
           }
-          if (s === 0 && (barMod === 0 || barMod === 4)) {
-            this.playCathedralToll(this.doomFreq(tr, rDeg, 1), 4.2, 0.042, now, barMod === 0 ? -0.25 : 0.25);
+          // Subtle inviting lounge pulse so the screen feels warm and pulls you into Play Again
+          if (s === 0) {
+            this.playTripKick(now, 0.052, true);
           }
+          if (s === 8) {
+            this.playSoftRim(now, 0.017, barMod % 2 === 0 ? -0.18 : 0.18);
+          }
+          if (s === 6 || s === 14) {
+            this.playTripHat(tSwung, 0.007, s === 14, 0.16);
+          }
+          // Sparse, dignified electric piano phrases on odd bars
           const motif = isDrawCtx
-            ? [4, -1, -1, -1, 2, -1, -1, -1, 0, -1, -1, -1, -1, -1, -1, -1]
-            : [4, -1, -1, -1, 2, -1, 1, -1, 0, -1, -1, -1, -1, -1, -1, -1];
+            ? [4, -1, -1, -1, 5, -1, 4, -1, 2, -1, -1, -1, -1, -1, -1, -1]
+            : [4, -1, -1, -1, 2, -1, -1, -1, 0, -1, -1, -1, 2, -1, -1, -1];
           const mDeg = motif[s];
           if (mDeg >= 0 && barMod % 2 === 1) {
-            this.playNeonBell(this.harmonicMinorFreq(tr, rDeg + mDeg, 1), sd * 5.2, 0.024, now, 0.85, barMod % 4 === 1 ? -0.22 : 0.22);
+            this.playRhodesPluck(this.scaleFreq(debriefTrack, rDeg + mDeg, 1), sd * 6.8, 0.028, tSwung, 0.85, barMod % 4 === 1 ? -0.24 : 0.24);
           }
           this.step++;
           this.victoryStep++;
@@ -10818,103 +10838,179 @@
         }
 
         // =====================================================================
-        // BATTLE MODE: EVOLVING GLITCH-HOP INDUSTRIAL ROCK (+ HARMONIC MINOR RECT SOLO)
+        // BATTLE MODE: EVOLVING 32-BAR MODAL JOURNEY (WORKS FOR AUTO & MANUAL TRACKS)
+        // Standard tracks = Transistor + FTL downtempo trip-hop groove
+        // Boss tracks (IX-XI) = Into the Breach / FTL restrained tactical thriller
         // =====================================================================
-        if (this.context === 'battle' && !this.manualTrackId) {
+        if (this.context === 'battle') {
           const s = this.battleStep % 16;
           const totalBar = Math.floor(this.battleStep / 16);
           const bar = totalBar % 32;
-          const sec = Math.floor(bar / 8); // 0:Ignition, 1:Glitch-Syncopation, 2:Cathedral Breakdown, 3:Full-Throttle Climax
+          const sec = Math.floor(bar / 8); // 0:Establish, 1:Groove, 2:Breath/Tension, 3:Expansion
           const barInSec = bar % 8;
           if (s === 0) {
             this.updateAdaptiveState();
             if (bar % 2 === 0) this.syncNowPlayingUI();
           }
+
           const ten = this.tension;
-          const dmgRatio = this.damageRatio || 0;
-          const cHeat = Math.max(dmgRatio, this.chugHeat || 0);
           const roundNum = (typeof G !== 'undefined' && G && G.round) ? G.round : 1;
-          const matchStage = Math.min(2, Math.floor((roundNum - 1) / 3)); // 0:Early, 1:Mid, 2:Late
+          // 0: Early (R1-3), 1: Mid (R4-6), 2: Late (R7-9), 3: Orbital Escalation (R10+)
+          const matchStage = roundNum >= 10 ? 3 : Math.min(2, Math.floor((roundNum - 1) / 3));
+          const isPlayerTurn = (this.turnOwner === 1) && ((this.duelHeat || 0) < 0.15);
+          const focusAtten = isPlayerTurn ? 0.86 : 1.04; // Turn-based breathing: gentler while you plan
+          const tSwung = getSwungTime(s);
 
-          // 4 evolving dark progressions across the 32-bar cycle
-          const progs = [
-            [0, 0, 6, 1, 0, 0, 4, 1], // Sec 0: Classic Phrygian-Doom baseline
-            [0, 3, 6, 1, 0, 5, 4, 1], // Sec 1: Glitch-Hop ascending grit
-            [6, 6, 5, 5, 3, 3, 4, 1], // Sec 2: Cathedral tension breakdown
-            [0, 1, 3, 4, 6, 5, 4, 1]  // Sec 3: Full-throttle industrial climax
-          ];
-          const rootDeg = progs[sec][barInSec];
+          const sections = (tr.sections && tr.sections.length === 4) ? tr.sections : [tr.chordProg, tr.chordProg, tr.chordProg, tr.chordProg];
+          const rootDeg = sections[sec][barInSec % sections[sec].length];
 
-          // Layer 1: WHOLE-NOTE Distorted Industrial Bass (once per bar, tucked lower volume, rich fuzz growl)
-          if (s === 0) {
-            const bf = this.doomFreq(tr, rootDeg, 0);
-            const bVol = 0.036 + ten * 0.010; // noticeably lower & cleaner than old quarter-note bass
-            this.playDoomBass(bf, sd * 15.2, bVol, now, 0.55 + ten * 0.45);
-          }
-
-          // Layer 2: Evolving Glitch-Hop Industrial Drums, Anvil Clangs & Micro-Stutter Fills
-          const stompHit = (s === 0) ||
-            (sec !== 2 && s === 10) ||
-            (sec === 1 && s === 6) ||
-            (sec === 3 && (s === 6 || (barInSec % 2 === 1 && s === 14))) ||
-            (ten >= 0.55 && s === 6);
-          if (stompHit) {
-            this.playMachineStomp(now, (s === 0 ? 0.098 : 0.070) + ten * 0.024);
-          }
-          // Heavy iron anvil / girder snare on beat 3 (step 8) + syncopated turnaround hits
-          if (s === 8) {
-            const clangPitch = (barInSec % 2 === 0 ? 310 : 275) + (sec === 3 ? 25 : 0);
-            this.playAnvilClang(now, 0.052 + ten * 0.020, clangPitch, bar % 2 === 0 ? -0.22 : 0.22);
-          } else if (barInSec % 2 === 1 && s === 14 && (sec >= 1 || ten >= 0.32)) {
-            this.playAnvilClang(now, 0.034 + ten * 0.014, 420, 0.35);
-          }
-          // Pneumatic steam hiss & glitch-hop syncopated hi-hat ticks
-          if (s === 4 || s === 12) {
-            this.playPistonHiss(now, 0.013 + ten * 0.008, s === 12 ? 0.16 : 0.09);
-          }
-          if ((sec >= 1 || matchStage >= 1) && (s === 2 || s === 7 || s === 11 || s === 15)) {
-            this.playSoftTick(now, 0.009 + ten * 0.005, s === 15);
-          }
-          // Glitch-hop turnaround micro-stutter fills (evolves across sections & rounds)
-          const isGlitchFill = (sec === 1 && barInSec % 2 === 1 && (s === 14 || s === 15)) ||
-            (sec === 3 && barInSec % 2 === 1 && (s === 12 || s === 14 || s === 15)) ||
-            (matchStage >= 1 && barInSec === 7 && (s === 13 || s === 14 || s === 15));
-          if (isGlitchFill) {
-            const gDeg = s === 15 ? rootDeg + 1 : rootDeg + 4;
-            this.playGlitchStutter(this.doomFreq(tr, gDeg, 1), sd * 0.85, 0.026 + ten * 0.012, now, s % 2 === 0 ? -0.45 : 0.45);
+          // --- LAYER 1: LUSH MODAL STEREO PAD (evolves chord color across sections) ---
+          const padPeriod = (sec === 2 || tr.bossStyle) ? 2 : 2;
+          if (s === 0 && barInSec % padPeriod === 0) {
+            const color = tr.bossStyle
+              ? (sec === 2 ? 'quartal' : 'sus2')
+              : (sec === 0 ? 'add9' : (sec === 1 ? 'maj7' : (sec === 2 ? 'sus2' : 'add9')));
+            const padFreqs = this.modalChordFreqs(tr, rootDeg, color);
+            const padCut = (tr.filterBase || 1050) + ten * 460 + (sec === 3 ? 220 : 0) - (isPlayerTurn ? 140 : 0);
+            this.playWarmPad(padFreqs, sd * 31, (0.030 + ten * 0.008) * (sec === 2 ? 1.08 : 1.0), now, padCut, 0.46);
           }
 
-          // Layer 3: Dark Gothic Archway Organ Swell (every 4 bars, or every 2 bars during Cathedral Breakdown)
-          const organPeriod = (sec === 2) ? 2 : 4;
-          if (s === 0 && barInSec % organPeriod === 0) {
-            const orgFreqs = [
-              this.doomFreq(tr, rootDeg, 1),
-              this.doomFreq(tr, rootDeg + 2, 1),
-              this.doomFreq(tr, rootDeg + 5, 1)
-            ];
-            this.playGothicOrgan(orgFreqs, sd * (sec === 2 ? 22 : 26), 0.022 + ten * 0.010, now, 640 + sec * 90 + ten * 260);
-          }
+          // --- BOSS / HIGH-STAKES TACTICAL THRILLER ENGINE (Tracks IX, X, XI) ---
+          if (tr.bossStyle) {
+            // Tight 16th-note pulsing analog bass ostinato (Into the Breach / FTL boss intensity)
+            const full16 = (matchStage >= 2 || ten >= 0.52 || sec === 3 || (this.duelHeat || 0) >= 0.25);
+            const pulseHit = full16
+              ? (s % 2 === 0 || s === 3 || s === 7 || s === 11 || s === 15)
+              : (s % 2 === 0 || (sec >= 1 && (s === 7 || s === 15)));
+            if (pulseHit) {
+              const octStep = (s === 6 || s === 14) && (sec === 1 || sec === 3) ? 0 : 0;
+              const degShift = (s === 14 && barInSec % 2 === 1) ? 1 : (s === 10 && sec === 3 ? 4 : 0);
+              const bf = this.bassFreq(tr, rootDeg + degShift + octStep);
+              const accent = (s % 4 === 0) ? 1.18 : 0.78;
+              const bCut = (340 + ten * 440 + (isPlayerTurn ? -70 : 120)) * (s % 4 === 0 ? 1.18 : 0.85);
+              this.playWarmBass(bf, sd * 1.15, (0.044 + ten * 0.012) * accent * focusAtten, now, bCut, 'pulse');
+            }
 
-          // Layer 4: Distant Iron Cathedral Bell Toll (every 8 bars, or every 4 bars in Cathedral Breakdown)
-          if (s === 0 && (barInSec === 0 || (sec === 2 && barInSec === 4))) {
-            const bellF = this.doomFreq(tr, rootDeg, 1);
-            this.playCathedralToll(bellF, 3.4, 0.042 + ten * 0.014, now, barInSec === 0 ? -0.28 : 0.28);
-          }
+            // Hypnotic minimal precision percussion (zero clangs, razor focus)
+            if (s === 0 || (sec !== 2 && s === 10) || (sec === 3 && s === 6)) {
+              this.playTripKick(now, (s === 0 ? 0.088 : 0.062) + ten * 0.014, matchStage === 0 && sec === 0);
+            }
+            if (s === 8) {
+              this.playTripSnare(now, (0.030 + ten * 0.010) * focusAtten, true, bar % 2 === 0 ? -0.10 : 0.10);
+            }
+            if ((sec >= 1 || matchStage >= 1) && (s === 6 || s === 14)) {
+              this.playSoftRim(now, 0.016 * focusAtten, s === 6 ? -0.22 : 0.22);
+            }
+            if (s % 2 === 0 && (sec !== 2 || ten >= 0.45)) {
+              this.playTripHat(now, (s % 4 === 2 ? 0.010 : 0.006) * focusAtten, s === 14 && barInSec % 2 === 1, 0.14);
+            }
 
-          // Layer 5: Drop-Tuned Dark Industrial Guitar Chugs (evolves by section, round, & combat heat)
-          if (sec !== 2 && (cHeat >= 0.12 || ten >= 0.36 || sec === 3 || matchStage >= 1)) {
-            const chugHit = (s === 0 || s === 2 || s === 8) ||
-              ((sec === 1 || sec === 3 || cHeat >= 0.38) && (s === 6 || s === 14)) ||
-              (sec === 3 && barInSec % 2 === 1 && s === 10);
-            if (chugHit) {
-              const cDeg = (s === 14) ? 1 : (s === 6 ? 4 : rootDeg);
-              const cf = this.doomFreq(tr, cDeg, 0);
-              const pan = (s % 4 === 0) ? -0.34 : 0.34;
-              this.playDoomChug(cf, sd * 1.15, 0.032 + cHeat * 0.022 + (sec === 3 ? 0.008 : 0), now, pan);
+            // Crisp tactical filtered arp entering with momentum
+            if ((sec === 1 || sec === 3 || matchStage >= 1 || ten >= 0.40) && tr.arpPat) {
+              const aDeg = tr.arpPat[s];
+              if (aDeg >= 0 && (sec !== 2 || s % 4 === 0)) {
+                const af = this.scaleFreq(tr, rootDeg + aDeg, 1);
+                const pan = Math.sin(this.battleStep * 0.35) * 0.38;
+                this.playSoftArp(af, sd * 2.1, (0.016 + ten * 0.009) * focusAtten, now, 1180 + ten * 620, pan);
+              }
+            }
+
+            // Sparse tense Rhodes/glass motif with generous silence
+            if (barInSec === 1 || barInSec === 5 || (sec === 3 && barInSec === 3)) {
+              const mArr = (barInSec === 5) ? (tr.motifB || tr.motifA) : tr.motifA;
+              const mDeg = mArr ? mArr[s] : -1;
+              if (mDeg >= 0) {
+                this.playRhodesPluck(this.scaleFreq(tr, mDeg, 1), sd * 4.8, 0.025 * focusAtten, now, 0.90, barInSec === 5 ? 0.24 : -0.24);
+              }
+            }
+          } else {
+            // --- STANDARD BATTLE TRACKS: TRANSISTOR + FTL DOWNTEMPO TRIP-HOP GROOVE ---
+
+            // Layer 2: Clean Warm Sub + Analog Bass
+            const bassHit = (s === 0) ||
+              (s === 10 && (matchStage >= 1 || sec >= 1 || barInSec % 2 === 0)) ||
+              (s === 6 && (sec === 3 || matchStage >= 2 || ten >= 0.55)) ||
+              (s === 14 && barInSec % 2 === 1 && (sec === 1 || sec === 3 || matchStage >= 2));
+            if (bassHit) {
+              const pickupDeg = (s === 14) ? rootDeg + 4 : (s === 10 && barInSec % 2 === 1 ? rootDeg + 2 : rootDeg);
+              const bf = this.bassFreq(tr, pickupDeg);
+              const bDur = (s === 0) ? sd * (matchStage >= 2 ? 5.5 : 7.8) : sd * 3.4;
+              const bCut = 380 + ten * 280 + (matchStage * 45) + (isPlayerTurn ? -50 : 70);
+              this.playWarmBass(bf, bDur, (s === 0 ? 0.056 : 0.042) + ten * 0.008, tSwung, bCut, 'smooth');
+            }
+
+            // Layer 3: Downtempo Trip-Hop Percussion (muted early, opens smoothly across rounds & sections)
+            const drumsMuted = (matchStage === 0 && sec === 0 && ten < 0.34) || (sec === 2 && ten < 0.55);
+            const kickHit = (s === 0) ||
+              (sec !== 2 && s === 10) ||
+              ((sec === 3 || matchStage >= 2 || ten >= 0.56) && s === 6) ||
+              (barInSec === 7 && s === 14 && matchStage >= 1);
+            if (kickHit) {
+              this.playTripKick(tSwung, (s === 0 ? 0.090 : 0.066) + ten * 0.014, drumsMuted);
+            }
+
+            // Soft reverbed trip-hop snare/rim-clap on beat 3 (half-time pocket)
+            if (s === 8) {
+              this.playTripSnare(now, (0.036 + ten * 0.012) * focusAtten, drumsMuted, bar % 2 === 0 ? -0.10 : 0.10);
+            } else if (barInSec % 2 === 1 && s === 14 && !drumsMuted && (sec === 1 || sec === 3 || matchStage >= 2)) {
+              this.playSoftRim(tSwung, 0.018 * focusAtten, 0.24);
+            }
+
+            // Subtle swung brushed hi-hats & organic ghost rim
+            const hatStep = (s === 2 || s === 6 || s === 10 || s === 14) ||
+              ((sec === 1 || sec === 3 || matchStage >= 1) && (s === 3 || s === 11 || s === 15));
+            if (hatStep && !(sec === 2 && s % 2 === 1)) {
+              const isOpen = (s === 14 && barInSec % 2 === 1 && !drumsMuted);
+              const hVol = ((s % 2 === 0) ? 0.010 : 0.0065) * focusAtten * (drumsMuted ? 0.72 : 1.0);
+              this.playTripHat(tSwung, hVol, isOpen, s % 4 === 2 ? 0.16 : -0.12);
+            }
+            if ((sec === 1 || sec === 3) && barInSec % 2 === 1 && s === 3) {
+              this.playSoftRim(tSwung, 0.015 * focusAtten, -0.22);
+            }
+
+            // Layer 4: Subtle Interlocking Filtered Arp (enters Mid/Late/Escalation or Expansion)
+            if ((matchStage >= 1 || sec === 3 || ten >= 0.44) && sec !== 2 && tr.arpPat) {
+              const aDeg = tr.arpPat[s];
+              if (aDeg >= 0) {
+                const af = this.scaleFreq(tr, rootDeg + aDeg, 1);
+                const pan = Math.sin(this.battleStep * 0.30) * 0.42;
+                const arpVol = (0.014 + Math.min(0.010, matchStage * 0.003 + ten * 0.006)) * focusAtten;
+                this.playSoftArp(af, sd * 2.6, arpVol, tSwung, 1150 + ten * 550, pan);
+              }
+            }
+
+            // Layer 5: Sparse, Breathing Rhodes / Glass Motifs (lots of silence so thinking stays effortless)
+            const motifBar = (barInSec === 1 || barInSec === 5 || (sec === 3 && barInSec === 3));
+            if (motifBar) {
+              const mArr = (barInSec === 5) ? (tr.motifB || tr.motifA) : tr.motifA;
+              const mDeg = mArr ? mArr[s] : -1;
+              if (mDeg >= 0) {
+                const mf = this.scaleFreq(tr, mDeg, 1);
+                this.playRhodesPluck(mf, sd * 5.6, 0.026 * focusAtten, tSwung, 0.88, barInSec === 5 ? 0.24 : -0.24);
+              }
             }
           }
 
-          // (First Rectangle arrival triggers one-time 6-hit palm-muted 16th-note metal chug via checkRectSoloUnlock)
+          // --- LAYER 6: HIGH-STAKES THRESHOLD (Low Hero HP <= 35% OR 6-7 Red Stones) ---
+          if (this.highStakes) {
+            if (barInSec % 2 === 0 && (s === 0 || s === 3)) {
+              this.playWarmBass(this.bassFreq(tr, 0), 0.20, s === 0 ? 0.048 : 0.034, now, 150, 'heartbeat');
+            }
+            if (s === 0 && (barInSec === 0 || barInSec === 4)) {
+              this.playRhodesPluck(this.scaleFreq(tr, 4, 2), sd * 7.5, 0.016, now, 0.75, barInSec === 0 ? -0.32 : 0.32);
+            }
+          }
+
+          // --- LAYER 7: BOARD MILESTONE — CAPITAL ENGAGED (Rectangle Warframe Deployed) ---
+          if (this.rectSoloUnlocked) {
+            if (s === 0 && barInSec === 0) {
+              const capChord = this.modalChordFreqs(tr, rootDeg, 'add9').slice(0, 3);
+              this.playSynthBrass(capChord, sd * 26, 0.019 * focusAtten, now, 1420 + ten * 360);
+            }
+            if (s === 0 && barInSec === 4) {
+              this.playRhodesPluck(this.scaleFreq(tr, rootDeg + 7, 1), sd * 6.5, 0.020 * focusAtten, now, 0.95, 0.28);
+            }
+          }
 
           this.step++;
           this.battleStep++;
@@ -10922,61 +11018,72 @@
         }
 
         // =====================================================================
-        // MENU MODE: GOTHIC ARCHWAYS & DISTANT MACHINE FOUNDRY (DARK & GLOOMY)
+        // MENU & HUB MODE: SCREEN-MATCHED LONG EVOLVING TRANSISTOR LOUNGE GROOVE
         // =====================================================================
-        const totalSteps = (tr.bars || 64) * 16;
         const s = this.movementStep % 16;
-        const bar = Math.floor(this.movementStep / 16);
-        const progress = bar / (tr.bars || 64);
-        const phase = progress < 0.20 ? 0 : (progress < 0.48 ? 1 : (progress < 0.74 ? 2 : 3));
-        const doomProg = [0, 0, 6, 1, 0, 0, 4, 1];
-        const rootDeg = doomProg[bar % doomProg.length];
-        const edgeScale = bar < 2 ? 0.65 : (bar >= tr.bars - 2 ? 0.6 : 1.0);
+        const totalBar = Math.floor(this.movementStep / 16);
+        const bar = totalBar % 32;
+        const sec = Math.floor(bar / 8); // 0:Drift, 1:Mellow Groove, 2:Airy Breath, 3:Warm Horizon
+        const barInSec = bar % 8;
+        const tSwung = getSwungTime(s, 0.13);
+        const sections = (tr.sections && tr.sections.length === 4) ? tr.sections : [tr.chordProg, tr.chordProg, tr.chordProg, tr.chordProg];
+        const rootDeg = sections[sec][barInSec % sections[sec].length];
 
-        // 1. Somber Gothic Archway Organ Swell (every 4 bars)
-        if (s === 0 && bar % 4 === 0) {
-          const orgFreqs = [
-            this.doomFreq(tr, rootDeg, 1),
-            this.doomFreq(tr, rootDeg + 2, 1),
-            this.doomFreq(tr, rootDeg + 5, 1)
-          ];
-          this.playGothicOrgan(orgFreqs, sd * 28, 0.024 * edgeScale, now, phase === 2 ? 680 : 540);
+        // 1. Lush Floating Modal Pad (every 2 bars, evolving voicings across the 32-bar arc)
+        if (s === 0 && barInSec % 2 === 0) {
+          const color = sec === 0 ? 'add9' : (sec === 1 ? 'maj7' : (sec === 2 ? 'sus2' : 'add9'));
+          const padFreqs = this.modalChordFreqs(tr, rootDeg, color);
+          const padCut = (tr.filterBase || 1000) + (sec === 3 ? 220 : (sec === 2 ? -100 : 80));
+          this.playWarmPad(padFreqs, sd * 31, 0.032, now, padCut, 0.48);
         }
 
-        // 2. Slow Distant Machine Pulse Bass (enters in Phase 1-2)
-        if ((phase === 1 || phase === 2) && (s === 0 || s === 8)) {
-          const bf = this.doomFreq(tr, s === 8 && bar % 2 === 1 ? 1 : rootDeg, 0);
-          this.playDoomBass(bf, sd * 2.8, 0.048 * edgeScale, now, 0.32);
+        // 2. Warm Clean Sub-Analog Bass
+        if (s === 0 || (s === 10 && (sec === 1 || sec === 3) && barInSec % 2 === 0)) {
+          const bf = this.bassFreq(tr, rootDeg);
+          this.playWarmBass(bf, sd * (s === 0 ? 9.5 : 4.2), s === 0 ? 0.044 : 0.030, tSwung, 390, 'smooth');
         }
 
-        // 3. Distant Foundry Stomp, Metallic Clanging & Steam Vents
-        if (phase === 1 || phase === 2) {
-          if (s === 0) this.playMachineStomp(now, 0.072 * edgeScale);
-          if (s === 8 && bar % 2 === 0) {
-            this.playAnvilClang(now, 0.040 * edgeScale, 285, bar % 4 === 0 ? -0.35 : 0.35);
+        // 3. Subtle Transistor Terminal Downtempo Groove (mellow, low-passed, breathes in sec 2)
+        if (sec !== 2) {
+          if (s === 0 || ((sec === 1 || sec === 3) && s === 10)) {
+            this.playTripKick(tSwung, s === 0 ? 0.060 : 0.042, true);
           }
-          if (s === 12 && bar % 2 === 1) {
-            this.playPistonHiss(now, 0.012 * edgeScale, 0.14);
+          if (s === 8) {
+            if (sec === 0) {
+              this.playSoftRim(now, 0.016, bar % 2 === 0 ? -0.18 : 0.18);
+            } else {
+              this.playTripSnare(now, 0.026, true, bar % 2 === 0 ? -0.14 : 0.14);
+            }
+          }
+          if (s === 2 || s === 6 || s === 10 || s === 14) {
+            this.playTripHat(tSwung, 0.0075, s === 14 && sec === 3 && barInSec % 2 === 1, 0.16);
+          }
+        } else if (s === 0 && barInSec % 2 === 0) {
+          // Gentle minimal heartbeat during the Airy Breath bridge
+          this.playTripKick(now, 0.042, true);
+        }
+
+        // 4. Sparse, Breathing Rhodes / Glass Motifs (generous space, zero distraction)
+        if (barInSec === 1 || barInSec === 5) {
+          const mArr = (barInSec === 5) ? (tr.motifB || tr.motifA) : tr.motifA;
+          const mDeg = mArr ? mArr[s] : -1;
+          if (mDeg >= 0) {
+            this.playRhodesPluck(this.scaleFreq(tr, mDeg, 1), sd * 6.2, 0.025, tSwung, 0.88, barInSec === 5 ? 0.24 : -0.24);
           }
         }
 
-        // 4. Haunting Distant Cathedral Bell Toll (every 8 bars, plus atmospheric bridge)
-        if (s === 0 && (bar % 8 === 0 || (phase === 3 && bar % 4 === 0))) {
-          const bellDeg = (bar % 16 === 8) ? 1 : rootDeg;
-          this.playCathedralToll(this.doomFreq(tr, bellDeg, 1), 3.8, 0.046 * edgeScale, now, bar % 16 === 0 ? -0.3 : 0.3);
+        // 5. Delicate Interlocking Arp Shimmer in Section 3 (Warm Horizon)
+        if (sec === 3 && tr.arpPat) {
+          const aDeg = tr.arpPat[s];
+          if (aDeg >= 0 && (s % 4 === 0 || s % 4 === 2)) {
+            const af = this.scaleFreq(tr, rootDeg + aDeg, 1);
+            const pan = Math.sin(this.movementStep * 0.28) * 0.40;
+            this.playSoftArp(af, sd * 3.0, 0.013, tSwung, 1120, pan);
+          }
         }
 
-        // Advance step & seamlessly glide into the next movement of the 30-minute loop!
         this.step++;
-        this.movementStep++;
-        if (this.movementStep >= totalSteps) {
-          this.movementStep = 0;
-          if (!this.manualTrackId) {
-            this.movementIdx = (this.movementIdx + 1) % this.TRACKS.length;
-            this.mode = this.TRACKS[this.movementIdx].id;
-            this.syncNowPlayingUI();
-          }
-        }
+        this.movementStep = (this.movementStep + 1) % (32 * 16);
       },
       scheduleAhead(lookaheadSec = 1.6) {
         if (!this.enabled || !this.playing || document.hidden) return;
@@ -11026,17 +11133,19 @@
         const cur = this.getCurrentTrack();
         let label = `${cur.roman}. ${cur.title} • ${cur.modeName}`;
         if (this.context === 'victory_ko') {
-          label = `KO Victory Anthem • Harmonic Minor Finale`;
+          label = `Victory Signal • Radiant Synth Finale`;
         } else if (this.context === 'victory_ascension') {
-          label = `Red Orbit Ascension • Cosmic Apotheosis`;
+          label = `Red Orbit Ascension • Luminous Shimmer`;
         } else if (this.context === 'defeat') {
-          label = `Fallen Signal • Somber Elegy`;
+          label = `Starlight Debrief • Reflective Reprise`;
         } else if (this.context === 'draw') {
-          label = `Stalemate Resonance • Neutral Cadence`;
-        } else if (this.context === 'battle' && !this.manualTrackId) {
+          label = `Equilibrium Signal • Neutral Debrief`;
+        } else if (this.context === 'battle') {
           const pct = Math.round(this.tension * 100);
           const soloTag = this.rectSoloUnlocked ? ' • Capital Engaged' : '';
-          label = `Adaptive Score (${pct}% Tension${soloTag}) • ${cur.title}`;
+          const stakesTag = this.highStakes ? ' • High Stakes' : '';
+          const lockTag = this.manualTrackId ? 'Locked' : 'Adaptive';
+          label = `${lockTag} (${pct}%${stakesTag}${soloTag}) • ${cur.title}`;
         }
         const nowEl = document.getElementById('optNowPlaying');
         if (nowEl) nowEl.textContent = label;
@@ -11054,10 +11163,11 @@
       },
       _setModeCore(newMode) {
         if (EngineBridge.headless) { EngineBridge.emit('bgm', this.getCurrentTrack().id); return; }
-        const trackIdx = (typeof newMode === 'string') ? this.TRACKS.findIndex(t => t.id === newMode) : -1;
+        const normalizedMode = (newMode === 'menu') ? 'menu_lydian' : newMode;
+        const trackIdx = (typeof normalizedMode === 'string') ? this.TRACKS.findIndex(t => t.id === normalizedMode) : -1;
         const isNamedTrack = trackIdx >= 0;
-        const nextCtx = (newMode === 'battle' || newMode === 'victory_ko' || newMode === 'victory_ascension' || newMode === 'defeat' || newMode === 'draw')
-          ? newMode
+        const nextCtx = (normalizedMode === 'battle' || normalizedMode === 'victory_ko' || normalizedMode === 'victory_ascension' || normalizedMode === 'defeat' || normalizedMode === 'draw')
+          ? normalizedMode
           : 'menu';
         const trackChanged = isNamedTrack && !this.manualTrackId && this.movementIdx !== trackIdx;
         if (isNamedTrack && !this.manualTrackId) {
@@ -11070,19 +11180,20 @@
             this.battleStep = 0;
             this.rectSoloUnlocked = false;
             this.rectSoloStartBar = 0;
-            this.eventHeat = 0.08;
+            this.eventHeat = 0.06;
+            this.duelHeat = 0;
             this.updateAdaptiveState();
           } else if (nextCtx === 'victory_ko' || nextCtx === 'victory_ascension' || nextCtx === 'defeat' || nextCtx === 'draw') {
             this.victoryStep = 0;
             this.eventHeat = 0;
-            this.chugHeat = 0;
+            this.duelHeat = 0;
             if (this.masterFilter && SFX.ctx) {
-              const targetFreq = nextCtx === 'victory_ascension' ? 6200 : (nextCtx === 'victory_ko' ? 4800 : 2200);
+              const targetFreq = nextCtx === 'victory_ascension' ? 4800 : (nextCtx === 'victory_ko' ? 4200 : 2400);
               try { this.masterFilter.frequency.setTargetAtTime(targetFreq, SFX.ctx.currentTime, 0.25); } catch (e) {}
             }
           } else if (this.masterFilter && SFX.ctx) {
-            // Restore full silky warmth for the 30-minute menu suite / dedicated hub themes
-            try { this.masterFilter.frequency.setTargetAtTime(5800, SFX.ctx.currentTime, 0.25); } catch (e) {}
+            // Warm, calm Transistor lounge filter for Menu & Hubs
+            try { this.masterFilter.frequency.setTargetAtTime(2750, SFX.ctx.currentTime, 0.28); } catch (e) {}
           }
           // Gentle 140ms breath transition when not already crossfaded by TDHooks.onBgmSetMode
           if (this.masterGain && SFX.ctx && this.playing && !(typeof window !== 'undefined' && window.__tdBgmFadeTimer)) {
@@ -11096,7 +11207,7 @@
           this.nextNoteTime = 0;
         }
         this.mode = (nextCtx === 'menu')
-          ? (isNamedTrack && !this.manualTrackId ? this.TRACKS[trackIdx].id : 'menu')
+          ? (isNamedTrack && !this.manualTrackId ? this.TRACKS[trackIdx].id : (this.manualTrackId || 'menu_lydian'))
           : nextCtx;
         this.syncNowPlayingUI();
       },
@@ -30544,7 +30655,7 @@ if (chosen.type === 'atk_plat') {
                 <span id="optNowPlaying" class="text-cyan-300 font-bold truncate">${BGM.getCurrentTrack().roman}. ${BGM.getCurrentTrack().title} &bull; ${BGM.getCurrentTrack().modeName}</span>
               </div>
               <select id="optTrackSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-200 font-semibold focus:border-cyan-400 outline-none">
-                <option value="" ${!BGM.manualTrackId ? 'selected' : ''}>Auto — 30-Min Menu Suite + Adaptive Battle Soundscape</option>
+                <option value="" ${!BGM.manualTrackId ? 'selected' : ''}>Auto — Screen-Matched Hubs + Adaptive Battle Score</option>
                 ${BGM.TRACKS.map((t, i) => `<option value="${t.id}" ${BGM.manualTrackId === t.id ? 'selected' : ''}>${i + 1}. ${t.title} — ${t.modeName} (${t.bpm} BPM • ${t.contextLabel})</option>`).join('')}
               </select>
             </div>
@@ -32121,6 +32232,13 @@ if (chosen.type === 'atk_plat') {
         if (target === 'continue' && typeof window.__renderResumeModeSubmenu === 'function') window.__renderResumeModeSubmenu();
         if (target === 'campaign') renderCampaignView();
         if (target === 'tournament') renderTournamentView();
+        if (typeof BGM !== 'undefined' && typeof BGM.setMode === 'function') {
+          if (target === 'tutorial') {
+            BGM.setMode('tutorial_ionian');
+          } else if (BGM.context === 'menu' && BGM.mode === 'tutorial_ionian') {
+            BGM.setMode('menu_lydian');
+          }
+        }
       };
       window.__setStartMenuView = setStartMenuView;
 
@@ -37378,7 +37496,12 @@ if (chosen.type === 'atk_plat') {
     if (typeof TDHooks !== 'undefined' && Array.isArray(TDHooks.onBgmSetMode)) {
       TDHooks.onBgmSetMode.push(function(mode) {
         if (this._inFadeCore) return false;
-        if ((this.mode === mode || (mode === 'battle' && this.context === 'battle')) && !window.__tdBgmFadeTimer) return true;
+        const normMode = (mode === 'menu') ? 'menu_lydian' : mode;
+        const nextCtx = (normMode === 'battle' || normMode === 'victory_ko' || normMode === 'victory_ascension' || normMode === 'defeat' || normMode === 'draw')
+          ? normMode
+          : 'menu';
+        const sameMenuLocked = (nextCtx === 'menu' && this.context === 'menu' && !!this.manualTrackId);
+        if ((this.mode === normMode || sameMenuLocked || (normMode === 'battle' && this.context === 'battle')) && !window.__tdBgmFadeTimer) return true;
         clearTimeout(window.__tdBgmFadeTimer);
         window.__tdBgmFadeTimer = null;
         const g = this.masterGain;
@@ -37417,7 +37540,7 @@ if (chosen.type === 'atk_plat') {
         if (!sel.dataset.tdPopulated) {
           sel.dataset.tdPopulated = '1';
           const escOpt = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-          sel.innerHTML = `<option value="">Auto — 30-Min Menu Suite + Adaptive Battle Soundscape</option>` +
+          sel.innerHTML = `<option value="">Auto — Screen-Matched Hubs + Adaptive Battle Score</option>` +
             BGM.TRACKS.map((t, i) => `<option value="${escOpt(t.id)}">${i + 1}. ${escOpt(t.title)} — ${escOpt(t.modeName)} (${t.bpm} BPM • ${escOpt(t.contextLabel)})</option>`).join('');
           sel.addEventListener('change', () => {
             if (typeof BGM.setManualTrack === 'function') BGM.setManualTrack(sel.value || null);
@@ -37437,15 +37560,17 @@ if (chosen.type === 'atk_plat') {
         const cur = BGM.getCurrentTrack();
         if (!cur) return;
         if (BGM.context === 'victory_ko') {
-          nowEl.textContent = 'KO Victory Anthem • Harmonic Minor Finale';
+          nowEl.textContent = 'Victory Signal • Radiant Synth Finale';
         } else if (BGM.context === 'victory_ascension') {
-          nowEl.textContent = 'Red Orbit Ascension • Cosmic Apotheosis';
+          nowEl.textContent = 'Red Orbit Ascension • Luminous Shimmer';
         } else if (BGM.context === 'defeat' || BGM.context === 'draw') {
-          nowEl.textContent = BGM.context === 'draw' ? 'Stalemate Elegy • Match Draw' : 'Defeat Dirge • Somber Reprise';
-        } else if (BGM.context === 'battle' && !BGM.manualTrackId) {
+          nowEl.textContent = BGM.context === 'draw' ? 'Equilibrium Signal • Neutral Debrief' : 'Starlight Debrief • Reflective Reprise';
+        } else if (BGM.context === 'battle') {
           const pct = Math.round((BGM.tension || 0) * 100);
           const soloTag = BGM.rectSoloUnlocked ? ' • Capital Engaged' : '';
-          nowEl.textContent = `Adaptive Score (${pct}% Tension${soloTag}) • ${cur.title}`;
+          const stakesTag = BGM.highStakes ? ' • High Stakes' : '';
+          const lockTag = BGM.manualTrackId ? 'Locked' : 'Adaptive';
+          nowEl.textContent = `${lockTag} (${pct}%${stakesTag}${soloTag}) • ${cur.title}`;
         } else {
           nowEl.textContent = `${cur.roman}. ${cur.title} • ${cur.modeName}`;
         }
