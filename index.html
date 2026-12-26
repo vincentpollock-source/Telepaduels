@@ -3052,21 +3052,41 @@
     letter-spacing: 0.05em;
   }
 
-  /* Dramatic Simultaneous Card-Flip Duel Reveal */
+  /* Dramatic Board-Visible Simultaneous Duel Reveal HUD */
   #duelRevealOverlay {
     position: fixed;
     inset: 0;
     z-index: 9500 !important;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
-    background: rgba(2, 6, 23, 0.56);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
+    padding: max(0.35rem, env(safe-area-inset-top)) 0.65rem max(0.65rem, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(2, 6, 23, 0.72) 0%, rgba(2, 6, 23, 0.08) 26%, rgba(2, 6, 23, 0.06) 74%, rgba(2, 6, 23, 0.52) 100%);
     pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #duelRevealOverlay.dock-bottom {
+    align-items: flex-end;
+    background: linear-gradient(0deg, rgba(2, 6, 23, 0.76) 0%, rgba(2, 6, 23, 0.08) 30%, rgba(2, 6, 23, 0.06) 74%, rgba(2, 6, 23, 0.44) 100%);
   }
   #duelRevealOverlay.hidden { display: none !important; }
   #duelRevealOverlay.interactive { pointer-events: auto; cursor: pointer; }
+  @keyframes fxMachRing {
+    0% { transform: scale(0.35); opacity: 0.96; }
+    65% { transform: scale(1.22); opacity: 0.55; }
+    100% { transform: scale(1.68); opacity: 0; }
+  }
+  @keyframes fxRocketFlare {
+    0% { transform: scale(0.3); opacity: 1; }
+    30% { transform: scale(1.25); opacity: 0.95; }
+    100% { transform: scale(2.0); opacity: 0; }
+  }
+  @keyframes fxStalematePulse {
+    0% { transform: scale(0.45); opacity: 0.95; }
+    55% { transform: scale(1.3); opacity: 0.75; }
+    100% { transform: scale(1.85); opacity: 0; }
+  }
   @keyframes fxPlatChargeAura {
     0% { opacity: 0; transform: scale(0.86); }
     25% { opacity: 0.95; transform: scale(1.04); }
@@ -6198,52 +6218,68 @@
     cursor: not-allowed;
   }
 
-  /* === 18C: AAA FORCE-REVEAL DICE THEATRICS OVERLAY === */
+  /* === 18C: AAA FORCE-REVEAL DICE THEATRICS OVERLAY (BOARD-VISIBLE DOCKED HUD) === */
   .aaa-reveal-stage {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    width: min(94vw, 520px);
-    padding: 16px 18px 14px;
-    border-radius: 18px;
-    background: radial-gradient(ellipse at 50% 0%, rgba(159, 18, 57, 0.28) 0%, rgba(10, 12, 22, 0.97) 58%, rgba(5, 7, 14, 0.99) 100%);
-    border: 1.5px solid rgba(244, 63, 94, 0.58);
+    gap: 5px;
+    width: min(94vw, 500px);
+    padding: 8px 12px 7px;
+    border-radius: 15px;
+    background: radial-gradient(ellipse at 50% 0%, rgba(159, 18, 57, 0.30) 0%, rgba(10, 12, 22, 0.94) 60%, rgba(5, 7, 14, 0.97) 100%);
+    border: 1.5px solid rgba(244, 63, 94, 0.62);
     box-shadow:
-      0 28px 80px rgba(0, 0, 0, 0.92),
-      0 0 42px rgba(244, 63, 94, 0.28),
-      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      0 18px 48px rgba(0, 0, 0, 0.88),
+      0 0 calc(28px + var(--clash-glow, 0) * 34px) rgba(244, 63, 94, calc(0.26 + var(--clash-glow, 0) * 0.36)),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
     overflow: hidden;
-    animation: aaaRevealIn 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: aaaRevealIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .aaa-reveal-stage.tier-rocket,
+  .aaa-reveal-stage.tier-hyper {
+    border-color: rgba(251, 191, 36, 0.82);
+    box-shadow:
+      0 18px 54px rgba(0, 0, 0, 0.92),
+      0 0 42px rgba(251, 146, 60, 0.45),
+      0 0 18px rgba(244, 63, 94, 0.55),
+      inset 0 1px 0 rgba(254, 243, 199, 0.28);
   }
   @keyframes aaaRevealIn {
-    0%   { opacity: 0; transform: scale(0.92) translateY(10px); }
+    0%   { opacity: 0; transform: scale(0.94) translateY(-10px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  #duelRevealOverlay.dock-bottom .aaa-reveal-stage {
+    animation: aaaRevealInBottom 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes aaaRevealInBottom {
+    0%   { opacity: 0; transform: scale(0.94) translateY(10px); }
     100% { opacity: 1; transform: scale(1) translateY(0); }
   }
   .aaa-reveal-grid {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     position: relative;
     z-index: 2;
   }
   .aaa-reveal-card {
-    padding: 10px 11px;
-    border-radius: 12px;
+    padding: 7px 9px;
+    border-radius: 10px;
     background: linear-gradient(180deg, rgba(20, 26, 42, 0.92), rgba(9, 12, 22, 0.96));
     border: 1px solid rgba(148, 163, 184, 0.25);
     text-align: center;
-    animation: aaaCardFlipIn 340ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
+    animation: aaaCardFlipIn 300ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
   }
   .aaa-reveal-card.p1 {
-    border-color: rgba(245, 158, 11, 0.55);
-    box-shadow: inset 0 2px 0 rgba(251, 191, 36, 0.45), 0 0 18px rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.58);
+    box-shadow: inset 0 2px 0 rgba(251, 191, 36, 0.48), 0 0 16px rgba(245, 158, 11, 0.16);
   }
   .aaa-reveal-card.p2 {
-    border-color: rgba(168, 85, 247, 0.55);
-    box-shadow: inset 0 2px 0 rgba(192, 132, 252, 0.45), 0 0 18px rgba(168, 85, 247, 0.16);
-    animation-delay: 80ms;
+    border-color: rgba(168, 85, 247, 0.58);
+    box-shadow: inset 0 2px 0 rgba(192, 132, 252, 0.48), 0 0 16px rgba(168, 85, 247, 0.18);
+    animation-delay: 70ms;
   }
   @keyframes aaaCardFlipIn {
     0%   { opacity: 0; transform: perspective(600px) rotateY(42deg) scale(0.92); }
@@ -6253,25 +6289,25 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 5px;
-    margin-top: 6px;
-    min-height: 26px;
+    gap: 4px;
+    margin-top: 4px;
+    min-height: 22px;
   }
   .aaa-d4-die {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     border-radius: 6px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 900;
     color: #fff;
     background: linear-gradient(145deg, rgba(51, 65, 85, 0.95), rgba(15, 23, 42, 0.98));
     border: 1.5px solid rgba(251, 113, 133, 0.8);
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.7), 0 0 8px rgba(244, 63, 94, 0.32);
-    animation: aaaDiePop 280ms cubic-bezier(0.2, 1.35, 0.4, 1) both;
+    animation: aaaDiePop 260ms cubic-bezier(0.2, 1.35, 0.4, 1) both;
   }
   .aaa-d4-die.pull {
     border-color: rgba(52, 211, 153, 0.85);
@@ -6282,28 +6318,83 @@
     100% { opacity: 1; transform: scale(1) rotate(0deg); }
   }
   .aaa-clash-nexus {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    min-width: 70px;
+    min-width: 72px;
+  }
+  .aaa-clash-orb-wrap {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .aaa-clash-spiral-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    border: 2px dashed rgba(251, 191, 36, 0.82);
+    border-top-color: #c084fc;
+    border-right-color: #fb7185;
+    animation: aaaSpiralSpin var(--spiral-dur, 1.2s) linear infinite;
+    filter: drop-shadow(0 0 6px rgba(244, 63, 94, 0.85));
+  }
+  .aaa-clash-spiral-ring.inner {
+    inset: 5px;
+    border-width: 1.5px;
+    border-style: dotted;
+    border-color: rgba(254, 243, 199, 0.9);
+    animation-direction: reverse;
+    animation-duration: calc(var(--spiral-dur, 1.2s) * 0.68);
+  }
+  @keyframes aaaSpiralSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
   }
   .aaa-clash-core {
-    width: 34px;
-    height: 34px;
+    width: 28px;
+    height: 28px;
     border-radius: 999px;
     background: radial-gradient(circle at 38% 35%, #fff1f2 0%, #fb7185 35%, #be123c 72%, #3b0714 100%);
     border: 2px solid #fecdd3;
-    box-shadow: 0 0 22px rgba(244, 63, 94, 0.95), 0 0 42px rgba(244, 63, 94, 0.45);
-    animation: aaaCoreSurge 650ms ease-in-out infinite alternate;
+    box-shadow: 0 0 calc(16px + var(--clash-glow, 0) * 24px) rgba(244, 63, 94, 0.95), 0 0 calc(28px + var(--clash-glow, 0) * 32px) rgba(251, 146, 60, 0.55);
+    animation: aaaCoreSurge 520ms ease-in-out infinite alternate;
+  }
+  .aaa-clash-core.tier-rocket,
+  .aaa-clash-core.tier-hyper {
+    background: radial-gradient(circle at 40% 36%, #ffffff 0%, #fef08a 34%, #fb7185 68%, #9f1239 100%);
+    border-color: #ffffff;
+    box-shadow: 0 0 24px #ffffff, 0 0 38px rgba(251, 191, 36, 0.95), 0 0 56px rgba(244, 63, 94, 0.85);
   }
   @keyframes aaaCoreSurge {
-    0%   { transform: scale(0.92); box-shadow: 0 0 18px rgba(244, 63, 94, 0.85); }
-    100% { transform: scale(1.12); box-shadow: 0 0 34px rgba(251, 113, 133, 1); }
+    0%   { transform: scale(0.92); }
+    100% { transform: scale(1.14); }
+  }
+  .aaa-verdict-pill {
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: #fda4af;
+    background: rgba(159, 18, 57, 0.35);
+    border: 1px solid rgba(244, 63, 94, 0.45);
+  }
+  .aaa-verdict-pill.tier-rocket,
+  .aaa-verdict-pill.tier-hyper {
+    color: #fef3c7;
+    background: linear-gradient(90deg, rgba(217, 119, 6, 0.55), rgba(225, 29, 72, 0.65));
+    border-color: rgba(251, 191, 36, 0.85);
+    box-shadow: 0 0 14px rgba(251, 146, 60, 0.55);
   }
   .aaa-tug-track {
     position: relative;
-    height: 10px;
+    height: 11px;
     border-radius: 999px;
     background: rgba(15, 23, 42, 0.95);
     border: 1px solid rgba(71, 85, 105, 0.55);
@@ -6324,10 +6415,10 @@
   .aaa-tug-spark {
     position: absolute;
     top: -3px; bottom: -3px;
-    width: 4px;
-    border-radius: 2px;
+    width: 5px;
+    border-radius: 3px;
     background: #fff;
-    box-shadow: 0 0 12px #fff, 0 0 20px #f43f5e;
+    box-shadow: 0 0 12px #fff, 0 0 22px #f43f5e;
     transform: translateX(-50%);
   }
 </style>
@@ -8220,6 +8311,27 @@
                     <feMergeNode in="SourceGraphic" />
                   </feMerge>
                 </filter>
+                <filter id="fxGlowIntense" filterUnits="userSpaceOnUse" x="-100" y="-100" width="600" height="800">
+                  <feGaussianBlur stdDeviation="7.5" result="blurWide" />
+                  <feGaussianBlur stdDeviation="2.5" result="blurTight" />
+                  <feMerge>
+                    <feMergeNode in="blurWide" />
+                    <feMergeNode in="blurTight" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <radialGradient id="fxStoneCoreHot" cx="38%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="32%" stop-color="#fef08a" />
+                  <stop offset="68%" stop-color="#f43f5e" />
+                  <stop offset="100%" stop-color="#9f1239" />
+                </radialGradient>
+                <linearGradient id="fxRocketPlumeGrad" x1="100%" y1="50%" x2="0%" y2="50%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.98" />
+                  <stop offset="28%" stop-color="#fde047" stop-opacity="0.92" />
+                  <stop offset="62%" stop-color="#fb7185" stop-opacity="0.72" />
+                  <stop offset="100%" stop-color="#be123c" stop-opacity="0" />
+                </linearGradient>
               </defs>
             </svg>
             <div id="combatFloatLayer" class="combat-float-layer"></div>
@@ -9456,6 +9568,119 @@
             });
             return;
           }
+        });
+      },
+      playKineticCharge(intensity = 0.7, durMs = 380) {
+        if (EngineBridge.headless || !this.enabled) return;
+        const clamped = Math.max(0.2, Math.min(1.3, Number(intensity) || 0.7));
+        const durSec = Math.max(0.14, Math.min(0.6, (Number(durMs) || 380) / 1000));
+        this.runWhenReady(() => {
+          const now = this.ctx.currentTime + 0.002;
+          const out = this.getSfxOut();
+          const space = this.getSpaceSend();
+          // Rising dual-oscillator psychic turbine charge sweep
+          [1, 1.502].forEach((mult, idx) => {
+            const o = this.ctx.createOscillator();
+            const bp = this.ctx.createBiquadFilter();
+            const g = this.ctx.createGain();
+            o.type = idx === 0 ? 'sawtooth' : 'triangle';
+            const f0 = 115 * mult;
+            const f1 = (420 + clamped * 360) * mult;
+            o.frequency.setValueAtTime(f0, now);
+            o.frequency.exponentialRampToValueAtTime(f1, now + durSec * 0.92);
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(320 * mult, now);
+            bp.frequency.exponentialRampToValueAtTime(1600 + clamped * 1400, now + durSec * 0.92);
+            bp.Q.setValueAtTime(3.2, now);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime((idx === 0 ? 0.085 : 0.055) * Math.min(1.2, 0.75 + clamped * 0.4), now + durSec * 0.85);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + durSec);
+            o.connect(bp); bp.connect(g); g.connect(out);
+            if (space) g.connect(space);
+            this.cleanupOnEnd(o, [o, bp, g]);
+            o.start(now); o.stop(now + durSec + 0.03);
+          });
+          // High-energy static crackle swell
+          this.playNoise(now + durSec * 0.15, durSec * 0.75, 2200 + clamped * 1200, 2.4, 0.045 + clamped * 0.035, out);
+        });
+      },
+      playRocketLaunch(intensity = 0.85) {
+        if (EngineBridge.headless || !this.enabled) return;
+        const clamped = Math.max(0.3, Math.min(1.35, Number(intensity) || 0.85));
+        this.runWhenReady(() => {
+          const now = this.ctx.currentTime + 0.002;
+          const out = this.getSfxOut();
+          const space = this.getSpaceSend();
+          // Explosive sub-bass thruster ignition kick
+          const sub = this.ctx.createOscillator();
+          const subG = this.ctx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(145 + clamped * 35, now);
+          sub.frequency.exponentialRampToValueAtTime(34, now + 0.24);
+          subG.gain.setValueAtTime(0.24 + clamped * 0.08, now);
+          subG.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
+          sub.connect(subG); subG.connect(out);
+          this.cleanupOnEnd(sub, [sub, subG]);
+          sub.start(now); sub.stop(now + 0.30);
+
+          // Roaring afterburner jet noise + high-velocity Doppler shriek
+          this.playNoise(now, 0.26 + clamped * 0.08, 1250 + clamped * 600, 1.15, 0.14 + clamped * 0.05, out);
+          this.playNoise(now + 0.02, 0.19, 3400, 1.9, 0.075 + clamped * 0.03, out);
+
+          const jet = this.ctx.createOscillator();
+          const lp = this.ctx.createBiquadFilter();
+          const jg = this.ctx.createGain();
+          jet.type = 'sawtooth';
+          jet.frequency.setValueAtTime(220 + clamped * 90, now);
+          jet.frequency.exponentialRampToValueAtTime(880 + clamped * 440, now + 0.14);
+          jet.frequency.exponentialRampToValueAtTime(190, now + 0.30);
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(900, now);
+          lp.frequency.exponentialRampToValueAtTime(4200, now + 0.12);
+          lp.frequency.exponentialRampToValueAtTime(850, now + 0.30);
+          jg.gain.setValueAtTime(0.001, now);
+          jg.gain.linearRampToValueAtTime(0.095 + clamped * 0.03, now + 0.02);
+          jg.gain.exponentialRampToValueAtTime(0.0008, now + 0.32);
+          jet.connect(lp); lp.connect(jg); jg.connect(out);
+          if (space) jg.connect(space);
+          this.cleanupOnEnd(jet, [jet, lp, jg]);
+          jet.start(now); jet.stop(now + 0.34);
+        });
+      },
+      playKineticImpact(intensity = 0.9) {
+        if (EngineBridge.headless || !this.enabled) return;
+        const clamped = Math.max(0.3, Math.min(1.35, Number(intensity) || 0.9));
+        this.runWhenReady(() => {
+          const now = this.ctx.currentTime + 0.002;
+          const out = this.getSfxOut();
+          const space = this.getSpaceSend();
+          // Heavy sonic concussion drop
+          const sub = this.ctx.createOscillator();
+          const subG = this.ctx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(165 + clamped * 35, now);
+          sub.frequency.exponentialRampToValueAtTime(28, now + 0.38 + clamped * 0.08);
+          subG.gain.setValueAtTime(0.28 + clamped * 0.08, now);
+          subG.gain.exponentialRampToValueAtTime(0.0008, now + 0.44 + clamped * 0.08);
+          sub.connect(subG); subG.connect(out);
+          this.cleanupOnEnd(sub, [sub, subG]);
+          sub.start(now); sub.stop(now + 0.54);
+
+          // Metallic crunch + crystalline shatter bursts
+          this.playNoise(now, 0.28 + clamped * 0.06, 1750, 1.0, 0.16 + clamped * 0.04, out);
+          this.playNoise(now + 0.03, 0.22, 4600, 2.0, 0.10 + clamped * 0.03, out);
+
+          const ring = this.ctx.createOscillator();
+          const rg = this.ctx.createGain();
+          ring.type = 'triangle';
+          ring.frequency.setValueAtTime(520 + clamped * 160, now);
+          ring.frequency.exponentialRampToValueAtTime(92, now + 0.32);
+          rg.gain.setValueAtTime(0.095, now);
+          rg.gain.exponentialRampToValueAtTime(0.0008, now + 0.34);
+          ring.connect(rg); rg.connect(out);
+          if (space) rg.connect(space);
+          this.cleanupOnEnd(ring, [ring, rg]);
+          ring.start(now); ring.stop(now + 0.36);
         });
       }
     };
@@ -12847,6 +13072,7 @@
         CombatFX.holdUntil = 0;
         CombatFX.holdTimer = null;
         if (typeof CombatFX.clearDuelTracer === 'function') CombatFX.clearDuelTracer();
+        if (typeof CombatFX.stopDuelFX === 'function') CombatFX.stopDuelFX(true);
       }
       if (typeof clearActivePassDevice === 'function') {
         clearActivePassDevice(false);
@@ -14358,6 +14584,136 @@
         return node;
       },
       _tracerMode: null,
+      _duelRafIds: new Set(),
+      _flightRafIds: new Set(),
+      _startRafLoop(tickFn, bucket = 'duel') {
+        if (typeof requestAnimationFrame !== 'function' || EngineBridge.headless) return () => {};
+        const set = bucket === 'duel' ? this._duelRafIds : this._flightRafIds;
+        const capturedEpoch = typeof MatchTimer !== 'undefined' ? MatchTimer.epoch : 0;
+        const startTs = performance.now();
+        let active = true;
+        let rafId = 0;
+        const cancel = () => {
+          if (!active) return;
+          active = false;
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            set.delete(rafId);
+            rafId = 0;
+          }
+        };
+        const step = (now) => {
+          if (!active) return;
+          if (typeof MatchTimer !== 'undefined' && MatchTimer.epoch !== capturedEpoch) {
+            cancel();
+            return;
+          }
+          set.delete(rafId);
+          rafId = 0;
+          let keepGoing = false;
+          try {
+            keepGoing = tickFn(now - startTs, now) !== false;
+          } catch (e) {
+            keepGoing = false;
+          }
+          if (active && keepGoing) {
+            rafId = requestAnimationFrame(step);
+            set.add(rafId);
+          } else {
+            active = false;
+          }
+        };
+        rafId = requestAnimationFrame(step);
+        set.add(rafId);
+        return cancel;
+      },
+      stopDuelFX(includeFlights = false) {
+        for (const id of this._duelRafIds) cancelAnimationFrame(id);
+        this._duelRafIds.clear();
+        if (includeFlights) {
+          for (const id of this._flightRafIds) cancelAnimationFrame(id);
+          this._flightRafIds.clear();
+        }
+        const svg = this.getSvg();
+        if (!svg) return;
+        const clash = svg.querySelector('#duelClashGroup');
+        if (clash) clash.remove();
+        const hold = svg.querySelector('#chargedStoneGroup');
+        if (hold) hold.remove();
+      },
+      computeKineticProfile(opts = {}) {
+        const mode = opts.sourceMode || 'absorb';
+        const force = Math.max(0, Number(opts.force) || 0);
+        const payload = Math.max(0, Number(opts.payload) || 0);
+        const totalForce = Math.max(force, Number(opts.totalForce) || force);
+        const distPx = Math.max(40, Number(opts.distPx) || 200);
+        const reduced = (typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion());
+
+        if (mode === 'absorb' || (force === 0 && mode !== 'duel')) {
+          return {
+            tier: 'absorb',
+            isRocket: false,
+            isHyper: false,
+            force,
+            payload,
+            totalForce,
+            intensity: 0.2,
+            energyNorm: 0.25,
+            chargeMs: 0,
+            travelMs: reduced ? 240 : 460,
+            arcFactor: 0.13,
+            spiralCount: 1
+          };
+        }
+
+        const isRocket = (force >= 7) || (payload >= 5 && force >= 6);
+        const isHyper = (force >= 12) || (payload >= 9);
+        const tier = isHyper ? 'hyper' : (isRocket ? 'rocket' : (force >= 4 ? 'medium' : 'low'));
+        const intensity = Math.min(1.3, Math.max(0.18, force / 12));
+        const energyNorm = Math.min(1.4, Math.max(0.22, totalForce / 14));
+
+        // Velocity in 400x600 SVG units/sec scales directly with kinetic force
+        const speedPxPerSec = tier === 'hyper'
+          ? (1750 + Math.min(650, (force - 12) * 90))
+          : (tier === 'rocket'
+            ? (1220 + (force - 7) * 105)
+            : (tier === 'medium'
+              ? (760 + (force - 4) * 110)
+              : (340 + force * 55)));
+
+        const rawTravel = Math.round((distPx / speedPxPerSec) * 1000);
+        const travelMs = reduced
+          ? Math.max(120, Math.min(280, Math.round(rawTravel * 0.6)))
+          : (isRocket
+            ? Math.max(145, Math.min(290, rawTravel))
+            : (tier === 'medium'
+              ? Math.max(260, Math.min(430, rawTravel))
+              : Math.max(460, Math.min(680, rawTravel))));
+
+        const chargeMs = reduced
+          ? (isRocket ? 175 : 75)
+          : (tier === 'hyper' ? 470 : (tier === 'rocket' ? 390 : (tier === 'medium' ? 230 : 110)));
+
+        const arcFactor = isRocket ? 0 : (tier === 'medium' ? 0.028 : 0.085);
+        const spiralCount = tier === 'hyper' ? 5 : (tier === 'rocket' ? 4 : (tier === 'medium' ? 3 : 2));
+
+        return {
+          tier, isRocket, isHyper, force, payload, totalForce,
+          intensity, energyNorm, chargeMs, travelMs, arcFactor, spiralCount
+        };
+      },
+      _buildSpiralPath(cx, cy, rInner, rOuter, baseAngle, turns = 1.15, segs = 14) {
+        let d = '';
+        for (let i = 0; i <= segs; i++) {
+          const frac = i / segs;
+          const r = rInner + (rOuter - rInner) * frac;
+          const a = baseAngle + frac * Math.PI * 2 * turns;
+          const px = cx + Math.cos(a) * r;
+          const py = cy + Math.sin(a) * r;
+          d += (i === 0 ? 'M ' : ' L ') + `${px.toFixed(1)} ${py.toFixed(1)}`;
+        }
+        return d;
+      },
       clearDuelTracer(onlyMode = null) {
         if (onlyMode && this._tracerMode !== onlyMode) return;
         const svg = this.getSvg();
@@ -14366,28 +14722,41 @@
         if (old) old.remove();
         this._tracerMode = null;
       },
-      _drawTracerXY(x1, y1, x2, y2, mode = 'duel') {
+      _drawTracerXY(x1, y1, x2, y2, mode = 'duel', previewForceEP = 0) {
         const svg = this.getSvg();
         if (!svg) return;
         this.clearDuelTracer();
         this._tracerMode = mode;
         const g = this.el('g', { id: 'duelTracerGroup' });
+        const boost = Math.max(0, Math.min(4, Number(previewForceEP) || 0));
+        const outerW = 10 + boost * 3.5;
+        const innerW = 3.5 + boost * 0.85;
+        const auraR = 11 + boost * 4.5;
+        const hotCol = boost >= 3 ? '#fbbf24' : '#fb7185';
         g.appendChild(this.el('line', {
           x1, y1, x2, y2,
-          stroke: 'rgba(244,63,94,0.35)',
-          'stroke-width': 12,
+          stroke: boost >= 3 ? 'rgba(251,191,36,0.34)' : 'rgba(244,63,94,0.35)',
+          'stroke-width': outerW,
           'stroke-linecap': 'round',
-          filter: 'url(#fxGlow)'
+          filter: boost >= 3 ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
         }));
         g.appendChild(this.el('line', {
           x1, y1, x2, y2,
-          stroke: '#fb7185',
-          'stroke-width': 4,
+          stroke: hotCol,
+          'stroke-width': innerW,
           'stroke-dasharray': '10 7',
           'stroke-linecap': 'round'
         }));
+        if (boost > 0) {
+          g.appendChild(this.el('circle', {
+            cx: x1, cy: y1, r: auraR,
+            fill: boost >= 3 ? 'rgba(251,191,36,0.20)' : 'rgba(244,63,94,0.18)',
+            stroke: hotCol, 'stroke-width': 2.2, 'stroke-dasharray': '7 5',
+            filter: 'url(#fxGlow)'
+          }));
+        }
         g.appendChild(this.el('circle', {
-          cx: x1, cy: y1, r: 9,
+          cx: x1, cy: y1, r: 9 + boost * 1.1,
           fill: 'none', stroke: '#f43f5e', 'stroke-width': 3
         }));
         g.appendChild(this.el('circle', {
@@ -14404,13 +14773,15 @@
         const rightY = ay - Math.sin(angle + 0.55) * 16;
         g.appendChild(this.el('polygon', {
           points: `${ax},${ay} ${leftX},${leftY} ${rightX},${rightY}`,
-          fill: '#fb7185'
+          fill: hotCol
         }));
         svg.appendChild(g);
       },
-      setDuelTracer(nr, nc, targetHero, mode = 'duel') {
+      setDuelTracer(nr, nc, targetHero, mode = 'duel', previewForceEP = 0) {
         if (!targetHero) return;
-        this._drawTracerXY(nc * 100, nr * 100, targetHero.col * 100 + 50, targetHero.row * 100 + 50, mode);
+        const nXY = this.nodeXY(nr, nc);
+        const hXY = this.cellXY(targetHero.row, targetHero.col);
+        this._drawTracerXY(nXY.x, nXY.y, hXY.x, hXY.y, mode, previewForceEP);
       },
       setTelepathrowTracer(srcRow, srcCol, fromOrbit, targetRow, targetCol) {
         const x1 = fromOrbit ? (srcCol * 100 + 50) : (srcCol * 100);
@@ -14418,6 +14789,426 @@
         const x2 = targetCol * 100 + 50;
         const y2 = targetRow * 100 + 50;
         this._drawTracerXY(x1, y1, x2, y2, 'telepathrow');
+      },
+      startDuelTugOfWar({ pA, stanceA, rollA, pB, stanceB, rollB, net, nr, nc }) {
+        const svg = this.getSvg();
+        if (!svg || EngineBridge.headless) return;
+        this.stopDuelFX(false);
+        this.clearDuelTracer();
+
+        const reduced = (typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion());
+        const stoneBase = this.nodeXY(nr, nc);
+        const heroA = (pA && pA.hero) ? this.cellXY(pA.hero.row, pA.hero.col) : { x: 200, y: 550 };
+        const heroB = (pB && pB.hero) ? this.cellXY(pB.hero.row, pB.hero.col) : { x: 200, y: 50 };
+        const totalForce = Math.max(0, (rollA || 0) + (rollB || 0));
+        const mag = Math.abs(net || 0);
+        const energyNorm = Math.min(1.4, Math.max(0.12, totalForce / 14));
+        const netNorm = Math.min(1.3, mag / 12);
+
+        const g = this.el('g', { id: 'duelClashGroup' });
+
+        // Determine net tug direction (toward target hero when net != 0)
+        const targetHeroXY = net > 0 ? heroB : (net < 0 ? heroA : heroB);
+        const tdx = targetHeroXY.x - stoneBase.x;
+        const tdy = targetHeroXY.y - stoneBase.y;
+        const tlen = Math.hypot(tdx, tdy) || 1;
+        const tugUx = tdx / tlen;
+        const tugUy = tdy / tlen;
+
+        // Build per-hero force beam rigs
+        const makeBeamRig = (player, heroXY, stance, roll) => {
+          const isP1 = player && player.id === 1;
+          const mainCol = isP1 ? '#fbbf24' : '#c084fc';
+          const brightCol = isP1 ? '#fef08a' : '#f5d0fe';
+          const stanceCol = stance === 'pull' ? '#34d399' : (stance === 'push' ? '#fb7185' : '#64748b');
+          const rNorm = Math.min(1.35, Math.max(0, (roll || 0) / 10));
+          const active = (roll || 0) > 0 && stance !== 'none';
+
+          const bg = this.el('g');
+          if (!active) {
+            const faint = this.el('line', {
+              x1: heroXY.x, y1: heroXY.y, x2: stoneBase.x, y2: stoneBase.y,
+              stroke: 'rgba(148,163,184,0.22)', 'stroke-width': '1.6', 'stroke-dasharray': '4 7'
+            });
+            bg.appendChild(faint);
+            g.appendChild(bg);
+            return { active: false };
+          }
+
+          const heroHalo = this.el('circle', {
+            cx: heroXY.x, cy: heroXY.y, r: 22 + rNorm * 14,
+            fill: isP1 ? 'rgba(251,191,36,0.16)' : 'rgba(192,132,252,0.18)',
+            stroke: mainCol, 'stroke-width': (2 + rNorm * 1.8).toFixed(1),
+            filter: 'url(#fxGlow)'
+          });
+          const outerBeam = this.el('line', {
+            x1: heroXY.x, y1: heroXY.y, x2: stoneBase.x, y2: stoneBase.y,
+            stroke: mainCol, 'stroke-width': (6 + rNorm * 12).toFixed(1),
+            'stroke-linecap': 'round', opacity: (0.28 + rNorm * 0.28).toFixed(2),
+            filter: rNorm > 0.7 ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
+          });
+          const midBeam = this.el('line', {
+            x1: heroXY.x, y1: heroXY.y, x2: stoneBase.x, y2: stoneBase.y,
+            stroke: stanceCol, 'stroke-width': (2.6 + rNorm * 4.2).toFixed(1),
+            'stroke-linecap': 'round', opacity: '0.88',
+            filter: 'url(#fxGlow)'
+          });
+          const coreBeam = this.el('line', {
+            x1: heroXY.x, y1: heroXY.y, x2: stoneBase.x, y2: stoneBase.y,
+            stroke: '#ffffff', 'stroke-width': (1.2 + rNorm * 2.0).toFixed(1),
+            'stroke-linecap': 'round', opacity: '0.92'
+          });
+          const crackle = this.el('path', {
+            d: '', fill: 'none', stroke: brightCol,
+            'stroke-width': (1.4 + rNorm * 1.4).toFixed(1),
+            'stroke-linecap': 'round', filter: 'url(#fxGlow)', opacity: '0.9'
+          });
+          bg.appendChild(heroHalo);
+          bg.appendChild(outerBeam);
+          bg.appendChild(midBeam);
+          bg.appendChild(coreBeam);
+          bg.appendChild(crackle);
+
+          // Animated directional force chevrons showing push (Hero->Stone) or pull (Stone->Hero)
+          const chevCount = Math.min(5, Math.max(2, 1 + Math.ceil((roll || 0) / 3)));
+          const chevrons = [];
+          for (let i = 0; i < chevCount; i++) {
+            const ch = this.el('path', {
+              d: '', fill: 'none', stroke: i % 2 === 0 ? '#ffffff' : stanceCol,
+              'stroke-width': (2.2 + rNorm * 1.4).toFixed(1),
+              'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+              filter: 'url(#fxGlow)'
+            });
+            bg.appendChild(ch);
+            chevrons.push(ch);
+          }
+
+          // Miniature on-board force pill along the beam near the Hero
+          const bdx = stoneBase.x - heroXY.x;
+          const bdy = stoneBase.y - heroXY.y;
+          const bx = heroXY.x + bdx * 0.34;
+          const by = heroXY.y + bdy * 0.34;
+          const pillG = this.el('g');
+          const pillW = 42, pillH = 18;
+          pillG.appendChild(this.el('rect', {
+            x: (bx - pillW / 2).toFixed(1), y: (by - pillH / 2).toFixed(1),
+            width: pillW, height: pillH, rx: 9,
+            fill: 'rgba(6,10,20,0.92)', stroke: mainCol, 'stroke-width': '1.6',
+            filter: 'url(#fxGlow)'
+          }));
+          const arrowChar = stance === 'push' ? '▲' : '▼';
+          const pillTxt = this.el('text', {
+            x: bx.toFixed(1), y: (by + 4).toFixed(1),
+            'text-anchor': 'middle', 'font-size': '10.5', 'font-weight': '900',
+            'font-family': 'ui-monospace, monospace', fill: brightCol
+          });
+          pillTxt.textContent = `${arrowChar}${roll}`;
+          pillG.appendChild(pillTxt);
+          bg.appendChild(pillG);
+
+          g.appendChild(bg);
+          return {
+            active: true, heroXY, stance, roll, rNorm,
+            heroHalo, outerBeam, midBeam, coreBeam, crackle, chevrons
+          };
+        };
+
+        const rigA = makeBeamRig(pA, heroA, stanceA, rollA);
+        const rigB = makeBeamRig(pB, heroB, stanceB, rollB);
+
+        // Glowing, spiraling contested stone rig
+        const stoneG = this.el('g');
+        const outerCorona = this.el('circle', {
+          cx: stoneBase.x, cy: stoneBase.y, r: (24 + energyNorm * 28).toFixed(1),
+          fill: totalForce >= 10 ? 'rgba(251,191,36,0.28)' : 'rgba(244,63,94,0.26)',
+          stroke: totalForce >= 12 ? '#fef08a' : '#fb7185',
+          'stroke-width': (2 + energyNorm * 2.2).toFixed(1),
+          filter: totalForce >= 7 ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
+        });
+        const midAura = this.el('circle', {
+          cx: stoneBase.x, cy: stoneBase.y, r: (16 + energyNorm * 13).toFixed(1),
+          fill: totalForce >= 8 ? 'rgba(254,240,138,0.34)' : 'rgba(251,113,133,0.32)',
+          filter: 'url(#fxGlow)'
+        });
+        stoneG.appendChild(outerCorona);
+        stoneG.appendChild(midAura);
+
+        // Procedural spiraling energy arms around the stone
+        const spiralCount = Math.min(5, Math.max(2, 1 + Math.ceil(totalForce / 4)));
+        const spiralColors = [];
+        for (let i = 0; i < spiralCount; i++) {
+          if (rollA > 0 && rollB > 0) {
+            spiralColors.push(i % 3 === 0 ? '#fef08a' : (i % 3 === 1 ? '#e879f9' : '#fb7185'));
+          } else if (rollA > 0) {
+            spiralColors.push(i % 2 === 0 ? '#fde047' : '#fb7185');
+          } else if (rollB > 0) {
+            spiralColors.push(i % 2 === 0 ? '#d8b4fe' : '#fb7185');
+          } else {
+            spiralColors.push('#fb7185');
+          }
+        }
+        const spiralPaths = [];
+        for (let i = 0; i < spiralCount; i++) {
+          const sp = this.el('path', {
+            d: '', fill: 'none', stroke: spiralColors[i],
+            'stroke-width': (1.8 + energyNorm * 1.9).toFixed(1),
+            'stroke-linecap': 'round', opacity: '0.92',
+            filter: totalForce >= 8 ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
+          });
+          stoneG.appendChild(sp);
+          spiralPaths.push(sp);
+        }
+
+        // Orbiting plasma motes spiraling tightly around stone
+        const moteCount = Math.min(10, Math.max(3, Math.round(3 + totalForce * 0.45)));
+        const motes = [];
+        for (let i = 0; i < moteCount; i++) {
+          const m = this.el('circle', {
+            cx: stoneBase.x, cy: stoneBase.y, r: (1.8 + (i % 2) * 1.3 + energyNorm * 0.8).toFixed(1),
+            fill: i % 3 === 0 ? '#ffffff' : spiralColors[i % spiralColors.length],
+            filter: 'url(#fxGlow)'
+          });
+          stoneG.appendChild(m);
+          motes.push(m);
+        }
+
+        // Stone incandescent core
+        const stoneCore = this.el('circle', {
+          cx: stoneBase.x, cy: stoneBase.y, r: (11 + energyNorm * 3.2).toFixed(1),
+          fill: totalForce >= 6 ? 'url(#fxStoneCoreHot)' : '#e11d48',
+          stroke: totalForce >= 10 ? '#ffffff' : '#fecdd3',
+          'stroke-width': (2.5 + energyNorm * 1.1).toFixed(1),
+          filter: totalForce >= 7 ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
+        });
+        const stoneFlashCore = this.el('circle', {
+          cx: stoneBase.x, cy: stoneBase.y, r: (4 + energyNorm * 4.5).toFixed(1),
+          fill: '#ffffff', opacity: Math.min(0.95, 0.25 + energyNorm * 0.55).toFixed(2)
+        });
+        stoneG.appendChild(stoneCore);
+        stoneG.appendChild(stoneFlashCore);
+        g.appendChild(stoneG);
+        svg.appendChild(g);
+
+        const updateBeam = (rig, sx, sy, sec) => {
+          if (!rig.active) return;
+          const x1 = rig.heroXY.x, y1 = rig.heroXY.y;
+          const dx = sx - x1, dy = sy - y1;
+          const len = Math.hypot(dx, dy) || 1;
+          const ux = dx / len, uy = dy / len;
+          const px = -uy, py = ux;
+
+          const pulse = 1 + Math.sin(sec * (10 + rig.rNorm * 8)) * 0.14;
+          rig.outerBeam.setAttribute('x2', sx.toFixed(1));
+          rig.outerBeam.setAttribute('y2', sy.toFixed(1));
+          rig.outerBeam.setAttribute('stroke-width', ((6 + rig.rNorm * 12) * pulse).toFixed(1));
+          rig.midBeam.setAttribute('x2', sx.toFixed(1));
+          rig.midBeam.setAttribute('y2', sy.toFixed(1));
+          rig.coreBeam.setAttribute('x2', sx.toFixed(1));
+          rig.coreBeam.setAttribute('y2', sy.toFixed(1));
+          rig.heroHalo.setAttribute('r', ((22 + rig.rNorm * 13) * (0.94 + Math.sin(sec * 8) * 0.08)).toFixed(1));
+
+          // Crackle lightning filament
+          const segs = 7;
+          let cd = `M ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+          const amp = reduced ? 2.5 : (4 + rig.rNorm * 11);
+          for (let i = 1; i < segs; i++) {
+            const frac = i / segs;
+            const env = Math.sin(frac * Math.PI);
+            const wave = Math.sin(sec * (24 + rig.rNorm * 14) + i * 2.7) * amp * env;
+            const cx = x1 + dx * frac + px * wave;
+            const cy = y1 + dy * frac + py * wave;
+            cd += ` L ${cx.toFixed(1)} ${cy.toFixed(1)}`;
+          }
+          cd += ` L ${sx.toFixed(1)} ${sy.toFixed(1)}`;
+          rig.crackle.setAttribute('d', cd);
+
+          // Directional force chevrons
+          const flowSpeed = reduced ? 0.55 : (1.1 + rig.rNorm * 1.45);
+          const dirSign = rig.stance === 'push' ? 1 : -1;
+          const chevSize = 6.5 + rig.rNorm * 4.5;
+          rig.chevrons.forEach((ch, idx) => {
+            let phase = (sec * flowSpeed + idx / rig.chevrons.length) % 1;
+            if (dirSign < 0) phase = 1 - phase;
+            const f = 0.14 + phase * 0.72;
+            const cx = x1 + dx * f;
+            const cy = y1 + dy * f;
+            const tipX = cx + ux * dirSign * chevSize * 0.85;
+            const tipY = cy + uy * dirSign * chevSize * 0.85;
+            const wingBackX = cx - ux * dirSign * chevSize * 0.55;
+            const wingBackY = cy - uy * dirSign * chevSize * 0.55;
+            const w1x = wingBackX + px * chevSize;
+            const w1y = wingBackY + py * chevSize;
+            const w2x = wingBackX - px * chevSize;
+            const w2y = wingBackY - py * chevSize;
+            ch.setAttribute('d', `M ${w1x.toFixed(1)} ${w1y.toFixed(1)} L ${tipX.toFixed(1)} ${tipY.toFixed(1)} L ${w2x.toFixed(1)} ${w2y.toFixed(1)}`);
+            const alpha = Math.sin(phase * Math.PI) * 0.95;
+            ch.setAttribute('opacity', Math.max(0.08, alpha).toFixed(2));
+          });
+        };
+
+        this._startRafLoop((elapsedMs) => {
+          if (!g.parentNode) return false;
+          const sec = elapsedMs / 1000;
+          // Escalating physical tug-of-war strain + vibration
+          const ramp = Math.min(1, sec / 1.15);
+          const jitterAmp = reduced ? 0.4 : (0.9 + energyNorm * 3.8 * (0.5 + 0.5 * ramp));
+          const jx = Math.sin(sec * 57) * jitterAmp + Math.cos(sec * 83) * jitterAmp * 0.5;
+          const jy = Math.cos(sec * 63) * jitterAmp + Math.sin(sec * 91) * jitterAmp * 0.5;
+          const strainDist = net === 0
+            ? Math.sin(sec * 9.5) * (3 + energyNorm * 4)
+            : (Math.sin(sec * 7.5) * 4.5 * (1 - ramp * 0.45) + ramp * Math.min(15, 4 + netNorm * 11));
+          const sx = stoneBase.x + tugUx * strainDist + jx;
+          const sy = stoneBase.y + tugUy * strainDist + jy;
+
+          updateBeam(rigA, sx, sy, sec);
+          updateBeam(rigB, sx, sy, sec);
+
+          const glowPulse = 1 + Math.sin(sec * (8 + energyNorm * 7)) * 0.14;
+          outerCorona.setAttribute('cx', sx.toFixed(1));
+          outerCorona.setAttribute('cy', sy.toFixed(1));
+          outerCorona.setAttribute('r', ((24 + energyNorm * 28) * glowPulse).toFixed(1));
+          midAura.setAttribute('cx', sx.toFixed(1));
+          midAura.setAttribute('cy', sy.toFixed(1));
+          midAura.setAttribute('r', ((16 + energyNorm * 13) * (0.95 + Math.cos(sec * 12) * 0.12)).toFixed(1));
+          stoneCore.setAttribute('cx', sx.toFixed(1));
+          stoneCore.setAttribute('cy', sy.toFixed(1));
+          stoneCore.setAttribute('r', ((11 + energyNorm * 3.2) * (0.96 + Math.sin(sec * 16) * 0.08)).toFixed(1));
+          stoneFlashCore.setAttribute('cx', sx.toFixed(1));
+          stoneFlashCore.setAttribute('cy', sy.toFixed(1));
+
+          // Rotating procedural spiral arms
+          const spinRate = reduced ? 1.6 : (3.4 + energyNorm * 6.4);
+          const rOuter = (28 + energyNorm * 26) * (0.94 + Math.sin(sec * 6) * 0.08);
+          spiralPaths.forEach((sp, idx) => {
+            const baseAng = sec * spinRate + (idx * Math.PI * 2) / spiralCount;
+            sp.setAttribute('d', this._buildSpiralPath(sx, sy, 9.5, rOuter, baseAng, 0.95 + energyNorm * 0.3, 12));
+          });
+
+          // Orbiting plasma motes
+          motes.forEach((m, idx) => {
+            const a = sec * (spinRate * 1.25 + (idx % 3) * 0.7) + (idx * Math.PI * 2) / moteCount;
+            const rad = 16 + energyNorm * 16 + Math.sin(sec * 5 + idx) * 7;
+            m.setAttribute('cx', (sx + Math.cos(a) * rad).toFixed(1));
+            m.setAttribute('cy', (sy + Math.sin(a) * rad * 0.88).toFixed(1));
+          });
+          return true;
+        }, 'duel');
+      },
+      startChargedStoneHold(stoneXY, targetXY, profile) {
+        const svg = this.getSvg();
+        if (!svg || EngineBridge.headless) return;
+        this.stopDuelFX(false);
+        this.clearDuelTracer();
+
+        const reduced = (typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion());
+        const energyNorm = Math.min(1.4, (profile && profile.energyNorm) || 0.7);
+        const isRocket = !!(profile && profile.isRocket);
+        const spiralCount = Math.min(5, Math.max(2, (profile && profile.spiralCount) || 3));
+
+        const g = this.el('g', { id: 'chargedStoneGroup' });
+        const dx = targetXY.x - stoneXY.x;
+        const dy = targetXY.y - stoneXY.y;
+        const angle = Math.atan2(dy, dx);
+
+        // Aimed kinetic vector lock line
+        const aimGlow = this.el('line', {
+          x1: stoneXY.x, y1: stoneXY.y, x2: targetXY.x, y2: targetXY.y,
+          stroke: isRocket ? 'rgba(251,191,36,0.42)' : 'rgba(244,63,94,0.34)',
+          'stroke-width': isRocket ? '14' : '10', 'stroke-linecap': 'round',
+          filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
+        });
+        const aimLine = this.el('line', {
+          x1: stoneXY.x, y1: stoneXY.y, x2: targetXY.x, y2: targetXY.y,
+          stroke: isRocket ? '#fde047' : '#fb7185',
+          'stroke-width': isRocket ? '4' : '3', 'stroke-dasharray': '12 7',
+          'stroke-linecap': 'round'
+        });
+        const targetReticle = this.el('circle', {
+          cx: targetXY.x, cy: targetXY.y, r: 22,
+          fill: 'rgba(244,63,94,0.16)', stroke: isRocket ? '#fbbf24' : '#fb7185',
+          'stroke-width': '3', 'stroke-dasharray': '8 5', filter: 'url(#fxGlow)'
+        });
+        const ax = targetXY.x - Math.cos(angle) * 24;
+        const ay = targetXY.y - Math.sin(angle) * 24;
+        const arrow = this.el('polygon', {
+          points: `${ax.toFixed(1)},${ay.toFixed(1)} ${(ax - Math.cos(angle - 0.55) * 16).toFixed(1)},${(ay - Math.sin(angle - 0.55) * 16).toFixed(1)} ${(ax - Math.cos(angle + 0.55) * 16).toFixed(1)},${(ay - Math.sin(angle + 0.55) * 16).toFixed(1)}`,
+          fill: isRocket ? '#fde047' : '#fb7185', filter: 'url(#fxGlow)'
+        });
+        g.appendChild(aimGlow);
+        g.appendChild(aimLine);
+        g.appendChild(targetReticle);
+        g.appendChild(arrow);
+
+        const corona = this.el('circle', {
+          cx: stoneXY.x, cy: stoneXY.y, r: (24 + energyNorm * 22).toFixed(1),
+          fill: isRocket ? 'rgba(251,191,36,0.3)' : 'rgba(244,63,94,0.26)',
+          stroke: isRocket ? '#fef08a' : '#fb7185', 'stroke-width': '2.5',
+          filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
+        });
+        g.appendChild(corona);
+
+        const spirals = [];
+        for (let i = 0; i < spiralCount; i++) {
+          const sp = this.el('path', {
+            d: '', fill: 'none',
+            stroke: i % 2 === 0 ? (isRocket ? '#fef08a' : '#fda4af') : '#fb7185',
+            'stroke-width': (2 + energyNorm * 1.6).toFixed(1),
+            'stroke-linecap': 'round', filter: 'url(#fxGlow)'
+          });
+          g.appendChild(sp);
+          spirals.push(sp);
+        }
+
+        const core = this.el('circle', {
+          cx: stoneXY.x, cy: stoneXY.y, r: (12 + energyNorm * 2.5).toFixed(1),
+          fill: isRocket ? 'url(#fxStoneCoreHot)' : '#e11d48',
+          stroke: '#ffffff', 'stroke-width': '2.8',
+          filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
+        });
+        g.appendChild(core);
+        svg.appendChild(g);
+
+        this._startRafLoop((elapsedMs) => {
+          if (!g.parentNode) return false;
+          const sec = elapsedMs / 1000;
+          const jitter = reduced ? 0.3 : (1.2 + energyNorm * 3.0);
+          const sx = stoneXY.x + Math.sin(sec * 64) * jitter;
+          const sy = stoneXY.y + Math.cos(sec * 71) * jitter;
+          aimLine.setAttribute('stroke-dashoffset', (-sec * (isRocket ? 120 : 65)).toFixed(1));
+          corona.setAttribute('cx', sx.toFixed(1));
+          corona.setAttribute('cy', sy.toFixed(1));
+          corona.setAttribute('r', ((24 + energyNorm * 22) * (0.92 + Math.sin(sec * 12) * 0.12)).toFixed(1));
+          core.setAttribute('cx', sx.toFixed(1));
+          core.setAttribute('cy', sy.toFixed(1));
+          const spin = reduced ? 2.0 : (5.5 + energyNorm * 6.5);
+          spirals.forEach((sp, idx) => {
+            sp.setAttribute('d', this._buildSpiralPath(sx, sy, 9, 26 + energyNorm * 20, sec * spin + (idx * Math.PI * 2) / spiralCount, 1.05, 11));
+          });
+          return true;
+        }, 'duel');
+      },
+      playDuelStalemateBurst(centerXY, totalForce = 4) {
+        const svg = this.getSvg();
+        if (!svg || EngineBridge.headless) return;
+        const g = this.el('g');
+        const scale = Math.min(1.5, 0.7 + (totalForce || 0) / 14);
+        const r1 = this.el('circle', {
+          cx: centerXY.x, cy: centerXY.y, r: (34 * scale).toFixed(1),
+          fill: 'rgba(255,255,255,0.22)', stroke: '#fbbf24', 'stroke-width': '3.5',
+          filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+          style: 'animation: fxStalematePulse 460ms ease-out forwards;'
+        });
+        const r2 = this.el('circle', {
+          cx: centerXY.x, cy: centerXY.y, r: (46 * scale).toFixed(1),
+          fill: 'none', stroke: '#c084fc', 'stroke-width': '3',
+          'stroke-dasharray': '10 6', filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+          style: 'animation: fxStalematePulse 540ms 50ms ease-out forwards;'
+        });
+        g.appendChild(r1);
+        g.appendChild(r2);
+        this.spawn(g, 620);
+        this.spawnSparks(centerXY.x, centerXY.y, '#fbbf24', Math.round(6 + scale * 4), 40 * scale, 420);
+        this.spawnSparks(centerXY.x, centerXY.y, '#c084fc', Math.round(6 + scale * 4), 40 * scale, 420);
       },
       spawn(node, durationMs = 450) {
         const svg = this.getSvg();
@@ -14455,138 +15246,548 @@
         }
         return { x: nc * 100, y: nr * 100 };
       },
-      playRedStoneTravel(startXY, endXY, durationMs, onArrive) {
+      playRedStoneCharge(originXY, targetXY, profile, onCharged) {
+        const svg = this.getSvg();
+        if (!svg || EngineBridge.headless || !profile || profile.chargeMs <= 0) {
+          if (onCharged) onCharged();
+          return;
+        }
+        const dur = profile.chargeMs;
+        const reduced = (typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion());
+        const isRocket = !!profile.isRocket;
+        const isHyper = !!profile.isHyper;
+        const eNorm = profile.energyNorm || 0.5;
+        const spiralCount = Math.max(2, profile.spiralCount || 3);
+
+        if (profile.tier !== 'low' && typeof SFX !== 'undefined' && typeof SFX.playKineticCharge === 'function') {
+          SFX.playKineticCharge(profile.intensity, dur);
+        }
+
+        const g = this.el('g');
+        const dx = targetXY.x - originXY.x;
+        const dy = targetXY.y - originXY.y;
+
+        // Flickering ballistic lock-on sightline during rocket/medium charge
+        let sight = null;
+        if (profile.tier !== 'low') {
+          sight = this.el('line', {
+            x1: originXY.x, y1: originXY.y, x2: targetXY.x, y2: targetXY.y,
+            stroke: isRocket ? '#fde047' : '#fb7185',
+            'stroke-width': isHyper ? '3.5' : (isRocket ? '2.6' : '1.8'),
+            'stroke-dasharray': '10 7', opacity: '0.72',
+            filter: 'url(#fxGlow)'
+          });
+          g.appendChild(sight);
+        }
+
+        // Converging containment rings snapping into the stone
+        const ringCount = isHyper ? 3 : (isRocket ? 2 : 1);
+        for (let i = 0; i < ringCount; i++) {
+          const ring = this.el('circle', {
+            cx: originXY.x, cy: originXY.y, r: (36 + i * 16 + eNorm * 14).toFixed(1),
+            fill: 'none', stroke: i === 0 ? '#fef08a' : (i === 1 ? '#fb7185' : '#c084fc'),
+            'stroke-width': isRocket ? '3.2' : '2.2', 'stroke-dasharray': '12 7',
+            filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)',
+            class: 'fx-anim-origin',
+            style: `animation: fxPlatChargeRing ${Math.max(120, Math.round(dur * 0.9))}ms ${i * 55}ms cubic-bezier(0.35,0,0.2,1) forwards;`
+          });
+          g.appendChild(ring);
+        }
+
+        const corona = this.el('circle', {
+          cx: originXY.x, cy: originXY.y, r: '22',
+          fill: isRocket ? 'rgba(251,191,36,0.34)' : 'rgba(244,63,94,0.28)',
+          stroke: isRocket ? '#fef08a' : '#fb7185', 'stroke-width': '2.6',
+          filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
+        });
+        g.appendChild(corona);
+
+        const spirals = [];
+        for (let i = 0; i < spiralCount; i++) {
+          const sp = this.el('path', {
+            d: '', fill: 'none',
+            stroke: i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? '#fde047' : '#fb7185'),
+            'stroke-width': (2 + eNorm * 1.8).toFixed(1),
+            'stroke-linecap': 'round',
+            filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
+          });
+          g.appendChild(sp);
+          spirals.push(sp);
+        }
+
+        const core = this.el('circle', {
+          cx: originXY.x, cy: originXY.y, r: '12',
+          fill: isRocket ? 'url(#fxStoneCoreHot)' : '#e11d48',
+          stroke: '#ffffff', 'stroke-width': '3',
+          filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
+        });
+        g.appendChild(core);
+        svg.appendChild(g);
+
+        let done = false;
+        const finishCharge = () => {
+          if (done) return;
+          done = true;
+          if (g.parentNode) g.remove();
+          if (onCharged) onCharged();
+        };
+
+        this._startRafLoop((elapsedMs) => {
+          const p = Math.min(1, elapsedMs / dur);
+          // Anticipation compression snap in the final 16% before ignition
+          const compress = p > 0.84 ? (1 - ((p - 0.84) / 0.16) * 0.45) : (1 + p * (isRocket ? 0.48 : 0.25));
+          const jitter = reduced ? 0.4 : ((1.5 + eNorm * 4.5) * p * (p > 0.86 ? 0.35 : 1));
+          const sx = originXY.x + Math.sin(elapsedMs * 0.085) * jitter;
+          const sy = originXY.y + Math.cos(elapsedMs * 0.097) * jitter;
+
+          if (sight) {
+            sight.setAttribute('stroke-dashoffset', (-elapsedMs * (isRocket ? 0.28 : 0.14)).toFixed(1));
+            sight.setAttribute('opacity', (0.35 + p * 0.6).toFixed(2));
+          }
+
+          corona.setAttribute('cx', sx.toFixed(1));
+          corona.setAttribute('cy', sy.toFixed(1));
+          corona.setAttribute('r', ((22 + eNorm * 26 * p) * compress).toFixed(1));
+          core.setAttribute('cx', sx.toFixed(1));
+          core.setAttribute('cy', sy.toFixed(1));
+          core.setAttribute('r', ((11.5 + eNorm * 3.5 * p) * compress).toFixed(1));
+
+          // Tightening, accelerating energy vortex spirals
+          const rOuter = Math.max(12, (46 + eNorm * 22) * (1 - p * 0.72));
+          const rInner = Math.max(6, 10 * compress);
+          const spinAngle = (elapsedMs / 1000) * (6 + p * (isRocket ? 18 : 10));
+          spirals.forEach((sp, idx) => {
+            const ang = spinAngle + (idx * Math.PI * 2) / spiralCount;
+            sp.setAttribute('d', this._buildSpiralPath(sx, sy, rInner, rOuter, ang, 1.05 + p * 0.45, 11));
+            sp.setAttribute('opacity', (0.55 + p * 0.45).toFixed(2));
+          });
+
+          if (p >= 1) {
+            finishCharge();
+            return false;
+          }
+          return true;
+        }, 'flight');
+
+        // Safety fallback timer in case rAF is throttled in background tab
+        MatchTimer.after(dur + 80, finishCharge, { tag: 'fx' });
+      },
+      playRedStoneTravel(startXY, endXY, profileOrDuration, onArrive) {
         const svg = this.getSvg();
         if (!svg || EngineBridge.headless) {
           if (onArrive) onArrive();
           return;
         }
-        const g = this.el('g');
         const dx = endXY.x - startXY.x;
         const dy = endXY.y - startXY.y;
-        const cx = (startXY.x + endXY.x) / 2 - dy * 0.14;
-        const cy = (startXY.y + endXY.y) / 2 + dx * 0.14;
+        const dist = Math.hypot(dx, dy) || 1;
+        const profile = (typeof profileOrDuration === 'object' && profileOrDuration !== null)
+          ? profileOrDuration
+          : {
+            tier: 'absorb', isRocket: false, isHyper: false, force: 0, payload: 0,
+            totalForce: 0, intensity: 0.25, energyNorm: 0.25, chargeMs: 0,
+            travelMs: Math.max(120, Number(profileOrDuration) || 520), arcFactor: 0.13, spiralCount: 1
+          };
 
-        const trail = this.el('path', {
-          d: `M ${startXY.x.toFixed(1)} ${startXY.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${endXY.x.toFixed(1)} ${endXY.y.toFixed(1)}`,
-          fill: 'none', stroke: '#f43f5e', 'stroke-width': '5', 'stroke-linecap': 'round',
-          'stroke-dasharray': '10 8', opacity: '0.7', filter: 'url(#fxGlow)'
+        const dur = Math.max(110, profile.travelMs || 460);
+        const isRocket = !!profile.isRocket;
+        const isHyper = !!profile.isHyper;
+        const isMedium = profile.tier === 'medium';
+        const intensity = profile.intensity || 0.3;
+        const reduced = (typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion());
+
+        const ux = dx / dist;
+        const uy = dy / dist;
+        const pxNorm = -uy;
+        const pyNorm = ux;
+        const baseAngle = Math.atan2(dy, dx);
+        const cx = (startXY.x + endXY.x) / 2 - dy * (profile.arcFactor || 0);
+        const cy = (startXY.y + endXY.y) / 2 + dx * (profile.arcFactor || 0);
+
+        // Explosive Rocket Ignition Burst at origin!
+        if (isRocket) {
+          const ignG = this.el('g');
+          const blastRing = this.el('circle', {
+            cx: startXY.x, cy: startXY.y, r: isHyper ? 48 : 36,
+            fill: 'rgba(254,240,138,0.28)', stroke: '#fde047',
+            'stroke-width': isHyper ? '5' : '3.8',
+            filter: 'url(#fxGlowIntense)', class: 'fx-anim-origin',
+            style: 'animation: fxRocketFlare 360ms cubic-bezier(0.16,1,0.3,1) forwards;'
+          });
+          ignG.appendChild(blastRing);
+          const launchCore = this.el('circle', {
+            cx: startXY.x, cy: startXY.y, r: isHyper ? 24 : 18,
+            fill: '#ffffff', opacity: '0.96',
+            class: 'fx-anim-origin',
+            style: 'animation: fxFlashPop 220ms ease-out forwards;'
+          });
+          ignG.appendChild(launchCore);
+          // Backwards exhaust kick sparks opposite the launch direction
+          const kickCount = isHyper ? 12 : 8;
+          for (let i = 0; i < kickCount; i++) {
+            const spreadAng = baseAngle + Math.PI + (Math.random() - 0.5) * 1.15;
+            const kickDist = 28 + Math.random() * (isHyper ? 52 : 34);
+            const sp = this.el('line', {
+              x1: startXY.x, y1: startXY.y,
+              x2: (startXY.x + Math.cos(spreadAng) * 10).toFixed(1),
+              y2: (startXY.y + Math.sin(spreadAng) * 10).toFixed(1),
+              stroke: i % 2 === 0 ? '#fef08a' : '#fb7185',
+              'stroke-width': isHyper ? '3' : '2.3', 'stroke-linecap': 'round',
+              filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+              style: `--sx:${(Math.cos(spreadAng) * kickDist).toFixed(1)}px; --sy:${(Math.sin(spreadAng) * kickDist).toFixed(1)}px; animation: fxSparkFly 280ms cubic-bezier(0.16,1,0.3,1) forwards;`
+            });
+            ignG.appendChild(sp);
+          }
+          this.spawn(ignG, 400);
+          if (!reduced && typeof window.tdShakeForDamage === 'function') {
+            window.tdShakeForDamage(isHyper ? 4 : 2);
+          }
+        }
+
+        const g = this.el('g');
+        // Primary kinetic wake line
+        const wakeOuter = this.el('path', {
+          d: `M ${startXY.x.toFixed(1)} ${startXY.y.toFixed(1)}`,
+          fill: 'none',
+          stroke: isRocket ? '#fb923c' : '#f43f5e',
+          'stroke-width': isHyper ? '18' : (isRocket ? '13' : (isMedium ? '8' : '5')),
+          'stroke-linecap': 'round', opacity: isRocket ? '0.68' : '0.45',
+          filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
         });
-        trail.animate([
-          { opacity: 0.75 },
-          { opacity: 0.15 }
-        ], { duration: durationMs, easing: 'ease-out', fill: 'forwards' });
-        g.appendChild(trail);
+        const wakeCore = this.el('path', {
+          d: `M ${startXY.x.toFixed(1)} ${startXY.y.toFixed(1)}`,
+          fill: 'none',
+          stroke: isRocket ? '#fef9c3' : '#fda4af',
+          'stroke-width': isHyper ? '6.5' : (isRocket ? '4.5' : (isMedium ? '3' : '2')),
+          'stroke-linecap': 'round', opacity: isRocket ? '0.94' : '0.72'
+        });
+        g.appendChild(wakeOuter);
+        g.appendChild(wakeCore);
+
+        // Counter-phased corkscrew spiraling energy trails behind the stone
+        const helixA = (isRocket || isMedium || profile.tier === 'low') ? this.el('path', {
+          d: '', fill: 'none', stroke: isRocket ? '#fde047' : '#fda4af',
+          'stroke-width': isHyper ? '3.4' : (isRocket ? '2.6' : '1.9'),
+          'stroke-linecap': 'round', opacity: isRocket ? '0.95' : '0.72',
+          filter: 'url(#fxGlow)'
+        }) : null;
+        const helixB = (isRocket || isMedium) ? this.el('path', {
+          d: '', fill: 'none', stroke: isHyper ? '#ffffff' : '#fb7185',
+          'stroke-width': isHyper ? '2.6' : '2.0',
+          'stroke-linecap': 'round', opacity: '0.88',
+          filter: 'url(#fxGlow)'
+        }) : null;
+        if (helixA) g.appendChild(helixA);
+        if (helixB) g.appendChild(helixB);
+
+        // Moving rocket/stone projectile group aligned along velocity vector
+        const projG = this.el('g');
+        let exhaustOuter = null, exhaustInner = null, bowCone = null;
+        if (isRocket) {
+          exhaustOuter = this.el('polygon', {
+            points: '0,0 -48,-13 -76,0 -48,13',
+            fill: 'url(#fxRocketPlumeGrad)', filter: 'url(#fxGlowIntense)', opacity: '0.95'
+          });
+          exhaustInner = this.el('polygon', {
+            points: '4,0 -28,-6 -46,0 -28,6',
+            fill: '#ffffff', opacity: '0.96'
+          });
+          bowCone = this.el('path', {
+            d: 'M -8 -20 Q 19 -12 23 0 Q 19 12 -8 20',
+            fill: 'none', stroke: isHyper ? '#ffffff' : '#fef08a',
+            'stroke-width': isHyper ? '3.5' : '2.6', 'stroke-linecap': 'round',
+            filter: 'url(#fxGlowIntense)', opacity: '0.92'
+          });
+          projG.appendChild(exhaustOuter);
+          projG.appendChild(exhaustInner);
+          projG.appendChild(bowCone);
+        } else if (isMedium) {
+          exhaustOuter = this.el('polygon', {
+            points: '0,0 -32,-8 -48,0 -32,8',
+            fill: 'url(#fxRocketPlumeGrad)', filter: 'url(#fxGlow)', opacity: '0.82'
+          });
+          projG.appendChild(exhaustOuter);
+        }
 
         const halo = this.el('circle', {
-          cx: 0, cy: 0, r: 22, fill: 'rgba(244, 63, 94, 0.28)',
-          stroke: '#fbbf24', 'stroke-width': '2.5', filter: 'url(#fxGlow)'
+          cx: 0, cy: 0, r: isHyper ? 27 : (isRocket ? 23 : (isMedium ? 19 : 17)),
+          fill: isRocket ? 'rgba(251,191,36,0.34)' : 'rgba(244,63,94,0.28)',
+          stroke: isRocket ? '#fef08a' : '#fbbf24', 'stroke-width': isRocket ? '2.8' : '2',
+          filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
         });
-        const stone = this.el('circle', {
-          cx: 0, cy: 0, r: 12, fill: '#e11d48',
-          stroke: '#fecdd3', 'stroke-width': '3', filter: 'url(#fxGlow)'
+        const stone = this.el('ellipse', {
+          cx: 0, cy: 0,
+          rx: isHyper ? 16 : (isRocket ? 14.5 : (isMedium ? 13 : 11.5)),
+          ry: isHyper ? 11.5 : (isRocket ? 10.5 : (isMedium ? 11.5 : 11.5)),
+          fill: (isRocket || isMedium) ? 'url(#fxStoneCoreHot)' : '#e11d48',
+          stroke: isRocket ? '#ffffff' : '#fecdd3',
+          'stroke-width': isRocket ? '3' : '2.6',
+          filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
         });
-        const frames = [];
-        const steps = 16;
-        for (let i = 0; i <= steps; i++) {
-          const t = i / steps;
-          const omt = 1 - t;
-          const px = omt * omt * startXY.x + 2 * omt * t * cx + t * t * endXY.x;
-          const py = omt * omt * startXY.y + 2 * omt * t * cy + t * t * endXY.y;
-          const sc = 1.0 + Math.sin(t * Math.PI) * 0.35;
-          frames.push({ transform: `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) scale(${sc.toFixed(2)})` });
-        }
-        halo.animate(frames, { duration: durationMs, easing: 'ease-in-out', fill: 'forwards' });
-        stone.animate(frames, { duration: durationMs, easing: 'ease-in-out', fill: 'forwards' });
-        g.appendChild(halo);
-        g.appendChild(stone);
-        this.spawn(g, durationMs + 50);
-        MatchTimer.after(durationMs, () => { if (onArrive) onArrive(); }, { tag: 'fx' });
+        projG.appendChild(halo);
+        projG.appendChild(stone);
+        g.appendChild(projG);
+        svg.appendChild(g);
+
+        const machMarks = isHyper ? [0.2, 0.45, 0.72, 0.9] : (isRocket ? [0.24, 0.56, 0.82] : []);
+        const machFired = machMarks.map(() => false);
+
+        const samplePoint = (u) => {
+          const om = 1 - u;
+          return {
+            x: om * om * startXY.x + 2 * om * u * cx + u * u * endXY.x,
+            y: om * om * startXY.y + 2 * om * u * cy + u * u * endXY.y
+          };
+        };
+
+        let arrived = false;
+        const finishTravel = () => {
+          if (arrived) return;
+          arrived = true;
+          if (projG.parentNode) projG.remove();
+          // Let the plasma wake & corkscrew linger briefly and fade cleanly
+          const lingerMs = isRocket ? 240 : 140;
+          [wakeOuter, wakeCore, helixA, helixB].forEach((n) => {
+            if (!n) return;
+            try {
+              n.animate([{ opacity: Number(n.getAttribute('opacity') || 0.8) }, { opacity: 0 }], { duration: lingerMs, easing: 'ease-out', fill: 'forwards' });
+            } catch (e) {}
+          });
+          MatchTimer.after(lingerMs + 30, () => { if (g.parentNode) g.remove(); }, { tag: 'fx' });
+          if (onArrive) onArrive();
+        };
+
+        this._startRafLoop((elapsedMs) => {
+          if (arrived) return false;
+          const t = Math.min(1, elapsedMs / dur);
+          // Force-matched kinetic velocity curve
+          const e = isRocket
+            ? Math.pow(t, 1.32)
+            : (isMedium ? Math.pow(t, 1.12) : (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2));
+
+          const cur = samplePoint(e);
+          const prev = samplePoint(Math.max(0, e - 0.03));
+          const tanAngle = (Math.hypot(cur.x - prev.x, cur.y - prev.y) > 0.2)
+            ? Math.atan2(cur.y - prev.y, cur.x - prev.x)
+            : baseAngle;
+          const deg = (tanAngle * 180) / Math.PI;
+          const popScale = isRocket ? (1.05 + Math.sin(t * Math.PI) * 0.22) : (1.0 + Math.sin(t * Math.PI) * 0.28);
+          projG.setAttribute('transform', `translate(${cur.x.toFixed(1)} ${cur.y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${popScale.toFixed(2)})`);
+
+          // Dynamic rocket flame flicker
+          if (exhaustOuter && isRocket) {
+            const flick = 0.85 + Math.sin(elapsedMs * 0.09) * 0.22 + intensity * 0.28;
+            const lenOut = (58 + intensity * 38) * flick;
+            const halfW = (11 + intensity * 5) * (0.9 + Math.cos(elapsedMs * 0.11) * 0.12);
+            exhaustOuter.setAttribute('points', `0,0 ${(-lenOut * 0.55).toFixed(1)},${(-halfW).toFixed(1)} ${(-lenOut).toFixed(1)},0 ${(-lenOut * 0.55).toFixed(1)},${halfW.toFixed(1)}`);
+            if (exhaustInner) {
+              const lenIn = lenOut * 0.62;
+              exhaustInner.setAttribute('points', `4,0 ${(-lenIn * 0.55).toFixed(1)},${(-halfW * 0.45).toFixed(1)} ${(-lenIn).toFixed(1)},0 ${(-lenIn * 0.55).toFixed(1)},${(halfW * 0.45).toFixed(1)}`);
+            }
+          }
+
+          // Update wake & corkscrew spiraling trails up to current progress e
+          const trailSegs = isRocket ? 14 : 10;
+          const tailStart = isRocket ? Math.max(0, e - 0.85) : 0;
+          let wd = '';
+          let hdA = '';
+          let hdB = '';
+          const spiralAmp = isHyper ? 15 : (isRocket ? 11.5 : (isMedium ? 7.5 : 5));
+          const spiralCycles = isRocket ? 3.4 : 2.2;
+          const phaseShift = elapsedMs * (isRocket ? 0.028 : 0.015);
+          for (let i = 0; i <= trailSegs; i++) {
+            const frac = i / trailSegs;
+            const u = tailStart + (e - tailStart) * frac;
+            const pt = samplePoint(u);
+            wd += (i === 0 ? 'M ' : ' L ') + `${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
+            if (helixA) {
+              const taper = Math.sin(frac * Math.PI) * (0.45 + 0.55 * frac);
+              const off = Math.sin(u * Math.PI * 2 * spiralCycles - phaseShift) * spiralAmp * taper;
+              const hx = pt.x + pxNorm * off;
+              const hy = pt.y + pyNorm * off;
+              hdA += (i === 0 ? 'M ' : ' L ') + `${hx.toFixed(1)} ${hy.toFixed(1)}`;
+              if (helixB) {
+                const hx2 = pt.x - pxNorm * off;
+                const hy2 = pt.y - pyNorm * off;
+                hdB += (i === 0 ? 'M ' : ' L ') + `${hx2.toFixed(1)} ${hy2.toFixed(1)}`;
+              }
+            }
+          }
+          wakeOuter.setAttribute('d', wd);
+          wakeCore.setAttribute('d', wd);
+          if (helixA) helixA.setAttribute('d', hdA);
+          if (helixB) helixB.setAttribute('d', hdB);
+
+          // Spawn Mach shock cones along ballistic path
+          for (let m = 0; m < machMarks.length; m++) {
+            if (!machFired[m] && e >= machMarks[m]) {
+              machFired[m] = true;
+              const mg = this.el('g', { transform: `translate(${cur.x.toFixed(1)} ${cur.y.toFixed(1)}) rotate(${deg.toFixed(1)})` });
+              const ring = this.el('ellipse', {
+                cx: 0, cy: 0, rx: 6, ry: isHyper ? 26 : 20,
+                fill: 'none', stroke: m % 2 === 0 ? '#ffffff' : '#fde047',
+                'stroke-width': isHyper ? '3.4' : '2.6',
+                filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+                style: 'animation: fxMachRing 310ms ease-out forwards;'
+              });
+              mg.appendChild(ring);
+              this.spawn(mg, 350);
+            }
+          }
+
+          if (t >= 1) {
+            finishTravel();
+            return false;
+          }
+          return true;
+        }, 'flight');
+
+        MatchTimer.after(dur + 90, finishTravel, { tag: 'fx' });
       },
-      playRedStoneCatchSwirl(centerXY, ownerId, onDone) {
+      playRedStoneCatchSwirl(centerXY, ownerId, onDone, profile = null) {
         const svg = this.getSvg();
         if (!svg || EngineBridge.headless) {
           if (onDone) onDone();
           return;
         }
-        const dur = 680;
+        const isHighEnergy = !!(profile && (profile.isRocket || profile.tier === 'medium'));
+        const isRocket = !!(profile && profile.isRocket);
+        const dur = isRocket ? 560 : 620;
         const g = this.el('g');
         const catchColor = ownerId === 1 ? '#22d3ee' : '#34d399';
+
+        // Kinetic braking shock ring on high-speed rocket catches
+        if (isHighEnergy) {
+          const brakeRing = this.el('circle', {
+            cx: centerXY.x, cy: centerXY.y, r: isRocket ? 54 : 42,
+            fill: 'rgba(34, 211, 238, 0.22)', stroke: '#ffffff',
+            'stroke-width': isRocket ? '4' : '3', filter: 'url(#fxGlowIntense)',
+            class: 'fx-anim-origin',
+            style: 'animation: fxRingExpand 340ms ease-out forwards;'
+          });
+          g.appendChild(brakeRing);
+          this.spawnSparks(centerXY.x, centerXY.y, catchColor, isRocket ? 14 : 8, isRocket ? 58 : 38, 420);
+          if (isRocket && typeof window.tdShakeForDamage === 'function') window.tdShakeForDamage(3);
+        }
+
         const aura = this.el('circle', {
-          cx: centerXY.x, cy: centerXY.y, r: 42,
-          fill: 'rgba(16, 185, 129, 0.14)', stroke: catchColor,
-          'stroke-width': '3', 'stroke-dasharray': '12 8', filter: 'url(#fxGlow)',
+          cx: centerXY.x, cy: centerXY.y, r: isRocket ? 48 : 42,
+          fill: 'rgba(16, 185, 129, 0.16)', stroke: catchColor,
+          'stroke-width': isRocket ? '4' : '3', 'stroke-dasharray': '12 8',
+          filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)',
           class: 'fx-anim-origin'
         });
         aura.animate([
-          { transform: 'scale(1.15) rotate(0deg)', opacity: 0.9 },
-          { transform: 'scale(0.65) rotate(240deg)', opacity: 0.95 },
-          { transform: 'scale(0.15) rotate(360deg)', opacity: 0 }
-        ], { duration: dur, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+          { transform: 'scale(1.25) rotate(0deg)', opacity: 0.95 },
+          { transform: 'scale(0.68) rotate(280deg)', opacity: 0.98 },
+          { transform: 'scale(0.15) rotate(420deg)', opacity: 0 }
+        ], { duration: dur, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
         g.appendChild(aura);
 
         const stone = this.el('circle', {
-          cx: 0, cy: 0, r: 11, fill: '#e11d48', stroke: '#fecdd3', 'stroke-width': '2.8',
-          filter: 'url(#fxGlow)'
+          cx: 0, cy: 0, r: 11, fill: isRocket ? 'url(#fxStoneCoreHot)' : '#e11d48',
+          stroke: '#fecdd3', 'stroke-width': '2.8',
+          filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
         });
         const frames = [];
         const steps = 24;
+        const turns = isRocket ? 2.4 : 1.7;
         for (let i = 0; i <= steps; i++) {
           const t = i / steps;
-          const ang = t * Math.PI * 3.4; // ~1.7 full swirls around the square
-          const rad = 46 * (1 - t * 0.88);
+          // Decelerating kinetic brake curve on rocket catches
+          const brakeT = isRocket ? (1 - Math.pow(1 - t, 2.2)) : t;
+          const ang = brakeT * Math.PI * 2 * turns;
+          const rad = (isRocket ? 52 : 46) * (1 - t * 0.88);
           const px = centerXY.x + Math.cos(ang) * rad;
           const py = centerXY.y + Math.sin(ang) * rad;
-          const sc = 1.1 - t * 0.65;
+          const sc = (isRocket ? 1.22 : 1.1) - t * 0.7;
           frames.push({ transform: `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) scale(${sc.toFixed(2)})`, opacity: t > 0.88 ? 0 : 1 });
         }
-        stone.animate(frames, { duration: dur, easing: 'ease-in-out', fill: 'forwards' });
+        stone.animate(frames, { duration: dur, easing: 'ease-out', fill: 'forwards' });
         g.appendChild(stone);
         this.spawn(g, dur + 40);
         MatchTimer.after(dur, () => { if (onDone) onDone(); }, { tag: 'fx' });
       },
-      playRedStoneShatter(centerXY, onDone) {
+      playRedStoneShatter(centerXY, onDone, profile = null, flightAngle = null) {
         const svg = this.getSvg();
         if (!svg || EngineBridge.headless) {
           if (onDone) onDone();
           return;
         }
-        const dur = 520;
+        const isRocket = !!(profile && profile.isRocket);
+        const isHyper = !!(profile && profile.isHyper);
+        const intensity = (profile && profile.intensity) || 0.45;
+        const dur = isHyper ? 640 : (isRocket ? 580 : 500);
         const g = this.el('g');
+
         const flash = this.el('circle', {
-          cx: centerXY.x, cy: centerXY.y, r: 34, fill: '#fda4af', opacity: '0.95',
+          cx: centerXY.x, cy: centerXY.y, r: isHyper ? 52 : (isRocket ? 44 : 34),
+          fill: isRocket ? '#fef08a' : '#fda4af', opacity: '0.96',
+          filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)',
           class: 'fx-anim-origin',
-          style: 'animation: fxFlashPop 300ms ease-out forwards;'
+          style: `animation: fxFlashPop ${isRocket ? 340 : 290}ms ease-out forwards;`
         });
         const shock = this.el('circle', {
-          cx: centerXY.x, cy: centerXY.y, r: 54, fill: 'rgba(225, 29, 72, 0.24)',
-          stroke: '#f43f5e', 'stroke-width': '4.5', filter: 'url(#fxGlow)',
+          cx: centerXY.x, cy: centerXY.y, r: isHyper ? 84 : (isRocket ? 68 : 54),
+          fill: isRocket ? 'rgba(251, 146, 60, 0.28)' : 'rgba(225, 29, 72, 0.24)',
+          stroke: isRocket ? '#fbbf24' : '#f43f5e',
+          'stroke-width': isHyper ? '6' : (isRocket ? '5' : '4.2'),
+          filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)',
           class: 'fx-anim-origin',
-          style: 'animation: fxRingExpand 420ms ease-out forwards;'
+          style: `animation: fxRingExpand ${isRocket ? 480 : 410}ms ease-out forwards;`
         });
         g.appendChild(shock);
+        if (isRocket) {
+          const outerShock = this.el('circle', {
+            cx: centerXY.x, cy: centerXY.y, r: isHyper ? 116 : 94,
+            fill: 'none', stroke: isHyper ? '#ffffff' : '#fb7185',
+            'stroke-width': isHyper ? '4' : '3', 'stroke-dasharray': '14 8',
+            filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+            style: 'animation: fxRingExpand 560ms 55ms ease-out forwards;'
+          });
+          g.appendChild(outerShock);
+        }
         g.appendChild(flash);
 
-        const shardCount = 15;
+        const shardCount = isHyper ? 26 : (isRocket ? 21 : 14);
+        const hasDir = typeof flightAngle === 'number' && !Number.isNaN(flightAngle);
         for (let i = 0; i < shardCount; i++) {
-          const ang = (Math.PI * 2 * i) / shardCount + (Math.random() - 0.5) * 0.25;
-          const dist = 52 + Math.random() * 44;
+          // Half the shards burst radially, half spray violently forward along kinetic impact vector
+          const isCone = hasDir && isRocket && i >= Math.floor(shardCount * 0.45);
+          const ang = isCone
+            ? (flightAngle + (Math.random() - 0.5) * 1.15)
+            : ((Math.PI * 2 * i) / shardCount + (Math.random() - 0.5) * 0.28);
+          const dist = (isCone ? 72 : 52) + Math.random() * (isHyper ? 78 : (isRocket ? 60 : 42));
           const tx = Math.cos(ang) * dist;
           const ty = Math.sin(ang) * dist;
-          const sz = 7 + Math.random() * 6;
-          const rot = (Math.random() - 0.5) * 320;
+          const sz = (isRocket ? 8 : 6.5) + Math.random() * (isHyper ? 7 : 5.5);
+          const rot = (Math.random() - 0.5) * (isRocket ? 520 : 320);
           const shard = this.el('polygon', {
             points: `${-sz},0 0,${-sz * 0.65} ${sz},${sz * 0.35}`,
-            fill: i % 3 === 0 ? '#fecdd3' : (i % 2 === 0 ? '#f43f5e' : '#be123c'),
+            fill: i % 4 === 0 ? '#fef08a' : (i % 3 === 0 ? '#fecdd3' : (i % 2 === 0 ? '#f43f5e' : '#be123c')),
             stroke: '#ffe4e6', 'stroke-width': '1',
             filter: 'url(#fxGlow)'
           });
           shard.animate([
-            { transform: `translate(${centerXY.x}px, ${centerXY.y}px) rotate(0deg) scale(1.1)`, opacity: 1 },
-            { transform: `translate(${(centerXY.x + tx).toFixed(1)}px, ${(centerXY.y + ty).toFixed(1)}px) rotate(${rot.toFixed(0)}deg) scale(0.35)`, opacity: 0 }
-          ], { duration: dur, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+            { transform: `translate(${centerXY.x}px, ${centerXY.y}px) rotate(0deg) scale(1.18)`, opacity: 1 },
+            { transform: `translate(${(centerXY.x + tx).toFixed(1)}px, ${(centerXY.y + ty).toFixed(1)}px) rotate(${rot.toFixed(0)}deg) scale(0.32)`, opacity: 0 }
+          ], { duration: dur, easing: 'cubic-bezier(0.14, 1, 0.28, 1)', fill: 'forwards' });
           g.appendChild(shard);
         }
+
+        if (isRocket) {
+          this.spawnSparks(centerXY.x, centerXY.y, '#fbbf24', isHyper ? 18 : 12, isHyper ? 84 : 64, 480);
+          this.flashBoard(isHyper ? 'rgba(251,191,36,0.44)' : 'rgba(244,63,94,0.34)');
+          if (typeof window.tdShakeForDamage === 'function') {
+            window.tdShakeForDamage(isHyper ? 10 : Math.max(5, Math.round(intensity * 7)));
+          }
+          if (isHyper && typeof window.tdTriggerHitstop === 'function') {
+            window.tdTriggerHitstop(65, true);
+          }
+        } else if (typeof window.tdShakeForDamage === 'function' && intensity >= 0.3) {
+          window.tdShakeForDamage(Math.max(2, Math.round(intensity * 5)));
+        }
+
         this.spawn(g, dur + 40);
         MatchTimer.after(dur, () => { if (onDone) onDone(); }, { tag: 'fx' });
       },
@@ -14596,7 +15797,7 @@
           if (onLaunched) onLaunched();
           return;
         }
-        const dur = 360;
+        const dur = 340;
         const g = this.el('g');
         const accent = ownerId === 1 ? '#22d3ee' : '#c084fc';
 
@@ -14655,37 +15856,66 @@
           if (onDone) onDone();
           return;
         }
+        this.stopDuelFX(false);
         UIState.fxPaused = true;
-        SFX.play('telepathrow_launch');
+
+        const distPx = Math.hypot(endXY.x - startXY.x, endXY.y - startXY.y);
+        const flightAngle = Math.atan2(endXY.y - startXY.y, endXY.x - startXY.x);
+        const profile = this.computeKineticProfile({ ...(opts || {}), distPx });
+
         const finishSeq = (breatheMs) => {
           MatchTimer.after(breatheMs, () => {
             if (Date.now() >= (this.holdUntil || 0)) UIState.fxPaused = false;
             if (onDone) onDone();
           }, { tag: 'fx' });
         };
-        const startTravel = () => {
-          this.playRedStoneTravel(startXY, endXY, 620, () => {
-            if (outcome === 'hit') SFX.play('telepathrow_impact');
+
+        const launchTravel = () => {
+          if (profile.isRocket && typeof SFX !== 'undefined' && typeof SFX.playRocketLaunch === 'function') {
+            SFX.playRocketLaunch(profile.intensity);
+          } else {
+            SFX.play('telepathrow_launch');
+          }
+          this.playRedStoneTravel(startXY, endXY, profile, () => {
+            if (outcome === 'hit') {
+              if (profile.isRocket && typeof SFX !== 'undefined' && typeof SFX.playKineticImpact === 'function') {
+                SFX.playKineticImpact(profile.intensity);
+              } else {
+                SFX.play('telepathrow_impact');
+              }
+            }
             if (onImpact) onImpact();
             if (outcome === 'catch') {
               SFX.play('red_absorb');
-              this.playRedStoneCatchSwirl(endXY, ownerId, () => finishSeq(260));
+              this.playRedStoneCatchSwirl(endXY, ownerId, () => finishSeq(240), profile);
             } else if (outcome === 'hit') {
-              this.playRedStoneShatter(endXY, () => finishSeq(340));
+              this.playRedStoneShatter(endXY, () => finishSeq(profile.isRocket ? 380 : 310), profile, flightAngle);
             } else if (outcome === 'block') {
               const tr = Math.max(0, Math.min(5, Math.floor(endXY.y / 100)));
               const tc = Math.max(0, Math.min(3, Math.floor(endXY.x / 100)));
-              this.playShieldBlock(tr, tc, ownerId, false);
-              finishSeq(440);
+              this.playShieldBlock(tr, tc, ownerId, profile.isRocket);
+              finishSeq(420);
             } else {
-              finishSeq(240);
+              if (profile.isRocket) {
+                this.spawnSparks(endXY.x, endXY.y, '#fbbf24', 10, 44, 340);
+              }
+              finishSeq(220);
             }
           });
         };
+
+        const runChargeThenLaunch = () => {
+          if (profile.chargeMs > 0) {
+            this.playRedStoneCharge(startXY, endXY, profile, launchTravel);
+          } else {
+            launchTravel();
+          }
+        };
+
         if (opts && opts.fromOrbit) {
-          this.playRedStoneOrbitLaunch(startXY, ownerId, startTravel);
+          this.playRedStoneOrbitLaunch(startXY, ownerId, runChargeThenLaunch);
         } else {
-          startTravel();
+          runChargeThenLaunch();
         }
       },
       playRedStoneSpawn(nr = 3, nc = 2) {
@@ -16424,7 +17654,7 @@
           ? CombatFX.nodeXY(opts.srcNode.nr, opts.srcNode.nc)
           : CombatFX.cellXY(attacker.hero.row, attacker.hero.col);
         const tpEndXY = CombatFX.cellXY(tr, tc);
-        const fxOpts = { fromOrbit };
+        const fxOpts = { fromOrbit, sourceMode: 'telepathrow', force, payload, totalForce: force, dmg: netDmg };
         if (caughtZeroPayload || caughtWithDice) {
           const distNote = distPaid > 0 ? ` [paid ${distPaid} dist EP]` : '';
           const catchMsg = `${defender.name} TELEPACATCH! (${catchTotal} >= ${payload}${distNote})`;
@@ -16736,10 +17966,16 @@
         const dirA = stanceA === 'push' ? rollA : (stanceA === 'pull' ? -rollA : 0);
         const dirB = stanceB === 'pull' ? rollB : (stanceB === 'push' ? -rollB : 0);
         const net = dirA + dirB;
+        const totalForce = rollA + rollB;
+        const preTarget = net > 0 ? pB : pA;
+        const preMag = Math.abs(net);
+        const preDist = (net === 0 || !preTarget || !preTarget.hero) ? 0 : spaceToNodeDist(preTarget.hero.row, preTarget.hero.col, nr, nc);
+        const prePayload = Math.max(0, preMag - preDist);
         let _duelResolved = false;
         const finishDuelResolution = () => {
         if (_duelResolved) return;
         _duelResolved = true;
+        if (typeof CombatFX !== 'undefined' && CombatFX.stopDuelFX) CombatFX.stopDuelFX(false);
         if (net !== 0 && G.stats && G.stats.duelsWon) {
           const dWinPid = net > 0 ? pA.id : pB.id;
           const dLosePid = dWinPid === 1 ? 2 : 1;
@@ -16759,6 +17995,9 @@
         if (net === 0) {
           addLog(`Duel Stalemate! (${pA.name}: ${stanceA} ${rollA} vs ${pB.name}: ${stanceB} ${rollB}). Stone stays at (${nr},${nc}).`, 'text-slate-300');
           G.activeDuelNode = null;
+          if (!EngineBridge.headless && totalForce > 0 && typeof CombatFX !== 'undefined' && CombatFX.playDuelStalemateBurst) {
+            CombatFX.playDuelStalemateBurst(CombatFX.nodeXY(nr, nc), totalForce);
+          }
           spawnCombatFloat(Math.max(0, Math.min(5, nr - 0.5)), Math.max(0, Math.min(3, nc - 0.5)), 'STALEMATE', 'blk');
           markDuelTutDone();
           render();
@@ -16769,6 +18008,7 @@
         const mag = Math.abs(net);
         const dist = spaceToNodeDist(target.hero.row, target.hero.col, nr, nc);
         const payload = Math.max(0, mag - dist);
+        const duelFxOpts = { sourceMode: 'duel', force: mag, payload, totalForce };
         addLog(`Duel Result: ${pA.name} (${stanceA} ${rollA}) vs ${pB.name} (${stanceB} ${rollB}) → ${mag} force toward ${target.name} (${payload} after dist ${dist}).`, 'text-amber-300');
 
         if (payload === 0) {
@@ -16813,7 +18053,7 @@
               markDuelTutDone();
               render();
               endActionTurn();
-            });
+            }, null, duelFxOpts);
           } else {
             markDuelTutDone();
             render();
@@ -16826,8 +18066,10 @@
         const finalizeCatchOrDamage = (cEP, cRoll) => {
           const dmg = Math.max(0, payload - cRoll);
           G.activeDuelNode = null;
+          if (typeof CombatFX !== 'undefined' && CombatFX.stopDuelFX) CombatFX.stopDuelFX(false);
           const startXY = CombatFX.nodeXY(nr, nc);
           const targetXY = CombatFX.cellXY(target.hero.row, target.hero.col);
+          const launchFxOpts = { ...duelFxOpts, dmg };
           if (dmg === 0) {
             render();
             CombatFX.playRedStoneSequence(startXY, targetXY, 'catch', target.id, () => {
@@ -16838,7 +18080,7 @@
                 render();
                 endActionTurn();
               });
-            });
+            }, null, launchFxOpts);
           } else {
             const otherP = G.players[target.id === 1 ? 2 : 1];
             render();
@@ -16856,7 +18098,8 @@
                 applyHeroDamageWithPlatformShield(target, otherP, dmg, 'Duel', { overflow: true });
                 spawnCombatFloat(target.hero.row, target.hero.col, `-${dmg}`, 'dmg');
                 render();
-              }
+              },
+              launchFxOpts
             );
           }
         };
@@ -16872,7 +18115,15 @@
         } else {
           const maxC = Math.min(4, target.energyPool);
           const initC = Math.min(2, maxC);
-          if (target.hero) CombatFX.setDuelTracer(nr, nc, target.hero, 'duel');
+          if (target.hero && !EngineBridge.headless) {
+            const holdStartXY = CombatFX.nodeXY(nr, nc);
+            const holdTargetXY = CombatFX.cellXY(target.hero.row, target.hero.col);
+            const holdProfile = CombatFX.computeKineticProfile({
+              ...duelFxOpts,
+              distPx: Math.hypot(holdTargetXY.x - holdStartXY.x, holdTargetXY.y - holdStartXY.y)
+            });
+            CombatFX.startChargedStoneHold(holdStartXY, holdTargetXY, holdProfile);
+          }
           showModal(`
             <div class="aaa-duel-shell aaa-catch-mode">
               <div class="aaa-duel-header">
@@ -16919,6 +18170,7 @@
             const cEP = rEl ? Number(rEl.value) : 0;
             if (typeof SFX !== 'undefined' && SFX.play) SFX.play(cEP > 0 ? 'telepacatch_trigger' : 'duel_lock');
             CombatFX.clearDuelTracer();
+            CombatFX.stopDuelFX(false);
             closeModal();
             let cRoll = 0;
             if (cEP > 0) { spendEP(target, cEP); for (let i = 0; i < cEP; i++) cRoll += d(4); }
@@ -16927,7 +18179,9 @@
         }
         };
         if (typeof window.tdShowDuelReveal === 'function' && !(typeof EngineBridge !== 'undefined' && EngineBridge.headless)) {
-          window.tdShowDuelReveal(pA, stanceA, rollsA, rollA, pB, stanceB, rollsB, rollB, net, finishDuelResolution);
+          window.tdShowDuelReveal(pA, stanceA, rollsA, rollA, pB, stanceB, rollsB, rollB, net, finishDuelResolution, {
+            nr, nc, mag: preMag, payload: prePayload, totalForce
+          });
           if (G && G.aiVsAI) {
             const specBeat = Math.max(850, Math.min(2400, Math.round((G.aiSpeedMs || 850) * 1.25) + 380));
             const scheduleSpecDuelAdvance = () => {
@@ -17359,10 +18613,12 @@
         let chosen = canSpend ? 'push' : 'none';
         const initEP = canSpend ? Math.min(2, maxEP) : 0;
         const updateTracer = () => {
+          const rngEl = typeof document !== 'undefined' ? document.getElementById('duelBidRange') : null;
+          const previewEP = chosen === 'none' ? 0 : Number((rngEl && rngEl.value) || initEP || 0);
           if (chosen === 'push' && opp && opp.hero) {
-            CombatFX.setDuelTracer(nr, nc, opp.hero);
+            CombatFX.setDuelTracer(nr, nc, opp.hero, 'duel', previewEP);
           } else if (chosen === 'pull' && player && player.hero) {
-            CombatFX.setDuelTracer(nr, nc, player.hero);
+            CombatFX.setDuelTracer(nr, nc, player.hero, 'duel', previewEP);
           } else {
             CombatFX.clearDuelTracer();
           }
@@ -36870,7 +38126,7 @@ if (chosen.type === 'atk_plat') {
     pill.style.top = `${top}px`;
   }
 
-  // --- AAA Force-Reveal Dice Theatrics Overlay ---
+  // --- AAA Force-Reveal Dice Theatrics Overlay (Board-Visible Docked HUD) ---
   function clearDuelRevealOverlay() {
     clearTimeout(window.__tdDuelRevealTimer);
     window.__tdDuelRevealTimer = null;
@@ -36880,17 +38136,20 @@ if (chosen.type === 'atk_plat') {
       document.removeEventListener('keydown', window.__tdDuelRevealKeyHandler, true);
       window.__tdDuelRevealKeyHandler = null;
     }
+    if (typeof CombatFX !== 'undefined' && typeof CombatFX.stopDuelFX === 'function') {
+      CombatFX.stopDuelFX(false);
+    }
     const ov = document.getElementById('duelRevealOverlay');
     if (ov) {
       ov.onclick = null;
-      ov.classList.remove('interactive');
+      ov.classList.remove('interactive', 'dock-bottom');
       ov.classList.add('hidden');
       ov.innerHTML = '';
     }
   }
   window.tdClearDuelReveal = clearDuelRevealOverlay;
 
-  function showDuelRevealOverlay(pA, stanceA, rollsA, rollA, pB, stanceB, rollsB, rollB, net, onDone = null) {
+  function showDuelRevealOverlay(pA, stanceA, rollsA, rollA, pB, stanceB, rollsB, rollB, net, onDone = null, duelMeta = null) {
     const ov = document.getElementById('duelRevealOverlay');
     if (!ov || (typeof EngineBridge !== 'undefined' && EngineBridge.headless)) {
       if (typeof onDone === 'function') onDone();
@@ -36904,49 +38163,91 @@ if (chosen.type === 'atk_plat') {
     const renderDice = (rolls, stance) => {
       if (!rolls || !rolls.length) return '<span style="font-size:10px;color:#64748b;font-weight:700;letter-spacing:0.08em;">0 EP YIELD</span>';
       const cls = stance === 'pull' ? 'aaa-d4-die pull' : 'aaa-d4-die';
-      return rolls.map((v, idx) => `<span class="${cls}" style="animation-delay:${90 + idx * 75}ms">${v}</span>`).join('');
+      return rolls.map((v, idx) => `<span class="${cls}" style="animation-delay:${80 + idx * 70}ms">${v}</span>`).join('');
     };
-    const tot = Math.max(1, (rollA || 0) + (rollB || 0));
+    const totalApplied = (rollA || 0) + (rollB || 0);
+    const tot = Math.max(1, totalApplied);
     const pctA = (rollA === 0 && rollB === 0) ? 50 : Math.max(8, Math.min(92, Math.round((rollA / tot) * 100)));
     const pctB = 100 - pctA;
-    const verdict = net === 0 ? 'DEADLOCK' : `NET ${Math.abs(net)} FORCE`;
+    const mag = Math.abs(net || 0);
+    const payload = duelMeta ? Math.max(0, Number(duelMeta.payload) || 0) : 0;
+    const isHyper = net !== 0 && (mag >= 12 || payload >= 9);
+    const isRocket = net !== 0 && (mag >= 7 || (payload >= 5 && mag >= 6));
+    const isMedium = net !== 0 && !isRocket && mag >= 4;
+    const tierCls = isHyper ? 'tier-hyper' : (isRocket ? 'tier-rocket' : (isMedium ? 'tier-med' : ''));
+    const clashGlow = Math.min(1, totalApplied / 16).toFixed(2);
+    const spiralDur = Math.max(0.32, 1.45 - Math.min(1.05, totalApplied * 0.065)).toFixed(2) + 's';
+    const verdict = net === 0
+      ? 'DEADLOCK'
+      : (isHyper
+        ? `HYPER ROCKET &bull; ${mag}`
+        : (isRocket
+          ? `ROCKET LAUNCH &bull; ${mag}`
+          : (isMedium ? `POWER HURL &bull; ${mag}` : `KINETIC SHIFT &bull; ${mag}`)));
+    const pACls = (pA && pA.id === 1) ? 'p1' : 'p2';
+    const pBCls = (pB && pB.id === 1) ? 'p1' : 'p2';
+    const pANameCol = pACls === 'p1' ? '#fcd34d' : '#d8b4fe';
+    const pBNameCol = pBCls === 'p1' ? '#fcd34d' : '#d8b4fe';
+    const tugLeftBg = pACls === 'p1'
+      ? 'linear-gradient(90deg, #b45309, #f59e0b, #fde68a)'
+      : 'linear-gradient(90deg, #6b21a8, #a855f7, #e9d5ff)';
+    const tugRightBg = pBCls === 'p1'
+      ? 'linear-gradient(270deg, #b45309, #f59e0b, #fde68a)'
+      : 'linear-gradient(270deg, #6b21a8, #a855f7, #e9d5ff)';
     const footerPrompt = isSpectator
-      ? 'Broadcast Auto-Continue &mdash; Click or press Space to skip'
-      : 'Click or press Space to continue';
+      ? 'Broadcast Auto-Continue &mdash; Click or press Space'
+      : 'Click or press Space to launch';
+
+    // Smart-dock HUD away from the contested stone row so the live board tug-of-war is unobstructed
+    ov.classList.toggle('dock-bottom', !!(duelMeta && Number(duelMeta.nr) <= 1));
+
     ov.innerHTML = `
-      <div class="aaa-reveal-stage">
-        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(244,63,94,0.25);padding-bottom:6px;">
-          <span class="aaa-duel-badge"><span class="aaa-duel-dot"></span>Psychic Force Clash</span>
-          <span style="font-family:ui-monospace,monospace;font-size:10px;font-weight:900;color:#fda4af;letter-spacing:0.12em;">${verdict}</span>
+      <div class="aaa-reveal-stage ${tierCls}" style="--clash-glow:${clashGlow};--spiral-dur:${spiralDur};">
+        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(244,63,94,0.25);padding-bottom:5px;gap:8px;">
+          <span class="aaa-duel-badge"><span class="aaa-duel-dot"></span>Psychic Tug-of-War</span>
+          <span class="aaa-verdict-pill ${tierCls}">${verdict}</span>
         </div>
         <div class="aaa-reveal-grid">
-          <div class="aaa-reveal-card p1">
-            <div style="font-size:10px;font-weight:900;color:#fcd34d;text-transform:uppercase;letter-spacing:0.08em;">${pA.name}</div>
-            <div style="font-size:17px;font-weight:900;color:${stColor(stanceA)};letter-spacing:0.06em;margin-top:2px;">${stLabel(stanceA)}</div>
+          <div class="aaa-reveal-card ${pACls}">
+            <div style="font-size:9.5px;font-weight:900;color:${pANameCol};text-transform:uppercase;letter-spacing:0.08em;">${pA.name}</div>
+            <div style="font-size:15px;font-weight:900;color:${stColor(stanceA)};letter-spacing:0.05em;margin-top:1px;">${stLabel(stanceA)}</div>
             <div class="aaa-d4-tray">${renderDice(rollsA, stanceA)}</div>
-            <div style="font-family:ui-monospace,monospace;font-size:13px;font-weight:900;color:#fef3c7;margin-top:5px;">TOTAL ${rollA}</div>
+            <div style="font-family:ui-monospace,monospace;font-size:12px;font-weight:900;color:#fef3c7;margin-top:3px;">FORCE ${rollA}</div>
           </div>
           <div class="aaa-clash-nexus">
-            <div class="aaa-clash-core"></div>
-            <div style="font-size:9px;font-weight:900;color:#fda4af;letter-spacing:0.12em;text-transform:uppercase;">${net === 0 ? 'EVEN' : `NET ${Math.abs(net)}`}</div>
+            <div class="aaa-clash-orb-wrap">
+              ${totalApplied > 0 ? '<div class="aaa-clash-spiral-ring"></div>' : ''}
+              ${totalApplied >= 6 ? '<div class="aaa-clash-spiral-ring inner"></div>' : ''}
+              <div class="aaa-clash-core ${tierCls}"></div>
+            </div>
+            <div style="font-size:9px;font-weight:900;color:${isRocket ? '#fde68a' : '#fda4af'};letter-spacing:0.12em;text-transform:uppercase;">${net === 0 ? 'EVEN' : `NET ${mag}`}</div>
           </div>
-          <div class="aaa-reveal-card p2">
-            <div style="font-size:10px;font-weight:900;color:#d8b4fe;text-transform:uppercase;letter-spacing:0.08em;">${pB.name}</div>
-            <div style="font-size:17px;font-weight:900;color:${stColor(stanceB)};letter-spacing:0.06em;margin-top:2px;">${stLabel(stanceB)}</div>
+          <div class="aaa-reveal-card ${pBCls}">
+            <div style="font-size:9.5px;font-weight:900;color:${pBNameCol};text-transform:uppercase;letter-spacing:0.08em;">${pB.name}</div>
+            <div style="font-size:15px;font-weight:900;color:${stColor(stanceB)};letter-spacing:0.05em;margin-top:1px;">${stLabel(stanceB)}</div>
             <div class="aaa-d4-tray">${renderDice(rollsB, stanceB)}</div>
-            <div style="font-family:ui-monospace,monospace;font-size:13px;font-weight:900;color:#f3e8ff;margin-top:5px;">TOTAL ${rollB}</div>
+            <div style="font-family:ui-monospace,monospace;font-size:12px;font-weight:900;color:#f3e8ff;margin-top:3px;">FORCE ${rollB}</div>
           </div>
         </div>
         <div class="aaa-tug-track" aria-hidden="true">
-          <div class="aaa-tug-p1" style="width:${pctA}%"></div>
-          <div class="aaa-tug-p2" style="width:${pctB}%"></div>
+          <div class="aaa-tug-p1" style="width:${pctA}%;background:${tugLeftBg};"></div>
+          <div class="aaa-tug-p2" style="width:${pctB}%;background:${tugRightBg};"></div>
           <div class="aaa-tug-spark" style="left:${pctA}%"></div>
         </div>
-        <div style="text-align:center;font-size:10px;color:#94a3b8;letter-spacing:0.08em;text-transform:uppercase;margin-top:6px;">${footerPrompt}</div>
+        <div style="text-align:center;font-size:9.5px;color:#94a3b8;letter-spacing:0.08em;text-transform:uppercase;margin-top:1px;">${footerPrompt}</div>
       </div>
     `;
     ov.classList.remove('hidden');
     ov.classList.add('interactive');
+
+    // Start live on-board Hero-to-Stone force beams, glow & spiraling energy right on the arena!
+    if (duelMeta && duelMeta.nr !== undefined && duelMeta.nc !== undefined && typeof CombatFX !== 'undefined' && typeof CombatFX.startDuelTugOfWar === 'function') {
+      CombatFX.startDuelTugOfWar({
+        pA, stanceA, rollA, pB, stanceB, rollB, net,
+        nr: duelMeta.nr, nc: duelMeta.nc
+      });
+    }
+
     clearTimeout(window.__tdDuelRevealTimer);
     clearInterval(window.__tdDuelRevealPausePoll);
     if (window.__tdDuelRevealKeyHandler) {
@@ -36981,8 +38282,8 @@ if (chosen.type === 'atk_plat') {
     document.addEventListener('keydown', window.__tdDuelRevealKeyHandler, true);
 
     const autoDelayMs = isSpectator
-      ? (tdPrefersReducedMotion() ? 360 : Math.max(480, Math.min(1800, Math.round((Number(G && G.aiSpeedMs) || 1200) * 1.1))))
-      : (tdPrefersReducedMotion() ? 950 : 2500);
+      ? (tdPrefersReducedMotion() ? 360 : Math.max(520, Math.min(1900, Math.round((Number(G && G.aiSpeedMs) || 1200) * 1.15))))
+      : (tdPrefersReducedMotion() ? 950 : (isRocket ? 2650 : 2350));
 
     const armAutoContinue = () => {
       clearTimeout(window.__tdDuelRevealTimer);
