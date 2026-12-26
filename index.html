@@ -9570,117 +9570,663 @@
           }
         });
       },
-      playKineticCharge(intensity = 0.7, durMs = 380) {
-        if (EngineBridge.headless || !this.enabled) return;
-        const clamped = Math.max(0.2, Math.min(1.3, Number(intensity) || 0.7));
-        const durSec = Math.max(0.14, Math.min(0.6, (Number(durMs) || 380) / 1000));
-        this.runWhenReady(() => {
-          const now = this.ctx.currentTime + 0.002;
-          const out = this.getSfxOut();
-          const space = this.getSpaceSend();
-          // Rising dual-oscillator psychic turbine charge sweep
-          [1, 1.502].forEach((mult, idx) => {
-            const o = this.ctx.createOscillator();
-            const bp = this.ctx.createBiquadFilter();
-            const g = this.ctx.createGain();
-            o.type = idx === 0 ? 'sawtooth' : 'triangle';
-            const f0 = 115 * mult;
-            const f1 = (420 + clamped * 360) * mult;
-            o.frequency.setValueAtTime(f0, now);
-            o.frequency.exponentialRampToValueAtTime(f1, now + durSec * 0.92);
-            bp.type = 'bandpass';
-            bp.frequency.setValueAtTime(320 * mult, now);
-            bp.frequency.exponentialRampToValueAtTime(1600 + clamped * 1400, now + durSec * 0.92);
-            bp.Q.setValueAtTime(3.2, now);
-            g.gain.setValueAtTime(0.001, now);
-            g.gain.linearRampToValueAtTime((idx === 0 ? 0.085 : 0.055) * Math.min(1.2, 0.75 + clamped * 0.4), now + durSec * 0.85);
-            g.gain.exponentialRampToValueAtTime(0.0008, now + durSec);
-            o.connect(bp); bp.connect(g); g.connect(out);
-            if (space) g.connect(space);
-            this.cleanupOnEnd(o, [o, bp, g]);
-            o.start(now); o.stop(now + durSec + 0.03);
-          });
-          // High-energy static crackle swell
-          this.playNoise(now + durSec * 0.15, durSec * 0.75, 2200 + clamped * 1200, 2.4, 0.045 + clamped * 0.035, out);
-        });
+      _tugAudio: null,
+      stopDuelTugAudio(fadeSec = 0.08) {
+        const h = this._tugAudio;
+        if (!h) return;
+        this._tugAudio = null;
+        if (h.crackleTimer) { clearInterval(h.crackleTimer); h.crackleTimer = null; }
+        if (h.safetyTimer) { clearTimeout(h.safetyTimer); h.safetyTimer = null; }
+        try {
+          if (this.ctx && h.master) {
+            const now = this.ctx.currentTime;
+            const fd = Math.max(0.02, Number(fadeSec) || 0.08);
+            try { h.master.gain.cancelScheduledValues(now); } catch (e) {}
+            h.master.gain.setValueAtTime(Math.max(0.0005, h.master.gain.value || 0.05), now);
+            h.master.gain.exponentialRampToValueAtTime(0.0004, now + fd);
+            const stopAt = now + fd + 0.03;
+            (h.sources || []).forEach((s) => { try { s.stop(stopAt); } catch (e) {} });
+            setTimeout(() => {
+              (h.nodes || []).forEach((n) => { try { n.disconnect(); } catch (e) {} });
+            }, Math.round((fd + 0.08) * 1000));
+            return;
+          }
+        } catch (e) {}
+        (h.sources || []).forEach((s) => { try { s.stop(); } catch (e) {} });
+        (h.nodes || []).forEach((n) => { try { n.disconnect(); } catch (e) {} });
       },
-      playRocketLaunch(intensity = 0.85) {
+      playDuelBidTick(ep = 1, stance = 'push') {
         if (EngineBridge.headless || !this.enabled) return;
-        const clamped = Math.max(0.3, Math.min(1.35, Number(intensity) || 0.85));
+        if (this.shouldDebounce('duel_bid_tick', 38)) return;
+        const lvl = Math.max(0, Math.min(4, Number(ep) || 0));
         this.runWhenReady(() => {
           const now = this.ctx.currentTime + 0.002;
           const out = this.getSfxOut();
-          const space = this.getSpaceSend();
-          // Explosive sub-bass thruster ignition kick
-          const sub = this.ctx.createOscillator();
-          const subG = this.ctx.createGain();
-          sub.type = 'sine';
-          sub.frequency.setValueAtTime(145 + clamped * 35, now);
-          sub.frequency.exponentialRampToValueAtTime(34, now + 0.24);
-          subG.gain.setValueAtTime(0.24 + clamped * 0.08, now);
-          subG.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
-          sub.connect(subG); subG.connect(out);
-          this.cleanupOnEnd(sub, [sub, subG]);
-          sub.start(now); sub.stop(now + 0.30);
-
-          // Roaring afterburner jet noise + high-velocity Doppler shriek
-          this.playNoise(now, 0.26 + clamped * 0.08, 1250 + clamped * 600, 1.15, 0.14 + clamped * 0.05, out);
-          this.playNoise(now + 0.02, 0.19, 3400, 1.9, 0.075 + clamped * 0.03, out);
-
-          const jet = this.ctx.createOscillator();
+          const space = this.getSpaceOut();
+          const baseFreq = stance === 'pull' ? 240 : (stance === 'push' ? 185 : 140);
+          const f = baseFreq * Math.pow(1.26, lvl);
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = lvl >= 3 ? 'sawtooth' : 'triangle';
           const lp = this.ctx.createBiquadFilter();
-          const jg = this.ctx.createGain();
-          jet.type = 'sawtooth';
-          jet.frequency.setValueAtTime(220 + clamped * 90, now);
-          jet.frequency.exponentialRampToValueAtTime(880 + clamped * 440, now + 0.14);
-          jet.frequency.exponentialRampToValueAtTime(190, now + 0.30);
           lp.type = 'lowpass';
-          lp.frequency.setValueAtTime(900, now);
-          lp.frequency.exponentialRampToValueAtTime(4200, now + 0.12);
-          lp.frequency.exponentialRampToValueAtTime(850, now + 0.30);
-          jg.gain.setValueAtTime(0.001, now);
-          jg.gain.linearRampToValueAtTime(0.095 + clamped * 0.03, now + 0.02);
-          jg.gain.exponentialRampToValueAtTime(0.0008, now + 0.32);
-          jet.connect(lp); lp.connect(jg); jg.connect(out);
-          if (space) jg.connect(space);
-          this.cleanupOnEnd(jet, [jet, lp, jg]);
-          jet.start(now); jet.stop(now + 0.34);
+          lp.frequency.setValueAtTime(750 + lvl * 520, now);
+          o.frequency.setValueAtTime(f * 0.92, now);
+          o.frequency.exponentialRampToValueAtTime(f * 1.12, now + 0.075);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.06 + lvl * 0.018, now + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.11);
+          o.connect(lp); lp.connect(g); g.connect(out);
+          if (space) g.connect(space);
+          this.cleanupOnEnd(o, [o, lp, g]);
+          o.start(now); o.stop(now + 0.12);
         });
       },
-      playKineticImpact(intensity = 0.9) {
+      startDuelTugAudio({ rollA = 0, rollB = 0, net = 0, totalForce = 0 } = {}) {
         if (EngineBridge.headless || !this.enabled) return;
-        const clamped = Math.max(0.3, Math.min(1.35, Number(intensity) || 0.9));
+        this.stopDuelTugAudio(0.04);
+        const tot = Math.max(0, Number(totalForce) || ((rollA || 0) + (rollB || 0)));
+        if (tot <= 0) return;
+        const eNorm = Math.min(1.4, Math.max(0.15, tot / 14));
+        const mag = Math.abs(Number(net) || 0);
+        const isBig = tot >= 10 || mag >= 7;
+        this.runWhenReady(() => {
+          this.stopDuelTugAudio(0.02);
+          if (typeof BGM !== 'undefined' && BGM.duck) BGM.duck(isBig ? 0.36 : 0.50, 2.3);
+          const now = this.ctx.currentTime + 0.002;
+          const out = this.getSfxOut();
+          const space = this.getSpaceOut();
+
+          const master = this.ctx.createGain();
+          master.gain.setValueAtTime(0.001, now);
+          master.gain.linearRampToValueAtTime(0.14 + eNorm * 0.11, now + 0.14);
+          master.gain.linearRampToValueAtTime(0.18 + eNorm * 0.13, now + 2.1);
+          master.connect(out);
+          if (space) master.connect(space);
+
+          // 1. Overdriven dual-beam psychic plasma hum (detuned clash oscillators climbing under strain)
+          const shaper = this.ctx.createWaveShaper();
+          if (typeof this.getWeaponDrive === 'function') shaper.curve = this.getWeaponDrive(Math.round(18 + eNorm * 18));
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(420 + eNorm * 440, now);
+          lp.frequency.exponentialRampToValueAtTime(1150 + eNorm * 1100, now + 2.2);
+          lp.Q.setValueAtTime(2.8, now);
+
+          const o1 = this.ctx.createOscillator();
+          const o2 = this.ctx.createOscillator();
+          const sub = this.ctx.createOscillator();
+          o1.type = 'sawtooth';
+          o2.type = 'sawtooth';
+          sub.type = 'sine';
+          const fBase = 62 + eNorm * 22;
+          o1.frequency.setValueAtTime(fBase, now);
+          o1.frequency.exponentialRampToValueAtTime(fBase * (1.28 + eNorm * 0.25), now + 2.2);
+          // Slightly detuned opposing beam harmonic creates audible beating / tug tension
+          o2.frequency.setValueAtTime(fBase * (rollA > 0 && rollB > 0 ? 1.495 : 2.01), now);
+          o2.frequency.exponentialRampToValueAtTime(fBase * (rollA > 0 && rollB > 0 ? 1.98 : 2.55), now + 2.2);
+          sub.frequency.setValueAtTime(46, now);
+          sub.frequency.exponentialRampToValueAtTime(64 + eNorm * 18, now + 2.2);
+
+          const beamG = this.ctx.createGain();
+          beamG.gain.setValueAtTime(0.45, now);
+          const subG = this.ctx.createGain();
+          subG.gain.setValueAtTime(0.55, now);
+
+          o1.connect(shaper); o2.connect(shaper);
+          shaper.connect(lp); lp.connect(beamG); beamG.connect(master);
+          sub.connect(subG); subG.connect(master);
+
+          // 2. Spiraling energy vortex whirl (looping noise + fast LFO-swept resonant bandpass)
+          const nSrc = this.ctx.createBufferSource();
+          nSrc.buffer = this.noiseBuf;
+          nSrc.loop = true;
+          const vFilt = this.ctx.createBiquadFilter();
+          vFilt.type = 'bandpass';
+          vFilt.frequency.setValueAtTime(650 + eNorm * 500, now);
+          vFilt.frequency.exponentialRampToValueAtTime(1500 + eNorm * 1100, now + 2.2);
+          vFilt.Q.setValueAtTime(3.4, now);
+
+          const lfo = this.ctx.createOscillator();
+          const lfoG = this.ctx.createGain();
+          lfo.type = 'sine';
+          lfo.frequency.setValueAtTime(3.8 + eNorm * 4.5, now);
+          lfo.frequency.linearRampToValueAtTime(7.5 + eNorm * 7.5, now + 2.2);
+          lfoG.gain.setValueAtTime(320 + eNorm * 380, now);
+          lfo.connect(lfoG);
+          lfoG.connect(vFilt.frequency);
+
+          const vG = this.ctx.createGain();
+          vG.gain.setValueAtTime(0.32 + eNorm * 0.22, now);
+          nSrc.connect(vFilt); vFilt.connect(vG); vG.connect(master);
+
+          o1.start(now); o2.start(now); sub.start(now); nSrc.start(now); lfo.start(now);
+
+          const handle = {
+            master,
+            sources: [o1, o2, sub, nSrc, lfo],
+            nodes: [o1, o2, sub, nSrc, lfo, lfoG, shaper, lp, beamG, subG, vFilt, vG, master],
+            crackleTimer: null,
+            safetyTimer: null
+          };
+          this._tugAudio = handle;
+
+          // 3. Periodic electric arc crackles & psychic strain snaps while heroes clash
+          const snapMs = Math.max(115, Math.round(280 - eNorm * 115));
+          handle.crackleTimer = setInterval(() => {
+            if (this._tugAudio !== handle || !this.ctx || !this.enabled) {
+              clearInterval(handle.crackleTimer);
+              return;
+            }
+            const t = this.ctx.currentTime + 0.002;
+            const freq = 1800 + Math.random() * (2200 + eNorm * 1200);
+            this.playNoise(t, 0.042, freq, 3.2, 0.048 + eNorm * 0.04, out);
+            if (eNorm >= 0.65 && Math.random() < 0.65) {
+              const ping = this.ctx.createOscillator();
+              const pg = this.ctx.createGain();
+              ping.type = 'triangle';
+              const pf = 520 + Math.random() * (750 + eNorm * 550);
+              ping.frequency.setValueAtTime(pf, t);
+              ping.frequency.exponentialRampToValueAtTime(pf * 1.42, t + 0.055);
+              pg.gain.setValueAtTime(0.032 + eNorm * 0.022, t);
+              pg.gain.exponentialRampToValueAtTime(0.0008, t + 0.065);
+              ping.connect(pg); pg.connect(out);
+              this.cleanupOnEnd(ping, [ping, pg]);
+              ping.start(t); ping.stop(t + 0.07);
+            }
+          }, snapMs);
+
+          // Safety auto-stop so no loop can ever hang indefinitely
+          handle.safetyTimer = setTimeout(() => {
+            if (this._tugAudio === handle) this.stopDuelTugAudio(0.12);
+          }, 5500);
+        });
+      },
+      startChargedStoneAudio(profile = null) {
+        if (EngineBridge.headless || !this.enabled) return;
+        this.stopDuelTugAudio(0.05);
+        const eNorm = Math.min(1.4, Math.max(0.35, (profile && profile.energyNorm) || 0.7));
+        const isRocket = !!(profile && profile.isRocket);
+        this.runWhenReady(() => {
+          this.stopDuelTugAudio(0.02);
+          const now = this.ctx.currentTime + 0.002;
+          const out = this.getSfxOut();
+          const master = this.ctx.createGain();
+          master.gain.setValueAtTime(0.001, now);
+          master.gain.linearRampToValueAtTime(isRocket ? 0.11 : 0.075, now + 0.12);
+          master.connect(out);
+
+          const hum = this.ctx.createOscillator();
+          hum.type = isRocket ? 'sawtooth' : 'triangle';
+          hum.frequency.setValueAtTime(isRocket ? 98 : 78, now);
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(isRocket ? 620 : 380, now);
+          lp.Q.setValueAtTime(3.0, now);
+
+          const pulseLfo = this.ctx.createOscillator();
+          const pulseG = this.ctx.createGain();
+          pulseLfo.type = 'sine';
+          pulseLfo.frequency.setValueAtTime(isRocket ? 6.5 : 3.8, now);
+          pulseG.gain.setValueAtTime(isRocket ? 240 : 120, now);
+          pulseLfo.connect(pulseG);
+          pulseG.connect(lp.frequency);
+
+          hum.connect(lp); lp.connect(master);
+          hum.start(now); pulseLfo.start(now);
+
+          const handle = {
+            master,
+            sources: [hum, pulseLfo],
+            nodes: [hum, pulseLfo, pulseG, lp, master],
+            crackleTimer: null,
+            safetyTimer: null
+          };
+          this._tugAudio = handle;
+          handle.safetyTimer = setTimeout(() => {
+            if (this._tugAudio === handle) this.stopDuelTugAudio(0.18);
+          }, 12000);
+        });
+      },
+      playKineticCharge(profileOrIntensity = 0.7, durMsArg = 380) {
+        if (EngineBridge.headless || !this.enabled) return;
+        const prof = (typeof profileOrIntensity === 'object' && profileOrIntensity !== null)
+          ? profileOrIntensity
+          : {
+            tier: (profileOrIntensity >= 0.95 ? 'hyper' : (profileOrIntensity >= 0.58 ? 'rocket' : 'medium')),
+            isRocket: profileOrIntensity >= 0.58,
+            isHyper: profileOrIntensity >= 0.95,
+            intensity: Number(profileOrIntensity) || 0.7,
+            chargeMs: Number(durMsArg) || 380
+          };
+        const clamped = Math.max(0.2, Math.min(1.35, Number(prof.intensity) || 0.7));
+        const durSec = Math.max(0.10, Math.min(0.60, (Number(prof.chargeMs || durMsArg) || 360) / 1000));
+        const isRocket = !!prof.isRocket;
+        const isHyper = !!prof.isHyper;
+
         this.runWhenReady(() => {
           const now = this.ctx.currentTime + 0.002;
           const out = this.getSfxOut();
-          const space = this.getSpaceSend();
-          // Heavy sonic concussion drop
+          const space = this.getSpaceOut();
+
+          if (isRocket && typeof BGM !== 'undefined' && BGM.duck) {
+            BGM.duck(isHyper ? 0.26 : 0.36, durSec + 0.75);
+          }
+
+          // Low tier: subtle heavy magnetic gather hum
+          if (prof.tier === 'low') {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(95, now);
+            o.frequency.exponentialRampToValueAtTime(175, now + durSec * 0.9);
+            g.gain.setValueAtTime(0.002, now);
+            g.gain.linearRampToValueAtTime(0.11, now + durSec * 0.75);
+            g.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+            o.connect(g); g.connect(out);
+            this.cleanupOnEnd(o, [o, g]);
+            o.start(now); o.stop(now + durSec + 0.02);
+            return;
+          }
+
+          // Medium / Rocket / Hyper: Obliteration-style escalating reactor turbine + spiral vortex + vacuum snap!
+          const peakT = now + durSec * (isRocket ? 0.88 : 0.92);
+          const snapEnd = now + durSec;
+
+          const ch1 = this.ctx.createOscillator();
+          const ch2 = this.ctx.createOscillator();
+          const shaper = this.ctx.createWaveShaper();
+          if (typeof this.getWeaponDrive === 'function') shaper.curve = this.getWeaponDrive(isHyper ? 36 : (isRocket ? 28 : 16));
+          const chF = this.ctx.createBiquadFilter();
+          const chG = this.ctx.createGain();
+
+          ch1.type = 'sawtooth';
+          ch2.type = 'triangle';
+          ch1.frequency.setValueAtTime(isRocket ? 56 : 82, now);
+          ch1.frequency.exponentialRampToValueAtTime(isHyper ? 680 : (isRocket ? 520 : 340), peakT);
+          ch2.frequency.setValueAtTime(isRocket ? 260 : 210, now);
+          ch2.frequency.exponentialRampToValueAtTime(isHyper ? 2900 : (isRocket ? 2300 : 1250), peakT);
+
+          chF.type = 'lowpass';
+          chF.frequency.setValueAtTime(340, now);
+          chF.frequency.exponentialRampToValueAtTime(isHyper ? 4200 : (isRocket ? 3200 : 1850), peakT);
+          chF.Q.setValueAtTime(isRocket ? 3.5 : 2.2, now);
+
+          chG.gain.setValueAtTime(0.008, now);
+          chG.gain.exponentialRampToValueAtTime(isHyper ? 0.28 : (isRocket ? 0.23 : 0.15), peakT);
+          // Crisp vacuum compression silence right before rocket ignition!
+          chG.gain.linearRampToValueAtTime(0.0008, snapEnd);
+
+          ch1.connect(shaper); ch2.connect(shaper);
+          shaper.connect(chF); chF.connect(chG); chG.connect(out);
+          if (space) chG.connect(space);
+          this.cleanupOnEnd(ch1, [ch1, ch2, shaper, chF, chG]);
+          ch1.start(now); ch2.start(now);
+          ch1.stop(snapEnd + 0.02); ch2.stop(snapEnd + 0.02);
+
+          // Swirling spiral vortex noise sweeping rapidly upward
+          const nSrc = this.ctx.createBufferSource();
+          nSrc.buffer = this.noiseBuf;
+          const nBp = this.ctx.createBiquadFilter();
+          nBp.type = 'bandpass';
+          nBp.frequency.setValueAtTime(420, now);
+          nBp.frequency.exponentialRampToValueAtTime(isHyper ? 3800 : 2800, peakT);
+          nBp.Q.setValueAtTime(2.6, now);
+          const nG = this.ctx.createGain();
+          nG.gain.setValueAtTime(0.005, now);
+          nG.gain.exponentialRampToValueAtTime(isHyper ? 0.20 : (isRocket ? 0.16 : 0.10), peakT);
+          nG.gain.linearRampToValueAtTime(0.0008, snapEnd);
+          nSrc.connect(nBp); nBp.connect(nG); nG.connect(out);
+          this.cleanupOnEnd(nSrc, [nSrc, nBp, nG]);
+          nSrc.start(now); nSrc.stop(snapEnd + 0.02);
+
+          // Sub-bass pressure build under rocket overcharge
+          if (isRocket) {
+            const sub = this.ctx.createOscillator();
+            const subG = this.ctx.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(42, now);
+            sub.frequency.exponentialRampToValueAtTime(118 + clamped * 32, peakT);
+            subG.gain.setValueAtTime(0.01, now);
+            subG.gain.linearRampToValueAtTime(isHyper ? 0.28 : 0.22, peakT);
+            subG.gain.linearRampToValueAtTime(0.0008, snapEnd);
+            sub.connect(subG); subG.connect(out);
+            this.cleanupOnEnd(sub, [sub, subG]);
+            sub.start(now); sub.stop(snapEnd + 0.02);
+          }
+        });
+      },
+      playKineticFlight(profile = null) {
+        if (EngineBridge.headless || !this.enabled) return;
+        const prof = profile || { tier: 'medium', isRocket: false, isHyper: false, intensity: 0.55, travelMs: 360 };
+        const tier = prof.tier || 'medium';
+        if (tier === 'absorb') {
+          this.play('telepathrow_launch');
+          return;
+        }
+        const clamped = Math.max(0.2, Math.min(1.35, Number(prof.intensity) || 0.6));
+        const durSec = Math.max(0.18, Math.min(0.75, (Number(prof.travelMs) || 320) / 1000));
+
+        this.runWhenReady(() => {
+          const now = this.ctx.currentTime + 0.002;
+          const out = this.getSfxOut();
+          const space = this.getSpaceOut();
+
+          // LOW FORCE: weighty, deliberate low magnetic shove / glide
+          if (tier === 'low') {
+            const sub = this.ctx.createOscillator();
+            const sg = this.ctx.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(125, now);
+            sub.frequency.exponentialRampToValueAtTime(52, now + 0.24);
+            sg.gain.setValueAtTime(0.17, now);
+            sg.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            sub.connect(sg); sg.connect(out);
+            this.cleanupOnEnd(sub, [sub, sg]);
+            sub.start(now); sub.stop(now + 0.30);
+
+            const wh = this.ctx.createOscillator();
+            const lp = this.ctx.createBiquadFilter();
+            const wg = this.ctx.createGain();
+            wh.type = 'triangle';
+            wh.frequency.setValueAtTime(195, now);
+            wh.frequency.exponentialRampToValueAtTime(128, now + durSec);
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(580, now);
+            wg.gain.setValueAtTime(0.002, now);
+            wg.gain.linearRampToValueAtTime(0.11, now + 0.05);
+            wg.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+            wh.connect(lp); lp.connect(wg); wg.connect(out);
+            this.cleanupOnEnd(wh, [wh, lp, wg]);
+            wh.start(now); wh.stop(now + durSec + 0.03);
+            this.playNoise(now, Math.min(0.45, durSec * 0.85), 520, 1.4, 0.09, out);
+            return;
+          }
+
+          // MEDIUM FORCE: punchy psychic sling-hurl + crisp plasma trail
+          if (tier === 'medium') {
+            const kick = this.ctx.createOscillator();
+            const kg = this.ctx.createGain();
+            kick.type = 'sine';
+            kick.frequency.setValueAtTime(170, now);
+            kick.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+            kg.gain.setValueAtTime(0.24, now);
+            kg.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+            kick.connect(kg); kg.connect(out);
+            this.cleanupOnEnd(kick, [kick, kg]);
+            kick.start(now); kick.stop(now + 0.21);
+
+            const o = this.ctx.createOscillator();
+            const shaper = this.ctx.createWaveShaper();
+            if (typeof this.getWeaponDrive === 'function') shaper.curve = this.getWeaponDrive(20);
+            const lp = this.ctx.createBiquadFilter();
+            const g = this.ctx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(210, now);
+            o.frequency.exponentialRampToValueAtTime(640, now + durSec * 0.45);
+            o.frequency.exponentialRampToValueAtTime(240, now + durSec);
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(900, now);
+            lp.frequency.exponentialRampToValueAtTime(2800, now + durSec * 0.4);
+            lp.frequency.exponentialRampToValueAtTime(700, now + durSec);
+            g.gain.setValueAtTime(0.002, now);
+            g.gain.linearRampToValueAtTime(0.15, now + 0.025);
+            g.gain.exponentialRampToValueAtTime(0.001, now + durSec + 0.04);
+            o.connect(shaper); shaper.connect(lp); lp.connect(g); g.connect(out);
+            if (space) g.connect(space);
+            this.cleanupOnEnd(o, [o, shaper, lp, g]);
+            o.start(now); o.stop(now + durSec + 0.06);
+            this.playNoise(now, Math.min(0.38, durSec + 0.06), 1450, 1.3, 0.16, out);
+            return;
+          }
+
+          // ROCKET / HYPER ROCKET: explosive ignition blast + roaring overdriven afterburner + Doppler scream!
+          const isHyper = tier === 'hyper' || !!prof.isHyper;
+          if (typeof BGM !== 'undefined' && BGM.duck) BGM.duck(isHyper ? 0.24 : 0.34, durSec + 0.55);
+
+          // 1. Massive chest-thumping thruster ignition detonation
           const sub = this.ctx.createOscillator();
           const subG = this.ctx.createGain();
           sub.type = 'sine';
-          sub.frequency.setValueAtTime(165 + clamped * 35, now);
-          sub.frequency.exponentialRampToValueAtTime(28, now + 0.38 + clamped * 0.08);
-          subG.gain.setValueAtTime(0.28 + clamped * 0.08, now);
-          subG.gain.exponentialRampToValueAtTime(0.0008, now + 0.44 + clamped * 0.08);
+          sub.frequency.setValueAtTime(isHyper ? 185 : 155, now);
+          sub.frequency.exponentialRampToValueAtTime(24, now + (isHyper ? 0.34 : 0.26));
+          subG.gain.setValueAtTime(isHyper ? 0.40 : 0.34, now);
+          subG.gain.exponentialRampToValueAtTime(0.0008, now + (isHyper ? 0.38 : 0.30));
           sub.connect(subG); subG.connect(out);
           this.cleanupOnEnd(sub, [sub, subG]);
-          sub.start(now); sub.stop(now + 0.54);
+          sub.start(now); sub.stop(now + 0.40);
 
-          // Metallic crunch + crystalline shatter bursts
-          this.playNoise(now, 0.28 + clamped * 0.06, 1750, 1.0, 0.16 + clamped * 0.04, out);
-          this.playNoise(now + 0.03, 0.22, 4600, 2.0, 0.10 + clamped * 0.03, out);
+          // 2. Overdriven WaveShaper rocket booster roar + screaming Doppler jet
+          const shaper = this.ctx.createWaveShaper();
+          if (typeof this.getWeaponDrive === 'function') shaper.curve = this.getWeaponDrive(isHyper ? 42 : 34);
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(1400, now);
+          lp.frequency.exponentialRampToValueAtTime(isHyper ? 5200 : 4200, now + Math.min(0.11, durSec * 0.45));
+          lp.frequency.exponentialRampToValueAtTime(780, now + durSec + 0.14);
 
-          const ring = this.ctx.createOscillator();
-          const rg = this.ctx.createGain();
-          ring.type = 'triangle';
-          ring.frequency.setValueAtTime(520 + clamped * 160, now);
-          ring.frequency.exponentialRampToValueAtTime(92, now + 0.32);
-          rg.gain.setValueAtTime(0.095, now);
-          rg.gain.exponentialRampToValueAtTime(0.0008, now + 0.34);
-          ring.connect(rg); rg.connect(out);
-          if (space) rg.connect(space);
-          this.cleanupOnEnd(ring, [ring, rg]);
-          ring.start(now); ring.stop(now + 0.36);
+          const jetG = this.ctx.createGain();
+          jetG.gain.setValueAtTime(0.004, now);
+          jetG.gain.linearRampToValueAtTime(isHyper ? 0.26 : 0.21, now + 0.018);
+          jetG.gain.setValueAtTime(isHyper ? 0.22 : 0.17, now + durSec * 0.72);
+          jetG.gain.exponentialRampToValueAtTime(0.0008, now + durSec + 0.16);
+
+          const jet1 = this.ctx.createOscillator();
+          const jet2 = this.ctx.createOscillator();
+          jet1.type = 'sawtooth';
+          jet2.type = 'sawtooth';
+          jet1.frequency.setValueAtTime(150 + clamped * 45, now);
+          jet1.frequency.exponentialRampToValueAtTime(isHyper ? 920 : 680, now + Math.min(0.10, durSec * 0.45));
+          jet1.frequency.exponentialRampToValueAtTime(160, now + durSec + 0.14);
+          jet2.frequency.setValueAtTime(225 + clamped * 60, now);
+          jet2.frequency.exponentialRampToValueAtTime(isHyper ? 1580 : 1180, now + Math.min(0.11, durSec * 0.48));
+          jet2.frequency.exponentialRampToValueAtTime(210, now + durSec + 0.14);
+
+          jet1.connect(shaper); jet2.connect(shaper);
+          shaper.connect(lp); lp.connect(jetG); jetG.connect(out);
+          if (space) jetG.connect(space);
+          this.cleanupOnEnd(jet1, [jet1, jet2, shaper, lp, jetG]);
+          jet1.start(now); jet2.start(now);
+          jet1.stop(now + durSec + 0.18); jet2.stop(now + durSec + 0.18);
+
+          // 3. Wide afterburner plasma torrent roar + sizzling tail
+          this.playNoise(now, durSec + 0.14, isHyper ? 1200 : 1050, 0.75, isHyper ? 0.28 : 0.23, out);
+          this.playNoise(now + 0.015, durSec + 0.08, 3600, 1.5, isHyper ? 0.16 : 0.12, out);
+        });
+      },
+      playRocketLaunch(intensity = 0.9) {
+        this.playKineticFlight({ tier: intensity >= 1.0 ? 'hyper' : 'rocket', isRocket: true, isHyper: intensity >= 1.0, intensity, travelMs: 240 });
+      },
+      playMachCrack(idx = 0, isHyper = false) {
+        if (EngineBridge.headless || !this.enabled) return;
+        this.runWhenReady(() => {
+          const now = this.ctx.currentTime + 0.002;
+          const out = this.getSfxOut();
+          // Crisp supersonic whip-crack pop synced to Mach shock ring
+          const pitch = (isHyper ? 1150 : 880) + idx * 170;
+          this.playNoise(now, 0.055, 2900 + idx * 420, 1.4, isHyper ? 0.17 : 0.12, out);
+          const snap = this.ctx.createOscillator();
+          const sg = this.ctx.createGain();
+          snap.type = 'triangle';
+          snap.frequency.setValueAtTime(pitch, now);
+          snap.frequency.exponentialRampToValueAtTime(160, now + 0.048);
+          sg.gain.setValueAtTime(isHyper ? 0.14 : 0.10, now);
+          sg.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+          snap.connect(sg); sg.connect(out);
+          this.cleanupOnEnd(snap, [snap, sg]);
+          snap.start(now); snap.stop(now + 0.06);
+        });
+      },
+      playKineticImpact(profileOrIntensity = 0.9) {
+        if (EngineBridge.headless || !this.enabled) return;
+        const prof = (typeof profileOrIntensity === 'object' && profileOrIntensity !== null)
+          ? profileOrIntensity
+          : {
+            tier: profileOrIntensity >= 1.0 ? 'hyper' : (profileOrIntensity >= 0.6 ? 'rocket' : 'medium'),
+            isRocket: profileOrIntensity >= 0.6,
+            isHyper: profileOrIntensity >= 1.0,
+            intensity: Number(profileOrIntensity) || 0.9
+          };
+        const tier = prof.tier || 'medium';
+        if (tier === 'absorb' || tier === 'low') {
+          this.play('telepathrow_impact');
+          return;
+        }
+        const isRocket = !!prof.isRocket;
+        const isHyper = tier === 'hyper' || !!prof.isHyper;
+        const clamped = Math.max(0.35, Math.min(1.35, Number(prof.intensity) || 0.85));
+
+        this.runWhenReady(() => {
+          const now = this.ctx.currentTime + 0.002;
+          const out = this.getSfxOut();
+          const space = this.getSpaceOut();
+
+          if (isRocket && typeof BGM !== 'undefined' && BGM.duck) {
+            BGM.duck(isHyper ? 0.22 : 0.35, isHyper ? 0.95 : 0.65);
+          }
+
+          // 1. Seismic sub-bass earth-shaker drop
+          const sub = this.ctx.createOscillator();
+          const subG = this.ctx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(isHyper ? 150 : (isRocket ? 135 : 120), now);
+          sub.frequency.exponentialRampToValueAtTime(isHyper ? 20 : 26, now + (isHyper ? 0.64 : (isRocket ? 0.48 : 0.32)));
+          subG.gain.setValueAtTime(isHyper ? 0.42 : (isRocket ? 0.35 : 0.25), now);
+          subG.gain.exponentialRampToValueAtTime(0.0008, now + (isHyper ? 0.72 : (isRocket ? 0.54 : 0.36)));
+          sub.connect(subG); subG.connect(out);
+          this.cleanupOnEnd(sub, [sub, subG]);
+          sub.start(now); sub.stop(now + (isHyper ? 0.75 : 0.58));
+
+          // 2. Overdriven kinetic shockwave detonation body
+          if (isRocket) {
+            const shaper = this.ctx.createWaveShaper();
+            if (typeof this.getWeaponDrive === 'function') shaper.curve = this.getWeaponDrive(isHyper ? 44 : 34);
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(isHyper ? 3200 : 2400, now);
+            lp.frequency.exponentialRampToValueAtTime(220, now + (isHyper ? 0.62 : 0.44));
+            const bg = this.ctx.createGain();
+            bg.gain.setValueAtTime(isHyper ? 0.26 : 0.20, now);
+            bg.gain.exponentialRampToValueAtTime(0.0008, now + (isHyper ? 0.66 : 0.48));
+            const oscs = (isHyper ? [86, 129, 174] : [104, 156]).map((f) => {
+              const o = this.ctx.createOscillator();
+              o.type = 'sawtooth';
+              o.frequency.setValueAtTime(f * 1.18, now);
+              o.frequency.exponentialRampToValueAtTime(f * 0.52, now + (isHyper ? 0.58 : 0.42));
+              o.connect(shaper);
+              o.start(now); o.stop(now + (isHyper ? 0.68 : 0.50));
+              return o;
+            });
+            shaper.connect(lp); lp.connect(bg); bg.connect(out);
+            if (space) bg.connect(space);
+            this.cleanupOnEnd(oscs[0], [...oscs, shaper, lp, bg]);
+          }
+
+          // 3. Heavy blast crunch + cascading crystalline Telepastone shatter shards
+          this.playNoise(now, isHyper ? 0.48 : 0.32, isHyper ? 920 : 1350, 0.85, isHyper ? 0.28 : (isRocket ? 0.22 : 0.16), out);
+          this.playNoise(now + 0.025, 0.24, 3800, 1.6, isHyper ? 0.18 : 0.13, out);
+          const shardTaps = isHyper ? [0.04, 0.09, 0.15, 0.22] : (isRocket ? [0.04, 0.10, 0.17] : [0.05, 0.12]);
+          shardTaps.forEach((off, idx) => {
+            const t = now + off;
+            const c = this.ctx.createOscillator();
+            const cg = this.ctx.createGain();
+            c.type = 'sine';
+            const f = (1650 + idx * 420 + clamped * 280);
+            c.frequency.setValueAtTime(f, t);
+            c.frequency.exponentialRampToValueAtTime(f * 0.72, t + 0.14);
+            cg.gain.setValueAtTime((isHyper ? 0.085 : 0.06) / (1 + idx * 0.25), t);
+            cg.gain.exponentialRampToValueAtTime(0.0008, t + 0.16);
+            c.connect(cg); cg.connect(out);
+            if (space) cg.connect(space);
+            this.cleanupOnEnd(c, [c, cg]);
+            c.start(t); c.stop(t + 0.18);
+          });
+        });
+      },
+      playKineticCatch(profile = null) {
+        if (EngineBridge.headless || !this.enabled) return;
+        const isHigh = !!(profile && (profile.isRocket || profile.tier === 'medium'));
+        const isRocket = !!(profile && profile.isRocket);
+        if (!isHigh) {
+          this.play('red_absorb');
+          return;
+        }
+        this.runWhenReady(() => {
+          const now = this.ctx.currentTime + 0.002;
+          const out = this.getSfxOut();
+          const space = this.getSpaceOut();
+
+          // 1. Kinetic arrest thump + tangential spark braking hiss
+          const thump = this.ctx.createOscillator();
+          const tg = this.ctx.createGain();
+          thump.type = 'sine';
+          thump.frequency.setValueAtTime(isRocket ? 150 : 120, now);
+          thump.frequency.exponentialRampToValueAtTime(44, now + 0.18);
+          tg.gain.setValueAtTime(isRocket ? 0.26 : 0.18, now);
+          tg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          thump.connect(tg); tg.connect(out);
+          this.cleanupOnEnd(thump, [thump, tg]);
+          thump.start(now); thump.stop(now + 0.24);
+          this.playNoise(now, isRocket ? 0.34 : 0.22, 2400, 1.8, isRocket ? 0.15 : 0.10, out);
+
+          // 2. Decelerating magneto-vortex braking turbine sweep (matches catch swirl deceleration!)
+          const brk = this.ctx.createOscillator();
+          const bp = this.ctx.createBiquadFilter();
+          const bg = this.ctx.createGain();
+          brk.type = 'sawtooth';
+          brk.frequency.setValueAtTime(isRocket ? 1550 : 980, now);
+          brk.frequency.exponentialRampToValueAtTime(220, now + 0.42);
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(2100, now);
+          bp.frequency.exponentialRampToValueAtTime(420, now + 0.42);
+          bp.Q.setValueAtTime(2.6, now);
+          bg.gain.setValueAtTime(0.002, now);
+          bg.gain.linearRampToValueAtTime(isRocket ? 0.15 : 0.10, now + 0.03);
+          bg.gain.exponentialRampToValueAtTime(0.0008, now + 0.44);
+          brk.connect(bp); bp.connect(bg); bg.connect(out);
+          if (space) bg.connect(space);
+          this.cleanupOnEnd(brk, [brk, bp, bg]);
+          brk.start(now); brk.stop(now + 0.46);
+
+          // 3. Orbit lock-in harmonic chime once momentum is captured
+          [0, 4, 7].forEach((deg, i) => {
+            const t = now + 0.22 + i * 0.055;
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = i === 2 ? 'triangle' : 'sine';
+            o.frequency.setValueAtTime(this.getKeyFreq(deg, 2), t);
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.linearRampToValueAtTime(0.095, t + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + 0.32);
+            o.connect(g); g.connect(out);
+            if (space) g.connect(space);
+            this.cleanupOnEnd(o, [o, g]);
+            o.start(t); o.stop(t + 0.34);
+          });
+        });
+      },
+      playDuelStalemate(totalForce = 4) {
+        if (EngineBridge.headless || !this.enabled) return;
+        const scale = Math.min(1.4, Math.max(0.4, (Number(totalForce) || 4) / 12));
+        this.runWhenReady(() => {
+          const now = this.ctx.currentTime + 0.002;
+          const out = this.getSfxOut();
+          const space = this.getSpaceOut();
+          // Two opposing tones collapsing into hollow electromagnetic cancellation burst
+          [220, 311.13].forEach((f, idx) => {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(f * (1 + scale * 0.2), now);
+            o.frequency.exponentialRampToValueAtTime(idx === 0 ? 74 : 110, now + 0.34);
+            g.gain.setValueAtTime(0.13 * scale, now);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.38);
+            o.connect(g); g.connect(out);
+            if (space) g.connect(space);
+            this.cleanupOnEnd(o, [o, g]);
+            o.start(now); o.stop(now + 0.40);
+          });
+          this.playNoise(now, 0.26, 1650, 2.2, 0.13 * scale, out);
         });
       }
     };
@@ -14628,6 +15174,9 @@
         return cancel;
       },
       stopDuelFX(includeFlights = false) {
+        if (typeof SFX !== 'undefined' && typeof SFX.stopDuelTugAudio === 'function') {
+          SFX.stopDuelTugAudio(0.06);
+        }
         for (const id of this._duelRafIds) cancelAnimationFrame(id);
         this._duelRafIds.clear();
         if (includeFlights) {
@@ -14804,6 +15353,9 @@
         const mag = Math.abs(net || 0);
         const energyNorm = Math.min(1.4, Math.max(0.12, totalForce / 14));
         const netNorm = Math.min(1.3, mag / 12);
+        if (typeof SFX !== 'undefined' && typeof SFX.startDuelTugAudio === 'function') {
+          SFX.startDuelTugAudio({ rollA, rollB, net, totalForce });
+        }
 
         const g = this.el('g', { id: 'duelClashGroup' });
 
@@ -15099,6 +15651,9 @@
         if (!svg || EngineBridge.headless) return;
         this.stopDuelFX(false);
         this.clearDuelTracer();
+        if (typeof SFX !== 'undefined' && typeof SFX.startChargedStoneAudio === 'function') {
+          SFX.startChargedStoneAudio(profile);
+        }
 
         const reduced = (typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion());
         const energyNorm = Math.min(1.4, (profile && profile.energyNorm) || 0.7);
@@ -15190,6 +15745,9 @@
       playDuelStalemateBurst(centerXY, totalForce = 4) {
         const svg = this.getSvg();
         if (!svg || EngineBridge.headless) return;
+        if (typeof SFX !== 'undefined' && typeof SFX.playDuelStalemate === 'function') {
+          SFX.playDuelStalemate(totalForce);
+        }
         const g = this.el('g');
         const scale = Math.min(1.5, 0.7 + (totalForce || 0) / 14);
         const r1 = this.el('circle', {
@@ -15259,8 +15817,8 @@
         const eNorm = profile.energyNorm || 0.5;
         const spiralCount = Math.max(2, profile.spiralCount || 3);
 
-        if (profile.tier !== 'low' && typeof SFX !== 'undefined' && typeof SFX.playKineticCharge === 'function') {
-          SFX.playKineticCharge(profile.intensity, dur);
+        if (typeof SFX !== 'undefined' && typeof SFX.playKineticCharge === 'function') {
+          SFX.playKineticCharge(profile);
         }
 
         const g = this.el('g');
@@ -15622,6 +16180,9 @@
           for (let m = 0; m < machMarks.length; m++) {
             if (!machFired[m] && e >= machMarks[m]) {
               machFired[m] = true;
+              if (typeof SFX !== 'undefined' && typeof SFX.playMachCrack === 'function') {
+                SFX.playMachCrack(m, isHyper);
+              }
               const mg = this.el('g', { transform: `translate(${cur.x.toFixed(1)} ${cur.y.toFixed(1)}) rotate(${deg.toFixed(1)})` });
               const ring = this.el('ellipse', {
                 cx: 0, cy: 0, rx: 6, ry: isHyper ? 26 : 20,
@@ -15871,22 +16432,26 @@
         };
 
         const launchTravel = () => {
-          if (profile.isRocket && typeof SFX !== 'undefined' && typeof SFX.playRocketLaunch === 'function') {
-            SFX.playRocketLaunch(profile.intensity);
+          if (typeof SFX !== 'undefined' && typeof SFX.playKineticFlight === 'function') {
+            SFX.playKineticFlight(profile);
           } else {
             SFX.play('telepathrow_launch');
           }
           this.playRedStoneTravel(startXY, endXY, profile, () => {
             if (outcome === 'hit') {
-              if (profile.isRocket && typeof SFX !== 'undefined' && typeof SFX.playKineticImpact === 'function') {
-                SFX.playKineticImpact(profile.intensity);
+              if (typeof SFX !== 'undefined' && typeof SFX.playKineticImpact === 'function') {
+                SFX.playKineticImpact(profile);
               } else {
                 SFX.play('telepathrow_impact');
               }
             }
             if (onImpact) onImpact();
             if (outcome === 'catch') {
-              SFX.play('red_absorb');
+              if (typeof SFX !== 'undefined' && typeof SFX.playKineticCatch === 'function') {
+                SFX.playKineticCatch(profile);
+              } else {
+                SFX.play('red_absorb');
+              }
               this.playRedStoneCatchSwirl(endXY, ownerId, () => finishSeq(240), profile);
             } else if (outcome === 'hit') {
               this.playRedStoneShatter(endXY, () => finishSeq(profile.isRocket ? 380 : 310), profile, flightAngle);
@@ -18734,10 +19299,19 @@
             const isNone = chosen === 'none';
             sliderWrap.classList.toggle('hidden', isNone);
             sliderWrap.classList.toggle('flex', !isNone);
+            if (typeof SFX !== 'undefined' && typeof SFX.playDuelBidTick === 'function') {
+              SFX.playDuelBidTick(isNone ? 0 : Number(br.value), chosen);
+            }
             refreshTotal();
           };
         });
-        br.oninput = () => { bVal.textContent = `${br.value} EP`; refreshTotal(); };
+        br.oninput = () => {
+          bVal.textContent = `${br.value} EP`;
+          if (typeof SFX !== 'undefined' && typeof SFX.playDuelBidTick === 'function') {
+            SFX.playDuelBidTick(Number(br.value), chosen);
+          }
+          refreshTotal();
+        };
         document.getElementById('duelBidConfirm').onclick = () => {
           const ep = chosen === 'none' ? 0 : Number(br.value);
           if (typeof SFX !== 'undefined' && SFX.play) SFX.play('duel_lock');
