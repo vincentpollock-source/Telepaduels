@@ -2462,37 +2462,48 @@
         const curLv = getPilotLevel(p);
         const handCap = getHandCap(p);
         const shapeIcon = (s) => s === 'circle' ? '●' : (s === 'square' ? '■' : '▬');
+        const shapeLabel = (s) => s === 'circle' ? 'Circle' : (s === 'square' ? 'Square' : 'Rect');
+        const shapeColor = (s) => s === 'circle' ? 'text-cyan-300' : (s === 'square' ? 'text-amber-300' : 'text-purple-300');
         const shortName = (n) => n.replace(/\s*\([^)]*\)/, '');
+        const escAttr = (v) => String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
         const accentText = pid === 1 ? 'text-amber-300' : 'text-purple-300';
         const accentBadge = pid === 1 ? 'bg-amber-500/20 border-amber-400/40 text-amber-200' : 'bg-purple-500/20 border-purple-400/40 text-purple-200';
 
-        const dockHtml = p.dock.map(bay => {
+        const renderBayCard = (bay) => {
           const reqLv = SHAPE_PILOT_REQ[bay.shape];
           const lvLocked = curLv < reqLv;
           if (bay.status === 'deployed') {
             const plat = G.platforms.find(x => x.dockBayId === bay.id && x.owner === p.id);
             const posText = plat ? `(${plat.row + 1},${plat.col + 1})` : '';
-            const hpText = plat ? `${plat.hp}/${plat.maxHp} HP` : 'Active';
+            const hpNow = plat ? plat.hp : 0;
+            const hpMax = plat ? plat.maxHp : 1;
+            const hpPct = Math.max(0, Math.min(100, (hpNow / Math.max(1, hpMax)) * 100));
             return `
-              <div class="sb-bp-card aaa-bay-deployed cursor-pointer text-[10px] space-y-0.5" data-source="dock" data-bay="${bay.id}" title="Click for full Blueprint stats">
-                <div class="flex items-center justify-between font-bold text-cyan-300">
-                  <span>${bay.id} ${shapeIcon(bay.shape)}</span>
-                  <span class="px-1 rounded bg-cyan-500/20 text-[8px]">ACTIVE</span>
+              <div class="sb-bp-card td-bay-card is-deployed cursor-pointer text-[10px]" data-source="dock" data-bay="${bay.id}" title="Click for full Blueprint stats">
+                <div class="flex items-center justify-between gap-1 font-bold">
+                  <span class="${shapeColor(bay.shape)}">${bay.id} ${shapeIcon(bay.shape)}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400/45 text-cyan-200 text-[8.5px] font-black tracking-wider">ACTIVE</span>
                 </div>
-                <div class="font-semibold text-white truncate">${bay.blueprint ? shortName(bay.blueprint.name) : bay.shape}</div>
-                <div class="text-[9px] text-cyan-200">${posText} &bull; ${hpText}</div>
+                <div class="font-extrabold text-white text-[11px] truncate">${bay.blueprint ? shortName(bay.blueprint.name) : bay.shape}</div>
+                <div class="flex items-center justify-between text-[9.5px] mono text-cyan-200">
+                  <span>Tile ${posText}</span>
+                  <span class="font-bold">${hpNow}/${hpMax} HP</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-950/90 rounded-full overflow-hidden">
+                  <div class="h-full bg-cyan-400 rounded-full" style="width:${hpPct}%"></div>
+                </div>
               </div>
             `;
           }
           if (bay.status === 'equipped' && bay.blueprint) {
             if (!revealSecret) {
               return `
-                <div class="bg-emerald-950/25 border border-emerald-500/35 rounded-lg p-1.5 text-[10px] space-y-1">
+                <div class="td-bay-card is-equipped text-[10px]">
                   <div class="flex items-center justify-between font-bold text-emerald-300">
                     <span>${bay.id} ${shapeIcon(bay.shape)}</span>
-                    <span class="px-1 rounded bg-emerald-500/20 text-[8px]">EQUIPPED</span>
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[8.5px] font-black">EQUIPPED</span>
                   </div>
-                  <div class="text-[9px] text-slate-400 italic py-1 text-center">Face-Down Blueprint</div>
+                  <div class="text-[9.5px] text-slate-400 italic py-1.5 text-center">Face-Down Blueprint</div>
                 </div>
               `;
             }
@@ -2505,66 +2516,86 @@
               }
             }
             const canSum = canAct && (!G.isTutorial || isTutorialActionAllowed('summon_dock')) && !lvLocked && p.energyPool >= bp.stars && hasSpot;
-            const blk = lvLocked ? `Lv ${reqLv}` : (p.energyPool < bp.stars ? `${bp.stars}EP` : (!hasSpot ? `${reqStones}◆` : 'Ready'));
+            const blk = lvLocked ? `Need Lv ${reqLv}` : (p.energyPool < bp.stars ? `Need ${bp.stars}EP` : (!hasSpot ? `Need ${reqStones}◆` : 'Ready'));
+            const atkStr = bp.atkFlat ? `${bp.atk}d4+${bp.atkFlat}` : `${bp.atk}d4`;
             return `
-              <div class="sb-bp-card aaa-bay-equipped cursor-pointer text-[10px] space-y-0.5" data-source="dock" data-bay="${bay.id}" title="Click for full Blueprint stats">
-                <div class="flex items-center justify-between font-bold text-emerald-300">
-                  <span>${bay.id} ${shapeIcon(bay.shape)}</span>
-                  <span class="text-amber-300">${bp.stars}★</span>
+              <div class="sb-bp-card td-bay-card is-equipped cursor-pointer text-[10px]" data-source="dock" data-bay="${bay.id}" title="Click for full Blueprint stats">
+                <div class="flex items-center justify-between gap-1 font-bold">
+                  <span class="text-emerald-300">${bay.id} ${shapeIcon(bay.shape)}</span>
+                  <span class="mono px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[9.5px] font-black">${bp.stars}★</span>
                 </div>
-                <div class="font-bold text-white truncate" title="${bp.ability}">${shortName(bp.name)}</div>
-                <div class="text-[9px] text-slate-300">HP${bp.hp} MV${bp.move} R${bp.range} ${bp.atk}/${bp.def}d4</div>
+                <div class="font-extrabold text-white text-[11px] truncate" title="${escAttr(bp.ability)}">${shortName(bp.name)}</div>
+                <div class="td-stat-row">
+                  <span class="td-stat-pill text-rose-200">HP ${bp.hp}</span>
+                  <span class="td-stat-pill text-cyan-200">MV ${bp.move}</span>
+                  <span class="td-stat-pill text-indigo-200">R ${bp.range}</span>
+                  <span class="td-stat-pill text-amber-200">${atkStr}/${bp.def}d4</span>
+                </div>
                 ${canAct ? `
-                  <div class="flex gap-1 pt-0.5">
-                    <button class="sb-sum-btn flex-1 py-0.5 rounded bg-emerald-600/35 hover:bg-emerald-600/55 border border-emerald-400/50 text-emerald-100 font-bold text-[9px] disabled:opacity-40 ${G.isTutorial && canSum && (!G.actionMode || G.actionMode.type !== 'summon') ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-bay="${bay.id}" ${canSum ? '' : 'disabled'}>${canSum ? 'Summon' : blk}</button>
-                    <button class="sb-disc-bay-btn px-1.5 py-0.5 rounded bg-slate-800 hover:bg-rose-600/40 border border-slate-600 text-slate-300 hover:text-white text-[9px]" data-pid="${pid}" data-bay="${bay.id}" title="Discard">&times;</button>
+                  <div class="flex gap-1.5 pt-1">
+                    <button class="sb-sum-btn flex-1 py-1 rounded-lg bg-emerald-600/40 hover:bg-emerald-500/60 border border-emerald-400/60 text-emerald-50 font-extrabold text-[10px] disabled:opacity-45 transition ${G.isTutorial && canSum && (!G.actionMode || G.actionMode.type !== 'summon') ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-bay="${bay.id}" ${canSum ? '' : 'disabled'}>${canSum ? 'Summon' : blk}</button>
+                    <button class="sb-disc-bay-btn px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-rose-600/45 border border-slate-600 text-slate-300 hover:text-white font-bold text-[10px] transition" data-pid="${pid}" data-bay="${bay.id}" title="Discard from Dock">&times;</button>
                   </div>
-                ` : `<div class="text-[9px] ${lvLocked ? 'text-rose-300' : 'text-emerald-300'}">${blk}</div>`}
+                ` : `<div class="text-[9.5px] font-bold ${lvLocked ? 'text-rose-300' : 'text-emerald-300'} pt-0.5">${blk}</div>`}
               </div>
             `;
           }
           return `
-            <div class="aaa-bay-empty ${lvLocked ? 'opacity-50' : ''} text-[10px] flex flex-col justify-between min-h-[54px]">
+            <div class="td-bay-card is-empty ${lvLocked ? 'is-locked' : ''} text-[10px]">
               <div class="flex items-center justify-between text-slate-400 font-bold">
                 <span>${bay.id} ${shapeIcon(bay.shape)}</span>
-                <span class="text-[8px]">Lv${reqLv}</span>
+                <span class="text-[8.5px] mono ${lvLocked ? 'text-rose-300/90' : 'text-slate-500'}">${lvLocked ? `Lv${reqLv} Lock` : 'Empty'}</span>
               </div>
-              <div class="text-[9px] text-slate-500 italic text-center">${lvLocked ? 'Locked' : 'Empty'}</div>
             </div>
           `;
-        }).join('');
+        };
+
+        const circleBays = p.dock.filter(b => b.shape === 'circle');
+        const squareBays = p.dock.filter(b => b.shape === 'square');
+        const rectBays = p.dock.filter(b => b.shape === 'rect');
 
         const handHtml = p.hand.length
           ? p.hand.map((bp, idx) => {
               if (!revealSecret) {
                 return `
-                  <div class="aaa-card-back w-full p-1.5 flex flex-col items-center justify-center min-h-[68px]">
-                    <span class="text-purple-300 text-sm font-extrabold">TD</span>
-                    <span class="text-[8px] text-slate-400 uppercase tracking-wider">Card</span>
+                  <div class="aaa-card-back w-full p-2 flex flex-col items-center justify-center min-h-[96px]">
+                    <span class="text-purple-300 text-base font-extrabold">TD</span>
+                    <span class="text-[9px] text-slate-400 uppercase tracking-wider">Hidden Card</span>
                   </div>
                 `;
               }
               const emptyBay = p.dock.find(b => b.shape === bp.shape && b.status === 'empty');
               const tutEqOk = !G.isTutorial || (isTutorialActionAllowed('equip_vanguard') && bp.id === 'vanguard');
               const canEq = canAct && tutEqOk && !!emptyBay && p.energyPool >= bp.stars;
+              const atkStr = bp.atkFlat ? `${bp.atk}d4+${bp.atkFlat}` : `${bp.atk}d4`;
+              const eqLabel = !emptyBay ? 'Dock Full' : (p.energyPool < bp.stars ? `Need ${bp.stars} EP` : `Equip (${bp.stars} EP)`);
               return `
-                <div class="sb-bp-card aaa-hand-card cursor-pointer w-full min-w-0 text-[10px] space-y-0.5 flex flex-col justify-between" data-source="hand" data-idx="${idx}" title="Click for full Blueprint stats">
-                  <div>
-                    <div class="flex items-center justify-between font-bold">
-                      <span class="text-cyan-300">${shapeIcon(bp.shape)}</span>
-                      <span class="text-amber-300">${bp.stars}★</span>
+                <div class="sb-bp-card td-hand-card cursor-pointer w-full min-w-0" data-source="hand" data-idx="${idx}" data-shape="${bp.shape}" title="Tap for full Blueprint details">
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide ${shapeColor(bp.shape)}">${shapeIcon(bp.shape)} ${shapeLabel(bp.shape)}</span>
+                      <span class="mono px-1.5 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[10px] font-black">${bp.stars}★</span>
                     </div>
-                    <div class="font-bold text-white truncate" title="${bp.ability}">${shortName(bp.name)}</div>
-                    <div class="text-[9px] text-slate-400">HP${bp.hp} ${bp.atk}/${bp.def}d4</div>
+                    <div class="font-extrabold text-white text-[12px] leading-tight truncate">${shortName(bp.name)}</div>
+                    <div class="td-stat-row">
+                      <span class="td-stat-pill text-rose-200">HP ${bp.hp}</span>
+                      <span class="td-stat-pill text-cyan-200">MV ${bp.move}</span>
+                      <span class="td-stat-pill text-indigo-200">R ${bp.range}</span>
+                      <span class="td-stat-pill text-amber-200">A ${atkStr}</span>
+                      <span class="td-stat-pill text-emerald-200">D ${bp.def}d4</span>
+                    </div>
+                    <div class="td-ability-preview">${escAttr(bp.ability || 'Standard tactical platform.')}</div>
                   </div>
-                  ${canAct ? `<button class="sb-eq-btn w-full py-0.5 rounded bg-cyan-600/35 hover:bg-cyan-600/55 border border-cyan-400/50 text-cyan-100 font-bold text-[9px] disabled:opacity-40 ${G.isTutorial && canEq ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-idx="${idx}" ${canEq ? '' : 'disabled'}>${emptyBay ? `Equip (${bp.stars}EP)` : 'Bay Full'}</button>` : ''}
+                  ${canAct ? `<button class="sb-eq-btn w-full py-1.5 rounded-lg bg-cyan-600/40 hover:bg-cyan-500/60 border border-cyan-400/60 text-cyan-50 font-extrabold text-[10.5px] disabled:opacity-45 transition ${G.isTutorial && canEq ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-idx="${idx}" ${canEq ? '' : 'disabled'}>${eqLabel}</button>` : ''}
                 </div>
               `;
             }).join('')
-          : '<div class="text-[10px] text-slate-500 italic py-2">No cards in hand</div>';
+          : '<div class="col-span-2 text-xs text-slate-400 italic py-4 text-center rounded-xl border border-dashed border-slate-700/80 bg-slate-950/40">No cards in hand — draw a Blueprint to equip.</div>';
 
         const topDisc = p.discard.length ? p.discard[p.discard.length - 1] : null;
         const canDraw = canAct && (!G.isTutorial || isTutorialActionAllowed('draw_bp')) && p.energyPool >= 1 && p.hand.length < handCap && (p.deck.length > 0 || p.discard.length > 0);
+        const eqCount = p.dock.filter(b => b.status === 'equipped').length;
+        const actCount = p.dock.filter(b => b.status === 'deployed').length;
 
         el.innerHTML = `
           <div class="aaa-sb-header">
@@ -2573,48 +2604,70 @@
                 <span class="w-2 h-2 rounded-full ${pid === 1 ? 'bg-amber-400 shadow-[0_0_8px_#fbbf24]' : 'bg-purple-400 shadow-[0_0_8px_#c084fc]'} shrink-0"></span>
                 <div class="text-xs font-extrabold ${accentText} truncate">${p.name}</div>
               </div>
-              <div class="text-[10px] text-slate-400 mt-0.5">Pilot <b class="text-white">Lv ${curLv}</b> &bull; Orbit <b class="text-cyan-200">${p.orbit.length}/8</b></div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Pilot <b class="text-white">Lv ${curLv}</b> &bull; EP <b class="text-cyan-300">${p.energyPool}/18</b></div>
               ${p.isAI && typeof getDeckSummaryForPersonality === 'function' ? (() => {
                 const ds = getDeckSummaryForPersonality(p.deckPersonalityId || null);
                 const startCnt = p.deckCardCount || ds.cards;
                 return `<div class="flex items-center gap-1.5 mt-0.5 text-[9px] text-cyan-300/90 mono">
                   <span>${ds.archLabel} &bull; ${p.deck.length}/${startCnt}</span>
-                  <button type="button" data-deck-pid="${p.deckPersonalityId || ''}" data-deck-fallback="${String(p.name || 'AI').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" class="px-1.5 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 border border-cyan-400/40 text-[8px] font-bold text-cyan-200 transition" style="font-family:inherit;">Scout</button>
+                  <button type="button" data-deck-pid="${p.deckPersonalityId || ''}" data-deck-fallback="${escAttr(p.name || 'AI')}" class="px-1.5 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 border border-cyan-400/40 text-[8px] font-bold text-cyan-200 transition" style="font-family:inherit;">Scout</button>
                 </div>`;
               })() : ''}
             </div>
             <span class="mono px-2 py-0.5 rounded-md border text-[9px] font-black tracking-wider ${isActive ? accentBadge : 'bg-slate-950/90 border-slate-700 text-slate-400'}">${isActive ? '● ACTIVE' : (p.passed ? 'PASSED' : 'WAIT')}</span>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
-            <div class="aaa-sb-vault">
-              <div>
-                <div class="text-[9px] uppercase tracking-widest text-slate-400 font-extrabold">Deck</div>
-                <div class="mono text-sm font-black text-cyan-300">${p.deck.length}</div>
-              </div>
-              <div class="w-7 h-9 rounded-md bg-gradient-to-br from-cyan-900/75 to-slate-950 border border-cyan-400/55 shadow-[2px_2px_0_rgba(34,211,238,0.28)] flex items-center justify-center text-[9px] font-black text-cyan-200">TD</div>
+          <div class="td-vault-strip">
+            <div class="td-vault-chip">
+              <span class="text-[9.5px] uppercase tracking-wider text-slate-400 font-extrabold">Deck</span>
+              <span class="mono text-xs font-black text-cyan-300">${p.deck.length}</span>
             </div>
-            <button class="sb-disc-view-btn aaa-sb-vault text-left cursor-pointer" data-pid="${pid}" title="Click to inspect Discard Pile">
-              <div class="min-w-0 pr-1">
-                <div class="text-[9px] uppercase tracking-widest text-slate-400 font-extrabold">Discard</div>
-                <div class="mono text-sm font-black text-rose-300">${p.discard.length}</div>
-                <div class="text-[9px] text-slate-400 truncate">${topDisc ? shortName(topDisc.name) : 'Empty'}</div>
-              </div>
-              <div class="w-7 h-9 shrink-0 rounded-md bg-slate-950 border border-rose-500/45 flex items-center justify-center text-[10px] text-rose-300 font-bold">${topDisc ? shapeIcon(topDisc.shape) : '—'}</div>
+            <button class="sb-disc-view-btn td-vault-chip text-left cursor-pointer" data-pid="${pid}" title="Click to inspect Discard Pile">
+              <span class="text-[9.5px] uppercase tracking-wider text-slate-400 font-extrabold">Discard</span>
+              <span class="mono text-xs font-black text-rose-300">${p.discard.length}</span>
             </button>
           </div>
 
-          <div class="space-y-1.5">
+          <div class="space-y-2">
             <div class="aaa-sb-section-bar">
               <span>Hand <b class="text-white">${p.hand.length}/${handCap}</b></span>
-              <div class="flex items-center gap-1"><button class="sb-pass-btn end-turn-smart-btn px-2 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/55 text-amber-100 font-extrabold text-[9.5px] disabled:opacity-40 disabled:cursor-not-allowed transition ${canAct && G.isTutorial && isTutorialActionAllowed('end_turn') ? 'tutorial-pulse' : ''}" data-pid="${pid}" ${(!canAct || (G.isTutorial && !isTutorialActionAllowed('end_turn'))) ? 'disabled' : ''}>End Turn &#9662;</button><button class="sb-draw-btn px-2 py-0.5 rounded-md bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/55 text-cyan-100 font-extrabold text-[9.5px] disabled:opacity-40 disabled:cursor-not-allowed transition" data-pid="${pid}" ${(!canAct || !canDraw) ? 'disabled' : ''}>Draw (1 EP)</button></div>
+              <div class="flex items-center gap-1.5">
+                <button class="sb-pass-btn end-turn-smart-btn px-2 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/55 text-amber-100 font-extrabold text-[10px] disabled:opacity-40 disabled:cursor-not-allowed transition ${canAct && G.isTutorial && isTutorialActionAllowed('end_turn') ? 'tutorial-pulse' : ''}" data-pid="${pid}" ${(!canAct || (G.isTutorial && !isTutorialActionAllowed('end_turn'))) ? 'disabled' : ''}>End Turn &#9662;</button>
+                <button class="sb-draw-btn px-2.5 py-1 rounded-md bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400/60 text-cyan-100 font-extrabold text-[10px] disabled:opacity-40 disabled:cursor-not-allowed transition" data-pid="${pid}" ${(!canAct || !canDraw) ? 'disabled' : ''}>Draw (1 EP)</button>
+              </div>
             </div>
-            <div class="grid grid-cols-3 gap-1.5">${handHtml}</div>
+            <div class="td-hand-grid">${handHtml}</div>
           </div>
 
-          <div class="space-y-1.5">
-            <div class="aaa-sb-section-bar"><span>Platform Dock</span><span class="mono text-[9px] text-cyan-300">${p.dock.filter(b => b.status === 'equipped').length} Eq &bull; ${p.dock.filter(b => b.status === 'deployed').length} Active</span></div>
-            <div class="grid grid-cols-2 gap-1.5">${dockHtml}</div>
+          <div class="space-y-2.5 pt-1">
+            <div class="aaa-sb-section-bar">
+              <span>Platform Dock</span>
+              <span class="mono text-[9.5px] text-cyan-300">${eqCount} Eq &bull; ${actCount} Active</span>
+            </div>
+
+            <div class="td-dock-tier">
+              <div class="td-dock-tier-hdr">
+                <span class="text-cyan-300/90">● Circles (C1–C6)</span>
+                <span class="mono text-[9px]">Lv 1+ &bull; 1◆</span>
+              </div>
+              <div class="td-dock-grid">${circleBays.map(renderBayCard).join('')}</div>
+            </div>
+
+            <div class="td-dock-tier">
+              <div class="td-dock-tier-hdr">
+                <span class="text-amber-300/90">■ Squares (S1–S3)</span>
+                <span class="mono text-[9px]">Lv 2+ &bull; 2◆</span>
+              </div>
+              <div class="td-dock-grid">${squareBays.map(renderBayCard).join('')}</div>
+            </div>
+
+            <div class="td-dock-tier">
+              <div class="td-dock-tier-hdr">
+                <span class="text-purple-300/90">▬ Rectangle (R1)</span>
+                <span class="mono text-[9px]">Lv 3+ &bull; 3◆</span>
+              </div>
+              <div class="td-dock-grid td-dock-rect">${rectBays.map(renderBayCard).join('')}</div>
+            </div>
           </div>
         `;
 
@@ -2767,6 +2820,13 @@
         ).join('');
 
         el.innerHTML = `
+          <div class="mob-vitals-close-bar">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2 h-2 rounded-full ${pid === 1 ? 'bg-amber-400' : 'bg-purple-400'} shrink-0"></span>
+              <span class="text-xs font-extrabold ${accentTitle} truncate">${p.name} &mdash; Core Vitals</span>
+            </div>
+            <button type="button" class="mob-vitals-back-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-400/50 text-cyan-200 text-[11px] font-extrabold shrink-0">&larr; Arena</button>
+          </div>
           <div class="hud-hp-wrap relative flex items-center justify-between pb-1.5 border-b border-slate-800/80">
             <span class="text-[10px] font-black uppercase tracking-[0.14em] ${accentTitle}">Vitals &amp; Core</span>
             <span class="hud-hp-text mono text-[11px] font-black text-rose-300 transition-transform">${p.hp}<span class="text-slate-500 font-bold">/20</span> HP</span>
@@ -2842,6 +2902,13 @@
           </div>
         `;
 
+        el.querySelectorAll('.mob-vitals-back-btn').forEach(btn => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            SFX.play('click');
+            if (typeof window.setMobileTab === 'function') window.setMobileTab('board');
+          };
+        });
         el.querySelectorAll('.res-smart-btn').forEach(btn => {
           btn.onclick = (e) => {
             e.stopPropagation();
@@ -3447,9 +3514,14 @@
       passBtnEl.classList.toggle('tutorial-pulse', !!((_tEndStep === 'meditate' || (_tEndStep === 'cash_blue_meditate' && p.energyPool >= 1)) && !passBtnEl.disabled));
       const m1 = document.getElementById('mobP1Stats');
       const m2 = document.getElementById('mobP2Stats');
-      const _isSpectating = !!(G && (G.aiVsAI || G.rankedSpectate));
-      if (m1 && G.players && G.players[1]) m1.textContent = _isSpectating ? `${G.players[1].hp}HP ${G.players[1].energyPool}EP` : `${G.players[1].hp}HP ${G.players[1].energyPool}EP • ${getEquippedBays(G.players[1]).length}Eq·${G.players[1].hand.length}H`;
-      if (m2 && G.players && G.players[2]) m2.textContent = `${G.players[2].hp}HP ${G.players[2].energyPool}EP`;
+      if (m1 && G.players && G.players[1]) {
+        const p1Act = G.players[1].dock.filter(b => b.status === 'deployed').length;
+        m1.textContent = `${G.players[1].hand.length}H • ${getEquippedBays(G.players[1]).length}Eq • ${p1Act}Act`;
+      }
+      if (m2 && G.players && G.players[2]) {
+        const p2Act = G.players[2].dock.filter(b => b.status === 'deployed').length;
+        m2.textContent = `${G.players[2].hand.length}H • ${getEquippedBays(G.players[2]).length}Eq • ${p2Act}Act`;
+      }
       if (typeof renderMobileArenaHud === 'function') renderMobileArenaHud();
     }
 
@@ -3507,14 +3579,19 @@
         const nameCls = isP1 ? 'text-amber-300' : 'text-purple-300';
         const stoneDisabled = !(canAct && (!G.isTutorial || isTutorialActionAllowed('play_stone')));
         const mobCardState = isActive ? (isP1 ? 'active-p1' : 'active-p2') : '';
+        const _curTabNow = document.getElementById('desktopMainGrid') ? document.getElementById('desktopMainGrid').dataset.mobileTab : 'board';
+        const vitalsOpen = _curTabNow === (isP1 ? 'p1-vitals' : 'p2-vitals');
         return `
-          <div class="aaa-mob-card ${mobCardState} ${borderCls} rounded-xl px-2.5 py-1.5 space-y-1 min-w-0">
+          <div class="aaa-mob-card vitals-clickable ${mobCardState} ${vitalsOpen ? 'vitals-open' : ''} ${borderCls} rounded-xl px-2.5 py-1.5 space-y-1 min-w-0" data-vitals-pid="${pid}" role="button" tabindex="0" title="Tap to ${vitalsOpen ? 'return to Arena' : 'view Core Vitals'}">
             <div class="flex items-center justify-between gap-1 text-[11px] leading-none">
               <div class="flex items-center gap-1 min-w-0">
                 <span class="font-extrabold ${nameCls} truncate">${pl.name === `Player ${pid}` ? `P${pid}` : (pl.name.startsWith(`P${pid} `) ? pl.name : `P${pid} ${pl.name}`)}</span>
                 <span class="text-slate-300 font-semibold shrink-0 text-[10px]">Lv${lv}</span>
               </div>
-              <span class="mono font-bold text-rose-300 shrink-0">${pl.hp}/20</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="mob-vitals-pill">${vitalsOpen ? 'Close ✕' : 'Vitals'}</span>
+                <span class="mono font-bold text-rose-300">${pl.hp}/20</span>
+              </div>
             </div>
             <div class="relative w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
               <div class="hud-hp-ghost" style="width:${hpPct}%"></div>
@@ -3552,6 +3629,19 @@
       p1El.innerHTML = `<div class="grid grid-cols-2 gap-1.5">${renderCard(1)}${renderCard(2)}</div>`;
 
       HudFX.applyMobileDeltas(curP);
+      p1El.querySelectorAll('.aaa-mob-card[data-vitals-pid]').forEach(card => {
+        card.onclick = () => {
+          const vPid = Number(card.dataset.vitalsPid);
+          const targetTab = vPid === 1 ? 'p1-vitals' : 'p2-vitals';
+          const gridEl = document.getElementById('desktopMainGrid');
+          const curTab = gridEl ? gridEl.dataset.mobileTab : 'board';
+          SFX.play('click');
+          if (typeof window.setMobileTab === 'function') {
+            window.setMobileTab(curTab === targetTab ? 'board' : targetTab);
+          }
+          if (typeof renderMobileArenaHud === 'function') renderMobileArenaHud();
+        };
+      });
       p1El.querySelectorAll('.mob-res-btn').forEach(btn => {
         btn.onclick = (e) => {
           e.stopPropagation();
@@ -7957,16 +8047,23 @@
       let uiMode = detectInitialUiMode();
 
       const setMobileTab = (tab) => {
-        const normalizedTab = (tab === 'dock' || tab === 'stats') ? 'p1' : tab;
+        const normalizedTab = tab === 'dock' ? 'p1' : (tab === 'stats' ? 'p1-vitals' : tab);
         const gridEl = document.getElementById('desktopMainGrid');
         if (gridEl) gridEl.dataset.mobileTab = normalizedTab;
         document.querySelectorAll('.mob-tab-btn').forEach(btn => {
-          const active = btn.dataset.mobTab === normalizedTab;
-          btn.classList.toggle('bg-cyan-500/25', active);
-          btn.classList.toggle('border-cyan-400/70', active);
+          const t = btn.dataset.mobTab;
+          const active = t === normalizedTab;
+          btn.classList.toggle('bg-cyan-500/25', active && t === 'board');
+          btn.classList.toggle('border-cyan-400/70', active && t === 'board');
+          btn.classList.toggle('bg-amber-500/25', active && t === 'p1');
+          btn.classList.toggle('border-amber-400', active && t === 'p1');
+          btn.classList.toggle('bg-purple-500/25', active && t === 'p2');
+          btn.classList.toggle('border-purple-400', active && t === 'p2');
           btn.classList.toggle('bg-slate-900', !active);
         });
+        if (typeof renderMobileArenaHud === 'function') renderMobileArenaHud();
       };
+      window.setMobileTab = setMobileTab;
       window.closeMobileSmartSheet = () => {
         if (uiMode === 'mobile') setMobileTab('board');
       };
