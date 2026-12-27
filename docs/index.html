@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#070b14" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -1067,5 +1069,111 @@
   <script src="audio.js?v=1"></script>
   <script src="ai.js?v=1"></script>
   <script src="ui.js?v=2"></script>
+  <script>
+    (function () {
+      window.__TD_VERSION__ = "__TD_BUILD_VER__";
+      if (window.__TD_VERSION__ === "__TD_BUILD_VER__") return;
+
+      try {
+        var curUrl = new URL(window.location.href);
+        if (curUrl.searchParams.has("v")) {
+          curUrl.searchParams.delete("v");
+          var cleanUrl = curUrl.pathname + (curUrl.searchParams.toString() ? "?" + curUrl.searchParams.toString() : "") + curUrl.hash;
+          window.history.replaceState(null, "", cleanUrl);
+        }
+      } catch (e) {}
+
+      var lastCheckAt = 0;
+      var bannerShownFor = null;
+
+      function applyUpdate(newVer) {
+        try {
+          sessionStorage.setItem("td_auto_updated_to", newVer);
+        } catch (e) {}
+        try {
+          var nextUrl = new URL(window.location.href);
+          nextUrl.searchParams.set("v", newVer);
+          window.location.replace(nextUrl.pathname + "?" + nextUrl.searchParams.toString() + nextUrl.hash);
+        } catch (e) {
+          window.location.reload();
+        }
+      }
+
+      function isOnTitleScreen() {
+        var overlay = document.getElementById("titleOverlay");
+        if (overlay) {
+          var style = window.getComputedStyle(overlay);
+          if (!overlay.classList.contains("hidden") && style.display !== "none" && style.visibility !== "hidden") {
+            return true;
+          }
+        }
+        var startBtn = document.getElementById("titleStartBtn");
+        if (startBtn && startBtn.offsetParent !== null) {
+          return true;
+        }
+        return false;
+      }
+
+      function showUpdateBanner(newVer) {
+        if (bannerShownFor === newVer || document.getElementById("tdUpdateBanner")) return;
+        bannerShownFor = newVer;
+        var pill = document.createElement("button");
+        pill.id = "tdUpdateBanner";
+        pill.type = "button";
+        pill.textContent = "Update ready — Tap to reload";
+        pill.setAttribute("aria-live", "polite");
+        pill.style.cssText = [
+          "position:fixed",
+          "top:max(12px, env(safe-area-inset-top))",
+          "left:50%",
+          "transform:translateX(-50%)",
+          "z-index:99999",
+          "padding:8px 16px",
+          "border-radius:999px",
+          "border:1px solid rgba(34,211,238,0.65)",
+          "background:rgba(7,11,20,0.92)",
+          "color:#e2e8f0",
+          "font:600 13px/1.2 Inter,system-ui,sans-serif",
+          "box-shadow:0 6px 20px rgba(0,0,0,0.45)",
+          "backdrop-filter:blur(8px)",
+          "cursor:pointer"
+        ].join(";");
+        pill.addEventListener("click", function () {
+          applyUpdate(newVer);
+        });
+        document.body.appendChild(pill);
+      }
+
+      function checkForUpdate() {
+        lastCheckAt = Date.now();
+        fetch("version.json?t=" + lastCheckAt, { cache: "no-store" })
+          .then(function (res) {
+            if (!res.ok) return null;
+            return res.json();
+          })
+          .then(function (data) {
+            if (!data || typeof data.v !== "string" || !data.v) return;
+            if (data.v === window.__TD_VERSION__) return;
+            try {
+              if (sessionStorage.getItem("td_auto_updated_to") === data.v) return;
+            } catch (e) {}
+            if (isOnTitleScreen()) {
+              applyUpdate(data.v);
+            } else {
+              showUpdateBanner(data.v);
+            }
+          })
+          .catch(function () {});
+      }
+
+      checkForUpdate();
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible" && Date.now() - lastCheckAt >= 30000) {
+          checkForUpdate();
+        }
+      });
+      setInterval(checkForUpdate, 5 * 60 * 1000);
+    })();
+  </script>
 </body>
 </html>
