@@ -3440,7 +3440,7 @@
       if (hintEl) {
         if (p.isAI && !G.winner) {
           hintEl.textContent = `${p.name} is thinking...`;
-          hintEl.className = 'text-purple-300 text-[11px] hidden sm:inline';
+          hintEl.className = 'text-purple-300 text-[11px] hidden sm:inline truncate whitespace-nowrap';
         } else if (G.actionMode && !G.winner) {
           const m = G.actionMode;
           const modePrompts = {
@@ -3461,14 +3461,14 @@
             kinetic_siphon: 'Kinetic Siphon: Tap a Red Telepastone within distance 2.'
           };
           hintEl.textContent = modePrompts[m.type] || 'Select a highlighted target on the board.';
-          hintEl.className = 'text-cyan-300 font-semibold text-[11px]';
+          hintEl.className = 'text-cyan-300 font-semibold text-[11px] hidden sm:inline truncate whitespace-nowrap';
         } else if (isPendingHangarLaunch(p.id) && !G.winner) {
           const lp = G.platforms.find(x => x.id === G.pendingHangarLaunch.platId);
           hintEl.textContent = `Hangar Launch: Choose 0 EP Move or Attack for ${lp ? lp.name.replace(/\s*\([^)]*\)/, '') : 'launched unit'} to end turn.`;
-          hintEl.className = 'text-cyan-300 font-semibold text-[11px]';
+          hintEl.className = 'text-cyan-300 font-semibold text-[11px] hidden sm:inline truncate whitespace-nowrap';
         } else {
           hintEl.textContent = 'Tap a unit, tile, or node to act.';
-          hintEl.className = 'text-slate-400 hidden sm:inline text-[11px]';
+          hintEl.className = 'text-slate-400 hidden sm:inline text-[11px] truncate whitespace-nowrap';
         }
       }
       const specBar = document.getElementById('spectatorBar');

@@ -670,17 +670,6 @@
       </div>
     </div>
   </div>
-  <!-- Floating Game Menu Icon (Replaces Top Header) -->
-  <div id="floatingMenuWrap" class="fixed top-2 right-2 z-30 flex flex-col items-end gap-1.5">
-    <button id="floatingMenuBtn" class="group flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-400/50 backdrop-blur-md transition" title="Options">
-      <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-rose-500 to-cyan-400 flex items-center justify-center font-extrabold text-slate-950 text-xs shadow">TD</span>
-      <span class="hidden sm:inline text-[11px] font-extrabold uppercase tracking-wider text-slate-200 group-hover:text-cyan-200 transition">Options</span>
-      <svg class="w-4 h-4 text-cyan-300 group-hover:text-white transition" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-      </svg>
-    </button>
-  </div>
-
   <div id="ladderMatchBanner" class="hidden max-w-[1680px] w-full mx-auto mb-1 px-3 py-1.5 rounded-xl bg-slate-900/95 border border-amber-400/50 flex flex-wrap items-center justify-between gap-2 text-xs mr-14 sm:mr-16">
     <div class="flex items-center gap-2">
       <span id="ladderBannerMode" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">CAMPAIGN</span>
@@ -692,8 +681,9 @@
     </div>
   </div>
   <div id="arenaShell" class="max-w-[1680px] w-full mx-auto flex flex-col flex-1 min-h-0 gap-1.5">
-    <!-- Top Turn & Round Bar (Clears Floating TD Menu Button) -->
-    <div id="turnBanner" class="shrink-0 mr-[76px] sm:mr-24 flex flex-nowrap items-center justify-between gap-1.5 h-[38px] min-h-[38px] max-h-[38px] overflow-hidden bg-slate-900/95 border border-slate-800 rounded-xl px-2.5 text-xs shadow-md">
+    <!-- Top Turn, Round & Options Row (Fixed height, aligned Options button) -->
+    <div id="topHudRow" class="shrink-0 flex flex-nowrap items-stretch gap-1.5 h-[40px] min-h-[40px] max-h-[40px] w-full">
+    <div id="turnBanner" class="flex-1 min-w-0 flex flex-nowrap items-center justify-between gap-1.5 h-[40px] min-h-[40px] max-h-[40px] overflow-hidden bg-slate-900/95 border border-slate-800 rounded-xl px-2.5 text-xs shadow-md">
       <div class="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
         <span id="roundBadge" class="mono px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-bold text-[11px] shrink-0 whitespace-nowrap">ROUND 1</span>
         <span id="initBadge" class="mono px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 font-extrabold text-[10px] shrink-0 whitespace-nowrap" title="Player who goes first this round">1ST: P1</span>
@@ -707,7 +697,17 @@
         <button id="passTurnBtn" class="end-turn-smart-btn px-2.5 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-bold text-[11px] whitespace-nowrap">End Turn &#9662;</button>
       </div>
     </div>
-    <button id="lastActionStrip" type="button" class="shrink-0 mr-[76px] sm:mr-24" title="Open full Arena Log" aria-label="Last action. Click to open full Arena Log">
+    <div id="floatingMenuWrap" class="shrink-0 z-30 flex items-stretch">
+      <button id="floatingMenuBtn" class="group flex items-center gap-2 px-2.5 h-[40px] min-h-[40px] max-h-[40px] rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-400/50 backdrop-blur-md transition" title="Options">
+        <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-rose-500 to-cyan-400 flex items-center justify-center font-extrabold text-slate-950 text-xs shadow">TD</span>
+        <span class="hidden sm:inline text-[11px] font-extrabold uppercase tracking-wider text-slate-200 group-hover:text-cyan-200 transition">Options</span>
+        <svg class="w-4 h-4 text-cyan-300 group-hover:text-white transition" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+    </div>
+    <button id="lastActionStrip" type="button" class="shrink-0 w-full" title="Open full Arena Log" aria-label="Last action. Click to open full Arena Log">
       <span class="la-dot" id="lastActionDot" style="background:#22d3ee"></span>
       <span class="la-text" id="lastActionText">Arena initialized — awaiting opening move.</span>
       <span class="la-cta">Log &rsaquo;</span>
