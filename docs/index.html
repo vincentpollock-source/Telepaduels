@@ -77,6 +77,8 @@
             <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white flex items-center flex-wrap gap-1">
               <span>Telepa<span class="text-cyan-300">DUELS</span></span>
               <span id="startEditionBadge" class="aaa-edition-pill">Desktop</span>
+              <button id="startBuildBadge" type="button" title="Tap to check for updates" class="hidden mono px-1.5 py-0.5 rounded-md bg-slate-800/90 hover:bg-slate-700/90 border border-slate-600/80 text-[10px] font-bold text-slate-300 tracking-wider transition cursor-pointer"></button>
+              <span id="startUpdatedBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/60 text-[10px] font-extrabold uppercase tracking-wider text-emerald-200 shadow-[0_0_12px_rgba(52,211,153,0.28)]">✓ Updated</span>
             </h1>
             <div id="startProfileHeaderRow" class="hidden flex items-center gap-2 mt-1">
               <span class="aaa-callsign-pill">
@@ -135,11 +137,15 @@
             <h2 class="aaa-title-wordmark">Telepa<span>DUELS</span></h2>
             <p class="aaa-title-subtitle">Tactical Psychic Arena</p>
           </div>
-          <div class="pt-3">
+          <div class="pt-3 flex flex-col items-center gap-2.5">
             <button id="titleStartBtn" type="button" class="aaa-press-start-btn">
               <span>Press Start</span>
               <span aria-hidden="true">&rsaquo;</span>
             </button>
+            <div id="titleVersionRow" class="flex flex-wrap items-center justify-center gap-2">
+              <button id="titleBuildBadge" type="button" title="Tap to check for updates" class="hidden mono px-2 py-0.5 rounded-full bg-slate-900/85 hover:bg-slate-800 border border-slate-600/80 text-[10px] font-bold text-slate-300 tracking-wider transition cursor-pointer"></button>
+              <span id="titleUpdatedBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/70 text-[10px] font-extrabold uppercase tracking-wider text-emerald-200 shadow-[0_0_14px_rgba(52,211,153,0.35)]">✓ Updated</span>
+            </div>
           </div>
         </div>
         <div class="aaa-hud-row aaa-hud-row-bottom">
@@ -1072,8 +1078,10 @@
   <script>
     (function () {
       window.__TD_VERSION__ = "__TD_BUILD_VER__";
-      if (window.__TD_VERSION__ === "__TD_BUILD_VER__") return;
+      var isDevLocal = (window.__TD_VERSION__ === "__TD_BUILD_VER__");
+      var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
+      // Clean ?v= cache-buster param quietly from address bar
       try {
         var curUrl = new URL(window.location.href);
         if (curUrl.searchParams.has("v")) {
@@ -1082,6 +1090,39 @@
           window.history.replaceState(null, "", cleanUrl);
         }
       } catch (e) {}
+
+      // Show build badge & "Updated" indicator on Start Menu
+      function setBuildBadgeText(txt) {
+        ["titleBuildBadge", "startBuildBadge"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) { el.textContent = txt; el.classList.remove("hidden"); }
+        });
+      }
+      function renderStartVersionUI() {
+        setBuildBadgeText("Build " + ver);
+        if (!isDevLocal) {
+          var prevVer = null;
+          var justAutoUpdated = false;
+          try {
+            prevVer = localStorage.getItem("td_last_seen_version");
+            justAutoUpdated = (sessionStorage.getItem("td_auto_updated_to") === ver);
+            localStorage.setItem("td_last_seen_version", ver);
+            if (justAutoUpdated) sessionStorage.removeItem("td_auto_updated_to");
+          } catch (e) {}
+          if (justAutoUpdated || (prevVer && prevVer !== ver)) {
+            ["titleUpdatedBadge", "startUpdatedBadge"].forEach(function (id) {
+              var el = document.getElementById(id);
+              if (el) {
+                el.textContent = "✓ Updated • " + ver;
+                el.classList.remove("hidden");
+              }
+            });
+          }
+        }
+      }
+      renderStartVersionUI();
+
+      if (isDevLocal) return;
 
       var lastCheckAt = 0;
       var bannerShownFor = null;
@@ -1099,11 +1140,11 @@
         }
       }
 
-      function isOnTitleScreen() {
-        var overlay = document.getElementById("titleOverlay");
-        if (overlay) {
-          var style = window.getComputedStyle(overlay);
-          if (!overlay.classList.contains("hidden") && style.display !== "none" && style.visibility !== "hidden") {
+      function isOnStartMenu() {
+        var menu = document.getElementById("startMenuOverlay");
+        if (menu) {
+          var ms = window.getComputedStyle(menu);
+          if (!menu.classList.contains("hidden") && ms.display !== "none" && ms.visibility !== "hidden") {
             return true;
           }
         }
@@ -1120,7 +1161,7 @@
         var pill = document.createElement("button");
         pill.id = "tdUpdateBanner";
         pill.type = "button";
-        pill.textContent = "Update ready — Tap to reload";
+        pill.textContent = "Update ready (" + newVer + ") — Tap to reload";
         pill.setAttribute("aria-live", "polite");
         pill.style.cssText = [
           "position:fixed",
@@ -1144,35 +1185,52 @@
         document.body.appendChild(pill);
       }
 
-      function checkForUpdate() {
+      function checkForUpdate(manual) {
         lastCheckAt = Date.now();
+        if (manual) setBuildBadgeText("Checking...");
         fetch("version.json?t=" + lastCheckAt, { cache: "no-store" })
           .then(function (res) {
             if (!res.ok) return null;
             return res.json();
           })
           .then(function (data) {
-            if (!data || typeof data.v !== "string" || !data.v) return;
-            if (data.v === window.__TD_VERSION__) return;
+            if (!data || typeof data.v !== "string" || !data.v) {
+              if (manual) setBuildBadgeText("Build " + ver);
+              return;
+            }
+            if (data.v === window.__TD_VERSION__) {
+              if (manual) {
+                setBuildBadgeText("✓ Latest (" + ver + ")");
+                setTimeout(function () { setBuildBadgeText("Build " + ver); }, 2200);
+              }
+              return;
+            }
             try {
-              if (sessionStorage.getItem("td_auto_updated_to") === data.v) return;
+              if (!manual && sessionStorage.getItem("td_auto_updated_to") === data.v) return;
             } catch (e) {}
-            if (isOnTitleScreen()) {
+            if (isOnStartMenu() || manual) {
               applyUpdate(data.v);
             } else {
               showUpdateBanner(data.v);
             }
           })
-          .catch(function () {});
+          .catch(function () {
+            if (manual) setBuildBadgeText("Build " + ver);
+          });
       }
 
-      checkForUpdate();
+      ["titleBuildBadge", "startBuildBadge"].forEach(function (id) {
+        var btn = document.getElementById(id);
+        if (btn) btn.addEventListener("click", function () { checkForUpdate(true); });
+      });
+
+      checkForUpdate(false);
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "visible" && Date.now() - lastCheckAt >= 30000) {
-          checkForUpdate();
+          checkForUpdate(false);
         }
       });
-      setInterval(checkForUpdate, 5 * 60 * 1000);
+      setInterval(function () { checkForUpdate(false); }, 5 * 60 * 1000);
     })();
   </script>
 </body>
