@@ -172,6 +172,45 @@
         </div>
       </div>
 
+      <!-- First-Start Briefing & Tutorial Prompt -->
+      <div id="startIntroBriefView" class="hidden space-y-4">
+        <div class="aaa-sub-header">
+          <span class="aaa-sub-title-badge text-cyan-300">Arena Briefing</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">First-Time Guide</span>
+        </div>
+        <div class="aaa-opt-group space-y-3.5">
+          <div class="space-y-1.5">
+            <h3 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Welcome to the TelepaDUELS Arena</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              You command a <span class="text-cyan-300 font-bold">Hero</span> piloting modular combat platforms across a tactical grid. Manage your <span class="text-amber-300 font-bold">Energy Points (EP)</span> to summon units, fight for positioning, and bend psychic <span class="text-rose-300 font-bold">Telepastones</span> to your will.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left">
+            <div class="p-3 rounded-xl bg-slate-950/75 border border-rose-400/35 space-y-1">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">Path 1 &bull; Ascension</div>
+              <p class="text-xs text-slate-300 leading-snug">Capture and hold <span class="text-white font-bold">8 Red Telepastones</span> in your Orbit to claim instant psychic victory.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950/75 border border-cyan-400/35 space-y-1">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">Path 2 &bull; Knockout</div>
+              <p class="text-xs text-slate-300 leading-snug">Reduce the rival Hero to <span class="text-white font-bold">0 HP</span> using Platform strikes and high-force <span class="text-white font-bold">Telepathrows</span>.</p>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Why fight? Every duel earns <span class="text-amber-200 font-bold">Stars</span> to unlock stronger Blueprints, forge custom 99&#9733; decks, and defeat the Gatekeepers waiting across the Campaign.
+          </p>
+          <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <div class="text-xs font-extrabold text-emerald-200">Ready to learn the ropes?</div>
+              <div class="text-[11px] text-slate-300">Start with the guided Tutorial to master EP, summoning, and Telepathrows in a couple of minutes.</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="introSkipToMenuBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/80 text-xs font-bold text-slate-200 transition cursor-pointer">Skip to Menu</button>
+              <button id="introStartTutorialBtn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-xs font-extrabold text-slate-950 shadow-lg transition cursor-pointer">Start Tutorial &rsaquo;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Root Start Menu (AAA Command Hub) -->
       <div id="startRootMenu" class="hidden space-y-4">
         <!-- Quick Resume Hero Banner -->

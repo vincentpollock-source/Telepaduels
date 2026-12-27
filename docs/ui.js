@@ -9077,7 +9077,8 @@
           continue: document.getElementById('startContinueView'),
           tutorial: document.getElementById('startTutorialView'),
           options: document.getElementById('startOptionsView'),
-          createprofile: document.getElementById('startCreateProfileView')
+          createprofile: document.getElementById('startCreateProfileView'),
+          introbrief: document.getElementById('startIntroBriefView')
         };
         let target = views[view] ? view : 'root';
         const hasProf = SaveManager.hasCreatedProfile();
@@ -9160,14 +9161,46 @@
       };
       window.__setStartMenuView = setStartMenuView;
 
+      const INTRO_BRIEF_KEY = 'td_intro_brief_seen';
+      const hasSeenIntroBrief = () => {
+        try { return localStorage.getItem(INTRO_BRIEF_KEY) === '1'; } catch (e) { return false; }
+      };
+      const markIntroBriefSeen = () => {
+        try {
+          if (typeof window.tdSafeStorageSet === 'function') window.tdSafeStorageSet(INTRO_BRIEF_KEY, '1');
+          else localStorage.setItem(INTRO_BRIEF_KEY, '1');
+        } catch (e) {}
+      };
+
       document.getElementById('titleStartBtn').onclick = () => {
         SFX.play('stone');
         if (!SaveManager.hasCreatedProfile()) {
           setStartMenuView('createprofile');
           return;
         }
+        if (!hasSeenIntroBrief()) {
+          setStartMenuView('introbrief');
+          return;
+        }
         setStartMenuView('root');
       };
+
+      const introStartTutBtn = document.getElementById('introStartTutorialBtn');
+      if (introStartTutBtn) {
+        introStartTutBtn.onclick = () => {
+          SFX.play('stone');
+          markIntroBriefSeen();
+          startTutorial(1);
+        };
+      }
+      const introSkipBtn = document.getElementById('introSkipToMenuBtn');
+      if (introSkipBtn) {
+        introSkipBtn.onclick = () => {
+          SFX.play('click');
+          markIntroBriefSeen();
+          setStartMenuView('root');
+        };
+      }
 
       const submitCreateProfile = () => {
         const inp = document.getElementById('createProfileNameInput');
@@ -9179,7 +9212,7 @@
         SFX.play('stone');
         const res = SaveManager.createProfile(nameVal);
         if (res.ok) {
-          setStartMenuView('root');
+          setStartMenuView(!hasSeenIntroBrief() ? 'introbrief' : 'root');
           showToast(res.alreadyCreated ? `Welcome back, ${res.profile.name}!` : `Welcome, ${res.profile.name}!`, 'ok');
         } else {
           showToast(res.error || 'Please enter a player name.', 'err');
