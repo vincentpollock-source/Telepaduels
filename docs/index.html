@@ -1078,7 +1078,7 @@
   <script>
     (function () {
       window.__TD_VERSION__ = "__TD_BUILD_VER__";
-      var isDevLocal = (window.__TD_VERSION__ === "__TD_BUILD_VER__");
+      var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
       // Clean ?v= cache-buster param quietly from address bar
