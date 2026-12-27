@@ -104,29 +104,39 @@
           hp.Q.setValueAtTime(0.7, t);
 
           const glue = this.ctx.createDynamicsCompressor();
-          glue.threshold.setValueAtTime(-14, t);
-          glue.knee.setValueAtTime(12, t);
-          glue.ratio.setValueAtTime(4, t);
-          glue.attack.setValueAtTime(0.004, t);
-          glue.release.setValueAtTime(0.14, t);
+          glue.threshold.setValueAtTime(-16, t);
+          glue.knee.setValueAtTime(16, t);
+          glue.ratio.setValueAtTime(3.5, t);
+          glue.attack.setValueAtTime(0.008, t);
+          glue.release.setValueAtTime(0.18, t);
 
           const peak = this.ctx.createDynamicsCompressor();
-          peak.threshold.setValueAtTime(-2, t);
-          peak.knee.setValueAtTime(3, t);
-          peak.ratio.setValueAtTime(16, t);
-          peak.attack.setValueAtTime(0.001, t);
-          peak.release.setValueAtTime(0.06, t);
+          peak.threshold.setValueAtTime(-4.5, t);
+          peak.knee.setValueAtTime(6, t);
+          peak.ratio.setValueAtTime(12, t);
+          peak.attack.setValueAtTime(0.003, t);
+          peak.release.setValueAtTime(0.09, t);
+
+          // Calibrated master headroom trim (0.82) prevents mobile speaker / DAC clipping crackles
+          const headroom = this.ctx.createGain();
+          headroom.gain.setValueAtTime(0.82, t);
 
           this.masterGain = this.ctx.createGain();
           this.masterGain.gain.setValueAtTime(this.masterVol, t);
           hp.connect(glue);
           glue.connect(peak);
-          peak.connect(this.masterGain);
+          peak.connect(headroom);
+          headroom.connect(this.masterGain);
           this.masterGain.connect(this.ctx.destination);
 
           this.sfxGain = this.ctx.createGain();
           this.sfxGain.gain.setValueAtTime(this.sfxVol, t);
           this.sfxGain.connect(hp);
+
+          // Dedicated Telepastone animation attenuation bus (-6 dB) so throws/clashes sit cleanly in the mix
+          this.telepaGain = this.ctx.createGain();
+          this.telepaGain.gain.setValueAtTime(0.50, t);
+          this.telepaGain.connect(this.sfxGain);
 
           // Shared subtle stereo space send for crystalline SFX cohesion
           const spIn = this.ctx.createGain();
@@ -156,6 +166,10 @@
       getSfxOut() {
         this.getOut();
         return this.sfxGain || this.limiter || (this.ctx ? this.ctx.destination : null);
+      },
+      getTelepaOut() {
+        this.getOut();
+        return this.telepaGain || this.sfxGain || this.limiter || (this.ctx ? this.ctx.destination : null);
       },
       getSpaceOut() {
         this.getOut();
@@ -193,8 +207,11 @@
         filter.frequency.setValueAtTime(freq, t);
         filter.Q.setValueAtTime(q, t);
         const g = this.ctx.createGain();
-        g.gain.setValueAtTime(vol, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + duration);
+        const atk = Math.min(0.005, Math.max(0.002, duration * 0.2));
+        const safeVol = Math.max(0.001, vol);
+        g.gain.setValueAtTime(0.0005, t);
+        g.gain.linearRampToValueAtTime(safeVol, t + atk);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + Math.max(atk + 0.008, duration));
         src.connect(filter); filter.connect(g); g.connect(dest || this.getSfxOut());
         src.onended = () => {
           try { src.disconnect(); filter.disconnect(); g.disconnect(); } catch (e) {}
@@ -538,19 +555,21 @@
             return;
           }
           if (type === 'telepathrow_impact') {
-            // Deep crimson sub-thud + crystalline shatter burst
+            // Deep crimson sub-thud + crystalline shatter burst (attenuated via telepa bus + anti-click ramp)
+            const tOut = this.getTelepaOut();
             const sub = this.ctx.createOscillator();
             const subG = this.ctx.createGain();
             sub.type = 'sine';
             sub.frequency.setValueAtTime(140, now);
             sub.frequency.exponentialRampToValueAtTime(34, now + 0.32);
-            subG.gain.setValueAtTime(0.24, now);
+            subG.gain.setValueAtTime(0.0008, now);
+            subG.gain.linearRampToValueAtTime(0.20, now + 0.006);
             subG.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
-            sub.connect(subG); subG.connect(out);
+            sub.connect(subG); subG.connect(tOut);
             this.cleanupOnEnd(sub, [sub, subG]);
             sub.start(now); sub.stop(now + 0.38);
-            this.playNoise(now, 0.22, 2400, 1.4, 0.12, out);
-            this.playNoise(now + 0.04, 0.18, 4200, 2.2, 0.075, out);
+            this.playNoise(now, 0.22, 2400, 1.4, 0.10, tOut);
+            this.playNoise(now + 0.04, 0.18, 4200, 2.2, 0.065, tOut);
             return;
           }
           if (type === 'mount') {
@@ -668,9 +687,9 @@
         const isBig = tot >= 10 || mag >= 7;
         this.runWhenReady(() => {
           this.stopDuelTugAudio(0.02);
-          if (typeof BGM !== 'undefined' && BGM.duck) BGM.duck(isBig ? 0.36 : 0.50, 2.3);
+          if (typeof BGM !== 'undefined' && BGM.duck) BGM.duck(isBig ? 0.58 : 0.68, 1.8);
           const now = this.ctx.currentTime + 0.002;
-          const out = this.getSfxOut();
+          const out = this.getTelepaOut();
           const space = this.getSpaceOut();
 
           const master = this.ctx.createGain();
@@ -682,7 +701,7 @@
 
           // 1. Overdriven dual-beam psychic plasma hum (detuned clash oscillators climbing under strain)
           const shaper = this.ctx.createWaveShaper();
-          if (typeof this.getWeaponDrive === 'function') shaper.curve = this.getWeaponDrive(Math.round(18 + eNorm * 18));
+          if (typeof this.getWeaponDrive === 'function') shaper.curve = this.getWeaponDrive(Math.round(10 + eNorm * 8));
           const lp = this.ctx.createBiquadFilter();
           lp.type = 'lowpass';
           lp.frequency.setValueAtTime(420 + eNorm * 440, now);
@@ -756,7 +775,7 @@
             }
             const t = this.ctx.currentTime + 0.002;
             const freq = 1800 + Math.random() * (2200 + eNorm * 1200);
-            this.playNoise(t, 0.042, freq, 3.2, 0.048 + eNorm * 0.04, out);
+            this.playNoise(t, 0.042, freq, 2.4, 0.024 + eNorm * 0.02, out);
             if (eNorm >= 0.65 && Math.random() < 0.65) {
               const ping = this.ctx.createOscillator();
               const pg = this.ctx.createGain();
@@ -786,7 +805,7 @@
         this.runWhenReady(() => {
           this.stopDuelTugAudio(0.02);
           const now = this.ctx.currentTime + 0.002;
-          const out = this.getSfxOut();
+          const out = this.getTelepaOut();
           const master = this.ctx.createGain();
           master.gain.setValueAtTime(0.001, now);
           master.gain.linearRampToValueAtTime(isRocket ? 0.11 : 0.075, now + 0.12);
@@ -842,11 +861,11 @@
 
         this.runWhenReady(() => {
           const now = this.ctx.currentTime + 0.002;
-          const out = this.getSfxOut();
+          const out = this.getTelepaOut();
           const space = this.getSpaceOut();
 
           if (isRocket && typeof BGM !== 'undefined' && BGM.duck) {
-            BGM.duck(isHyper ? 0.26 : 0.36, durSec + 0.75);
+            BGM.duck(isHyper ? 0.56 : 0.64, durSec + 0.55);
           }
 
           // Low tier: subtle heavy magnetic gather hum
@@ -872,7 +891,7 @@
           const ch1 = this.ctx.createOscillator();
           const ch2 = this.ctx.createOscillator();
           const shaper = this.ctx.createWaveShaper();
-          if (typeof this.getWeaponDrive === 'function') shaper.curve = this.getWeaponDrive(isHyper ? 36 : (isRocket ? 28 : 16));
+          if (typeof this.getWeaponDrive === 'function') shaper.curve = this.getWeaponDrive(isHyper ? 20 : (isRocket ? 16 : 10));
           const chF = this.ctx.createBiquadFilter();
           const chG = this.ctx.createGain();
 
@@ -945,7 +964,7 @@
 
         this.runWhenReady(() => {
           const now = this.ctx.currentTime + 0.002;
-          const out = this.getSfxOut();
+          const out = this.getTelepaOut();
           const space = this.getSpaceOut();
 
           // LOW FORCE: weighty, deliberate low magnetic shove / glide
@@ -1018,7 +1037,7 @@
 
           // ROCKET / HYPER ROCKET: explosive ignition blast + roaring overdriven afterburner + Doppler scream!
           const isHyper = tier === 'hyper' || !!prof.isHyper;
-          if (typeof BGM !== 'undefined' && BGM.duck) BGM.duck(isHyper ? 0.24 : 0.34, durSec + 0.55);
+          if (typeof BGM !== 'undefined' && BGM.duck) BGM.duck(isHyper ? 0.56 : 0.64, durSec + 0.45);
 
           // 1. Massive chest-thumping thruster ignition detonation
           const sub = this.ctx.createOscillator();
@@ -1026,7 +1045,8 @@
           sub.type = 'sine';
           sub.frequency.setValueAtTime(isHyper ? 185 : 155, now);
           sub.frequency.exponentialRampToValueAtTime(24, now + (isHyper ? 0.34 : 0.26));
-          subG.gain.setValueAtTime(isHyper ? 0.40 : 0.34, now);
+          subG.gain.setValueAtTime(0.0008, now);
+          subG.gain.linearRampToValueAtTime(isHyper ? 0.32 : 0.26, now + 0.006);
           subG.gain.exponentialRampToValueAtTime(0.0008, now + (isHyper ? 0.38 : 0.30));
           sub.connect(subG); subG.connect(out);
           this.cleanupOnEnd(sub, [sub, subG]);
@@ -1034,7 +1054,7 @@
 
           // 2. Overdriven WaveShaper rocket booster roar + screaming Doppler jet
           const shaper = this.ctx.createWaveShaper();
-          if (typeof this.getWeaponDrive === 'function') shaper.curve = this.getWeaponDrive(isHyper ? 42 : 34);
+          if (typeof this.getWeaponDrive === 'function') shaper.curve = this.getWeaponDrive(isHyper ? 20 : 16);
           const lp = this.ctx.createBiquadFilter();
           lp.type = 'lowpass';
           lp.frequency.setValueAtTime(1400, now);
@@ -1077,7 +1097,7 @@
         if (EngineBridge.headless || !this.enabled) return;
         this.runWhenReady(() => {
           const now = this.ctx.currentTime + 0.002;
-          const out = this.getSfxOut();
+          const out = this.getTelepaOut();
           // Crisp supersonic whip-crack pop synced to Mach shock ring
           const pitch = (isHyper ? 1150 : 880) + idx * 170;
           this.playNoise(now, 0.055, 2900 + idx * 420, 1.4, isHyper ? 0.17 : 0.12, out);
@@ -1114,11 +1134,11 @@
 
         this.runWhenReady(() => {
           const now = this.ctx.currentTime + 0.002;
-          const out = this.getSfxOut();
+          const out = this.getTelepaOut();
           const space = this.getSpaceOut();
 
           if (isRocket && typeof BGM !== 'undefined' && BGM.duck) {
-            BGM.duck(isHyper ? 0.22 : 0.35, isHyper ? 0.95 : 0.65);
+            BGM.duck(isHyper ? 0.54 : 0.62, isHyper ? 0.75 : 0.55);
           }
 
           // 1. Seismic sub-bass earth-shaker drop
@@ -1127,7 +1147,8 @@
           sub.type = 'sine';
           sub.frequency.setValueAtTime(isHyper ? 150 : (isRocket ? 135 : 120), now);
           sub.frequency.exponentialRampToValueAtTime(isHyper ? 20 : 26, now + (isHyper ? 0.64 : (isRocket ? 0.48 : 0.32)));
-          subG.gain.setValueAtTime(isHyper ? 0.42 : (isRocket ? 0.35 : 0.25), now);
+          subG.gain.setValueAtTime(0.0008, now);
+          subG.gain.linearRampToValueAtTime(isHyper ? 0.32 : (isRocket ? 0.26 : 0.20), now + 0.006);
           subG.gain.exponentialRampToValueAtTime(0.0008, now + (isHyper ? 0.72 : (isRocket ? 0.54 : 0.36)));
           sub.connect(subG); subG.connect(out);
           this.cleanupOnEnd(sub, [sub, subG]);
@@ -1136,7 +1157,7 @@
           // 2. Overdriven kinetic shockwave detonation body
           if (isRocket) {
             const shaper = this.ctx.createWaveShaper();
-            if (typeof this.getWeaponDrive === 'function') shaper.curve = this.getWeaponDrive(isHyper ? 44 : 34);
+            if (typeof this.getWeaponDrive === 'function') shaper.curve = this.getWeaponDrive(isHyper ? 20 : 16);
             const lp = this.ctx.createBiquadFilter();
             lp.type = 'lowpass';
             lp.frequency.setValueAtTime(isHyper ? 3200 : 2400, now);
@@ -1189,7 +1210,7 @@
         }
         this.runWhenReady(() => {
           const now = this.ctx.currentTime + 0.002;
-          const out = this.getSfxOut();
+          const out = this.getTelepaOut();
           const space = this.getSpaceOut();
 
           // 1. Kinetic arrest thump + tangential spark braking hiss
@@ -1198,7 +1219,8 @@
           thump.type = 'sine';
           thump.frequency.setValueAtTime(isRocket ? 150 : 120, now);
           thump.frequency.exponentialRampToValueAtTime(44, now + 0.18);
-          tg.gain.setValueAtTime(isRocket ? 0.26 : 0.18, now);
+          tg.gain.setValueAtTime(0.0008, now);
+          tg.gain.linearRampToValueAtTime(isRocket ? 0.22 : 0.15, now + 0.006);
           tg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
           thump.connect(tg); tg.connect(out);
           this.cleanupOnEnd(thump, [thump, tg]);
@@ -1246,7 +1268,7 @@
         const scale = Math.min(1.4, Math.max(0.4, (Number(totalForce) || 4) / 12));
         this.runWhenReady(() => {
           const now = this.ctx.currentTime + 0.002;
-          const out = this.getSfxOut();
+          const out = this.getTelepaOut();
           const space = this.getSpaceOut();
           // Two opposing tones collapsing into hollow electromagnetic cancellation burst
           [220, 311.13].forEach((f, idx) => {
@@ -1728,9 +1750,9 @@
           // Dedicated sidechain-style ducking bus so combat SFX breathe cleanly through the mix
           this.duckGain = SFX.ctx.createGain();
           this.duckGain.gain.setValueAtTime(1.0, t);
-          // Calibrated headroom trim: default 75% Music sits warmly underneath gameplay SFX
+          // Calibrated headroom trim: default 75% Music sits clearly and richly in the mix
           const busTrim = SFX.ctx.createGain();
-          busTrim.gain.setValueAtTime(0.29, t);
+          busTrim.gain.setValueAtTime(0.56, t);
           this.busTrim = busTrim;
 
           // Sub-rumble cleanup (42 Hz)
@@ -1745,7 +1767,7 @@
           humNotch.type = 'peaking';
           humNotch.frequency.setValueAtTime(185, t);
           humNotch.Q.setValueAtTime(1.1, t);
-          humNotch.gain.setValueAtTime(-3.2, t);
+          humNotch.gain.setValueAtTime(-2.0, t);
           this.humNotch = humNotch;
 
           // Upper-mid SFX pocket carve (2850 Hz, -4.2 dB) so UI/combat SFX cut effortlessly on top
@@ -1753,13 +1775,13 @@
           sfxCarve.type = 'peaking';
           sfxCarve.frequency.setValueAtTime(2850, t);
           sfxCarve.Q.setValueAtTime(0.9, t);
-          sfxCarve.gain.setValueAtTime(-4.2, t);
+          sfxCarve.gain.setValueAtTime(-2.2, t);
           this.sfxCarve = sfxCarve;
 
           // Silky dynamic master lowpass (smoothly modulated by context, turn owner, tension & duels)
           const warm = SFX.ctx.createBiquadFilter();
           warm.type = 'lowpass';
-          warm.frequency.setValueAtTime(2800, t);
+          warm.frequency.setValueAtTime(3400, t);
           warm.Q.setValueAtTime(0.6, t);
           this.masterFilter = warm;
           try {
@@ -2465,7 +2487,7 @@
         const t = SFX.ctx.currentTime;
         try {
           this.duckGain.gain.cancelScheduledValues(t);
-          this.duckGain.gain.setTargetAtTime(Math.max(0.32, Math.min(1.0, level)), t, 0.014);
+          this.duckGain.gain.setTargetAtTime(Math.max(0.50, Math.min(1.0, level)), t, 0.014);
           this.duckGain.gain.setTargetAtTime(1.0, t + 0.045, Math.max(0.09, releaseSec * 0.52));
         } catch (e) {}
       },
