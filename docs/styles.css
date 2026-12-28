@@ -8798,7 +8798,7 @@ body.mobile-mode #lastActionStrip {
   left: 50%;
   bottom: max(16px, env(safe-area-inset-bottom, 16px));
   transform: translateX(-50%);
-  z-index: 95;
+  z-index: 54;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -8870,7 +8870,7 @@ body.mobile-mode #lastActionStrip {
 /* Floating Draggable Spectator / Post-Game Unit Inspector */
 #tdUnitInspectFloat {
   position: fixed;
-  z-index: 105;
+  z-index: 55;
   width: min(92vw, 330px);
   max-height: 78vh;
   overflow-y: auto;
@@ -8888,6 +8888,17 @@ body.mobile-mode #lastActionStrip {
 }
 #tdUnitInspectFloat.hidden {
   display: none !important;
+}
+body:has(#startMenuOverlay:not(.hidden)) #tdUnitInspectFloat,
+body:has(#modalBackdrop:not(.hidden)) #tdUnitInspectFloat,
+body:has(#quitOverlay:not(.hidden)) #tdUnitInspectFloat,
+body:has(#tdLabOverlay.is-open) #tdUnitInspectFloat,
+body:has(#startMenuOverlay:not(.hidden)) #tdReturnToResultsBar,
+body:has(#modalBackdrop:not(.hidden)) #tdReturnToResultsBar,
+body:has(#quitOverlay:not(.hidden)) #tdReturnToResultsBar,
+body:has(#tdLabOverlay.is-open) #tdReturnToResultsBar {
+  display: none !important;
+  pointer-events: none !important;
 }
 #tdUnitInspectFloat.is-dragging {
   transition: none !important;

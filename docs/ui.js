@@ -4591,6 +4591,7 @@
           cell.onclick = () => {
             if (typeof G !== 'undefined' && G && (G.aiVsAI || G.rankedSpectate || G.winner)) {
               if (typeof window.tdInspectBoardCell === 'function' && window.tdInspectBoardCell(r, c)) return;
+              if (typeof window.tdHideUnitInspector === 'function') window.tdHideUnitInspector();
             }
             onCellClick(r, c);
           };
@@ -4918,7 +4919,24 @@
       if (typeof G !== 'undefined' && G) G._multiAtkState = null;
     }
 
-    function startMultiAttackBarrage(platId, tr, tc, totalStrikes) {
+    function computeMaxBarrageWithBlue(ep, scost, blueCount, cashedNow, maxAct) {
+      let curEp = ep, curBlue = blueCount, usedThisTurn = !!cashedNow, strikes = 0, bluesUsed = 0;
+      while (strikes < maxAct) {
+        if (curEp < scost) {
+          if (!usedThisTurn && curBlue > 0 && curEp + 1 >= scost) {
+            curBlue--; curEp++; usedThisTurn = true; bluesUsed++;
+          } else {
+            break;
+          }
+        }
+        curEp -= scost;
+        strikes++;
+        usedThisTurn = false;
+      }
+      return { strikes, bluesUsed };
+    }
+
+    function startMultiAttackBarrage(platId, tr, tc, totalStrikes, useBlueOrbs = false) {
       if (!G || G.winner || !totalStrikes || totalStrikes < 1) return;
       stopMultiAttackBarrage();
       const pid = G.activePlayer;
@@ -4931,6 +4949,13 @@
         const pl = G.platforms.find(x => x.id === platId && x.owner === pid);
         if (!pl || !canUsePlatAction(p, pl)) return false;
         const cost = SHAPE_COST[pl.shape];
+        if (p.energyPool < cost) {
+          if (useBlueOrbs && !p.cashedBlueThisTurn && countOrbit(p, 'blue') > 0 && (p.energyPool + 1) >= cost) {
+            doCashBlueOrbit();
+          } else {
+            return false;
+          }
+        }
         if (p.energyPool < cost) return false;
         const effRng = typeof getEffectiveRange === 'function' ? getEffectiveRange(pl, G) : pl.range;
         const dist = platDist(pl, tr, tc);
@@ -5006,12 +5031,14 @@
                 run: () => { G.actionMode = { type: 'attack', platId: pl.id, splitMode: false }; onCellClick(r, c); }
               });
               const _oppP = G.players[p.id === 1 ? 2 : 1];
-              if (!G.isTutorial && !dis && _oppP && _oppP.passed) {
+              if (!G.isTutorial && canPlat && _oppP && _oppP.passed) {
+                const _blueCnt = countOrbit(p, 'blue');
                 const _maxByEp = Math.floor(p.energyPool / scost);
-                const _maxByAct = isHeroRiding(p, pl) ? _maxByEp : getPlatActionsRemaining(p, pl);
-                const _maxStrikes = Math.min(_maxByEp, _maxByAct);
+                const _actCap = isHeroRiding(p, pl) ? 24 : getPlatActionsRemaining(p, pl);
+                const _maxStrikes = Math.min(_maxByEp, _actCap);
+                const _withBlue = computeMaxBarrageWithBlue(p.energyPool, scost, _blueCnt, p.cashedBlueThisTurn, _actCap);
                 if (_maxStrikes >= 2) {
-                  const _save1Strikes = Math.min(_maxByAct, Math.floor((p.energyPool - 1) / scost));
+                  const _save1Strikes = Math.min(_actCap, Math.floor((p.energyPool - 1) / scost));
                   if (_save1Strikes >= 2 && _save1Strikes < _maxStrikes) {
                     items.push({
                       id: `tile_multi_save_${pl.id}`,
@@ -5020,7 +5047,7 @@
                       cost: `${_save1Strikes * scost} EP`,
                       dis: false,
                       reason: '',
-                      run: () => startMultiAttackBarrage(pl.id, r, c, _save1Strikes)
+                      run: () => startMultiAttackBarrage(pl.id, r, c, _save1Strikes, false)
                     });
                   }
                   items.push({
@@ -5030,7 +5057,18 @@
                     cost: `${_maxStrikes * scost} EP`,
                     dis: false,
                     reason: '',
-                    run: () => startMultiAttackBarrage(pl.id, r, c, _maxStrikes)
+                    run: () => startMultiAttackBarrage(pl.id, r, c, _maxStrikes, false)
+                  });
+                }
+                if (_withBlue.strikes >= 2 && _withBlue.strikes > _maxStrikes) {
+                  items.push({
+                    id: `tile_multi_blue_${pl.id}`,
+                    label: `All-In + Blue Orbs ×${_withBlue.strikes}`,
+                    wide: true,
+                    cost: `${p.energyPool} EP + ${_withBlue.bluesUsed} Blue`,
+                    dis: false,
+                    reason: '',
+                    run: () => startMultiAttackBarrage(pl.id, r, c, _withBlue.strikes, true)
                   });
                 }
               }
@@ -5699,8 +5737,9 @@
           if (G.radialSubmenu === 'multi_atk' && selPlat) {
             const _mCost = SHAPE_COST[selPlat.shape];
             const _mByEp = Math.floor(p.energyPool / _mCost);
-            const _mByAct = isHeroRiding(p, selPlat) ? _mByEp : getPlatActionsRemaining(p, selPlat);
-            const _mMax = Math.min(_mByEp, _mByAct);
+            const _mActCap = isHeroRiding(p, selPlat) ? 24 : getPlatActionsRemaining(p, selPlat);
+            const _mMax = Math.min(_mByEp, _mActCap);
+            const _mBlue = computeMaxBarrageWithBlue(p.energyPool, _mCost, countOrbit(p, 'blue'), p.cashedBlueThisTurn, _mActCap);
             const _mRng = typeof getEffectiveRange === 'function' ? getEffectiveRange(selPlat, G) : selPlat.range;
             const _oppP = G.players[p.id === 1 ? 2 : 1];
             const _targets = [];
@@ -5715,28 +5754,45 @@
               const k = `${_oppP.hero.row},${_oppP.hero.col}`;
               if (!_seenKey.has(k)) { _seenKey.add(k); _targets.push({ r: _oppP.hero.row, c: _oppP.hero.col, label: _oppP.name || 'Enemy Hero' }); }
             }
-            subTitle = _targets.length === 1 ? `Barrage ${_targets[0].label}:` : 'Pick Barrage Target & Count:';
+            subTitle = _targets.length === 1 ? `Barrage ${_targets[0].label}:` : 'Pick Barrage Target:';
             items = [];
             if (_targets.length === 1) {
               const t0 = _targets[0];
-              const _save1 = Math.min(_mByAct, Math.floor((p.energyPool - 1) / _mCost));
+              const _save1 = Math.min(_mActCap, Math.floor((p.energyPool - 1) / _mCost));
               if (_save1 >= 2 && _save1 < _mMax) {
-                items.push({ id: 'ma_save1', label: `×${_save1} Strikes (Save 1 EP)`, wide: true, cost: `${_save1 * _mCost} EP`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, _save1) });
+                items.push({ id: 'ma_save1', label: `×${_save1} Strikes (Save 1 EP)`, wide: true, cost: `${_save1 * _mCost} EP`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, _save1, false) });
               }
-              items.push({ id: 'ma_all', label: `All-In ×${_mMax} Strikes`, wide: true, cost: `${_mMax * _mCost} EP`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, _mMax) });
+              if (_mMax >= 2) {
+                items.push({ id: 'ma_all', label: `All-In ×${_mMax} Strikes`, wide: true, cost: `${_mMax * _mCost} EP`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, _mMax, false) });
+              }
+              if (_mBlue.strikes >= 2 && _mBlue.strikes > _mMax) {
+                items.push({ id: 'ma_blue', label: `All-In + Blue Orbs ×${_mBlue.strikes}`, wide: true, cost: `${p.energyPool} EP + ${_mBlue.bluesUsed} Blue`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, _mBlue.strikes, true) });
+              }
               if (_mMax >= 3) {
-                items.push({ id: 'ma_2', label: '×2 Strikes', cost: `${2 * _mCost} EP`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, 2) });
+                items.push({ id: 'ma_2', label: '×2 Strikes', cost: `${2 * _mCost} EP`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, 2, false) });
               }
             } else {
               for (const t of _targets) {
-                items.push({
-                  id: `ma_tgt_${t.r}_${t.c}`,
-                  label: `×${_mMax} → ${t.label}`,
-                  wide: true,
-                  cost: `${_mMax * _mCost} EP`,
-                  dis: false,
-                  run: () => startMultiAttackBarrage(selPlat.id, t.r, t.c, _mMax)
-                });
+                if (_mMax >= 2) {
+                  items.push({
+                    id: `ma_tgt_${t.r}_${t.c}`,
+                    label: `×${_mMax} → ${t.label}`,
+                    wide: true,
+                    cost: `${_mMax * _mCost} EP`,
+                    dis: false,
+                    run: () => startMultiAttackBarrage(selPlat.id, t.r, t.c, _mMax, false)
+                  });
+                }
+                if (_mBlue.strikes >= 2 && _mBlue.strikes > _mMax) {
+                  items.push({
+                    id: `ma_tgt_b_${t.r}_${t.c}`,
+                    label: `×${_mBlue.strikes} (+Blue) → ${t.label}`,
+                    wide: true,
+                    cost: `${p.energyPool} EP + ${_mBlue.bluesUsed} Blue`,
+                    dis: false,
+                    run: () => startMultiAttackBarrage(selPlat.id, t.r, t.c, _mBlue.strikes, true)
+                  });
+                }
               }
             }
           } else if (G.radialSubmenu === 'twin_needle_atk' && hasBpAbility(selPlat, 'twin_needle')) {
@@ -5770,18 +5826,20 @@
             const _oppPassed = !G.isTutorial && G.players[p.id === 1 ? 2 : 1] && G.players[p.id === 1 ? 2 : 1].passed;
             if (_oppPassed && canPlat && !isFreeBonus) {
               const _mEp = Math.floor(p.energyPool / scost);
-              const _mAct = isHeroRiding(p, selPlat) ? _mEp : getPlatActionsRemaining(p, selPlat);
-              const _mMax = Math.min(_mEp, _mAct);
+              const _mActCap = isHeroRiding(p, selPlat) ? 24 : getPlatActionsRemaining(p, selPlat);
+              const _mMax = Math.min(_mEp, _mActCap);
+              const _mBlue = computeMaxBarrageWithBlue(p.energyPool, scost, countOrbit(p, 'blue'), p.cashedBlueThisTurn, _mActCap);
+              const _mBest = Math.max(_mMax, _mBlue.strikes);
               const _mRng = typeof getEffectiveRange === 'function' ? getEffectiveRange(selPlat, G) : selPlat.range;
               const _oppP = G.players[p.id === 1 ? 2 : 1];
               const _hasTgt = G.platforms.some(x => x.owner !== p.id && platDist(selPlat, x.row, x.col) <= _mRng) ||
                 (_oppP && _oppP.hero && platDist(selPlat, _oppP.hero.row, _oppP.hero.col) <= _mRng);
-              if (_mMax >= 2 && _hasTgt) {
+              if (_mBest >= 2 && _hasTgt) {
                 items.push({
                   id: 'multi_atk_open',
-                  label: `Multi-Attack (×${_mMax})`,
+                  label: _mBlue.strikes > _mMax ? `Multi-Attack (up to ×${_mBest} +Blue)` : `Multi-Attack (×${_mMax})`,
                   wide: true,
-                  cost: `Up to ${_mMax * scost} EP`,
+                  cost: _mBlue.strikes > _mMax ? `${p.energyPool} EP + ${_mBlue.bluesUsed}B` : `Up to ${_mMax * scost} EP`,
                   dis: false,
                   reason: '',
                   run: () => { G.radialSubmenu = 'multi_atk'; renderRadialMenu(); }
@@ -6420,6 +6478,7 @@
 
     function showModal(html, opts = {}) {
       if (typeof closeResourceSmartMenu === 'function') closeResourceSmartMenu();
+      if (typeof window.tdHideUnitInspector === 'function') window.tdHideUnitInspector();
       const bd = document.getElementById('modalBackdrop');
       const card = document.getElementById('modalCard');
       if (bd.dataset.reactionLock === '1' && !opts.reactionLock && !opts.forceOverride) {
@@ -6976,6 +7035,7 @@
     function hideReturnToResultsBar() {
       const bar = document.getElementById('tdReturnToResultsBar');
       if (bar) bar.classList.add('hidden');
+      if (typeof window.tdHideUnitInspector === 'function') window.tdHideUnitInspector();
     }
     window.tdHideReturnToResultsBar = hideReturnToResultsBar;
 
@@ -9255,6 +9315,8 @@
     }
 
     function showStartMenu(targetView = 'root') {
+      if (typeof window.tdHideReturnToResultsBar === 'function') window.tdHideReturnToResultsBar();
+      if (typeof window.tdHideUnitInspector === 'function') window.tdHideUnitInspector();
       clearAITimer();
       clearMatchFX();
       BGM.setMode('menu');
@@ -12076,17 +12138,19 @@
 
     function closeSmartMenuIfOverlayOpen() {
       try {
-        const m = document.getElementById('resourceSmartMenu');
-        if (!m || m.classList.contains('hidden')) return;
         const modalIds = ['modalBackdrop', 'startMenuOverlay', 'quitOverlay', 'aaaCinematicOverlay', 'duelRevealOverlay'];
         const shouldClose = modalIds.some(id => {
           const el = document.getElementById(id);
           return el && !el.classList.contains('hidden');
         }) || !!document.querySelector('#tdLabOverlay.is-open');
-        if (shouldClose) {
+        if (!shouldClose) return;
+        const m = document.getElementById('resourceSmartMenu');
+        if (m && !m.classList.contains('hidden')) {
           if (typeof closeResourceSmartMenu === 'function') closeResourceSmartMenu();
           else m.classList.add('hidden');
         }
+        if (typeof window.tdHideUnitInspector === 'function') window.tdHideUnitInspector();
+        if (typeof window.tdHideReturnToResultsBar === 'function') window.tdHideReturnToResultsBar();
       } catch (e) {}
     }
 
@@ -18127,8 +18191,25 @@
     handleEl.addEventListener('pointercancel', endDrag);
   };
 
+  const isAnyMenuOrOverlayOpen = () => {
+    const ids = ['startMenuOverlay', 'modalBackdrop', 'quitOverlay', 'aaaCinematicOverlay', 'duelRevealOverlay'];
+    if (ids.some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); })) return true;
+    return !!document.querySelector('#tdLabOverlay.is-open');
+  };
+
+  if (!window.__tdInspectDismissBound) {
+    window.__tdInspectDismissBound = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hideInspector();
+    });
+  }
+
   window.tdInspectBoardCell = function(r, c) {
     if (typeof G === 'undefined' || !G) return false;
+    if (isAnyMenuOrOverlayOpen()) {
+      hideInspector();
+      return false;
+    }
     const pl = (typeof platformAt === 'function') ? platformAt(r, c) : null;
     const h = (typeof heroAt === 'function') ? heroAt(r, c) : null;
     if (!pl && !h) return false;
