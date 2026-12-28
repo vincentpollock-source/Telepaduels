@@ -1618,13 +1618,13 @@
       if (!spendEP(p, card.stars)) return;
       p.hand.splice(idx, 1);
       bay.status = 'equipped';
-      if (!EngineBridge.headless && G && G.vsAI && !G.aiVsAI && !G.rankedSpectate && !G.isTutorial && p && p.id === 1 && !p.isAI && bp && bp.shape === 'rect' && typeof window !== 'undefined' && typeof window.tdMaybePromptJitTutorial === 'function') {
-        window.tdMaybePromptJitTutorial('act3');
-      }
       bay.blueprint = card;
       SFX.play('equip');
       addLog(`${p.name} equipped ${card.name} to Dock Bay ${bay.id} (${card.stars} EP).`, 'text-emerald-300');
       endActionTurn();
+      if (!EngineBridge.headless && G && G.vsAI && !G.aiVsAI && !G.rankedSpectate && !G.isTutorial && p && p.id === 1 && !p.isAI && card && card.shape === 'rect' && typeof window !== 'undefined' && typeof window.tdMaybePromptJitTutorial === 'function') {
+        window.tdMaybePromptJitTutorial('act3');
+      }
     }
 
     function doDiscardFromBay(bayId) {

@@ -3151,8 +3151,12 @@
         return {
           badge: `ROUND ${G.round} • PIP'S TURN`,
           title: "Watch Pip's Move",
-          goal: 'Pip is acting. Stay ready to tap Defend or Telepacatch if Pip attacks!',
-          why: 'Keeping a couple EP in reserve lets you react to Pip’s attacks or contest Red Telepastones.'
+          goal: G.isRookieMatch
+            ? 'Pip is acting. Stay ready to tap Defend if Pip attacks your Circle!'
+            : 'Pip is acting. Stay ready to tap Defend or Telepacatch if Pip attacks!',
+          why: G.isRookieMatch
+            ? 'Keeping 1–2 EP in reserve lets you roll defense dice to protect your platforms.'
+            : 'Keeping a couple EP in reserve lets you react to Pip’s attacks or contest Red Telepastones.'
         };
       }
 
@@ -6883,27 +6887,25 @@
       {
         id: 'micro_move',
         title: 'Beat 1 of 3 • Move Into Position',
-        desc: 'Move your Hero or Vanguard Bolt into position to command the lane.',
-        goal: 'Tap your Hero (H1) or Vanguard Bolt, then tap a glowing square.',
-        focus: ['#gridBoard'],
+        desc: 'Moving costs 1 EP and claims board control.',
+        goal: 'Tap any glowing square to move your Hero into position.',
+        focus: [],
         mobileTab: 'board'
       },
       {
         id: 'micro_summon',
         title: 'Beat 2 of 3 • Summon a Circle',
-        desc: 'Deploy a Circle platform next to your Grey Stone to grow your squad.',
-        goal: () => (G && G.actionMode && G.actionMode.type === 'summon')
-          ? 'Tap a glowing square to summon your Circle platform.'
-          : 'Tap Summon on your Circle blueprint in the Dock (or tap a glowing square).',
-        focus: ['#p1Sidebar', '#mobTabP1'],
-        mobileTab: 'p1'
+        desc: 'Deploy a Circle platform next to your Grey Stone.',
+        goal: 'Tap any glowing square next to your Grey Stone to summon.',
+        focus: [],
+        mobileTab: 'board'
       },
       {
         id: 'micro_attack',
         title: 'Beat 3 of 3 • Score the KO',
-        desc: 'Strike the weakened enemy unit with your Vanguard Bolt to win the micro-duel!',
-        goal: 'Tap Vanguard Bolt → Attack → tap the weakened Training Drone.',
-        focus: ['#gridBoard'],
+        desc: 'Strike the weakened enemy unit to win the micro-duel!',
+        goal: 'Tap the highlighted enemy unit to fire and score the KO.',
+        focus: [],
         mobileTab: 'board'
       }
     ];
@@ -7509,6 +7511,8 @@
       p1.stonePool = 2;
       p1.orbit = ['blue', 'grey'];
       p1.maxPilotLevel = 1;
+      p1.hp = 10;
+      p1.maxHp = 10;
       p2.energyPool = 0;
       p2.hp = 10;
       p2.maxHp = 10;
@@ -7557,7 +7561,7 @@
           {
             id: 1, owner: 1, dockBayId: 'C1', bpId: vgBp.id,
             name: vgBp.name, shape: 'circle', stars: vgBp.stars || 1,
-            hp: vgBp.hp || 2, maxHp: vgBp.hp || 2, move: vgBp.move || 2,
+            hp: Math.max(2, vgBp.hp || 2), maxHp: Math.max(2, vgBp.hp || 2), move: vgBp.move || 2,
             range: Math.max(2, vgBp.range || 2), atk: Math.max(2, vgBp.atk || 2),
             atkBonus: 0, def: vgBp.def || 1, ability: vgBp.ability || '',
             row: 4, col: 1, actionsUsedThisRound: 0, usedThisRound: false, retaliatedThisRound: false
@@ -7711,15 +7715,17 @@
       if (stepId === 'micro_move') {
         G.tutorialFlags.heroMoved = false;
         G.tutorialFlags.platMoved = false;
+        G.actionMode = { type: 'move_hero' };
       } else if (stepId === 'micro_summon') {
         const stoneKey = `${p1.hero.row},${p1.hero.col < 3 ? p1.hero.col + 1 : p1.hero.col - 1}`;
         G.nodes[stoneKey] = { type: 'grey', owner: 1 };
-        const hasEquippedCircle = p1.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'circle');
-        if (!hasEquippedCircle) {
-          const emptyC = p1.dock.find(b => b.shape === 'circle') || p1.dock[0];
+        let eqBay = p1.dock.find(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'circle');
+        if (!eqBay) {
+          const emptyC = p1.dock.find(b => b.shape === 'circle' && b.status === 'empty') || p1.dock.find(b => b.shape === 'circle') || p1.dock[0];
           const cBp = BLUEPRINTS.find(b => b.shape === 'circle') || BLUEPRINTS[0];
-          if (emptyC) { emptyC.blueprint = { ...cBp }; emptyC.status = 'equipped'; }
+          if (emptyC) { emptyC.blueprint = { ...cBp }; emptyC.status = 'equipped'; eqBay = emptyC; }
         }
+        if (eqBay) G.actionMode = { type: 'summon', bayId: eqBay.id };
       } else if (stepId === 'micro_attack') {
         G.tutorialFlags.attacked = false;
         p2.energyPool = 0;
@@ -7730,7 +7736,7 @@
           enemyP = {
             id: G.nextPlatId++, owner: 2, dockBayId: 'C1', bpId: 'vanguard',
             name: 'Weakened Drone (Circle)', shape: 'circle', stars: 1,
-            hp: 1, maxHp: 2, move: 1, range: 1, atk: 1, atkBonus: 0, def: 0, armor: 0,
+            hp: 1, maxHp: 1, move: 1, range: 1, atk: 1, atkBonus: 0, def: 0, armor: 0,
             ability: 'Weakened target drone.', row: tr, col: tc,
             actionsUsedThisRound: 0, usedThisRound: false, retaliatedThisRound: false
           };
@@ -7745,6 +7751,10 @@
           enemyP.hp = 1;
           enemyP.def = 0;
           enemyP.armor = 0;
+        }
+        if (myP) {
+          G.selectedPlatformId = myP.id;
+          G.actionMode = { type: 'attack', platId: myP.id };
         }
       } else if (stepId === 'move_hero') {
         G.tutorialFlags.heroMoved = false;

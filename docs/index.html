@@ -874,33 +874,55 @@
     </button>
     <!-- Compact 2-Column P1/P2 Stats Tracker (Mobile Arena View) -->
     <div id="mobileP1Strip" class="hidden shrink-0 w-full max-w-[480px] mx-auto px-0.5"></div>
-    <!-- Interactive Tutorial Coach Banner -->
-    <div id="tutorialBanner" data-tut-act="1" style="position:fixed;bottom:12px;right:12px;z-index:70;width:min(396px,calc(100vw - 24px));max-height:44vh;overflow-y:auto;" class="hidden fixed bottom-3 right-3 z-[70] w-[min(396px,calc(100vw-24px))] max-h-[44vh] overflow-y-auto bg-slate-900/95 backdrop-blur-md border-2 border-cyan-400/80 rounded-2xl px-4 py-3 shadow-[0_12px_40px_rgba(0,0,0,0.65)] transition-colors duration-200">
+    <!-- Interactive Tutorial Coach Banner (Docked above board — never blocks gameplay) -->
+    <div id="tutorialBanner" data-tut-act="1" class="hidden shrink-0 td-docked-coach bg-slate-900/95 backdrop-blur-md border border-cyan-400/75 rounded-xl px-3.5 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-colors duration-200">
       <div id="tutActStrip" class="aaa-tut-acts" aria-label="4-Act Tutorial Progress">
         <span class="aaa-tut-act-pill active-1">Act I</span>
         <span class="aaa-tut-act-pill">Act II</span>
         <span class="aaa-tut-act-pill">Act III</span>
         <span class="aaa-tut-act-pill">Act IV</span>
       </div>
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span id="tutStepBadge" class="mono px-2 py-0.5 rounded-md bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 text-[11px] font-extrabold shrink-0">STEP 1/8</span>
-          <h3 id="tutTitle" class="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">Control Your Hero</h3>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <span id="tutStepBadge" class="mono px-2 py-0.5 rounded-md bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 text-[11px] font-extrabold shrink-0">STEP 1/5</span>
+          <h3 id="tutTitle" class="text-sm sm:text-[15px] font-extrabold text-white tracking-tight">Control Your Hero</h3>
         </div>
-        <button id="tutExitBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/40 text-xs font-bold text-slate-300 hover:text-white border border-slate-600 shrink-0">Exit</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="tutPrevBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-600 disabled:opacity-40">&larr; Back</button>
+          <button id="tutNextBtn" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-slate-200 border border-slate-600">Skip &rarr;</button>
+          <button id="tutExitBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/40 text-xs font-bold text-slate-300 hover:text-white border border-slate-600">Exit</button>
+        </div>
       </div>
-      <div class="flex items-center gap-2.5 my-2">
+      <div class="flex items-center gap-2.5 my-1.5">
         <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
           <div id="tutProgressBar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300" style="width: 12%"></div>
         </div>
         <div id="tutStepPips" class="hidden sm:flex items-center gap-1.5 shrink-0"></div>
       </div>
-      <p id="tutDesc" class="text-xs sm:text-sm text-slate-200 leading-snug"></p>
-      <p id="tutGoal" class="text-xs sm:text-sm font-extrabold text-amber-200 bg-amber-500/15 border border-amber-400/40 rounded-xl px-3 py-2 mt-2"></p>
-      <div id="tutExtraAction" class="hidden mt-2"></div>
-      <div class="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-slate-800/90">
-        <button id="tutPrevBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-600 disabled:opacity-40">&larr; Back</button>
-        <button id="tutNextBtn" type="button" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-slate-200 border border-slate-600">Skip &rarr;</button>
+      <div class="td-coach-copy flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+        <p id="tutDesc" class="text-xs sm:text-[13px] text-slate-200 leading-snug sm:flex-1"></p>
+        <p id="tutGoal" class="text-xs sm:text-[13px] font-extrabold text-amber-100 bg-amber-500/15 border border-amber-400/45 rounded-lg px-2.5 py-1.5 sm:shrink-0"></p>
+      </div>
+      <div id="tutExtraAction" class="hidden mt-1.5"></div>
+    </div>
+
+    <!-- Docked Guided Match Coach Bar (never blocks board) -->
+    <div id="guidedOverlay" class="hidden shrink-0 td-docked-coach td-docked-guided bg-slate-950/95 backdrop-blur-md border border-emerald-400/70 rounded-xl px-3.5 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.45)] text-slate-100">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <span id="guidedBeatBadge" class="mono px-2 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[11px] font-extrabold shrink-0">ROOKIE GUIDE</span>
+          <span id="guidedTitle" class="font-extrabold text-sm text-white">Your First Turn</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="guidedWhyBtn" type="button" class="px-2 py-0.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] font-bold text-cyan-300 border border-slate-600">Why?</button>
+          <button id="guidedNextBtn" type="button" class="px-2.5 py-0.5 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-[11px] font-extrabold text-slate-950 border border-emerald-200/80">Next Tip &rsaquo;</button>
+          <button id="guidedMinBtn" type="button" title="Minimize" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-600">&minus;</button>
+          <button id="guidedSkipBtn" type="button" title="Hide Guide" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-rose-600/40 text-slate-300 hover:text-white text-xs font-bold border border-slate-600">Hide</button>
+        </div>
+      </div>
+      <div id="guidedBody" class="mt-1 space-y-1.5">
+        <p id="guidedGoal" class="text-xs sm:text-[13px] font-semibold text-emerald-100 leading-snug"></p>
+        <div id="guidedWhyBox" class="hidden text-xs text-slate-300 bg-slate-900/90 border border-slate-700 rounded-lg px-2.5 py-1.5 leading-relaxed"></div>
       </div>
     </div>
 
@@ -1016,30 +1038,6 @@
   </div>
 
   <div id="resourceSmartMenu" class="hidden fixed z-[80] min-w-[190px] bg-slate-900/95 border border-cyan-400/60 rounded-xl p-2 shadow-[0_12px_32px_rgba(0,0,0,0.85)] backdrop-blur-md space-y-1.5 text-xs"></div>
-
-  <!-- Floating Guided First Match Overlay (never resizes game board or HUD) -->
-  <div id="guidedOverlay" style="position:fixed;bottom:12px;right:12px;z-index:75;width:min(360px,calc(100vw - 24px));" class="hidden fixed bottom-3 right-3 z-[75] w-[min(360px,calc(100vw-24px))] bg-slate-950/92 backdrop-blur-md border-2 border-emerald-400/75 rounded-2xl p-3.5 shadow-[0_12px_40px_rgba(0,0,0,0.72)] text-slate-100">
-    <div class="flex items-center justify-between gap-2 mb-1.5">
-      <div class="flex items-center gap-2 min-w-0">
-        <span id="guidedBeatBadge" class="mono px-2 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[11px] font-extrabold shrink-0">BEAT 1/5</span>
-        <span id="guidedTitle" class="font-extrabold text-sm text-white truncate">Capture a Red Stone</span>
-      </div>
-      <div class="flex items-center gap-1 shrink-0">
-        <button id="guidedMinBtn" type="button" title="Minimize" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-600">&minus;</button>
-        <button id="guidedSkipBtn" type="button" title="Skip Guide" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-rose-600/40 text-slate-300 hover:text-white text-xs font-bold border border-slate-600">Skip</button>
-      </div>
-    </div>
-    <div id="guidedBody" class="space-y-2">
-      <p id="guidedGoal" class="text-xs sm:text-sm font-semibold text-emerald-100 leading-snug"></p>
-      <div id="guidedWhyBox" class="hidden text-[11px] text-slate-300 bg-slate-900/90 border border-slate-700 rounded-lg px-2.5 py-2 leading-relaxed"></div>
-      <div class="flex items-center justify-between gap-2 pt-0.5">
-        <button id="guidedWhyBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] font-bold text-cyan-300 border border-slate-600">Why?</button>
-        <button id="guidedNextBtn" type="button" class="px-3 py-1 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-[11px] font-extrabold text-slate-950 border border-emerald-200/80">Next Tip &rsaquo;</button>
-      </div>
-    </div>
-  </div>
-
-
 
   <!-- ================= MERGED DESIGN LAB, STAR VAULT & 99★ DECK BUILDER ================= -->
 <div id="tdLabOverlay" role="dialog" aria-modal="true" aria-label="Custom Blueprint Lab and 99-Star Deck Builder">
