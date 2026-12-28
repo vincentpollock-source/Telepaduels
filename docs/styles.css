@@ -9564,7 +9564,14 @@ body.mobile-mode #guidedOverlay.td-docked-coach #guidedTitle {
   white-space: normal !important;
 }
 body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc {
-  display: none !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+  overflow: hidden !important;
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+  margin-top: 2px !important;
+  color: #cbd5e1 !important;
 }
 body.mobile-mode #tutorialBanner.td-docked-coach #tutGoal,
 body.mobile-mode #guidedOverlay.td-docked-coach #guidedGoal {
@@ -9589,7 +9596,7 @@ body.mobile-mode:has(#guidedOverlay.td-docked-coach:not(.hidden)) #boardScrollAr
 }
 body.mobile-mode:has(#tutorialBanner.td-docked-coach:not(.hidden)) .board-wrap,
 body.mobile-mode:has(#guidedOverlay.td-docked-coach:not(.hidden)) .board-wrap {
-  max-width: min(232px, calc((100dvh - 420px) * 0.6667), calc(100vw - 56px)) !important;
+  max-width: min(288px, max(196px, calc((100dvh - 360px) * 0.6667)), calc(100vw - 40px)) !important;
   width: 100% !important;
   margin: 0 auto !important;
 }
