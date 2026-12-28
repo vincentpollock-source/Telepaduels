@@ -1739,7 +1739,7 @@
           this.mode = trackId;
           this.nextNoteTime = 0;
           this.resetOut();
-          if (this.playing) this.scheduleAhead(0.45);
+          if (this.playing) this.scheduleAhead(0.85);
         } else {
           this.manualTrackId = null;
           if (this.context === 'menu') {
@@ -1750,7 +1750,7 @@
           }
           this.nextNoteTime = 0;
           this.resetOut();
-          if (this.playing) this.scheduleAhead(0.45);
+          if (this.playing) this.scheduleAhead(0.85);
         }
         this.syncNowPlayingUI();
       },
@@ -3071,7 +3071,7 @@
         this.step++;
         this.movementStep = (this.movementStep + 1) % (32 * 16);
       },
-      scheduleAhead(lookaheadSec = 0.45) {
+      scheduleAhead(lookaheadSec = 0.85) {
         if (!this.enabled || !this.playing || document.hidden) return;
         if (!SFX.ctx || SFX.ctx.state !== 'running') return;
         const cur = SFX.ctx.currentTime;
@@ -3081,13 +3081,14 @@
             this.masterGain.gain.setTargetAtTime(this.volume, cur, 0.08);
           } catch (e) {}
         }
-        const capped = Math.min(0.90, Math.max(0.25, Number(lookaheadSec) || 0.45));
-        if (!this.nextNoteTime || this.nextNoteTime < cur + 0.02 || this.nextNoteTime > cur + capped + 0.5) {
+        // Keep normal lookahead lean (0.85s) for Bluetooth stability, while allowing explicit AI prebuffer calls up to 3.2s
+        const capped = Math.min(3.2, Math.max(0.45, Number(lookaheadSec) || 0.85));
+        if (!this.nextNoteTime || this.nextNoteTime < cur + 0.02 || this.nextNoteTime > cur + 3.8) {
           this.nextNoteTime = cur + 0.05;
         }
         const horizon = cur + capped;
         const sd = this.getStepDur();
-        const maxSteps = Math.min(12, Math.ceil(capped / sd) + 2);
+        const maxSteps = Math.min(40, Math.ceil(capped / sd) + 4);
         let guard = 0;
         while (this.nextNoteTime < horizon && guard < maxSteps) {
           this.tick(this.nextNoteTime);
@@ -3095,9 +3096,9 @@
           guard++;
         }
       },
-      prebuffer(seconds = 0.85) {
+      prebuffer(seconds = 2.4) {
         if (EngineBridge.headless) return;
-        this.scheduleAhead(Math.min(0.90, Number(seconds) || 0.85));
+        this.scheduleAhead(Math.min(3.2, Number(seconds) || 2.4));
       },
       bindVisibility() {
         if (this._visBound) return;
@@ -3110,7 +3111,7 @@
           } else {
             SFX.init();
             this.nextNoteTime = 0;
-            this.scheduleAhead(0.45);
+            this.scheduleAhead(0.85);
           }
         });
       },
@@ -3198,8 +3199,8 @@
         this.nextNoteTime = 0;
         this.bindVisibility();
         if (this.timer) clearInterval(this.timer);
-        this.scheduleAhead(0.45);
-        this.timer = setInterval(() => this.scheduleAhead(0.45), 100);
+        this.scheduleAhead(0.85);
+        this.timer = setInterval(() => this.scheduleAhead(0.85), 100);
         this.syncNowPlayingUI();
       },
       stop() {
