@@ -8249,7 +8249,9 @@
         } else {
           const inp = document.getElementById('onboardHeroNameInput');
           const hint = document.getElementById('onboardHeroNameHint');
+          let startingArena = false;
           const startArena = () => {
+            if (startingArena) return;
             const val = String((inp && inp.value) || '').trim();
             if (!val) {
               if (hint) {
@@ -8259,10 +8261,17 @@
               if (inp) inp.focus();
               return;
             }
+            startingArena = true;
             draftName = val;
             if (typeof SaveManager !== 'undefined' && typeof SaveManager.createProfile === 'function' && !SaveManager.hasCreatedProfile()) {
               SaveManager.createProfile(draftName);
             }
+            try {
+              if (typeof window.tdSafeStorageSet === 'function') window.tdSafeStorageSet('td_intro_brief_seen', '1');
+              else localStorage.setItem('td_intro_brief_seen', '1');
+            } catch (e) {}
+            const smNow = document.getElementById('startMenuOverlay');
+            if (smNow) smNow.classList.add('hidden');
             if (typeof SFX !== 'undefined') SFX.play('stone');
             closeModal();
             startMicroDuel();
@@ -11395,12 +11404,17 @@
 
       document.getElementById('titleStartBtn').onclick = () => {
         SFX.play('stone');
-        if (!hasCompletedMicroDuel()) {
+        const hasProf = SaveManager.hasCreatedProfile();
+        if (!hasProf && !hasCompletedMicroDuel()) {
           showOnboardingWelcomeFlow(0);
           return;
         }
-        if (!SaveManager.hasCreatedProfile()) {
+        if (!hasProf) {
           setStartMenuView('createprofile');
+          return;
+        }
+        if (!hasCompletedMicroDuel() && !hasSeenIntroBrief()) {
+          showOnboardingWelcomeFlow(0);
           return;
         }
         setStartMenuView('root');
@@ -16667,7 +16681,8 @@
         if (typeof e.preventDefault === 'function') e.preventDefault();
         if (typeof e.stopPropagation === 'function') e.stopPropagation();
       }
-      if (Date.now() < armedAt) return;
+      const isExplicitCta = !!(e && e.target && e.target.closest && e.target.closest('.aaa-duel-cta'));
+      if (!isExplicitCta && Date.now() < armedAt) return;
       skipped = true;
       onSkip();
     };
