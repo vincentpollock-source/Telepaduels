@@ -1129,6 +1129,9 @@
         G.winner = { pid: 2, reason: 'Filled Hero Orbit with 8 Red Telepastones!', winType: 'ascension' };
       }
       if (G.winner) {
+        if (!(typeof EngineBridge !== 'undefined' && EngineBridge.headless) && typeof SaveManager !== 'undefined' && !G.isTutorial && !G.aiVsAI && !G.rankedSpectate) {
+          try { SaveManager.deleteMatchSave(SaveManager.getActiveSlot(), SaveManager.getModeKey(G)); } catch (e) {}
+        }
         const _isAscWin = G.winner.winType === 'ascension' || /Red Telepastones/i.test(G.winner.reason || '');
         if (_isAscWin && G.winner.pid > 0) CombatFX.playAscensionBurst(G.winner.pid);
         playOutcomeAudio(G.winner);
@@ -4840,6 +4843,19 @@
         };
       };
 
+      const isMatchFinishedState = (gs) => {
+        if (!gs || typeof gs !== 'object') return true;
+        if (gs.winner) return true;
+        const p1 = gs.players && gs.players[1];
+        const p2 = gs.players && gs.players[2];
+        if (!p1 || !p2) return true;
+        if (p1.hp <= 0 || p2.hp <= 0) return true;
+        const p1Red = Array.isArray(p1.orbit) ? p1.orbit.filter(s => s === 'red').length : 0;
+        const p2Red = Array.isArray(p2.orbit) ? p2.orbit.filter(s => s === 'red').length : 0;
+        if (p1Red >= 8 || p2Red >= 8) return true;
+        return false;
+      };
+
       const isValidSavedMatch = (gs) => {
         if (!gs || typeof gs !== 'object') return false;
         if (!gs.players || typeof gs.players !== 'object') return false;
@@ -4851,6 +4867,7 @@
         if (!Array.isArray(p2.deck) || !Array.isArray(p2.hand) || !Array.isArray(p2.discard) || !Array.isArray(p2.dock)) return false;
         if (!p1.hero || !p2.hero) return false;
         if (!Array.isArray(gs.platforms)) return false;
+        if (isMatchFinishedState(gs)) return false;
         return true;
       };
 
@@ -5100,7 +5117,7 @@
       };
 
       const saveToSlot = (_slotId = PROFILE_ID, _unusedSub = null, _unusedLabel = null, state = G) => {
-        if (!state || state.winner || state.isTutorial || state.aiVsAI || state.rankedSpectate) {
+        if (!state || isMatchFinishedState(state) || state.isTutorial || state.aiVsAI || state.rankedSpectate) {
           return { ok: false, error: 'Match cannot be saved in its current state.' };
         }
         const snap = snapshotState(state);

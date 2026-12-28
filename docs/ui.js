@@ -7090,7 +7090,7 @@
       const gauntletResult = (!__alreadyRecorded && !isDraw && G && G.gauntlet && G.winner && window.GauntletMode) ? window.GauntletMode.recordOutcome(G.winner.pid === 1, G.gauntlet.stageIdx, G.round, G.players && G.players[1] ? G.players[1].hp : 0) : (window.__tdLastWinResults && __alreadyRecorded ? window.__tdLastWinResults.gauntletResult : null);
       const rankedResult = (!__alreadyRecorded && G && G.rankedLadder && G.winner && window.RankedLadder) ? window.RankedLadder.recordPlayerMatch(G.rankedLadder, G.winner.pid, G.round) : (window.__tdLastWinResults && __alreadyRecorded ? window.__tdLastWinResults.rankedResult : null);
       const rankedSpecResult = (!__alreadyRecorded && G && G.rankedSpectate && G.winner && window.RankedLadder) ? window.RankedLadder.recordSpectatorMatch(G.rankedSpectate, G.winner.pid, G.round) : (window.__tdLastWinResults && __alreadyRecorded ? window.__tdLastWinResults.rankedSpecResult : null);
-      if (!ladderResult && !gauntletResult && !rankedResult && !EngineBridge.headless && G && G.winner && !G.isTutorial && !G.aiVsAI && !G.rankedSpectate) {
+      if (!EngineBridge.headless && G && G.winner && !G.isTutorial && !G.aiVsAI && !G.rankedSpectate) {
         SaveManager.deleteMatchSave(SaveManager.getActiveSlot(), SaveManager.getModeKey(G));
       }
       if (!__alreadyRecorded && !EngineBridge.headless && G && G.winner && (G.isGuidedMatch || G.wasGuidedMatch)) {
@@ -11436,6 +11436,23 @@
         const byMode = { ...(slot.savedByMode || {}) };
         const prog = SaveManager.getSlotProgression(slotId);
         const activeBracket = (prog && prog.tournaments && prog.tournaments.activeBracket && prog.tournaments.activeBracket.status === 'active');
+        // Auto-purge stale finished saves (e.g., from before unconditional win-save cleanup)
+        if (byMode.campaign && byMode.campaign.gameState && byMode.campaign.gameState.ladder) {
+          const ld = byMode.campaign.gameState.ladder;
+          const cBranch = ld.difficulty === 'hard' ? (prog.campaign && prog.campaign.hard) : (ld.difficulty === 'extreme' ? (prog.campaign && prog.campaign.extreme) : prog.campaign);
+          const alreadyDone = !!(cBranch && (
+            (Array.isArray(cBranch.completedTiers) && cBranch.completedTiers.includes(ld.tierId)) ||
+            (!ld.isGatekeeper && cBranch.defeatedRivals && Array.isArray(cBranch.defeatedRivals[ld.tierId]) && cBranch.defeatedRivals[ld.tierId].includes(ld.personalityId))
+          ));
+          if (alreadyDone) {
+            SaveManager.deleteMatchSave(slotId, 'campaign');
+            delete byMode.campaign;
+          }
+        }
+        if (byMode.tournament && !activeBracket) {
+          SaveManager.deleteMatchSave(slotId, 'tournament');
+          delete byMode.tournament;
+        }
         const modes = [
           { key: 'vscomp', title: 'Practice', color: 'cyan', desc: 'Single-player AI match' },
           { key: 'pvp', title: '2P Local', color: 'purple', desc: 'Pass-and-play local match' },
