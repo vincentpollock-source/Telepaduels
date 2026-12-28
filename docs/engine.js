@@ -50,7 +50,7 @@
       { id: 'overclock_forge', name: 'Overclock Forge (Square)', stars: 6, shape: 'square', hp: 5, move: 1, range: 2, atk: 4, atkBonus: 0, def: 4, batch: 3, abilityIds: ['conduit_boost'], ability: 'Conduit Boost (2 EP, 0-Action, 1/Round): Grants an adjacent friendly platform +1 action this round (max 1 bonus action per target per round).' },
       { id: 'orbit_shredder', name: 'Orbit Shredder (Square)', stars: 7, shape: 'square', hp: 6, move: 2, range: 2, atk: 5, atkBonus: 0, def: 5, batch: 3, abilityIds: ['polarity_eject'], ability: 'Polarity Eject (3 EP, On Hit): Pushes the hit enemy 1 tile away (blocked by Gravitic Anchor) and ejects 1 non-Red stone from the opponent Orbit (Blue returns to Energy Bank; Grey to Stone Bank).' },
       { id: 'vortex_cruiser', name: 'Vortex Cruiser (Rectangle)', stars: 7, shape: 'rect', hp: 7, move: 2, range: 3, atk: 6, atkBonus: 0, def: 6, batch: 3, abilityIds: ['gyro_sweep'], ability: 'Gyro Sweep (2 EP, Replaces Pivot): Pivots this Rectangle 90° and deals 1 non-primary damage to all enemy platforms adjacent to the new Back tile.' },
-      { id: 'singularity_ark', name: 'Singularity Ark (Rectangle)', stars: 9, shape: 'rect', hp: 9, move: 2, range: 3, atk: 7, atkBonus: 0, def: 8, batch: 3, abilityIds: ['event_horizon'], ability: 'Event Horizon (4 EP, 0-Action, 1/Round): Pulls all enemy platforms within 2 tiles 1 space closer in distance order (closest first; blocked by Gravitic Anchor).' },
+      { id: 'singularity_ark', name: 'Singularity Ark (Rectangle)', stars: 9, shape: 'rect', hp: 9, move: 2, range: 3, atk: 7, atkBonus: 0, def: 8, batch: 3, abilityIds: ['event_horizon'], ability: 'Event Horizon (4 EP, 0-Action, 1/Round): Deals 2 true damage (ignores Armor/DEF) to all enemy platforms within 2 tiles and disables survivors for the rest of the round.' },
       { id: 'omega_behemoth', name: 'Omega Behemoth (Rectangle)', stars: 9, shape: 'rect', hp: 9, move: 2, range: 3, atk: 7, atkBonus: 1, def: 7, batch: 3, abilityIds: ['cataclysm_core'], ability: 'Cataclysm Core (4 EP, 1 Action, 1/Round): Targets a 2×2 tile zone within range 3, dealing 2 true damage (ignores Armor/DEF) to all enemies inside and locking enemy Reactions this turn.' }
     ];
 
@@ -237,7 +237,7 @@
       { id: 'hangar_launch', abilityKey: 'hangar_launch', label: 'Hangar Launch', epCost: 3, requiresAction: true, limitFlag: 'launchUsed', actionMode: 'hangar_launch', extraCheck: (p, pl) => hasAnyHangarLaunchTarget(p, pl, G), extraReason: 'No valid ally' },
       { id: 'tractor_surge', abilityKey: 'tractor_surge', label: 'Tractor Surge', epCost: 2, requiresAction: true, limitFlag: null, actionMode: 'tractor_surge' },
       { id: 'conduit_boost', abilityKey: 'conduit_boost', label: 'Conduit Boost', epCost: 2, requiresAction: false, zeroAction: true, limitFlag: 'boostUsed', actionMode: 'conduit_boost' },
-      { id: 'event_horizon', abilityKey: 'event_horizon', label: 'Event Horizon', epCost: 4, requiresAction: false, zeroAction: true, limitFlag: 'eventHorizonUsed', actionMode: 'event_horizon' },
+      { id: 'event_horizon', abilityKey: 'event_horizon', label: 'Event Horizon', epCost: 4, requiresAction: false, zeroAction: true, limitFlag: 'eventHorizonUsed', actionMode: 'event_horizon', extraCheck: (p, pl) => hasEventHorizonTarget(p, pl, G), extraReason: 'No enemy in 2' },
       { id: 'cataclysm_core', abilityKey: 'cataclysm_core', label: 'Cataclysm Core', epCost: 4, requiresAction: true, limitFlag: 'cataclysmUsed', actionMode: 'cataclysm_core' }
     ];
 
@@ -1238,6 +1238,7 @@
         pl.boostUsed = false;
         pl.eventHorizonUsed = false;
         pl.cataclysmUsed = false;
+        pl.disabledThisRound = false;
       });
       G.pendingHangarLaunch = null;
       G.reactionsLocked = false;
@@ -1286,6 +1287,7 @@
         pl.boostUsed = false;
         pl.eventHorizonUsed = false;
         pl.cataclysmUsed = false;
+        pl.disabledThisRound = false;
       });
       G.pendingHangarLaunch = null;
       G.reactionsLocked = false;
@@ -1350,7 +1352,7 @@
     }
 
     function getPlatActionsRemaining(p, pl) {
-      if (!pl) return 0;
+      if (!pl || pl.disabledThisRound) return 0;
       if (isHeroRiding(p, pl)) return Infinity;
       return Math.max(0, getMaxPlatActions(pl) - (pl.actionsUsedThisRound || 0));
     }
@@ -1398,7 +1400,7 @@
 
     function canBeHangarLaunched(p, carrier, tp, state = (typeof G !== 'undefined' ? G : null)) {
       if (!p || !carrier || !tp || !state) return false;
-      if (tp.owner !== p.id || tp.id === carrier.id || tp.shape === 'rect' || tp.bonusActionUsed) return false;
+      if (tp.owner !== p.id || tp.id === carrier.id || tp.shape === 'rect' || tp.bonusActionUsed || tp.disabledThisRound) return false;
       const adj = _unitCells(tp).some(([pr, pc]) => _unitDist(carrier, pr, pc) === 1);
       if (!adj) return false;
       return hasLegalLaunchMove(p, tp, state) || hasLegalLaunchAttack(p, tp, state);
@@ -1409,8 +1411,51 @@
       return state.platforms.some(tp => canBeHangarLaunched(p, carrier, tp, state));
     }
 
+    function hasEventHorizonTarget(p, pl, state = (typeof G !== 'undefined' ? G : null)) {
+      if (!p || !pl || pl.disabledThisRound || !state || !Array.isArray(state.platforms)) return false;
+      return state.platforms.some(en =>
+        en && en.owner !== p.id && _unitCells(en).some(([er, ec]) => _unitDist(pl, er, ec) <= 2)
+      );
+    }
+
+    function executeEventHorizon(p, pl) {
+      if (!p || !pl || pl.disabledThisRound || pl.eventHorizonUsed || p.energyPool < 4) return false;
+      const targets = G.platforms.filter(en =>
+        en && en.owner !== p.id && platCells(en).some(([er, ec]) => platDist(pl, er, ec) <= 2)
+      );
+      if (targets.length === 0) return false;
+      pl.eventHorizonUsed = true;
+      spendEP(p, 4);
+      CombatFX.playAbilityCharge(pl, 'EVENT HORIZON', '#a855f7', 960);
+      SFX.play('destroy');
+      let hitCount = 0;
+      let destroyedCount = 0;
+      let disabledCount = 0;
+      for (const en of targets) {
+        if (!G.platforms.includes(en) || en.hp <= 0) continue;
+        hitCount++;
+        const minHp = hasTetherWallProtection(en, G) ? 1 : 0;
+        const prevHp = en.hp;
+        en.hp = Math.max(minHp, en.hp - 2);
+        const dealt = prevHp - en.hp;
+        if (en.hp <= 0) {
+          destroyedCount++;
+          spawnCombatFloat(en.row, en.col, `-${dealt} CRUSHED`, 'dmg');
+          addLog(`Event Horizon deals ${dealt} true dmg and destroys ${en.name}!`, 'text-purple-300');
+          destroyPlatform(en, p, G.players[en.owner]);
+        } else {
+          en.disabledThisRound = true;
+          disabledCount++;
+          spawnCombatFloat(en.row, en.col, dealt > 0 ? `-${dealt} DISABLED` : 'DISABLED', 'dmg');
+          addLog(`Event Horizon deals ${dealt} true dmg and disables ${en.name} for this round${minHp === 1 && prevHp - 2 < 1 ? ' (Tether Wall held at 1 HP)' : ''}!`, 'text-purple-300');
+        }
+      }
+      addLog(`${pl.name} unleashes Event Horizon (4 EP, 0-Action) — hit ${hitCount} enemy platform(s) (${destroyedCount} destroyed, ${disabledCount} disabled)!`, 'text-purple-300 font-bold');
+      return true;
+    }
+
     function canUsePlatAction(p, pl) {
-      if (!pl) return false;
+      if (!pl || pl.disabledThisRound) return false;
       if (pl.freeBonusAction || (typeof G !== 'undefined' && G && G.pendingHangarLaunch && G.pendingHangarLaunch.platId === pl.id)) return true;
       return isHeroRiding(p, pl) || (pl.actionsUsedThisRound || 0) < getMaxPlatActions(pl);
     }
@@ -1506,7 +1551,7 @@
         if (_tStep !== 'exhaust_ep' && _tStep !== 'cash_blue_meditate') {
           if (G.players[1].energyPool < 8) G.players[1].energyPool = 8;
         }
-        G.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; pl.freeBonusAction = false; });
+        G.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; pl.freeBonusAction = false; pl.disabledThisRound = false; });
         render();
         checkTutorialProgress();
         return;
@@ -1984,9 +2029,9 @@
         endActionTurn();
       } else if (mode.type === 'conduit_boost') {
         const pl = G.platforms.find(x => x.id === mode.platId);
-        if (!pl || pl.boostUsed || p.energyPool < 2) return;
+        if (!pl || pl.disabledThisRound || pl.boostUsed || p.energyPool < 2) return;
         const tp = platformAt(r, c);
-        if (!tp || tp.owner !== p.id || tp.id === pl.id || tp.bonusActionUsed) return;
+        if (!tp || tp.owner !== p.id || tp.id === pl.id || tp.bonusActionUsed || tp.disabledThisRound) return;
         if (!platCells(tp).some(([pr, pc]) => platDist(pl, pr, pc) === 1)) return;
         pl.boostUsed = true;
         tp.bonusActionUsed = true;
@@ -2108,7 +2153,7 @@
         resolveCombatAttack(p, pl, r, c, null, targetHero, null, true);
       } else if (mode.type === 'mortar') {
         const pl = G.platforms.find(x => x.id === mode.platId);
-        if (!pl || platDist(pl, r, c) !== 2 || p.energyPool < 3) return;
+        if (!pl || pl.disabledThisRound || platDist(pl, r, c) !== 2 || p.energyPool < 3) return;
         spendEP(p, 3);
         const roll = d(4);
         if (typeof setLastActionHighlight === 'function') {
@@ -2143,7 +2188,7 @@
         endActionTurn();
       } else if (mode.type === 'pds') {
         const pl = G.platforms.find(x => x.id === mode.platId);
-        if (!pl || platDist(pl, r, c) > 1 || p.energyPool < 2) return;
+        if (!pl || pl.disabledThisRound || platDist(pl, r, c) > 1 || p.energyPool < 2) return;
         const targetPlat = platformAt(r, c);
         const targetHero = heroAt(r, c);
         if ((!targetPlat || targetPlat.owner === p.id) && (!targetHero || targetHero.id === p.id)) return;
@@ -2264,7 +2309,7 @@
       } else if (mode.type === 'kinetic_siphon') {
         const pl = G.platforms.find(x => x.id === mode.platId);
         const node = G.nodes[key];
-        if (!pl || !node || node.type !== 'red' || p.energyPool < 2 || p.orbit.length >= 8) return;
+        if (!pl || pl.disabledThisRound || !node || node.type !== 'red' || p.energyPool < 2 || p.orbit.length >= 8) return;
         const opp = G.players[p.id === 1 ? 2 : 1];
         const oppHomeRow = p.id === 1 ? 0 : 5;
         if (hasHomeBaseAdvantage(opp) && (nr === oppHomeRow || nr === oppHomeRow + 1)) {

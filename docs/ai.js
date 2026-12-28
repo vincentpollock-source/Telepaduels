@@ -3342,7 +3342,7 @@
         }
         sNext.pendingHangarLaunch = null;
         sNext.reactionsLocked = false;
-        sNext.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; pl.obliteratedThisRound = false; pl.retaliatedThisRound = false; pl.slipstreamUsed = false; pl.refractionUsed = false; pl.siphonedEpThisRound = false; pl.relayEchoUsed = false; pl.phaseBarrageUsed = false; pl.mendedThisRound = false; pl.launchUsed = false; pl.boostUsed = false; pl.bonusActionUsed = false; pl.freeBonusAction = false; pl.eventHorizonUsed = false; pl.cataclysmUsed = false; pl.sunderedArmor = 0; pl.sunderedDef = 0; });
+        sNext.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; pl.obliteratedThisRound = false; pl.retaliatedThisRound = false; pl.slipstreamUsed = false; pl.refractionUsed = false; pl.siphonedEpThisRound = false; pl.relayEchoUsed = false; pl.phaseBarrageUsed = false; pl.mendedThisRound = false; pl.launchUsed = false; pl.boostUsed = false; pl.bonusActionUsed = false; pl.freeBonusAction = false; pl.eventHorizonUsed = false; pl.cataclysmUsed = false; pl.disabledThisRound = false; pl.sunderedArmor = 0; pl.sunderedDef = 0; });
         return sNext;
       };
 
@@ -3352,6 +3352,7 @@
         const myPlats = st.platforms.filter(x => x.owner === pid);
         const oppPlats = st.platforms.filter(x => x.owner !== pid);
         for (const pl of myPlats) {
+          if (pl.disabledThisRound) continue;
           const canAct = ((pl.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[pl.shape] || 1) || simRiding(p, pl));
           // 1. Phase Barrage (Rift Artillery: 3 EP, 1 Action, 1/Round, range 3, ignores Armor & blocking)
           if (hasBpAbility(pl, 'phase_barrage') && canAct && !pl.phaseBarrageUsed && p.energyPool >= 3) {
@@ -3507,15 +3508,16 @@
             pullTgts.sort((a, b) => b.pri - a.pri);
             for (const pt of pullTgts.slice(0, isRoot ? 2 : 1)) acts.push(pt);
           }
-          // 8. Event Horizon (Singularity Ark: 4 EP, 0-Action, 1/Round, pull all enemies within 2 tiles 1 space closer)
+          // 8. Event Horizon (Singularity Ark: 4 EP, 0-Action, 1/Round, 2 true dmg + disable all enemies within 2 tiles)
           if (hasBpAbility(pl, 'event_horizon') && !pl.eventHorizonUsed && p.energyPool >= 4) {
             const pCells = simPlatCells(pl);
-            const pullable = oppPlats.filter(en =>
-              !isDisplacementImmune(en, st) &&
+            const inRange = oppPlats.filter(en =>
               simPlatCells(en).some(([er, ec]) => pCells.some(([pr, pc]) => boardDist(pr, pc, er, ec) <= 2))
             );
-            if (pullable.length > 0) {
-              acts.push({ type: 'event_horizon', platId: pl.id, cost: 4, pri: 94 + pullable.length * 28 });
+            if (inRange.length > 0) {
+              const kills = inRange.filter(en => en.hp <= 2 && !hasTetherWallProtection(en, st)).length;
+              const freshDisables = inRange.filter(en => en.hp > 2 && !en.disabledThisRound).length;
+              acts.push({ type: 'event_horizon', platId: pl.id, cost: 4, pri: 112 + inRange.length * 36 + kills * 45 + freshDisables * 24 });
             }
           }
         }
@@ -3667,15 +3669,21 @@
         }
         if (act.type === 'event_horizon') {
           const pl = st.platforms.find(x => x.id === act.platId);
-          if (pl && !pl.eventHorizonUsed) {
+          if (pl && !pl.disabledThisRound && !pl.eventHorizonUsed) {
             pl.eventHorizonUsed = true;
             p.energyPool -= act.cost;
             const pCells = simPlatCells(pl);
             const targets = st.platforms
-              .filter(en => en.owner !== pid && simPlatCells(en).some(([er, ec]) => pCells.some(([pr, pc]) => boardDist(pr, pc, er, ec) <= 2)))
-              .map(en => ({ en, d: Math.min(...simPlatCells(en).flatMap(([er, ec]) => pCells.map(([pr, pc]) => boardDist(pr, pc, er, ec)))) }))
-              .sort((a, b) => a.d - b.d);
-            for (const { en } of targets) displacePlatform(en, pl.row, pl.col, 'pull', st);
+              .filter(en => en.owner !== pid && simPlatCells(en).some(([er, ec]) => pCells.some(([pr, pc]) => boardDist(pr, pc, er, ec) <= 2)));
+            for (const en of targets) {
+              const minHp = hasTetherWallProtection(en, st) ? 1 : 0;
+              en.hp = Math.max(minHp, en.hp - 2);
+              if (en.hp <= 0) {
+                st.platforms = st.platforms.filter(x => x.id !== en.id);
+              } else {
+                en.disabledThisRound = true;
+              }
+            }
           }
           return true;
         }
@@ -3839,22 +3847,7 @@
           }
         } else if (chosen.type === 'event_horizon') {
           const pl = G.platforms.find(x => x.id === chosen.platId);
-          if (pl && !pl.eventHorizonUsed && ai.energyPool >= 4) {
-            pl.eventHorizonUsed = true;
-            spendEP(ai, 4);
-            CombatFX.playAbilityCharge(pl, 'EVENT HORIZON', '#a855f7', 960);
-            const targets = G.platforms
-              .filter(en => en.owner !== aiId && platCells(en).some(([er, ec]) => platDist(pl, er, ec) <= 2))
-              .map(en => ({ en, d: Math.min(...platCells(en).map(([er, ec]) => platDist(pl, er, ec))) }))
-              .sort((a, b) => a.d - b.d);
-            let pulledCount = 0;
-            for (const { en } of targets) {
-              const res = displacePlatform(en, pl.row, pl.col, 'pull', G);
-              if (res.moved) { pulledCount++; spawnCombatFloat(res.r, res.c, 'HORIZON PULL', 'dmg'); }
-              else if (res.reason === 'gravitic_anchor') { spawnCombatFloat(en.row, en.col, 'ANCHORED', 'blk'); }
-            }
-            SFX.play('duel');
-            addLog(`${pl.name} activates Event Horizon (4 EP, 0-Action) — pulled ${pulledCount} enemy platform(s)!`, 'text-purple-300 font-bold');
+          if (pl && executeEventHorizon(ai, pl)) {
             render();
             if (!G.winner && G.activePlayer === aiId && !ai.passed) maybeTriggerAI(false);
             return true;
@@ -4353,7 +4346,7 @@ if (chosen.type === 'atk_plat') {
           if (heroThreat > 0) sc -= heroThreat * (p.hp <= 10 ? 5.5 : 3.5);
           if (countOrbit(op, 'red') > 0 && op.energyPool >= 4 && boardDist(p.hero.row, p.hero.col, op.hero.row, op.hero.col) <= 4) sc -= (p.hp <= 10 ? 12 : 5);
         }
-        const enemyCanStrike = st.platforms.some(x => x.owner !== pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(op, x)) && op.energyPool >= SHAPE_COST[x.shape]);
+        const enemyCanStrike = st.platforms.some(x => x.owner !== pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(op, x)) && op.energyPool >= SHAPE_COST[x.shape]);
         if (enemyCanStrike && p.energyPool >= 2 && !p.passed) sc += 3.0;
         if (p.passed && p.energyPool >= 6) sc -= (p.energyPool - 5) * 0.8;
         if (countOrbit(p, 'red') >= 6) sc += countOrbit(p, 'red') * 10;
@@ -4373,7 +4366,7 @@ if (chosen.type === 'atk_plat') {
       const genSimActions = (st, pid) => {
         const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
         const acts = [];
-        for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
+        for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
           const cost = SHAPE_COST[pl.shape];
           if (p.energyPool < cost) continue;
           for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= getEffectiveRange(pl, st))) {
@@ -4396,7 +4389,7 @@ if (chosen.type === 'atk_plat') {
           }
         }
         for (const pl of st.platforms.filter(x => x.owner === pid)) {
-          if (hasBpAbility(pl, 'shock_vanguard') && ((pl.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[pl.shape] || 1) || simRiding(p, pl)) && p.energyPool >= 2 + SHAPE_COST[pl.shape]) {
+          if (!pl.disabledThisRound && hasBpAbility(pl, 'shock_vanguard') && ((pl.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[pl.shape] || 1) || simRiding(p, pl)) && p.energyPool >= 2 + SHAPE_COST[pl.shape]) {
             const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
             const tr = tgt.row !== undefined ? tgt.row : op.hero.row, tc = tgt.col !== undefined ? tgt.col : op.hero.col;
             for (let r = 0; r < 6; r++) {
@@ -4490,7 +4483,7 @@ if (chosen.type === 'atk_plat') {
           cands.sort((a, b) => a.sc - b.sc);
           if (cands[0]) acts.push({ type: 'stone', ...cands[0] });
         }
-        for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
+        for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
           const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
           if (p.energyPool < cost) continue;
           const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
@@ -4642,7 +4635,7 @@ if (chosen.type === 'atk_plat') {
           p.energyPool += actualGain;
           if (p.stoneBuffer > 0) { p.stoneBuffer--; p.stonePool++; }
         }
-        sNext.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; pl.obliteratedThisRound = false; });
+        sNext.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; pl.obliteratedThisRound = false; pl.disabledThisRound = false; });
         return sNext;
       };
 
@@ -5119,7 +5112,7 @@ if (chosen.type === 'atk_plat') {
             if (countOrbit(op, 'red') > 0 && op.energyPool >= 4 && boardDist(p.hero.row, p.hero.col, op.hero.row, op.hero.col) <= 4) sc -= (p.hp <= 10 ? 20 : 6);
           }
           // Human defense reserve: keep >= 2 EP when enemy can attack or Telepathrow
-          const enemyCanStrike = st.platforms.some(x => x.owner !== pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(op, x)) && op.energyPool >= SHAPE_COST[x.shape]);
+          const enemyCanStrike = st.platforms.some(x => x.owner !== pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(op, x)) && op.energyPool >= SHAPE_COST[x.shape]);
           if (enemyCanStrike && p.energyPool >= 2 && !p.passed) sc += 3.5;
           if (countOrbit(op, 'red') > 0 && op.energyPool >= 4 && p.energyPool < 2) sc -= 12;
           const myPlatCount = st.platforms.filter(x => x.owner === pid).length;
@@ -5182,7 +5175,7 @@ if (chosen.type === 'atk_plat') {
         const genSimActions = (st, pid, multiBranch = true) => {
           const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
           const acts = [];
-          for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
+          for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
             const cost = SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= getEffectiveRange(pl, st))) {
@@ -5211,7 +5204,7 @@ if (chosen.type === 'atk_plat') {
           }
           // Shock Vanguard Blitz & 0-action special abilities (Mortar / Siphon / Swarm)
           for (const pl of st.platforms.filter(x => x.owner === pid)) {
-            if (hasBpAbility(pl, 'shock_vanguard') && ((pl.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[pl.shape] || 1) || simRiding(p, pl)) && p.energyPool >= 2 + SHAPE_COST[pl.shape]) {
+            if (!pl.disabledThisRound && hasBpAbility(pl, 'shock_vanguard') && ((pl.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[pl.shape] || 1) || simRiding(p, pl)) && p.energyPool >= 2 + SHAPE_COST[pl.shape]) {
               const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
               const tr = tgt.row !== undefined ? tgt.row : op.hero.row, tc = tgt.col !== undefined ? tgt.col : op.hero.col;
               for (let r = 0; r < 6; r++) {
@@ -5315,7 +5308,7 @@ if (chosen.type === 'atk_plat') {
             cands.sort((a, b) => a.sc - b.sc);
             for (const scnd of cands.slice(0, multiBranch ? 3 : 1)) acts.push({ type: 'stone', ...scnd });
           }
-          for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
+          for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
             const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
@@ -5479,7 +5472,7 @@ if (chosen.type === 'atk_plat') {
             if (p.stonePool < 4) p.stonePool++;
           }
           sNext.round++;
-          sNext.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; pl.obliteratedThisRound = false; });
+          sNext.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; pl.obliteratedThisRound = false; pl.disabledThisRound = false; });
           return sNext;
         };
 
@@ -5876,7 +5869,7 @@ if (chosen.type === 'atk_plat') {
         const genGMActions = (st, pid, isRoot = false) => {
           const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
           const acts = [];
-          for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
+          for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
             const cost = SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             const expRaw = pl.atk * 0.5 + (pl.atkBonus || 0) * 0.5;
@@ -5971,7 +5964,7 @@ if (chosen.type === 'atk_plat') {
             cands.sort((a, b) => a.sc - b.sc);
             for (const scnd of cands.slice(0, isRoot ? 3 : 1)) acts.push({ type: 'stone', ...scnd, pri: 65 });
           }
-          for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
+          for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
             const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
@@ -6274,7 +6267,7 @@ if (chosen.type === 'atk_plat') {
         const genBossActions = (st, pid, isRoot = false) => {
           const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
           const acts = [];
-          for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
+          for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
             const cost = SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             const expRaw = pl.atk * 0.5 + (pl.atkBonus || 0) * 0.5;
@@ -6367,7 +6360,7 @@ if (chosen.type === 'atk_plat') {
             cands.sort((a, b) => a.sc - b.sc);
             for (const scnd of cands.slice(0, isRoot ? 3 : 1)) acts.push({ type: 'stone', ...scnd, pri: 68 });
           }
-          for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
+          for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
             const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
@@ -6656,7 +6649,7 @@ if (chosen.type === 'atk_plat') {
         const genBossActions = (st, pid, isRoot = false) => {
           const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
           const acts = [];
-          for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
+          for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
             const cost = SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             const expRaw = pl.atk * 0.5 + (pl.atkBonus || 0) * 0.5;
@@ -6753,7 +6746,7 @@ if (chosen.type === 'atk_plat') {
             cands.sort((a, b) => a.sc - b.sc);
             for (const scnd of cands.slice(0, isRoot ? 3 : 1)) acts.push({ type: 'stone', ...scnd, pri: 68 });
           }
-          for (const pl of st.platforms.filter(x => x.owner === pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
+          for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
             const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
             const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;

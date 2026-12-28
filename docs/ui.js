@@ -4249,7 +4249,7 @@
         overclock_forge: { icon: '⚙+1', title: 'Conduit Boost (2 EP, 0-Act, 1/Rd): Grants adjacent ally +1 action' },
         orbit_shredder: { icon: '☄⇄', title: 'Polarity Eject (3 EP, On Hit): Pushes enemy 1 tile & ejects 1 non-Red Orbit stone (Blue to Energy Bank; Grey to Stone Bank)' },
         vortex_cruiser: { icon: '↻1', title: 'Gyro Sweep (2 EP, Pivot): Pivots 90° and deals 1 dmg around new Back tile' },
-        singularity_ark: { icon: '◉', title: 'Event Horizon (4 EP, 0-Act, 1/Rd): Pulls all enemies within 2 closer' },
+        singularity_ark: { icon: '◉', title: 'Event Horizon (4 EP, 0-Act, 1/Rd): Deals 2 true dmg & disables enemies within 2' },
         omega_behemoth: { icon: '☢2', title: 'Cataclysm Core (4 EP, 1/Rd): 2×2 zone for 2 true dmg & locks Reactions' }
       };
       const getUnitMicroLabel = (u) => UNIT_MICRO_LABELS[u.bpId] || u.name.split(' ')[0].toUpperCase();
@@ -4474,6 +4474,9 @@
           }
 
           const renderUnitPips = (u, ownerP) => {
+            if (u.disabledThisRound) {
+              return `<span class="text-[8px] font-extrabold text-fuchsia-300 leading-none" title="Disabled by Event Horizon: Cannot act this round">⛔</span>`;
+            }
             if (isHeroRiding(ownerP, u)) {
               const infCls = ownerP.id === 1 ? 'text-amber-200' : 'text-purple-200';
               return `<span class="text-[9px] font-extrabold ${infCls} leading-none" title="Piloted: Unlimited Actions">∞</span>`;
@@ -4505,7 +4508,7 @@
             const shapeCls = pl.shape === 'circle' ? 'platform-circle' : 'platform-square';
             const ownerCls = pl.owner === 1 ? 'p1-unit' : 'p2-unit';
             const pilotedCls = ridingThis ? (pl.owner === 1 ? 'platform-piloted-p1' : 'platform-piloted-p2') : '';
-            const exhaustedCls = (!ridingThis && remA === 0) ? 'platform-exhausted' : '';
+            const exhaustedCls = (pl.disabledThisRound || (!ridingThis && remA === 0)) ? 'platform-exhausted' : '';
             const selCls = isSelPlat ? 'ring-2 ring-cyan-300 ring-offset-1 ring-offset-slate-950 shadow-[0_0_14px_rgba(34,211,238,0.85)]' : '';
             const trait = getUnitTraitIcon(pl);
             const atkTxt = `${pl.atk}${pl.atkBonus ? `+${pl.atkBonus}` : ''}`;
@@ -4636,7 +4639,7 @@
         const remA = getPlatActionsRemaining(ownerP, pl);
         const ownerCls = pl.owner === 1 ? 'p1-unit' : 'p2-unit';
         const pilotedCls = ridingThis ? (pl.owner === 1 ? 'platform-piloted-p1' : 'platform-piloted-p2') : '';
-        const exhaustedCls = (!ridingThis && remA === 0) ? 'platform-exhausted' : '';
+        const exhaustedCls = (pl.disabledThisRound || (!ridingThis && remA === 0)) ? 'platform-exhausted' : '';
         const selCls = isSel ? 'ring-2 ring-cyan-300 ring-offset-1 ring-offset-slate-950 shadow-[0_0_16px_rgba(34,211,238,0.85)]' : '';
         const arrow = pl.row < pl.backRow ? '▲' : (pl.row > pl.backRow ? '▼' : (pl.col < pl.backCol ? '◀' : '▶'));
 
@@ -4659,7 +4662,9 @@
           : (frontFirst ? 'border-r border-white/25' : 'border-l border-white/25');
         const rLabel = getUnitMicroLabel(pl);
         const rTrait = getUnitTraitIcon(pl);
-        const rPips = ridingThis
+        const rPips = pl.disabledThisRound
+          ? `<span class="text-[8px] font-extrabold text-fuchsia-300 leading-none" title="Disabled by Event Horizon: Cannot act this round">⛔</span>`
+          : ridingThis
           ? `<span class="text-[9px] font-extrabold ${pl.owner === 1 ? 'text-amber-200' : 'text-purple-200'} leading-none" title="Piloted: Unlimited Actions">∞</span>`
           : `<span class="flex items-center gap-0.5">${Array.from({ length: getMaxPlatActions(pl) }, (_, i) =>
               `<span class="w-1.5 h-1.5 rounded-full ${i < remA ? 'bg-cyan-300 shadow-[0_0_4px_#22d3ee]' : 'bg-slate-700/90'}"></span>`
@@ -5843,8 +5848,9 @@
             const moveFree = isFreeBonus || (hasBpAbility(selPlat, 'slipstream') && !selPlat.slipstreamUsed);
             const moveCost = moveFree ? 0 : scost;
             const atkCost = isFreeBonus ? 0 : scost;
-            const reason = !canPlat ? `Used ${maxActs}/${maxActs}` : (p.energyPool < atkCost ? `Need ${atkCost} EP` : '');
-            const moveReason = !canPlat ? `Used ${maxActs}/${maxActs}` : (p.energyPool < moveCost ? `Need ${moveCost} EP` : '');
+            const unavailReason = selPlat.disabledThisRound ? 'Disabled' : `Used ${maxActs}/${maxActs}`;
+            const reason = !canPlat ? unavailReason : (p.energyPool < atkCost ? `Need ${atkCost} EP` : '');
+            const moveReason = !canPlat ? unavailReason : (p.energyPool < moveCost ? `Need ${moveCost} EP` : '');
             items = [
               { id: 'move_plat', label: isFreeBonus ? 'Move (Launch)' : (moveFree ? 'Move (Slipstream)' : 'Move'), cost: `${moveCost} EP`, dis: !canPlat || p.energyPool < moveCost, reason: moveReason },
               { id: 'atk_plat', label: `Attack ${selPlat.atk}d4`, cost: `${atkCost} EP`, dis: !canPlat || p.energyPool < atkCost, reason }
@@ -5880,9 +5886,9 @@
             }
             if (selPlat.shape === 'rect') {
               if (hasBpAbility(selPlat, 'gyro_sweep')) {
-                items.push({ id: 'gyro_sweep', label: 'Gyro Sweep (Pivot)', cost: '2 EP', dis: !canPlat || p.energyPool < 2, reason: !canPlat ? `Used ${maxActs}/${maxActs}` : 'Need 2 EP' });
+                items.push({ id: 'gyro_sweep', label: 'Gyro Sweep (Pivot)', cost: '2 EP', dis: !canPlat || p.energyPool < 2, reason: !canPlat ? unavailReason : 'Need 2 EP' });
               } else {
-                items.push({ id: 'pivot_rect', label: 'Pivot 90°', cost: '1 EP', dis: !canPlat || p.energyPool < 1, reason: !canPlat ? `Used ${maxActs}/${maxActs}` : 'Need 1 EP' });
+                items.push({ id: 'pivot_rect', label: 'Pivot 90°', cost: '1 EP', dis: !canPlat || p.energyPool < 1, reason: !canPlat ? unavailReason : 'Need 1 EP' });
               }
             }
             // Data-driven active ability buttons (Trap 5)
@@ -5890,11 +5896,12 @@
               if (!hasBpAbility(selPlat, ab.abilityKey)) continue;
               const epCost = ab.epCost === 'shape' ? scost : ab.epCost;
               const limitHit = !!(ab.limitFlag && selPlat[ab.limitFlag]);
+              const disBlock = !!selPlat.disabledThisRound;
               const actBlock = ab.requiresAction && !canPlat;
               const epBlock = p.energyPool < epCost;
               const extraBlock = ab.extraCheck ? !ab.extraCheck(p, selPlat) : false;
-              const dis = limitHit || actBlock || epBlock || extraBlock;
-              const abReason = limitHit ? '1/round' : (actBlock ? `Used ${maxActs}/${maxActs}` : (epBlock ? `Need ${epCost} EP` : (extraBlock ? (ab.extraReason || 'Unavailable') : '')));
+              const dis = disBlock || limitHit || actBlock || epBlock || extraBlock;
+              const abReason = disBlock ? 'Disabled' : (limitHit ? '1/round' : (actBlock ? unavailReason : (epBlock ? `Need ${epCost} EP` : (extraBlock ? (ab.extraReason || 'Unavailable') : ''))));
               items.push({ id: ab.id, label: ab.label, cost: `${epCost} EP${ab.zeroAction ? ' (0-Act)' : ''}`, dis, reason: abReason });
             }
             if (G.isTutorial) {
@@ -6379,33 +6386,9 @@
         G.actionMode = { type: 'conduit_boost', platId: selPlat.id };
         render();
       } else if (id === 'event_horizon' && selPlat) {
-        if (selPlat.eventHorizonUsed || p.energyPool < 4) return;
-        selPlat.eventHorizonUsed = true;
-        spendEP(p, 4);
-        CombatFX.playAbilityCharge(selPlat, 'EVENT HORIZON', '#a855f7', 960);
-        const targets = G.platforms
-          .filter(en => en.owner !== p.id && platCells(en).some(([er, ec]) => platDist(selPlat, er, ec) <= 2))
-          .map(en => ({ en, d: Math.min(...platCells(en).map(([er, ec]) => platDist(selPlat, er, ec))) }))
-          .sort((a, b) => a.d - b.d);
-        let pulledCount = 0;
-        const arkCells = platCells(selPlat);
-        for (const { en } of targets) {
-          let srcR = selPlat.row, srcC = selPlat.col, bestSrcD = 99;
-          for (const [ar, ac] of arkCells) {
-            const dVal = _unitDist(en, ar, ac);
-            if (dVal < bestSrcD) { bestSrcD = dVal; srcR = ar; srcC = ac; }
-          }
-          const res = displacePlatform(en, srcR, srcC, 'pull', G);
-          if (res.moved) {
-            pulledCount++;
-            spawnCombatFloat(res.r, res.c, 'HORIZON PULL', 'dmg');
-          } else if (res.reason === 'gravitic_anchor') {
-            spawnCombatFloat(en.row, en.col, 'ANCHORED', 'blk');
-          }
+        if (executeEventHorizon(p, selPlat)) {
+          render();
         }
-        SFX.play('duel');
-        addLog(`${selPlat.name} activates Event Horizon (4 EP, 0-Action) — pulled ${pulledCount} enemy platform(s)!`, 'text-purple-300 font-bold');
-        render();
       } else if (id === 'cataclysm_core' && selPlat) {
         G.actionMode = { type: 'cataclysm_core', platId: selPlat.id };
         render();
@@ -14728,7 +14711,7 @@
         { id: 'conduit_boost', bpMap: 'overclock_forge', req: 'Unlock Overclock Forge', name: 'Conduit Boost', mod: 2, apex: false, cat: 'mobility', desc: '0-Action (2 EP, 1/Rd): Grants adjacent ally +1 action this round.' },
         { id: 'polarity_eject', bpMap: 'orbit_shredder', req: 'Unlock Orbit Shredder', name: 'Polarity Eject', mod: 2, apex: false, cat: 'burn', desc: 'On Hit (3 EP): Pushes hit enemy 1 tile & ejects 1 non-Red Orbit stone (Blue to Energy Bank; Grey to Stone Bank).' },
         { id: 'gyro_sweep', bpMap: 'vortex_cruiser', req: 'Unlock Vortex Cruiser', name: 'Gyro Sweep', mod: 2, apex: false, rectOnly: true, cat: 'burn', desc: 'Replaces Pivot (2 EP): Pivots 90° and deals 1 dmg around new Back tile.' },
-        { id: 'event_horizon', bpMap: 'singularity_ark', req: 'Unlock Singularity Ark', name: 'Event Horizon', mod: 3, apex: true, cat: 'apex', desc: '0-Action (4 EP, 1/Rd): Pulls all enemies within 2 closer (closest first).' },
+        { id: 'event_horizon', bpMap: 'singularity_ark', req: 'Unlock Singularity Ark', name: 'Event Horizon', mod: 3, apex: true, cat: 'apex', desc: '0-Action (4 EP, 1/Rd): Deals 2 true dmg to enemies within 2 and disables survivors for the round.' },
         { id: 'cataclysm_core', bpMap: 'omega_behemoth', req: 'Unlock Omega Behemoth', name: 'Cataclysm Core', mod: 3, apex: true, cat: 'apex', desc: 'Active (4 EP, 1/Rd): 2×2 zone for 2 true dmg & locks Reactions this turn.' }
       ];
       const VAULT_CONFIRM_THRESHOLD = 6; // Purchases strictly over 6★ require confirmation
