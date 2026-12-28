@@ -6522,7 +6522,7 @@
       card.style.transform = '';
       if (opts.fullscreen) {
         bd.className = 'fixed inset-0 bg-slate-950/95 z-[110] flex items-stretch justify-center p-0';
-        card.className = 'bg-slate-900 w-full h-dvh max-w-none max-h-none rounded-none border-0 p-5 sm:p-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-none flex flex-col gap-4 overflow-hidden';
+        card.className = 'bg-slate-900 w-full h-dvh max-w-none max-h-none rounded-none border-0 px-4 sm:px-8 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-none flex flex-col gap-4 overflow-y-auto scrollbar-thin';
       } else if (opts.compactDuel) {
         bd.className = 'fixed inset-0 bg-transparent z-50 flex items-start justify-center modal-duel-compact';
         card.className = 'bg-slate-900 border border-rose-500/50 rounded-xl w-full p-2 shadow-2xl overflow-y-auto scrollbar-thin';
@@ -8086,7 +8086,7 @@
       const seen = getSeenJitPrompts();
       if (seen[actKey]) { if (typeof onContinue === 'function') onContinue(); return false; }
       if (typeof showModal !== 'function') { if (typeof onContinue === 'function') onContinue(); return false; }
-      const bulletsHtml = (meta.bullets || []).map(b => `<li class="flex items-start gap-2"><span class="text-cyan-400 font-black mt-0.5">&bull;</span><span>${b}</span></li>`).join('');
+      const bulletsHtml = (meta.bullets || []).map((b, idx) => `<li class="flex items-start gap-3.5 bg-slate-900/95 border border-slate-700/80 rounded-2xl p-4 sm:p-5 text-left"><span class="shrink-0 w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-sm flex items-center justify-center">0${idx + 1}</span><span class="text-base sm:text-lg text-slate-100 leading-relaxed">${b}</span></li>`).join('');
       let handled = false;
       const finishJit = (shouldMarkSeen) => {
         if (handled) return;
@@ -8103,16 +8103,19 @@
       };
       if (typeof UIState !== 'undefined') UIState.fxPaused = true;
       const shown = showModal(`
-        <div class="td-jit-card">
-          <span class="td-jit-badge">${meta.badge}</span>
-          <h3 class="text-lg font-extrabold text-white tracking-tight">${meta.title}</h3>
-          <ul class="space-y-1.5 text-xs sm:text-sm text-slate-200 leading-relaxed pt-1">${bulletsHtml}</ul>
-          <p class="text-[11px] text-slate-400 pt-1">${meta.footer}</p>
-          <div class="flex items-center justify-end gap-2 pt-2">
-            <button id="jitConfirmBtn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-xs font-extrabold text-slate-950 shadow-lg transition">Got It &mdash; Back to Match</button>
+        <div class="td-instruction-shell td-jit-card flex-1 flex flex-col justify-center w-full max-w-2xl mx-auto px-1 sm:px-4 py-3 gap-5">
+          <div class="space-y-2.5 text-center sm:text-left">
+            <span class="td-jit-badge">${meta.badge}</span>
+            <h3 class="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">${meta.title}</h3>
+          </div>
+          <ul class="space-y-3 w-full">${bulletsHtml}</ul>
+          <p class="text-sm sm:text-base text-slate-300 leading-relaxed">${meta.footer}</p>
+          <div class="flex items-center justify-end gap-3 pt-2 w-full">
+            <button id="jitConfirmBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Got It &mdash; Back to Match</button>
           </div>
         </div>
       `, {
+        fullscreen: true,
         onClose: (reason) => finishJit(reason !== 'replaced')
       });
       if (shown === false) {
@@ -8173,83 +8176,83 @@
 
         if (step === 0) {
           bodyHtml = `
-            <div class="space-y-4 text-left">
-              <div class="text-center space-y-1.5">
-                <span class="inline-block mono text-[11px] font-extrabold tracking-widest uppercase px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/45 text-cyan-200">What Is TelepaDUELS &bull; Step 1 of 3</span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Welcome to Telepa<span class="text-cyan-300">DUELS</span></h2>
-                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">A fast, head-to-head arena duel of telekinetic combat and modular war machines.</p>
+            <div class="space-y-5 text-left">
+              <div class="text-center space-y-2.5">
+                <span class="inline-block mono text-xs sm:text-sm font-extrabold tracking-widest uppercase px-4 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-200">What Is TelepaDUELS &bull; Step 1 of 3</span>
+                <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">Welcome to Telepa<span class="text-cyan-300">DUELS</span></h2>
+                <p class="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl mx-auto">A fast, head-to-head arena duel of telekinetic combat and modular war machines.</p>
               </div>
-              <div class="space-y-2.5">
-                <div class="flex items-start gap-3 bg-slate-900/90 border border-cyan-400/45 rounded-xl p-3">
-                  <span class="shrink-0 w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-xs flex items-center justify-center">01</span>
-                  <div class="text-xs sm:text-sm text-slate-200 leading-snug"><strong class="text-cyan-200">Command as a Telepath:</strong> You aren&rsquo;t watching from the sidelines&mdash;your Hero steps directly onto the arena grid to bend stones and pilot machines.</div>
+              <div class="space-y-3">
+                <div class="flex items-start gap-3.5 bg-slate-900/95 border border-cyan-400/45 rounded-2xl p-4 sm:p-5">
+                  <span class="shrink-0 w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-sm flex items-center justify-center">01</span>
+                  <div class="text-[15px] sm:text-base text-slate-100 leading-relaxed"><strong class="text-cyan-200">Command as a Telepath:</strong> You aren&rsquo;t watching from the sidelines&mdash;your Hero steps directly onto the arena grid to bend stones and pilot machines.</div>
                 </div>
-                <div class="flex items-start gap-3 bg-slate-900/90 border border-emerald-500/35 rounded-xl p-3">
-                  <span class="shrink-0 w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold text-xs flex items-center justify-center">02</span>
-                  <div class="text-xs sm:text-sm text-slate-200 leading-snug"><strong class="text-emerald-200">Shape the Battlefield:</strong> Deploy modular platforms right onto the grid, seize key ground, and force rivals out of position.</div>
+                <div class="flex items-start gap-3.5 bg-slate-900/95 border border-emerald-500/35 rounded-2xl p-4 sm:p-5">
+                  <span class="shrink-0 w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold text-sm flex items-center justify-center">02</span>
+                  <div class="text-[15px] sm:text-base text-slate-100 leading-relaxed"><strong class="text-emerald-200">Shape the Battlefield:</strong> Deploy modular platforms right onto the grid, seize key ground, and force rivals out of position.</div>
                 </div>
-                <div class="flex items-start gap-3 bg-slate-900/90 border border-amber-500/35 rounded-xl p-3">
-                  <span class="shrink-0 w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 font-extrabold text-xs flex items-center justify-center">03</span>
-                  <div class="text-xs sm:text-sm text-slate-200 leading-snug"><strong class="text-amber-200">Sharp, Tense Showdowns:</strong> Every duel is compact and decisive&mdash;no filler, just positioning, timing, and knockout plays.</div>
+                <div class="flex items-start gap-3.5 bg-slate-900/95 border border-amber-500/35 rounded-2xl p-4 sm:p-5">
+                  <span class="shrink-0 w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 font-extrabold text-sm flex items-center justify-center">03</span>
+                  <div class="text-[15px] sm:text-base text-slate-100 leading-relaxed"><strong class="text-amber-200">Sharp, Tense Showdowns:</strong> Every duel is compact and decisive&mdash;no filler, just positioning, timing, and knockout plays.</div>
                 </div>
               </div>
-              <div class="flex flex-col gap-2.5 pt-1">
-                <button id="onboardNextBtn" type="button" class="w-full min-h-[50px] px-5 py-3 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-sm sm:text-base font-extrabold text-slate-950 shadow-lg transition">Next: Why You Duel &rarr;</button>
+              <div class="flex flex-col gap-3 pt-2">
+                <button id="onboardNextBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Next: Why You Duel &rarr;</button>
               </div>
             </div>
           `;
         } else if (step === 1) {
           bodyHtml = `
-            <div class="space-y-4 text-left">
-              <div class="text-center space-y-1.5">
-                <span class="inline-block mono text-[11px] font-extrabold tracking-widest uppercase px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/45 text-amber-200">Why You Duel &bull; Step 2 of 3</span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Climb the Arena Ranks</h2>
-                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Start as an unproven rookie and earn your way to the top of the circuit.</p>
+            <div class="space-y-5 text-left">
+              <div class="text-center space-y-2.5">
+                <span class="inline-block mono text-xs sm:text-sm font-extrabold tracking-widest uppercase px-4 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/50 text-amber-200">Why You Duel &bull; Step 2 of 3</span>
+                <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">Climb the Arena Ranks</h2>
+                <p class="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl mx-auto">Start as an unproven rookie and earn your way to the top of the circuit.</p>
               </div>
-              <div class="space-y-2.5">
-                <div class="flex items-start gap-3 bg-slate-900/90 border border-amber-500/35 rounded-xl p-3">
-                  <span class="shrink-0 w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 font-extrabold text-xs flex items-center justify-center">&#9733;</span>
-                  <div class="text-xs sm:text-sm text-slate-200 leading-snug"><strong class="text-amber-200">Defeat Signature Rivals:</strong> Begin against Pip Vance and climb through increasingly cunning commanders, each with their own fighting style.</div>
+              <div class="space-y-3">
+                <div class="flex items-start gap-3.5 bg-slate-900/95 border border-amber-500/35 rounded-2xl p-4 sm:p-5">
+                  <span class="shrink-0 w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 font-extrabold text-base flex items-center justify-center">&#9733;</span>
+                  <div class="text-[15px] sm:text-base text-slate-100 leading-relaxed"><strong class="text-amber-200">Defeat Signature Rivals:</strong> Begin against Pip Vance and climb through increasingly cunning commanders, each with their own fighting style.</div>
                 </div>
-                <div class="flex items-start gap-3 bg-slate-900/90 border border-cyan-400/45 rounded-xl p-3">
-                  <span class="shrink-0 w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-xs flex items-center justify-center">&#9670;</span>
-                  <div class="text-xs sm:text-sm text-slate-200 leading-snug"><strong class="text-cyan-200">Unlock Deeper Power:</strong> Winning matches unlocks stronger blueprints, advanced tactical tools, and new arena modes as you prove yourself.</div>
+                <div class="flex items-start gap-3.5 bg-slate-900/95 border border-cyan-400/45 rounded-2xl p-4 sm:p-5">
+                  <span class="shrink-0 w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-base flex items-center justify-center">&#9670;</span>
+                  <div class="text-[15px] sm:text-base text-slate-100 leading-relaxed"><strong class="text-cyan-200">Unlock Deeper Power:</strong> Winning matches unlocks stronger blueprints, advanced tactical tools, and new arena modes as you prove yourself.</div>
                 </div>
-                <div class="flex items-start gap-3 bg-slate-900/90 border border-rose-500/35 rounded-xl p-3">
-                  <span class="shrink-0 w-7 h-7 rounded-lg bg-rose-500/20 border border-rose-400/50 text-rose-200 font-extrabold text-xs flex items-center justify-center">&#9889;</span>
-                  <div class="text-xs sm:text-sm text-slate-200 leading-snug"><strong class="text-rose-200">Learn by Playing:</strong> No rulebook walls&mdash;you&rsquo;ll pick up the controls hands-on right inside your first warm-up duel.</div>
+                <div class="flex items-start gap-3.5 bg-slate-900/95 border border-rose-500/35 rounded-2xl p-4 sm:p-5">
+                  <span class="shrink-0 w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-400/50 text-rose-200 font-extrabold text-base flex items-center justify-center">&#9889;</span>
+                  <div class="text-[15px] sm:text-base text-slate-100 leading-relaxed"><strong class="text-rose-200">Learn by Playing:</strong> No rulebook walls&mdash;you&rsquo;ll pick up the controls hands-on right inside your first warm-up duel.</div>
                 </div>
               </div>
-              <div class="flex items-center gap-2.5 pt-1">
-                <button id="onboardBackBtn" type="button" class="px-4 min-h-[48px] rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 transition">&larr; Back</button>
-                <button id="onboardNextBtn" type="button" class="flex-1 min-h-[48px] px-5 py-2.5 rounded-xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-sm sm:text-base font-extrabold text-slate-950 shadow-lg transition">Next: Claim Your Callsign &rarr;</button>
+              <div class="flex items-center gap-3 pt-2">
+                <button id="onboardBackBtn" type="button" class="px-5 min-h-[56px] rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-100 text-base font-bold border border-slate-700 transition">&larr; Back</button>
+                <button id="onboardNextBtn" type="button" class="flex-1 min-h-[56px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Next: Claim Your Callsign &rarr;</button>
               </div>
             </div>
           `;
         } else {
           bodyHtml = `
-            <div class="space-y-4 text-left">
-              <div class="text-center space-y-1.5">
-                <span class="inline-block mono text-[11px] font-extrabold tracking-widest uppercase px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/45 text-emerald-200">Commander Profile &bull; Step 3 of 3</span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Name Your Hero</h2>
-                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Claim your callsign, then step straight onto the grid for a quick hands-on warm-up.</p>
+            <div class="space-y-5 text-left">
+              <div class="text-center space-y-2.5">
+                <span class="inline-block mono text-xs sm:text-sm font-extrabold tracking-widest uppercase px-4 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-200">Commander Profile &bull; Step 3 of 3</span>
+                <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">Name Your Hero</h2>
+                <p class="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl mx-auto">Claim your callsign, then step straight onto the grid for a quick hands-on warm-up.</p>
               </div>
-              <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 space-y-2">
-                <label for="onboardHeroNameInput" class="block text-xs font-extrabold uppercase tracking-wider text-cyan-300">Hero Callsign</label>
-                <input id="onboardHeroNameInput" type="text" maxlength="20" autocomplete="off" placeholder="Enter your Hero's name (e.g. Nova)" value="${escHtml(draftName)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-600 focus:border-cyan-400 focus:outline-none text-sm sm:text-base font-bold text-white placeholder-slate-500" />
-                <p id="onboardHeroNameHint" class="text-[11px] text-slate-400">This name appears on your Hero token, match HUD, and campaign profile.</p>
+              <div class="bg-slate-900/95 border border-slate-700/80 rounded-2xl p-5 sm:p-6 space-y-3">
+                <label for="onboardHeroNameInput" class="block text-sm font-extrabold uppercase tracking-wider text-cyan-300">Hero Callsign</label>
+                <input id="onboardHeroNameInput" type="text" maxlength="20" autocomplete="off" placeholder="Enter your Hero's name (e.g. Nova)" value="${escHtml(draftName)}" class="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-600 focus:border-cyan-400 focus:outline-none text-lg font-bold text-white placeholder-slate-500" />
+                <p id="onboardHeroNameHint" class="text-sm text-slate-300 leading-relaxed">This name appears on your Hero token, match HUD, and campaign profile.</p>
               </div>
-              <div class="flex items-center gap-2.5 pt-1">
-                <button id="onboardBackBtn" type="button" class="px-4 min-h-[50px] rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 transition">&larr; Back</button>
-                <button id="onboardStartBtn" type="button" class="flex-1 min-h-[50px] px-5 py-3 rounded-xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-sm sm:text-base font-extrabold text-slate-950 shadow-lg transition">Enter the Arena &rarr;</button>
+              <div class="flex items-center gap-3 pt-2">
+                <button id="onboardBackBtn" type="button" class="px-5 min-h-[56px] rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-100 text-base font-bold border border-slate-700 transition">&larr; Back</button>
+                <button id="onboardStartBtn" type="button" class="flex-1 min-h-[56px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Enter the Arena &rarr;</button>
               </div>
             </div>
           `;
         }
 
         showModal(`
-          <div class="flex-1 flex flex-col items-center justify-center w-full max-w-lg mx-auto px-3 py-2 gap-4">
-            <div class="flex items-center justify-center gap-2">${dots}</div>
+          <div class="td-instruction-shell flex-1 flex flex-col items-center justify-center w-full max-w-2xl mx-auto px-1 sm:px-5 py-3 gap-6">
+            <div class="flex items-center justify-center gap-2.5">${dots}</div>
             <div class="w-full">${bodyHtml}</div>
           </div>
         `, { fullscreen: true });
@@ -9810,14 +9813,14 @@
         </div>
         <div class="flex-1 overflow-y-auto scrollbar-thin pr-2">
           <div id="rulesBodyCore" class="max-w-5xl mx-auto text-base sm:text-xl text-slate-200 space-y-4 leading-relaxed py-2">
-            <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/85 border border-cyan-400/35 space-y-2 text-sm sm:text-base">
-              <div class="text-base sm:text-lg font-extrabold text-cyan-300">Arena Briefing &amp; Quick Lessons</div>
-              <p class="text-slate-300">Command a <b>Hero</b> piloting modular combat platforms across a tactical grid. Manage <b>Energy Points (EP)</b> to summon units, fight for positioning, and bend psychic <b>Telepastones</b> to your will. Every duel earns <b>Stars</b> to unlock stronger Blueprints and forge custom 99&#9733; decks.</p>
-              <div class="flex flex-wrap gap-2 pt-1">
-                <button type="button" data-rules-tut="1" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-xs font-bold">Replay Act 1 (Basics)</button>
-                <button type="button" data-rules-tut="2" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-xs font-bold">Replay Act 2 (0 EP &amp; Squares)</button>
-                <button type="button" data-rules-tut="3" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/50 text-rose-200 text-xs font-bold">Replay Act 3 (Rectangles)</button>
-                <button type="button" data-rules-tut="4" class="px-3 py-1.5 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/50 text-fuchsia-200 text-xs font-bold">Replay Act 4 (Red Stones)</button>
+            <div class="p-5 sm:p-6 rounded-2xl bg-slate-900/85 border border-cyan-400/35 space-y-3 text-base sm:text-lg leading-relaxed">
+              <div class="text-lg sm:text-2xl font-extrabold text-cyan-300">Arena Briefing &amp; Quick Lessons</div>
+              <p class="text-slate-200">Command a <b>Hero</b> piloting modular combat platforms across a tactical grid. Manage <b>Energy Points (EP)</b> to summon units, fight for positioning, and bend psychic <b>Telepastones</b> to your will. Every duel earns <b>Stars</b> to unlock stronger Blueprints and forge custom 99&#9733; decks.</p>
+              <div class="flex flex-wrap gap-2.5 pt-1">
+                <button type="button" data-rules-tut="1" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-sm font-bold">Replay Act 1 (Basics)</button>
+                <button type="button" data-rules-tut="2" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-sm font-bold">Replay Act 2 (0 EP &amp; Squares)</button>
+                <button type="button" data-rules-tut="3" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/50 text-rose-200 text-sm font-bold">Replay Act 3 (Rectangles)</button>
+                <button type="button" data-rules-tut="4" class="px-3.5 py-2 rounded-xl bg-fuchsia-500/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/50 text-fuchsia-200 text-sm font-bold">Replay Act 4 (Red Stones)</button>
               </div>
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border border-amber-400/40">
@@ -10930,27 +10933,27 @@
             try { SFX.play(nextGate >= 6 ? 'promote' : 'levelup'); } catch (e) {}
           }
           const cardsHtml = def.bullets.map((b, idx) => `
-            <div class="flex items-start gap-3 bg-slate-900/95 border border-slate-700/80 rounded-xl p-3.5 text-left">
-              <span class="shrink-0 w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-xs flex items-center justify-center">0${idx + 1}</span>
-              <div class="text-xs sm:text-sm text-slate-200 leading-snug"><strong class="text-white">${b.title}:</strong> ${b.text}</div>
+            <div class="flex items-start gap-3.5 bg-slate-900/95 border border-slate-700/80 rounded-2xl p-4 sm:p-5 text-left">
+              <span class="shrink-0 w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-sm flex items-center justify-center">0${idx + 1}</span>
+              <div class="text-[15px] sm:text-base text-slate-100 leading-relaxed"><strong class="text-white">${b.title}:</strong> ${b.text}</div>
             </div>
           `).join('');
 
           const shown = showModal(`
-            <div class="flex-1 flex flex-col items-center justify-center w-full max-w-xl mx-auto px-3 py-4 gap-5 text-center">
-              <div class="flex flex-col items-center gap-3">
-                <span class="inline-block mono text-[11px] font-extrabold tracking-widest uppercase px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/55 text-cyan-200">${def.badge}</span>
+            <div class="td-instruction-shell flex-1 flex flex-col items-center justify-center w-full max-w-2xl mx-auto px-1 sm:px-5 py-3 gap-6 text-center">
+              <div class="flex flex-col items-center gap-3.5">
+                <span class="inline-block mono text-xs sm:text-sm font-extrabold tracking-widest uppercase px-4 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/55 text-cyan-200">${def.badge}</span>
                 <div class="td-gate-emblem is-${def.tone || 'cyan'}" aria-hidden="true">${def.icon}</div>
-                <div class="space-y-1.5">
-                  <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">${def.unlockedBy}</div>
-                  <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">${def.title}</h2>
-                  <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-md mx-auto">${def.subtitle}</p>
+                <div class="space-y-2">
+                  <div class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-emerald-300">${def.unlockedBy}</div>
+                  <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">${def.title}</h2>
+                  <p class="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl mx-auto">${def.subtitle}</p>
                 </div>
               </div>
-              <div class="w-full space-y-2.5">${cardsHtml}</div>
-              <div class="w-full flex flex-col gap-2.5 pt-1">
-                <button id="gateUnlockPrimaryBtn" type="button" class="w-full min-h-[54px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-sm sm:text-base font-extrabold text-slate-950 shadow-lg transition">${def.ctaLabel}</button>
-                <button id="gateUnlockHubBtn" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 transition">Continue to Command Hub</button>
+              <div class="w-full space-y-3">${cardsHtml}</div>
+              <div class="w-full flex flex-col gap-3 pt-2">
+                <button id="gateUnlockPrimaryBtn" type="button" class="w-full min-h-[58px] px-6 py-4 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">${def.ctaLabel}</button>
+                <button id="gateUnlockHubBtn" type="button" class="w-full min-h-[52px] px-5 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-100 text-sm sm:text-base font-bold border border-slate-700 transition">Continue to Command Hub</button>
               </div>
             </div>
           `, {
@@ -11016,24 +11019,24 @@
               return `<span class="${cls} transition-all duration-200"></span>`;
             }).join('');
             const cardsHtml = s.cards.map(c => `
-              <div class="flex items-start gap-3 bg-slate-900/90 border border-slate-700/80 rounded-xl p-3.5 text-left">
-                <span class="shrink-0 w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-xs flex items-center justify-center">${c.num}</span>
-                <div class="text-xs sm:text-sm text-slate-200 leading-snug"><strong class="text-white">${c.head}:</strong> ${c.desc}</div>
+              <div class="flex items-start gap-3.5 bg-slate-900/95 border border-slate-700/80 rounded-2xl p-4 sm:p-5 text-left">
+                <span class="shrink-0 w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-sm flex items-center justify-center">${c.num}</span>
+                <div class="text-[15px] sm:text-base text-slate-100 leading-relaxed"><strong class="text-white">${c.head}:</strong> ${c.desc}</div>
               </div>
             `).join('');
             const isLast = idx >= spec.steps.length - 1;
             ov.innerHTML = `
-              <div class="td-feature-guide-card space-y-4 text-center">
-                <div class="flex items-center justify-center gap-2">${dots}</div>
-                <div class="space-y-1.5">
-                  <span class="inline-block mono text-[10px] font-extrabold tracking-widest uppercase px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-200">${spec.badge} &bull; Step ${idx + 1} of ${spec.steps.length}</span>
-                  <h3 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">${s.title}</h3>
-                  <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${s.lead}</p>
+              <div class="td-feature-guide-card space-y-5 text-center">
+                <div class="flex items-center justify-center gap-2.5">${dots}</div>
+                <div class="space-y-2.5">
+                  <span class="inline-block mono text-xs sm:text-sm font-extrabold tracking-widest uppercase px-4 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-200">${spec.badge} &bull; Step ${idx + 1} of ${spec.steps.length}</span>
+                  <h3 class="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">${s.title}</h3>
+                  <p class="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl mx-auto">${s.lead}</p>
                 </div>
-                <div class="space-y-2.5">${cardsHtml}</div>
-                <div class="flex items-center gap-2.5 pt-1">
-                  ${idx > 0 ? `<button id="tdGuideBackBtn" type="button" class="px-4 min-h-[46px] rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 transition">&larr; Back</button>` : ''}
-                  <button id="tdGuideNextBtn" type="button" class="flex-1 min-h-[48px] px-5 py-2.5 rounded-xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-sm font-extrabold text-slate-950 shadow-lg transition">${isLast ? 'Got It — Start Using It &rarr;' : 'Next &rarr;'}</button>
+                <div class="space-y-3 w-full">${cardsHtml}</div>
+                <div class="flex items-center gap-3 pt-2 w-full">
+                  ${idx > 0 ? `<button id="tdGuideBackBtn" type="button" class="px-5 min-h-[56px] rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-100 text-base font-bold border border-slate-700 transition">&larr; Back</button>` : ''}
+                  <button id="tdGuideNextBtn" type="button" class="flex-1 min-h-[56px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">${isLast ? 'Got It — Start Using It &rarr;' : 'Next &rarr;'}</button>
                 </div>
               </div>
             `;
