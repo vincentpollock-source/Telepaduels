@@ -89,6 +89,10 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button id="startHeaderOptionsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800/90 border border-slate-700/80 text-xs font-bold text-slate-200 hover:text-white transition" title="System Options, Audio & Onboarding Reset" aria-label="Options">
+            <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>Options</span>
+          </button>
           <div id="uiModeToggleWrap" class="inline-flex items-center p-0.5 rounded-xl bg-slate-950/90 border border-slate-700/80 shadow-inner" role="group" aria-label="Display Mode Toggle">
             <button id="uiModeDeskBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/25 text-cyan-200 border border-cyan-400/60 transition">Desktop</button>
             <button id="uiModeMobBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-slate-200 border border-transparent transition">Mobile</button>
@@ -233,72 +237,11 @@
           </button>
         </div>
 
-        <!-- Progressive Starter Cards (Fresh Profiles) -->
-        <div id="startFreshStarterSection" class="td-starter-section hidden space-y-3">
-          <div class="td-starter-header">
-            <div>
-              <div class="aaa-section-heading !mb-0">Start Here &bull; New Pilot Path</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">Complete your Guided First Match to automatically unlock the full arena menu.</div>
-            </div>
-            <button id="progressiveShowAllBtn" type="button" class="td-show-all-btn" title="Permanently unlock all modes in the Main Menu">
-              <span>Show All Modes</span>
-              <span aria-hidden="true">&rsaquo;</span>
-            </button>
-          </div>
-          <div class="td-starter-grid">
-            <button id="starterGuidedMatchBtn" type="button" class="aaa-card aaa-card-emerald td-starter-card">
-              <div class="td-starter-card-top">
-                <div class="aaa-card-icon">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                </div>
-                <span class="td-starter-badge is-emerald">Recommended</span>
-              </div>
-              <div class="min-w-0">
-                <div class="font-extrabold text-base text-emerald-200 tracking-tight">Guided First Match</div>
-                <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Play a live coached duel vs. Pip Vance with step-by-step tactical tips.</div>
-              </div>
-              <div class="td-starter-cta text-emerald-300">Start Coached Match &rsaquo;</div>
-            </button>
+        <!-- 12-Step Progression Gateway Banner & Active Mission Card -->
+        <div id="startFreshStarterSection" class="td-starter-section hidden space-y-3"></div>
 
-            <button id="starterQuickTutorialBtn" type="button" class="aaa-card aaa-card-indigo td-starter-card">
-              <div class="td-starter-card-top">
-                <div class="aaa-card-icon">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-                </div>
-                <span class="td-starter-badge is-indigo">Act I &bull; 2 Min</span>
-              </div>
-              <div class="min-w-0">
-                <div class="font-extrabold text-base text-indigo-200 tracking-tight">Quick Tutorial</div>
-                <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Learn Energy, summoning, piloting, and attacks in a quick interactive drill.</div>
-              </div>
-              <div class="td-starter-cta text-indigo-300">Launch Quick Tutorial &rsaquo;</div>
-            </button>
-
-            <button id="starterPracticeMatchBtn" type="button" class="aaa-card aaa-card-cyan td-starter-card">
-              <div class="td-starter-card-top">
-                <div class="aaa-card-icon">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                </div>
-                <span class="td-starter-badge is-cyan">Free Play</span>
-              </div>
-              <div class="min-w-0">
-                <div class="font-extrabold text-base text-cyan-200 tracking-tight">Practice Match</div>
-                <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Jump straight into a skirmish vs. AI at your chosen difficulty level.</div>
-              </div>
-              <div class="td-starter-cta text-cyan-300">Choose Opponent &rsaquo;</div>
-            </button>
-          </div>
-        </div>
-
-        <!-- Advanced & Competitive Drawer (Collapsed for Fresh Profiles, Seamless Full Menu When Unlocked) -->
+        <!-- Gated Command Hub Sections (Each feature stays completely hidden until its Gate unlocks) -->
         <div id="startAdvancedDrawer" class="td-adv-drawer">
-          <button id="advancedDrawerToggleBtn" type="button" class="td-adv-drawer-toggle hidden" aria-expanded="false" aria-controls="startAdvancedDrawerBody">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="td-adv-drawer-title">Advanced &amp; Competitive</span>
-              <span class="td-adv-drawer-pill">Ranked, Gauntlet, Tournaments, Lab &amp; More</span>
-            </div>
-            <span class="td-adv-drawer-chevron" aria-hidden="true">&#9662;</span>
-          </button>
           <div id="startAdvancedDrawerBody" class="td-adv-drawer-body space-y-4">
         <!-- Quick Resume Hero Banner -->
         <button id="menuContinueBtn" type="button" class="aaa-hero-continue">
@@ -318,7 +261,7 @@
         </button>
 
         <!-- Primary Play Modes -->
-        <div>
+        <div id="menuSectionPlay">
           <div class="aaa-section-heading">Play</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             <button id="rootCampaignBtn" type="button" class="aaa-card aaa-card-amber">
@@ -408,7 +351,7 @@
         </div>
 
         <!-- Armory & Broadcast -->
-        <div>
+        <div id="menuSectionArmory">
           <div class="aaa-section-heading">Armory &amp; Spectate</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button id="rootDesignLabBtn" type="button" class="aaa-card aaa-card-cyan">
@@ -418,11 +361,11 @@
                 </div>
                 <div class="min-w-0">
                   <div class="font-extrabold text-sm text-cyan-300 flex items-center gap-2 flex-wrap">
-                    <span>Star Vault, Lab &amp; Decks</span>
+                    <span id="rootDesignLabTitle">Star Vault, Lab &amp; Decks</span>
                     <span id="tdMenuLabStars" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-[10px] font-extrabold text-amber-200">0★</span>
                     <span id="tdMenuLabBlanksBadge" class="hidden px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-[9px] font-extrabold uppercase tracking-wider text-cyan-200">Forge Ready</span>
                   </div>
-                  <div class="text-[11px] text-slate-400 mt-0.5">Unlock Expansion Arsenals, forge custom units &amp; equip 99★ decks.</div>
+                  <div id="rootDesignLabDesc" class="text-[11px] text-slate-400 mt-0.5">Unlock Expansion Arsenals, forge custom units &amp; equip 99★ decks.</div>
                 </div>
               </div>
               <span class="aaa-card-chevron">&rsaquo;</span>
@@ -444,7 +387,7 @@
         </div>
 
         <!-- Training & System Footer Strip -->
-        <div>
+        <div id="menuSectionTraining">
           <div class="aaa-section-heading">Training &amp; System</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button id="menuTutorialSubBtn" type="button" class="aaa-card aaa-card-indigo">
@@ -1053,8 +996,9 @@
           <button type="button" class="td-lab-tab td-lab-tab-btn" data-tab="vault">Star Vault</button>
           <button type="button" class="td-lab-tab td-lab-tab-btn" data-tab="deck">Deck Builder (<span id="tdLabNavDeckStars">99</span>/99★)</button>
           <span class="td-lab-pill td-lab-pill-gold">★ <span id="tdLabBanked">0</span> Banked</span>
-          <span class="td-lab-pill">Std:<span id="tdLabStd">1</span> | Apex:<span id="tdLabApex">0</span></span>
+          <span id="tdLabBlanksPill" class="td-lab-pill">Std:<span id="tdLabStd">1</span> | Apex:<span id="tdLabApex">0</span></span>
           <button id="tdRestorePrevDeckBtn" type="button" class="td-lab-btn td-lab-btn-emerald-soft" style="display:none;">Restore Prev Deck</button>
+          <button id="tdLabGuideBtn" type="button" class="td-lab-btn" title="Open guide for this section">? Guide</button>
           <button id="tdLabCloseBtn" type="button" class="td-lab-btn" aria-label="Close Design Lab">Close ✕</button>
         </div>
       </div>

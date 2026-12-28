@@ -7164,6 +7164,13 @@
           : '';
         gauntletHtml = `<div class="p-2.5 rounded-xl border ${gClass} text-xs font-extrabold">${gTitle}${gBestHtml}${gauntletResult.crowned ? '<div class="text-amber-300 mt-1">Progress saved to your Elite Gauntlet badge.</div>' : ''}</div>`;
       }
+      if (!__alreadyRecorded && !ladderResult && !gauntletResult && !rankedResult && G && G.vsAI && !G.aiVsAI && !G.isTutorial && !G.isRookieMatch && G.winner && G.winner.pid === 1 && window.ProgressionGates) {
+        window.ProgressionGates.recordEvent('practice_win');
+      }
+      if (!__alreadyRecorded && ladderResult && ladderResult.kind === 'campaign' && ladderResult.playerWonGame && ladderResult.isGatekeeper && window.ProgressionGates) {
+        const _clearedTierId = ladderResult.tierId || (G && G.ladder && G.ladder.tierId) || null;
+        if (_clearedTierId) window.ProgressionGates.recordEvent('campaign_rank_cleared', _clearedTierId);
+      }
       if (!ladderResult && !gauntletResult && G && G.vsAI && !G.aiVsAI && !G.isTutorial && G.winner && G.winner.pid === 1 && typeof window.__recordVsCompWin === 'function') {
         const uRes = window.__recordVsCompWin(G.aiLevel);
         if (uRes && uRes.unlockedNext) {
@@ -7214,7 +7221,7 @@
           : '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-17h10v4a5 5 0 01-10 0V4zM7 6H4v2a3 3 0 003 3m10-5h3v2a3 3 0 01-3 3"/></svg>');
       const isRookieWin = !!(G && G.isRookieMatch && !isDraw && !isDefeat);
       const primaryReplayLabel = isRookieWin
-        ? 'Start Campaign: Rank 1 &rsaquo;'
+        ? 'Continue to Command Hub &rsaquo;'
         : (gauntletResult
           ? (!gauntletResult.playerWon ? 'Retry Stage &rsaquo;' : (gauntletResult.nextStageIdx !== null ? 'Next Boss &rsaquo;' : 'Run Gauntlet Again &rsaquo;'))
           : (ladderResult
@@ -7298,7 +7305,7 @@
       document.getElementById('winReplayBtn').onclick = () => {
         closeModal();
         if (isRookieWin) {
-          showStartMenu('campaign');
+          showStartMenu('root');
           return;
         }
         if (rankedResult && window.RankedLadder) {
@@ -7985,6 +7992,9 @@
         localStorage.setItem(MICRO_DUEL_DONE_KEY, '1');
         localStorage.setItem('td_intro_brief_seen', '1');
       } catch (e) {}
+      if (window.ProgressionGates && typeof window.ProgressionGates.recordEvent === 'function') {
+        window.ProgressionGates.recordEvent('micro_duel_done');
+      }
     }
     function getSeenJitPrompts() {
       try {
@@ -8017,7 +8027,13 @@
         localStorage.removeItem('telepaduells_duel_coach_hint_v1');
         localStorage.removeItem('telepaduells_threat_overlay_v1');
       } catch (e) {}
-      if (typeof showToast === 'function') showToast('Onboarding progress reset! Return to title or reload to replay the 60s micro-duel.', 'ok');
+      if (window.ProgressionGates && typeof window.ProgressionGates.reset === 'function') {
+        window.ProgressionGates.reset();
+      }
+      if (typeof window.__syncProgressiveMainMenu === 'function') {
+        window.__syncProgressiveMainMenu();
+      }
+      if (typeof showToast === 'function') showToast('Onboarding progress reset! Return to title or reload to replay the 12-Step Gate Program.', 'ok');
     }
     window.hasCompletedMicroDuel = hasCompletedMicroDuel;
     window.markMicroDuelDone = markMicroDuelDone;
@@ -9015,7 +9031,7 @@
               </div>
             </div>
             <div class="w-full flex flex-col gap-3 pt-1">
-              <button id="microMainMenuBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Stage 1 Unlocked &bull; Open Command Hub &rarr;</button>
+              <button id="microMainMenuBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Gate 2 Unlocked &bull; Open Command Hub &rarr;</button>
               <button id="microStartRookieBtn" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-emerald-300 text-sm font-bold border border-emerald-500/45 transition">Jump Straight into Rookie Match &rarr;</button>
             </div>
           </div>
@@ -9039,6 +9055,9 @@
       const tutSave = (typeof SaveManager !== 'undefined' && typeof SaveManager.recordTutorialComplete === 'function')
         ? SaveManager.recordTutorialComplete(partNum)
         : null;
+      if (window.ProgressionGates && typeof window.ProgressionGates.recordEvent === 'function') {
+        window.ProgressionGates.recordEvent('tutorial_act_complete', partNum);
+      }
       if (tutSave && typeof showToast === 'function') {
         if (tutSave.graduatedNow) {
           showToast('Academy Graduate! All 4 Tutorial Acts Cleared (+3★ Banked)!', 'ok');
@@ -10433,9 +10452,11 @@
         }
       };
 
-      const PROGRESSIVE_SHOW_ALL_KEY = 'telepaduells_show_all_modes_v1';
+      // =========================================================================
+      // 12-STEP PROGRESSION GATE PROGRAM (STRICT ALL-USER, ZERO BYPASSES)
+      // =========================================================================
       const GUIDED_MATCH_DONE_KEY = 'telepaduells_guided_match_done_v1';
-      let advancedDrawerExpanded = false;
+      const GATE_PROGRAM_KEY = 'td_gate_program_v1';
 
       const safeReadFlag = (key) => {
         try { return localStorage.getItem(key) === '1'; } catch (e) { return false; }
@@ -10451,192 +10472,796 @@
         } catch (e) {}
       };
 
+      const FEATURE_GATE = {
+        micro_duel: 1,
+        options: 1,
+        rookie_match: 2,
+        practice: 3,
+        tutorial_act1: 3,
+        campaign: 4,
+        continue: 4,
+        full_hud: 4,
+        tutorial_advanced: 5,
+        pvp: 5,
+        vault: 6,
+        deck: 7,
+        tournament: 8,
+        lab: 9,
+        ranked: 10,
+        spectator: 11,
+        gauntlet: 12
+      };
+
+      const GATE_DEFS = {
+        1: {
+          step: 1, badge: 'Gate 1 of 12', icon: '⚡', tone: 'cyan',
+          title: 'First Contact: 60-Second Micro-Duel',
+          unlockedBy: 'Pilot callsign registered.',
+          subtitle: 'Step onto the arena grid for a fast 3-beat hands-on warm-up.',
+          bullets: [
+            { title: 'Move Your Hero', text: 'Tap your Hero or an adjacent tile to open the Smart Menu and maneuver across the grid.' },
+            { title: 'Summon a Platform', text: 'Deploy a modular Circle platform beside your Grey Stone to build combat presence.' },
+            { title: 'Strike for the KO', text: 'Command your platform to strike the Training Drone and unlock your first real duel.' }
+          ],
+          ctaLabel: 'Launch 60s Micro-Duel &rarr;', ctaFeature: 'micro_duel',
+          nextTitle: '10-HP Rookie Match vs. Pip Vance',
+          nextReq: 'Complete the 60-Second Micro-Duel'
+        },
+        2: {
+          step: 2, badge: 'Gate 2 of 12 Unlocked', icon: '⚔️', tone: 'emerald',
+          title: 'Rookie Proving Ground Open',
+          unlockedBy: '60-Second Micro-Duel cleared!',
+          subtitle: 'Face Pip "Spark" Vance in a fast 10-HP Circles-only showdown with live tactical coaching.',
+          bullets: [
+            { title: 'Circles-Only Ruleset', text: 'Focus on clean positioning, Grey Stone summoning, and platform attacks without complex heavy units yet.' },
+            { title: 'Live Tactical Coach', text: 'Your Rookie Coach highlights high-value openings so every turn builds real instincts.' },
+            { title: 'Knockout Victory', text: 'Drop Pip Vance to 0 HP to unlock the Academy and Practice Skirmishes.' }
+          ],
+          ctaLabel: 'Start Rookie Match vs. Pip &rarr;', ctaFeature: 'rookie_match',
+          nextTitle: 'Academy Act I & Practice vs. AI',
+          nextReq: 'Defeat Pip Vance in the 10-HP Rookie Match'
+        },
+        3: {
+          step: 3, badge: 'Gate 3 of 12 Unlocked', icon: '🎓', tone: 'cyan',
+          title: 'Academy Act I & Practice Arena',
+          unlockedBy: 'Pip Vance defeated in the Rookie Match!',
+          subtitle: 'Two core training pillars are now open on your Command Hub.',
+          bullets: [
+            { title: 'Academy Act I: Fundamentals', text: 'Master Hero movement, Platform mounting, Attack/Defend reactions, Meditation, and Pilot Leveling.' },
+            { title: 'Practice vs. AI (Easy)', text: 'Play full skirmishes at your own pace to lock in turn tempo and EP economy.' },
+            { title: 'Road to the Circuit', text: 'Clear Academy Act I AND win 1 Practice match to unlock the 8-Rank Campaign and full 20-HP rules.' }
+          ],
+          ctaLabel: 'Open Academy Act I &rarr;', ctaFeature: 'tutorial_act1',
+          nextTitle: 'Campaign Rank 1 & Full 20-HP Rules',
+          nextReq: 'Clear Academy Act I and win 1 Practice match'
+        },
+        4: {
+          step: 4, badge: 'Gate 4 of 12 Unlocked', icon: '🛡️', tone: 'amber',
+          title: 'The Campaign Circuit & Full 20-HP Rules',
+          unlockedBy: 'Academy Act I cleared and first Practice victory earned!',
+          subtitle: 'Welcome to the real TelepaDUELS Arena—full 20-HP combat, Red Telepastones, and the 8-Rank Campaign.',
+          bullets: [
+            { title: 'Campaign: Rank 1 (Initiate)', text: 'Battle 3 signature rivals and the Rank 1 Gatekeeper to prove you belong in the circuit.' },
+            { title: 'Two Paths to Victory', text: 'Win by 20-HP Knockout OR capture 8 Red Telepastones in your Orbit for instant Ascension.' },
+            { title: 'Resume Match & Telemetry', text: 'Mid-match saves and your live Campaign Rank tracker are now active on the Command Hub.' }
+          ],
+          ctaLabel: 'Enter Campaign: Rank 1 &rarr;', ctaFeature: 'campaign',
+          nextTitle: 'Academy Acts II–IV, Field Manual & 2P Local',
+          nextReq: 'Clear Campaign Rank 1 (Defeat Gatekeeper)'
+        },
+        5: {
+          step: 5, badge: 'Gate 5 of 12 Unlocked', icon: '👥', tone: 'fuchsia',
+          title: 'Advanced Academy, Field Manual & 2P Local',
+          unlockedBy: 'Campaign Rank 1 (Initiate) conquered!',
+          subtitle: 'Deepen your tactical mastery and challenge friends head-to-head on one screen.',
+          bullets: [
+            { title: 'Academy Acts II–IV', text: 'Unlock Economy Rescue, Square & Leviathan Warframes, and Contested Telepaduel Stances.' },
+            { title: 'Complete Field Manual', text: 'Inspect full combat formulas, status keywords, and Blueprint rules anytime.' },
+            { title: '2P Local (Pass & Play)', text: 'Duel a human rival on the same device with built-in turn privacy screens.' }
+          ],
+          ctaLabel: 'Explore Advanced Academy &rarr;', ctaFeature: 'tutorial_advanced',
+          nextTitle: 'The Star Vault (Expansion Arsenals)',
+          nextReq: 'Clear Campaign Rank 2 (Adept)'
+        },
+        6: {
+          step: 6, badge: 'Gate 6 of 12 Unlocked', icon: '★', tone: 'amber',
+          title: 'The Star Vault Opens',
+          unlockedBy: 'Campaign Rank 2 (Adept) conquered!',
+          subtitle: 'Your earned Stars now unlock powerful Expansion Arsenals—with a dedicated walkthrough inside.',
+          bullets: [
+            { title: 'Star Bank Now Active', text: 'Your Star Bank pill is live on the Command Hub, tracking every Star earned from Campaign wins.' },
+            { title: 'Expansion Arsenals', text: 'Spend banked Stars to permanently unlock new Circle, Square, and Rectangle Blueprints.' },
+            { title: 'First-Open Vault Guide', text: 'Opening the Star Vault launches a dedicated guide walking you through your first unlock.' }
+          ],
+          ctaLabel: 'Open the Star Vault &rarr;', ctaFeature: 'vault',
+          nextTitle: '99★ Custom Deck Builder',
+          nextReq: 'Clear Campaign Rank 3 (Vanguard)'
+        },
+        7: {
+          step: 7, badge: 'Gate 7 of 12 Unlocked', icon: '🃏', tone: 'cyan',
+          title: '99★ Deck Builder Unlocked',
+          unlockedBy: 'Campaign Rank 3 (Vanguard) conquered!',
+          subtitle: 'Take full control of your combat roster—build, save, and equip custom 99★ decks.',
+          bullets: [
+            { title: 'Arsenal & Active Deck Ribbon', text: 'Track your collected Blueprints and active 99★ loadout directly from the Command Hub.' },
+            { title: 'Exact 99★ Synergy', text: 'Combine Starter and Star Vault Blueprints into tuned aggressive, defensive, or Ascension lists.' },
+            { title: 'Dedicated Deck Builder Guide', text: 'A separate step-by-step Deck Builder guide greets you the moment you enter.' }
+          ],
+          ctaLabel: 'Open 99★ Deck Builder &rarr;', ctaFeature: 'deck',
+          nextTitle: 'Tournaments (3-Tier Elimination Cups)',
+          nextReq: 'Clear Campaign Rank 4 (Tactician)'
+        },
+        8: {
+          step: 8, badge: 'Gate 8 of 12 Unlocked', icon: '🏆', tone: 'fuchsia',
+          title: 'Tournament Circuit Open',
+          unlockedBy: 'Campaign Rank 4 (Tactician) conquered!',
+          subtitle: 'Enter high-stakes 3-Tier elimination brackets and put your custom 99★ decks to the test.',
+          bullets: [
+            { title: 'Elimination Brackets', text: 'Survive consecutive rounds against specialized AI commanders—one loss ends the cup run.' },
+            { title: '3 Escalating Tiers', text: 'Claim championship trophies across Rookie, Challenger, and Master Cups.' },
+            { title: 'Bonus Star Payouts', text: 'Deep tournament runs feed your Star Bank to complete your Expansion collection.' }
+          ],
+          ctaLabel: 'Enter Tournaments &rarr;', ctaFeature: 'tournament',
+          nextTitle: 'Card Builder / Design Lab',
+          nextReq: 'Clear Campaign Rank 5 (Master)'
+        },
+        9: {
+          step: 9, badge: 'Gate 9 of 12 Unlocked', icon: '🔬', tone: 'cyan',
+          title: 'Card Builder: Design Lab Online',
+          unlockedBy: 'Campaign Rank 5 (Master) conquered!',
+          subtitle: 'The ultimate creative forge is now yours—design original TelepaDUELS Blueprints from Blank Cards.',
+          bullets: [
+            { title: 'Standard & Apex Blank Cards', text: 'Convert Blank Cards into custom Circle, Square, or Rectangle warframes.' },
+            { title: 'Stat & Ability Engineering', text: 'Dial in HP, Move, Range, ATK, DEF, and signature abilities within balanced Star budgets.' },
+            { title: 'Dedicated Card Builder Guide', text: 'A bespoke Design Lab guide opens automatically on your first visit.' }
+          ],
+          ctaLabel: 'Open Card Builder Lab &rarr;', ctaFeature: 'lab',
+          nextTitle: 'Ranked Ladder (72-Bot Elo Ecosystem)',
+          nextReq: 'Clear Campaign Rank 6 (Overlord)'
+        },
+        10: {
+          step: 10, badge: 'Gate 10 of 12 Unlocked', icon: '📈', tone: 'emerald',
+          title: 'Ranked Ladder Activated',
+          unlockedBy: 'Campaign Rank 6 (Overlord) conquered!',
+          subtitle: 'Step into the live 72-Bot Elo ecosystem and climb from Unranked to Apex Champion.',
+          bullets: [
+            { title: 'Dynamic Elo Standings', text: 'Every match shifts your live rating across a persistent 72-commander ladder.' },
+            { title: 'Stakes & Divisions', text: 'Face rivals matched to your Elo tier as the ladder simulates ongoing league play.' },
+            { title: 'Custom Decks Legal', text: 'Bring your forged Blueprints and 99★ decks into competitive ranked combat.' }
+          ],
+          ctaLabel: 'Open Ranked Ladder &rarr;', ctaFeature: 'ranked',
+          nextTitle: 'AI vs. AI Spectator Broadcast',
+          nextReq: 'Clear Campaign Rank 7 (Grandmaster)'
+        },
+        11: {
+          step: 11, badge: 'Gate 11 of 12 Unlocked', icon: '👁️', tone: 'cyan',
+          title: 'AI vs. AI Spectator Broadcast',
+          unlockedBy: 'Campaign Rank 7 (Grandmaster) conquered!',
+          subtitle: 'Pit any two AI commanders or personalities against each other with full broadcast controls.',
+          bullets: [
+            { title: 'Live Tactical Study', text: 'Watch Grandmaster and Boss AIs clash to study opening stone geometry and Duel timing.' },
+            { title: 'Pause, Step & Speed', text: 'Freeze turns frame-by-frame, single-step moves, or accelerate simulations.' },
+            { title: 'Final Gate Ahead', text: 'Defeat the hidden Rank 8 Secret Apex in Campaign to unlock the final 12th Gate!' }
+          ],
+          ctaLabel: 'Open AI vs. AI Spectator &rarr;', ctaFeature: 'spectator',
+          nextTitle: 'Elite Gauntlet (4-Stage Solo Boss Rush)',
+          nextReq: 'Defeat Campaign Rank 8 (Secret Apex)'
+        },
+        12: {
+          step: 12, badge: 'Gate 12 of 12 • Final Mastery', icon: '👑', tone: 'rose',
+          title: 'Elite Gauntlet Unlocked',
+          unlockedBy: 'Campaign Rank 8 (Secret Apex) defeated!',
+          subtitle: 'You have conquered all 12 Progression Gates. Every mode, forge, and arena in TelepaDUELS is now yours.',
+          bullets: [
+            { title: '4-Stage Solo Boss Rush', text: 'Battle four consecutive Gatekeeper bosses in a relentless endurance gauntlet.' },
+            { title: 'Best Record Tracking', text: 'Set fastest-round and highest-HP mastery clears to crown your profile badge.' },
+            { title: 'Complete Command Hub', text: 'All 12 Progression Gates are cleared—welcome to TelepaDUELS Mastery.' }
+          ],
+          ctaLabel: 'Enter Elite Gauntlet &rarr;', ctaFeature: 'gauntlet',
+          nextTitle: 'All 12 Gates Mastered',
+          nextReq: 'Complete'
+        }
+      };
+
+      const FEATURE_GUIDES = {
+        vault: {
+          key: 'vault',
+          badge: 'Star Vault Guide • Gate 6',
+          tone: 'amber',
+          steps: [
+            {
+              title: 'Welcome to the Star Vault',
+              lead: 'Every Campaign win, mission bonus, and Gatekeeper clear banks Stars into your Star Bank.',
+              cards: [
+                { num: '01', head: 'Banked Stars', desc: 'Your gold Star counter in the top bar shows how many Stars you have ready to spend right now.' },
+                { num: '02', head: 'Permanent Unlocks', desc: 'Every Blueprint you unlock here is permanently added to your profile collection.' }
+              ]
+            },
+            {
+              title: 'Expansion Arsenals (Batches 1–3)',
+              lead: 'New Blueprints are organized into three tactical expansion batches.',
+              cards: [
+                { num: '01', head: 'New Combat Roles', desc: 'Unlock energy-siphoning Circles, displacement Squares, and artillery Rectangles beyond the Starter set.' },
+                { num: '02', head: 'Prepare for Gate 7', desc: 'Every Blueprint you claim now will be ready to slot when the 99★ Deck Builder unlocks at Gate 7.' }
+              ]
+            },
+            {
+              title: 'Claim Your First Blueprint',
+              lead: 'Tap any affordable Blueprint card in the Vault to unlock it immediately.',
+              cards: [
+                { num: '01', head: 'Check the Star Cost', desc: 'Affordable units glow with an active Unlock button; replay Campaign ranks or clear Rank 3 to earn more Stars.' },
+                { num: '02', head: 'Replay This Guide Anytime', desc: 'Tap the "? Guide" button in the top-right bar whenever you want a quick refresher.' }
+              ]
+            }
+          ]
+        },
+        deck: {
+          key: 'deck',
+          badge: '99★ Deck Builder Guide • Gate 7',
+          tone: 'cyan',
+          steps: [
+            {
+              title: 'Welcome to the 99★ Deck Builder',
+              lead: 'You can now replace the Starter loadout with custom-built combat decks.',
+              cards: [
+                { num: '01', head: 'Exact 99★ Budget', desc: 'Every legal TelepaDUELS deck must total exactly 99★ across all slotted Blueprints.' },
+                { num: '02', head: 'Collection Synced', desc: 'Add copies from both Starter Blueprints and the Expansion units you unlocked in the Star Vault.' }
+              ]
+            },
+            {
+              title: 'Balancing Shapes & Tempo',
+              lead: 'Great decks balance early board speed with late-game finishers.',
+              cards: [
+                { num: '01', head: 'Circles (Early Tempo)', desc: 'Low-cost Circles (1★–4★) only need 1 Grey Stone and establish immediate map control.' },
+                { num: '02', head: 'Squares & Rectangles', desc: 'Pair mid-game Squares with 1–2 powerhouse Rectangles so you can close out 20-HP or 8-Red-Stone games.' }
+              ]
+            },
+            {
+              title: 'Save, Equip & Test',
+              lead: 'Make your custom deck live in three quick clicks.',
+              cards: [
+                { num: '01', head: 'Save & Set Active', desc: 'Once your counter hits 99/99★, save the deck and set it as your Active Deck for Campaign and Tournaments.' },
+                { num: '02', head: 'Instant Test Deck', desc: 'Use "Test Deck vs. AI" right inside the builder to stress-test your new list immediately.' }
+              ]
+            }
+          ]
+        },
+        lab: {
+          key: 'lab',
+          badge: 'Card Builder Guide • Gate 9',
+          tone: 'fuchsia',
+          steps: [
+            {
+              title: 'Welcome to the Card Builder (Design Lab)',
+              lead: 'You have conquered Rank 5 Master—now forge completely original Blueprints.',
+              cards: [
+                { num: '01', head: 'Standard & Apex Blanks', desc: 'Forging consumes 1 Blank Card (shown in the top bar). Apex Blanks unlock higher-tier frames and abilities.' },
+                { num: '02', head: 'Live Token Preview', desc: 'Watch your custom unit silhouette, stats, and Star cost update in real time as you build.' }
+              ]
+            },
+            {
+              title: 'Chassis, Stats & Abilities',
+              lead: 'Every stat point and ability contributes to your Blueprint’s Star cost.',
+              cards: [
+                { num: '01', head: 'Pick Your Chassis', desc: 'Choose Circle (1★–5★), Square (3★–7★), or Rectangle (5★–9★) to set your deployment footprint and Pilot Level floor.' },
+                { num: '02', head: 'Pair Signature Abilities', desc: 'Combine stat blocks with tactical passives or active EP abilities to fill gaps in your 99★ decks.' }
+              ]
+            },
+            {
+              title: 'Forge & Deploy to Your Decks',
+              lead: 'Your custom creations are first-class arena units.',
+              cards: [
+                { num: '01', head: 'Instant Collection Entry', desc: 'Once forged, your custom Blueprint is saved straight to your Arsenal and can be slotted in the 99★ Deck Builder.' },
+                { num: '02', head: 'Campaign & Ranked Legal', desc: 'Bring your balanced custom units into Campaign, Tournaments, and Ranked Ladder matches.' }
+              ]
+            }
+          ]
+        }
+      };
+
+      const ProgressionGates = (() => {
+        const defaultState = () => ({
+          version: 1,
+          step: 1,
+          flags: {
+            microDuelDone: false,
+            rookieWon: false,
+            act1Done: false,
+            practiceWin: false,
+            clearedRanks: []
+          },
+          celebrated: [1],
+          guidesSeen: { vault: false, deck: false, lab: false }
+        });
+
+        const load = () => {
+          try {
+            const raw = localStorage.getItem(GATE_PROGRAM_KEY);
+            if (!raw) return defaultState();
+            const parsed = JSON.parse(raw);
+            if (!parsed || parsed.version !== 1) return defaultState();
+            const st = defaultState();
+            st.step = Math.max(1, Math.min(12, Number(parsed.step) || 1));
+            if (parsed.flags && typeof parsed.flags === 'object') {
+              st.flags.microDuelDone = !!parsed.flags.microDuelDone;
+              st.flags.rookieWon = !!parsed.flags.rookieWon;
+              st.flags.act1Done = !!parsed.flags.act1Done;
+              st.flags.practiceWin = !!parsed.flags.practiceWin;
+              st.flags.clearedRanks = Array.isArray(parsed.flags.clearedRanks)
+                ? Array.from(new Set(parsed.flags.clearedRanks.map(String)))
+                : [];
+            }
+            st.celebrated = Array.isArray(parsed.celebrated)
+              ? Array.from(new Set([1, ...parsed.celebrated.map(Number).filter(n => n >= 1 && n <= 12)]))
+              : [1];
+            if (parsed.guidesSeen && typeof parsed.guidesSeen === 'object') {
+              st.guidesSeen.vault = !!parsed.guidesSeen.vault;
+              st.guidesSeen.deck = !!parsed.guidesSeen.deck;
+              st.guidesSeen.lab = !!parsed.guidesSeen.lab;
+            }
+            return st;
+          } catch (e) {
+            return defaultState();
+          }
+        };
+
+        const save = (st) => {
+          try {
+            const payload = JSON.stringify(st);
+            if (typeof window.tdSafeStorageSet === 'function') window.tdSafeStorageSet(GATE_PROGRAM_KEY, payload);
+            else localStorage.setItem(GATE_PROGRAM_KEY, payload);
+          } catch (e) {}
+        };
+
+        const recomputeStep = (st) => {
+          const f = st.flags;
+          const ranks = new Set(f.clearedRanks || []);
+          let next = st.step;
+          if (next < 2 && f.microDuelDone) next = 2;
+          if (next >= 2 && next < 3 && f.rookieWon) next = 3;
+          if (next >= 3 && next < 4 && f.act1Done && f.practiceWin) next = 4;
+          if (next >= 4 && next < 5 && ranks.has('easy')) next = 5;
+          if (next >= 5 && next < 6 && ranks.has('medium')) next = 6;
+          if (next >= 6 && next < 7 && ranks.has('hard')) next = 7;
+          if (next >= 7 && next < 8 && ranks.has('extreme')) next = 8;
+          if (next >= 8 && next < 9 && ranks.has('master')) next = 9;
+          if (next >= 9 && next < 10 && ranks.has('masochist')) next = 10;
+          if (next >= 10 && next < 11 && ranks.has('grandmaster')) next = 11;
+          if (next >= 11 && next < 12 && ranks.has('final_boss')) next = 12;
+          st.step = Math.max(st.step, next);
+          return st;
+        };
+
+        const getState = () => load();
+        const getStep = () => load().step;
+        const getRequiredGate = (featureKey) => FEATURE_GATE[featureKey] || 1;
+        const isUnlocked = (featureKey) => getStep() >= getRequiredGate(featureKey);
+
+        const getLockReason = (featureKey) => {
+          const req = getRequiredGate(featureKey);
+          const prevDef = GATE_DEFS[req - 1];
+          const targetDef = GATE_DEFS[req];
+          const name = targetDef ? targetDef.title : featureKey;
+          const how = prevDef && prevDef.nextReq ? prevDef.nextReq : `Reach Gate ${req}`;
+          return `Locked (Gate ${req}/12 — ${name}): ${how}.`;
+        };
+
+        const guard = (featureKey, onAllowed) => {
+          if (isUnlocked(featureKey)) {
+            if (typeof onAllowed === 'function') return onAllowed();
+            return true;
+          }
+          if (typeof SFX !== 'undefined' && SFX.play) SFX.play('click');
+          if (typeof showToast === 'function') showToast(getLockReason(featureKey), 'info');
+          return false;
+        };
+
+        const recordEvent = (eventName, payload) => {
+          const st = load();
+          const prevStep = st.step;
+          if (eventName === 'micro_duel_done') {
+            st.flags.microDuelDone = true;
+          } else if (eventName === 'rookie_win') {
+            st.flags.microDuelDone = true;
+            st.flags.rookieWon = true;
+          } else if (eventName === 'tutorial_act_complete') {
+            if (Number(payload) === 1) st.flags.act1Done = true;
+          } else if (eventName === 'practice_win') {
+            st.flags.practiceWin = true;
+          } else if (eventName === 'campaign_rank_cleared' && payload) {
+            const tid = String(payload);
+            if (!st.flags.clearedRanks.includes(tid)) st.flags.clearedRanks.push(tid);
+          }
+          recomputeStep(st);
+          save(st);
+          if (typeof window.__syncProgressiveMainMenu === 'function') {
+            window.__syncProgressiveMainMenu();
+          }
+          return { prevStep, newStep: st.step, unlockedNew: st.step > prevStep };
+        };
+
+        const markCelebrated = (gateNum) => {
+          const st = load();
+          if (!st.celebrated.includes(gateNum)) st.celebrated.push(gateNum);
+          save(st);
+        };
+
+        const getNextPendingCelebration = () => {
+          const st = load();
+          for (let g = 2; g <= st.step; g++) {
+            if (!st.celebrated.includes(g)) return g;
+          }
+          return null;
+        };
+
+        const routeToFeature = (featureKey) => {
+          if (!featureKey) return;
+          if (featureKey === 'micro_duel') { startMicroDuel(); return; }
+          if (featureKey === 'rookie_match') { startRookieMatch(); return; }
+          if (featureKey === 'tutorial_act1' || featureKey === 'tutorial_advanced') { setStartMenuView('tutorial'); return; }
+          if (featureKey === 'practice') { setStartMenuView('practice'); return; }
+          if (featureKey === 'campaign') { setStartMenuView('campaign'); return; }
+          if (featureKey === 'tournament') { setStartMenuView('tournament'); return; }
+          if (featureKey === 'spectator') { setStartMenuView('spectator'); return; }
+          if (featureKey === 'vault') { if (typeof window.tdOpenLabToTab === 'function') window.tdOpenLabToTab('vault'); return; }
+          if (featureKey === 'deck') { if (typeof window.tdOpenLabToTab === 'function') window.tdOpenLabToTab('deck'); return; }
+          if (featureKey === 'lab') { if (typeof window.tdOpenLabToTab === 'function') window.tdOpenLabToTab('lab'); return; }
+          if (featureKey === 'ranked') { if (window.RankedLadder && window.RankedLadder.openHub) window.RankedLadder.openHub('play'); return; }
+          if (featureKey === 'gauntlet') { if (window.GauntletMode && window.GauntletMode.openHub) window.GauntletMode.openHub(); return; }
+        };
+
+        let _celebrationOpen = false;
+        const showNextPendingCelebration = () => {
+          if (typeof EngineBridge !== 'undefined' && EngineBridge.headless) return false;
+          if (_celebrationOpen) return false;
+          const sm = document.getElementById('startMenuOverlay');
+          const rootEl = document.getElementById('startRootMenu');
+          const bd = document.getElementById('modalBackdrop');
+          if (!sm || sm.classList.contains('hidden')) return false;
+          if (!rootEl || rootEl.classList.contains('hidden')) return false;
+          if (bd && (!bd.classList.contains('hidden') || bd.dataset.reactionLock === '1')) return false;
+          const nextGate = getNextPendingCelebration();
+          if (!nextGate) return false;
+          const def = GATE_DEFS[nextGate];
+          if (!def || typeof showModal !== 'function') return false;
+
+          _celebrationOpen = true;
+          if (typeof SFX !== 'undefined' && SFX.play) {
+            try { SFX.play(nextGate >= 6 ? 'promote' : 'levelup'); } catch (e) {}
+          }
+          const cardsHtml = def.bullets.map((b, idx) => `
+            <div class="flex items-start gap-3 bg-slate-900/95 border border-slate-700/80 rounded-xl p-3.5 text-left">
+              <span class="shrink-0 w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-xs flex items-center justify-center">0${idx + 1}</span>
+              <div class="text-xs sm:text-sm text-slate-200 leading-snug"><strong class="text-white">${b.title}:</strong> ${b.text}</div>
+            </div>
+          `).join('');
+
+          const shown = showModal(`
+            <div class="flex-1 flex flex-col items-center justify-center w-full max-w-xl mx-auto px-3 py-4 gap-5 text-center">
+              <div class="flex flex-col items-center gap-3">
+                <span class="inline-block mono text-[11px] font-extrabold tracking-widest uppercase px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/55 text-cyan-200">${def.badge}</span>
+                <div class="td-gate-emblem is-${def.tone || 'cyan'}" aria-hidden="true">${def.icon}</div>
+                <div class="space-y-1.5">
+                  <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">${def.unlockedBy}</div>
+                  <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">${def.title}</h2>
+                  <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-md mx-auto">${def.subtitle}</p>
+                </div>
+              </div>
+              <div class="w-full space-y-2.5">${cardsHtml}</div>
+              <div class="w-full flex flex-col gap-2.5 pt-1">
+                <button id="gateUnlockPrimaryBtn" type="button" class="w-full min-h-[54px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-sm sm:text-base font-extrabold text-slate-950 shadow-lg transition">${def.ctaLabel}</button>
+                <button id="gateUnlockHubBtn" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 transition">Continue to Command Hub</button>
+              </div>
+            </div>
+          `, {
+            fullscreen: true,
+            onClose: () => { _celebrationOpen = false; }
+          });
+          if (shown === false) {
+            _celebrationOpen = false;
+            return false;
+          }
+          const primaryBtn = document.getElementById('gateUnlockPrimaryBtn');
+          if (primaryBtn) primaryBtn.onclick = () => {
+            markCelebrated(nextGate);
+            _celebrationOpen = false;
+            if (typeof SFX !== 'undefined' && SFX.play) SFX.play('stone');
+            closeModal();
+            if (typeof window.__syncProgressiveMainMenu === 'function') window.__syncProgressiveMainMenu();
+            routeToFeature(def.ctaFeature);
+          };
+          const hubBtn = document.getElementById('gateUnlockHubBtn');
+          if (hubBtn) hubBtn.onclick = () => {
+            markCelebrated(nextGate);
+            _celebrationOpen = false;
+            if (typeof SFX !== 'undefined' && SFX.play) SFX.play('click');
+            closeModal();
+            if (typeof window.__syncProgressiveMainMenu === 'function') window.__syncProgressiveMainMenu();
+            setTimeout(() => showNextPendingCelebration(), 80);
+          };
+          return true;
+        };
+
+        const ensureGuideOverlay = () => {
+          let ov = document.getElementById('tdFeatureGuideOverlay');
+          if (!ov && document.body) {
+            ov = document.createElement('div');
+            ov.id = 'tdFeatureGuideOverlay';
+            ov.className = 'hidden';
+            ov.setAttribute('role', 'dialog');
+            ov.setAttribute('aria-modal', 'true');
+            document.body.appendChild(ov);
+          }
+          return ov;
+        };
+
+        const showFeatureGuide = (guideKey, forceReplay = false) => {
+          if (typeof EngineBridge !== 'undefined' && EngineBridge.headless) return false;
+          const spec = FEATURE_GUIDES[guideKey];
+          if (!spec) return false;
+          const st = load();
+          if (!forceReplay && st.guidesSeen && st.guidesSeen[guideKey]) return false;
+          const ov = ensureGuideOverlay();
+          if (!ov) return false;
+
+          let idx = 0;
+          const renderGuideStep = () => {
+            const s = spec.steps[idx];
+            const dots = spec.steps.map((_, i) => {
+              const active = i === idx;
+              const done = i < idx;
+              const cls = active
+                ? 'w-7 h-2 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.7)]'
+                : (done ? 'w-2.5 h-2 rounded-full bg-emerald-400' : 'w-2.5 h-2 rounded-full bg-slate-700');
+              return `<span class="${cls} transition-all duration-200"></span>`;
+            }).join('');
+            const cardsHtml = s.cards.map(c => `
+              <div class="flex items-start gap-3 bg-slate-900/90 border border-slate-700/80 rounded-xl p-3.5 text-left">
+                <span class="shrink-0 w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-xs flex items-center justify-center">${c.num}</span>
+                <div class="text-xs sm:text-sm text-slate-200 leading-snug"><strong class="text-white">${c.head}:</strong> ${c.desc}</div>
+              </div>
+            `).join('');
+            const isLast = idx >= spec.steps.length - 1;
+            ov.innerHTML = `
+              <div class="td-feature-guide-card space-y-4 text-center">
+                <div class="flex items-center justify-center gap-2">${dots}</div>
+                <div class="space-y-1.5">
+                  <span class="inline-block mono text-[10px] font-extrabold tracking-widest uppercase px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-200">${spec.badge} &bull; Step ${idx + 1} of ${spec.steps.length}</span>
+                  <h3 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">${s.title}</h3>
+                  <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${s.lead}</p>
+                </div>
+                <div class="space-y-2.5">${cardsHtml}</div>
+                <div class="flex items-center gap-2.5 pt-1">
+                  ${idx > 0 ? `<button id="tdGuideBackBtn" type="button" class="px-4 min-h-[46px] rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 transition">&larr; Back</button>` : ''}
+                  <button id="tdGuideNextBtn" type="button" class="flex-1 min-h-[48px] px-5 py-2.5 rounded-xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-sm font-extrabold text-slate-950 shadow-lg transition">${isLast ? 'Got It — Start Using It &rarr;' : 'Next &rarr;'}</button>
+                </div>
+              </div>
+            `;
+            ov.classList.remove('hidden');
+            const backBtn = document.getElementById('tdGuideBackBtn');
+            if (backBtn) backBtn.onclick = () => {
+              if (typeof SFX !== 'undefined' && SFX.play) SFX.play('click');
+              idx = Math.max(0, idx - 1);
+              renderGuideStep();
+            };
+            const nextBtn = document.getElementById('tdGuideNextBtn');
+            if (nextBtn) nextBtn.onclick = () => {
+              if (typeof SFX !== 'undefined' && SFX.play) SFX.play(isLast ? 'stone' : 'click');
+              if (!isLast) {
+                idx += 1;
+                renderGuideStep();
+              } else {
+                const cur = load();
+                cur.guidesSeen[guideKey] = true;
+                save(cur);
+                ov.classList.add('hidden');
+                ov.innerHTML = '';
+              }
+            };
+          };
+          renderGuideStep();
+          return true;
+        };
+
+        const reset = () => {
+          try { localStorage.removeItem(GATE_PROGRAM_KEY); } catch (e) {}
+          _celebrationOpen = false;
+          const ov = document.getElementById('tdFeatureGuideOverlay');
+          if (ov) { ov.classList.add('hidden'); ov.innerHTML = ''; }
+        };
+
+        return {
+          FEATURE_GATE,
+          GATE_DEFS,
+          getState,
+          getStep,
+          getRequiredGate,
+          isUnlocked,
+          getLockReason,
+          guard,
+          recordEvent,
+          markCelebrated,
+          getNextPendingCelebration,
+          showNextPendingCelebration,
+          showFeatureGuide,
+          maybeShowFeatureGuide: (tabKey) => showFeatureGuide(tabKey, false),
+          reset
+        };
+      })();
+      window.ProgressionGates = ProgressionGates;
+      window.tdOnStarVaultFirstOpen = (force) => ProgressionGates.showFeatureGuide('vault', !!force);
+      window.tdOnDeckBuilderFirstOpen = (force) => ProgressionGates.showFeatureGuide('deck', !!force);
+      window.tdOnCardBuilderFirstOpen = (force) => ProgressionGates.showFeatureGuide('lab', !!force);
+
       const getOnboardingStage = () => {
-        if (safeReadFlag(PROGRESSIVE_SHOW_ALL_KEY)) return 3;
-        const prog = (typeof SaveManager !== 'undefined' && SaveManager.getSlotProgression)
-          ? SaveManager.getSlotProgression(SaveManager.getActiveSlot())
-          : null;
-        const camp = prog && prog.campaign ? prog.campaign : null;
-        const clearedRank1 = !!(camp && ((Array.isArray(camp.completedTiers) && camp.completedTiers.includes('easy')) || (Number(camp.unlockedTierIdx) || 0) >= 1));
-        const allTutsDone = !!(prog && Array.isArray(prog.tutorialsCompleted) && prog.tutorialsCompleted.length >= 4);
-        if (clearedRank1 || allTutsDone) return 3;
-        if (safeReadFlag(GUIDED_MATCH_DONE_KEY)) return 2;
-        if (typeof hasCompletedMicroDuel === 'function' && hasCompletedMicroDuel()) return 1;
-        return 0;
+        const g = ProgressionGates.getStep();
+        if (g <= 1) return 0;
+        if (g === 2) return 1;
+        if (g === 3) return 2;
+        return 3;
       };
       window.getOnboardingStage = getOnboardingStage;
 
-      const isFreshProfileMenu = () => getOnboardingStage() < 3;
+      const isFreshProfileMenu = () => ProgressionGates.getStep() < 12;
 
-      const renderProgressiveStarterSection = (stage) => {
+      const renderProgressiveStarterSection = () => {
         const starterSec = document.getElementById('startFreshStarterSection');
         if (!starterSec) return;
-        const stepCls = (n) => stage > n ? 'is-done' : (stage === n ? 'is-active' : 'is-locked');
-        const roadmapHtml = `
-          <div class="td-prog-stepper" aria-label="Arena Unlock Progress">
-            <span class="td-prog-step ${stepCls(0)}">${stage > 0 ? '&#10003;' : '1'} Micro-Duel</span>
-            <span class="td-prog-sep">&rsaquo;</span>
-            <span class="td-prog-step ${stepCls(1)}">${stage > 1 ? '&#10003;' : '2'} Rookie Match</span>
-            <span class="td-prog-sep">&rsaquo;</span>
-            <span class="td-prog-step ${stepCls(2)}">${stage > 2 ? '&#10003;' : '3'} Rank 1</span>
-            <span class="td-prog-sep">&rsaquo;</span>
-            <span class="td-prog-step is-locked">Full Arena</span>
-          </div>`;
+        const st = ProgressionGates.getState();
+        const step = st.step;
+        if (step >= 12) {
+          starterSec.classList.add('hidden');
+          starterSec.innerHTML = '';
+          return;
+        }
+        starterSec.classList.remove('hidden');
+        const def = ProgressionGates.GATE_DEFS[step] || ProgressionGates.GATE_DEFS[1];
+        const pct = Math.round((step / 12) * 100);
 
-        let cardsHtml = '';
-        let subtitle = '';
-        if (stage <= 1) {
-          subtitle = stage === 0
-            ? 'Finish the 60-second Micro-Duel to unlock your first real match.'
-            : 'Defeat Pip Vance in your 10-HP Rookie Match to unlock Campaign, Practice & Academy.';
-          cardsHtml = `
-            <div class="td-starter-grid">
-              ${stage === 0 ? `
-                <button id="progStageMicroBtn" type="button" class="aaa-card aaa-card-cyan td-starter-card td-railroad-primary">
-                  <div class="td-starter-card-top">
-                    <span class="td-starter-badge is-cyan">Next Mission &bull; 60s</span>
-                  </div>
-                  <div class="min-w-0">
-                    <div class="font-extrabold text-base text-cyan-200 tracking-tight">60-Second Micro-Duel</div>
-                    <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Move, summon, and score your first KO in 3 quick taps.</div>
-                  </div>
-                  <div class="td-starter-cta text-cyan-300">Launch Micro-Duel &rsaquo;</div>
-                </button>
-              ` : `
-                <button id="starterGuidedMatchBtn" type="button" class="aaa-card aaa-card-emerald td-starter-card td-railroad-primary">
-                  <div class="td-starter-card-top">
-                    <span class="td-starter-badge is-emerald">Next Mission &bull; 10 HP</span>
-                  </div>
-                  <div class="min-w-0">
-                    <div class="font-extrabold text-base text-emerald-200 tracking-tight">Rookie Match vs. Pip Vance</div>
-                    <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Circles only, coached Turn 1, reduced HUD. Win to unlock Campaign &amp; Practice!</div>
-                  </div>
-                  <div class="td-starter-cta text-emerald-300">Start Rookie Match &rsaquo;</div>
-                </button>
-              `}
-              <div class="td-locked-mode-card">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="font-extrabold text-sm text-slate-400">&#128274; Campaign: Rank 1</span>
-                  <span class="td-lock-pill">Win Rookie Match</span>
+        let missionHtml = '';
+        if (step === 1) {
+          missionHtml = `
+            <div class="td-starter-grid mt-3">
+              <button id="progStageMicroBtn" type="button" class="aaa-card aaa-card-cyan td-starter-card td-railroad-primary">
+                <div class="td-starter-card-top">
+                  <span class="td-starter-badge is-cyan">Active Mission &bull; Gate 1</span>
                 </div>
-                <div class="text-[11px] text-slate-500 mt-0.5">Unlocks Red Telepastones, Regen &amp; Orbit HUD, plus Practice &amp; Academy.</div>
-              </div>
-              <div class="td-locked-mode-card">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="font-extrabold text-sm text-slate-400">&#128274; Ranked, Gauntlet, Tournaments &amp; Lab</span>
-                  <span class="td-lock-pill">Clear Rank 1</span>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-base text-cyan-200 tracking-tight">60-Second Micro-Duel</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Move, summon, and score your first KO in 3 quick taps.</div>
                 </div>
-                <div class="text-[11px] text-slate-500 mt-0.5">Unlocks full competitive arena, 99&#9733; Deck Builder &amp; full tactical HUD.</div>
-              </div>
+                <div class="td-starter-cta text-cyan-300">Launch Micro-Duel &rsaquo;</div>
+              </button>
             </div>`;
-        } else {
-          subtitle = 'Clear Campaign Rank 1 to unlock Ranked Ladder, Gauntlet, Tournaments & Design Lab.';
-          cardsHtml = `
-            <div class="td-starter-grid">
-              <button id="progStageCampaignBtn" type="button" class="aaa-card aaa-card-amber td-starter-card td-railroad-primary">
+        } else if (step === 2) {
+          missionHtml = `
+            <div class="td-starter-grid mt-3">
+              <button id="starterGuidedMatchBtn" type="button" class="aaa-card aaa-card-emerald td-starter-card td-railroad-primary">
                 <div class="td-starter-card-top">
-                  <span class="td-starter-badge is-amber">Next Mission &bull; Stage 2</span>
+                  <span class="td-starter-badge is-emerald">Active Mission &bull; Gate 2</span>
                 </div>
                 <div class="min-w-0">
-                  <div class="font-extrabold text-base text-amber-200 tracking-tight">Campaign: Rank 1</div>
-                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Full 20-HP rules with Red Stones, Regen &amp; Orbit unlocked. Clear Rank 1 to unlock all modes!</div>
+                  <div class="font-extrabold text-base text-emerald-200 tracking-tight">10-HP Rookie Match vs. Pip Vance</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Circles only, live coached turns. Defeat Pip to unlock Academy Act I &amp; Practice!</div>
                 </div>
-                <div class="td-starter-cta text-amber-300">Enter Campaign &rsaquo;</div>
+                <div class="td-starter-cta text-emerald-300">Start Rookie Match &rsaquo;</div>
               </button>
-              <button id="starterPracticeMatchBtn" type="button" class="aaa-card aaa-card-cyan td-starter-card">
-                <div class="td-starter-card-top">
-                  <span class="td-starter-badge is-cyan">Unlocked</span>
-                </div>
-                <div class="min-w-0">
-                  <div class="font-extrabold text-sm text-cyan-200 tracking-tight">Practice vs. AI</div>
-                  <div class="text-[11px] text-slate-300 mt-0.5">Skirmish any AI difficulty at your own pace.</div>
-                </div>
-              </button>
-              <button id="starterQuickTutorialBtn" type="button" class="aaa-card aaa-card-indigo td-starter-card">
-                <div class="td-starter-card-top">
-                  <span class="td-starter-badge is-indigo">Unlocked</span>
-                </div>
-                <div class="min-w-0">
-                  <div class="font-extrabold text-sm text-indigo-200 tracking-tight">Academy Tutorials</div>
-                  <div class="text-[11px] text-slate-300 mt-0.5">Master Squares, Rectangles &amp; Telepaduels.</div>
-                </div>
-              </button>
-              <div class="td-locked-mode-card">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="font-extrabold text-sm text-slate-400">&#128274; Ranked, Gauntlet, Tournaments &amp; Lab</span>
-                  <span class="td-lock-pill">Clear Rank 1</span>
-                </div>
-                <div class="text-[11px] text-slate-500 mt-0.5">Unlocks full competitive arena, 99&#9733; Deck Builder &amp; full tactical HUD.</div>
-              </div>
+            </div>`;
+        } else if (step === 3) {
+          const act1Done = !!st.flags.act1Done;
+          const pracDone = !!st.flags.practiceWin;
+          missionHtml = `
+            <div class="flex flex-wrap items-center gap-2 mt-2.5">
+              <span class="td-gate-check-pill ${act1Done ? 'is-done' : ''}">${act1Done ? '&#10003;' : '&#9675;'} Clear Academy Act I</span>
+              <span class="td-gate-check-pill ${pracDone ? 'is-done' : ''}">${pracDone ? '&#10003;' : '&#9675;'} Win 1 Practice Match</span>
             </div>`;
         }
 
         starterSec.innerHTML = `
-          <div class="td-starter-header">
-            <div>
-              <div class="aaa-section-heading !mb-0">Pilot Progression &bull; Stage ${stage + 1} of 4</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">${subtitle}</div>
+          <div class="td-gate-strip space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="aaa-section-heading !mb-0">Pilot Progression &bull; Gate ${step} of 12</div>
+                <div class="text-xs font-bold text-slate-200 mt-0.5">Next Unlock: <span class="text-cyan-300">${def.nextTitle}</span></div>
+              </div>
+              <span class="mono px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/45 text-[10px] font-extrabold uppercase tracking-wider text-cyan-200">${pct}% Unlocked</span>
             </div>
-            <button id="progressiveShowAllBtn" type="button" class="td-show-all-btn" title="Veteran shortcut: unlock all modes and full HUD immediately">
-              <span>Unlock All</span>
-              <span aria-hidden="true">&rsaquo;</span>
-            </button>
-          </div>
-          ${roadmapHtml}
-          ${cardsHtml}`;
+            <div class="td-gate-track" aria-hidden="true"><div class="td-gate-fill" style="width:${pct}%;"></div></div>
+            <div class="text-[11px] text-slate-400"><strong class="text-slate-200">Objective:</strong> ${def.nextReq}</div>
+            ${missionHtml}
+          </div>`;
 
         const microBtn = document.getElementById('progStageMicroBtn');
         if (microBtn) microBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); startMicroDuel(); };
         const rookieBtn = document.getElementById('starterGuidedMatchBtn');
         if (rookieBtn) rookieBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); startRookieMatch(); };
-        const campBtn = document.getElementById('progStageCampaignBtn');
-        if (campBtn) campBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); setStartMenuView('campaign'); };
-        const pracBtn = document.getElementById('starterPracticeMatchBtn');
-        if (pracBtn) pracBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('click'); setStartMenuView('practice'); };
-        const tutBtn = document.getElementById('starterQuickTutorialBtn');
-        if (tutBtn) tutBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('click'); setStartMenuView('tutorial'); };
-        const showAllBtn = document.getElementById('progressiveShowAllBtn');
-        if (showAllBtn) showAllBtn.onclick = () => {
-          if (typeof SFX !== 'undefined') SFX.play('stone');
-          safeWriteFlag(PROGRESSIVE_SHOW_ALL_KEY, true);
-          syncProgressiveMainMenu();
-          if (typeof showToast === 'function') showToast('All arena modes & full HUD unlocked!', 'ok');
-        };
       };
 
       const syncProgressiveMainMenu = () => {
         const rootEl = document.getElementById('startRootMenu');
         const starterSec = document.getElementById('startFreshStarterSection');
-        const drawerToggle = document.getElementById('advancedDrawerToggleBtn');
         const drawerBody = document.getElementById('startAdvancedDrawerBody');
         const pilotRibbon = document.getElementById('aaaPilotRibbon');
-        if (!rootEl || !starterSec || !drawerToggle || !drawerBody) return;
-        const stage = getOnboardingStage();
-        const fresh = stage < 3;
-        rootEl.classList.toggle('is-fresh-profile', fresh);
-        rootEl.dataset.onboardingStage = String(stage);
-        starterSec.classList.toggle('hidden', !fresh);
-        if (pilotRibbon) pilotRibbon.classList.toggle('hidden', stage < 2);
-        if (fresh) {
-          renderProgressiveStarterSection(stage);
-          // Railroaded: hide advanced drawer entirely during Stages 0-1; allow collapsed peek in Stage 2
-          drawerToggle.classList.toggle('hidden', stage < 2);
-          drawerToggle.setAttribute('aria-expanded', (stage >= 2 && advancedDrawerExpanded) ? 'true' : 'false');
-          drawerBody.classList.toggle('hidden', stage < 2 || !advancedDrawerExpanded);
-        } else {
-          drawerToggle.classList.add('hidden');
-          drawerToggle.setAttribute('aria-expanded', 'true');
-          drawerBody.classList.remove('hidden');
+        if (!rootEl || !starterSec || !drawerBody) return;
+
+        const step = ProgressionGates.getStep();
+        const isUnl = (k) => ProgressionGates.isUnlocked(k);
+
+        rootEl.classList.toggle('is-fresh-profile', step < 12);
+        rootEl.dataset.onboardingStage = String(getOnboardingStage());
+        rootEl.dataset.gateStep = String(step);
+
+        renderProgressiveStarterSection();
+
+        // Hide every individual root menu card until its exact Gate unlocks
+        const toggleByFeature = (id, featureKey) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', !isUnl(featureKey));
+          return isUnl(featureKey);
+        };
+
+        const showCont = toggleByFeature('menuContinueBtn', 'continue');
+        const showCamp = toggleByFeature('rootCampaignBtn', 'campaign');
+        const showLadder = toggleByFeature('rootLadderBtn', 'ranked');
+        const showPrac = toggleByFeature('rootVsComputerBtn', 'practice');
+        const showGaunt = toggleByFeature('rootGauntletBtn', 'gauntlet');
+        const showTourn = toggleByFeature('rootTournamentBtn', 'tournament');
+        const showPvp = toggleByFeature('rootPvpBtn', 'pvp');
+
+        const showArmory = toggleByFeature('rootDesignLabBtn', 'vault');
+        const showSpec = toggleByFeature('rootAiVsAiBtn', 'spectator');
+
+        const showTut = toggleByFeature('menuTutorialSubBtn', 'tutorial_act1');
+        // Options stays accessible via #startHeaderOptionsBtn; show footer Options card once Training strip is active (Gate 3+)
+        const showOptCard = toggleByFeature('menuOptionsBtn', 'practice');
+
+        // Dynamic Armory card title/description by exact unlocked tabs (Gate 6 Vault -> Gate 7 Deck -> Gate 9 Lab)
+        const labTitleEl = document.getElementById('rootDesignLabTitle');
+        const labDescEl = document.getElementById('rootDesignLabDesc');
+        if (labTitleEl && labDescEl) {
+          if (isUnl('lab')) {
+            labTitleEl.textContent = 'Star Vault, Lab & Decks';
+            labDescEl.textContent = 'Unlock Expansion Arsenals, forge custom units & equip 99★ decks.';
+          } else if (isUnl('deck')) {
+            labTitleEl.textContent = 'Star Vault & 99★ Decks';
+            labDescEl.textContent = 'Unlock Expansion Arsenals & build custom 99★ combat decks.';
+          } else {
+            labTitleEl.textContent = 'Star Vault';
+            labDescEl.textContent = 'Spend earned Stars to permanently unlock Expansion Arsenals.';
+          }
         }
+
+        // Hide empty section headers so no orphan headings ever appear
+        const secPlay = document.getElementById('menuSectionPlay');
+        if (secPlay) secPlay.classList.toggle('hidden', !(showCamp || showLadder || showPrac || showGaunt || showTourn || showPvp));
+        const secArmory = document.getElementById('menuSectionArmory');
+        if (secArmory) secArmory.classList.toggle('hidden', !(showArmory || showSpec));
+        const secTrain = document.getElementById('menuSectionTraining');
+        if (secTrain) secTrain.classList.toggle('hidden', !(showTut || showOptCard));
+
+        const anyDrawerVisible = showCont || showCamp || showLadder || showPrac || showGaunt || showTourn || showPvp || showArmory || showSpec || showTut || showOptCard;
+        drawerBody.classList.toggle('hidden', !anyDrawerVisible);
+
+        // Pilot Telemetry Ribbon — strictly per-pill gating (zero Star Bank / Deck bypass)
+        if (pilotRibbon) {
+          const showRibCamp = toggleByFeature('ribbonCampaignBtn', 'campaign');
+          const showRibVault = toggleByFeature('ribbonVaultBtn', 'vault');
+          const showRibArsenal = toggleByFeature('ribbonArsenalBtn', 'deck');
+          const showRibDeck = toggleByFeature('ribbonDeckBtn', 'deck');
+          pilotRibbon.classList.toggle('hidden', !(showRibCamp || showRibVault || showRibArsenal || showRibDeck));
+        }
+
+        // Academy Sub-Menu gating: hide Acts II-IV & Field Manual until Gate 5
+        ['menuTutorialPart2Btn', 'menuTutorialPart3Btn', 'menuTutorialPart4Btn', 'menuFieldManualBtn'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', !isUnl('tutorial_advanced'));
+        });
       };
 
       const markGuidedFirstMatchDone = () => {
-        const prevStage = getOnboardingStage();
         safeWriteFlag(GUIDED_MATCH_DONE_KEY, true);
+        ProgressionGates.recordEvent('rookie_win');
         syncProgressiveMainMenu();
-        if (prevStage < 2 && typeof showToast === 'function') {
-          showToast('Stage 2 Unlocked! Campaign Rank 1, Practice, Academy & Orbit HUD unlocked!', 'ok');
-        }
       };
       window.__markGuidedFirstMatchDone = markGuidedFirstMatchDone;
       window.__syncProgressiveMainMenu = syncProgressiveMainMenu;
@@ -11317,6 +11942,18 @@
         } else if (hasProf && target === 'createprofile') {
           target = 'root';
         }
+        const _viewGateMap = {
+          practice: 'practice',
+          tutorial: 'tutorial_act1',
+          campaign: 'campaign',
+          continue: 'continue',
+          tournament: 'tournament',
+          spectator: 'spectator'
+        };
+        if (_viewGateMap[target] && window.ProgressionGates && !window.ProgressionGates.isUnlocked(_viewGateMap[target])) {
+          if (typeof showToast === 'function') showToast(window.ProgressionGates.getLockReason(_viewGateMap[target]), 'info');
+          target = 'root';
+        }
         Object.entries(views).forEach(([k, el]) => {
           if (el) el.classList.toggle('hidden', k !== target);
         });
@@ -11381,6 +12018,11 @@
         if (target === 'continue' && typeof window.__renderResumeModeSubmenu === 'function') window.__renderResumeModeSubmenu();
         if (target === 'campaign') renderCampaignView();
         if (target === 'tournament') renderTournamentView();
+        if (target === 'root' && window.ProgressionGates) {
+          setTimeout(() => {
+            if (window.ProgressionGates) window.ProgressionGates.showNextPendingCelebration();
+          }, 70);
+        }
         if (typeof BGM !== 'undefined' && typeof BGM.setMode === 'function') {
           if (target === 'tutorial') {
             BGM.setMode('tutorial_ionian');
@@ -11543,8 +12185,16 @@
         SFX.play('click');
         setStartMenuView('practice');
       };
+      const headerOptBtn = document.getElementById('startHeaderOptionsBtn');
+      if (headerOptBtn) {
+        headerOptBtn.onclick = () => {
+          SFX.play('click');
+          setStartMenuView('options');
+        };
+      }
       const rootPvpBtn = document.getElementById('rootPvpBtn');
       if (rootPvpBtn) rootPvpBtn.onclick = () => {
+        if (window.ProgressionGates && !window.ProgressionGates.guard('pvp')) return;
         SFX.play('stone');
         document.getElementById('startMenuOverlay')?.classList.add('hidden');
         document.getElementById('quitOverlay')?.classList.add('hidden');
@@ -11564,7 +12214,11 @@
       const tutBackBtn = document.getElementById('tutorialBackBtn');
       if (tutBackBtn) tutBackBtn.onclick = () => { SFX.play('click'); setStartMenuView('root'); };
       const fieldManualMenuBtn = document.getElementById('menuFieldManualBtn');
-      if (fieldManualMenuBtn) fieldManualMenuBtn.onclick = () => { SFX.play('click'); if (typeof showRulesModal === 'function') showRulesModal(); };
+      if (fieldManualMenuBtn) fieldManualMenuBtn.onclick = () => {
+        if (window.ProgressionGates && !window.ProgressionGates.guard('field_manual')) return;
+        SFX.play('click');
+        if (typeof showRulesModal === 'function') showRulesModal();
+      };
       document.getElementById('menuContinueBtn').onclick = () => { SFX.play('click'); setStartMenuView('continue'); };
       const contBackBtn = document.getElementById('continueBackBtn');
       if (contBackBtn) contBackBtn.onclick = () => { SFX.play('click'); setStartMenuView('root'); };
@@ -11580,23 +12234,7 @@
       if (starterQuickTutBtn) starterQuickTutBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); startTutorial(1); };
       const starterPracticeBtn = document.getElementById('starterPracticeMatchBtn');
       if (starterPracticeBtn) starterPracticeBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('click'); setStartMenuView('practice'); };
-      const advDrawerToggleBtn = document.getElementById('advancedDrawerToggleBtn');
-      if (advDrawerToggleBtn) {
-        advDrawerToggleBtn.onclick = () => {
-          if (typeof SFX !== 'undefined') SFX.play('click');
-          advancedDrawerExpanded = !advancedDrawerExpanded;
-          syncProgressiveMainMenu();
-        };
-      }
-      const progShowAllBtn = document.getElementById('progressiveShowAllBtn');
-      if (progShowAllBtn) {
-        progShowAllBtn.onclick = () => {
-          if (typeof SFX !== 'undefined') SFX.play('stone');
-          safeWriteFlag(PROGRESSIVE_SHOW_ALL_KEY, true);
-          syncProgressiveMainMenu();
-          if (typeof showToast === 'function') showToast('All arena modes unlocked in Main Menu.', 'ok');
-        };
-      }
+      // Legacy advancedDrawerToggleBtn & progressiveShowAllBtn removed by 12-Step Progression Gateways
       const gMin = document.getElementById('guidedMinBtn');
       if (gMin) gMin.onclick = () => { if (G) { G.guidedMinimized = !G.guidedMinimized; renderGuidedOverlay(); } };
       const gWhy = document.getElementById('guidedWhyBtn');
@@ -11612,11 +12250,11 @@
       };
       document.getElementById('menuTutorialBtn').onclick = () => startTutorial(1);
       const _tutP2Btn = document.getElementById('menuTutorialPart2Btn');
-      if (_tutP2Btn) _tutP2Btn.onclick = () => startTutorial(2);
+      if (_tutP2Btn) _tutP2Btn.onclick = () => { if (window.ProgressionGates && !window.ProgressionGates.guard('academy_adv')) return; startTutorial(2); };
       const _tutP3Btn = document.getElementById('menuTutorialPart3Btn');
-      if (_tutP3Btn) _tutP3Btn.onclick = () => startTutorial(3);
+      if (_tutP3Btn) _tutP3Btn.onclick = () => { if (window.ProgressionGates && !window.ProgressionGates.guard('academy_adv')) return; startTutorial(3); };
       const _tutP4Btn = document.getElementById('menuTutorialPart4Btn');
-      if (_tutP4Btn) _tutP4Btn.onclick = () => startTutorial(4);
+      if (_tutP4Btn) _tutP4Btn.onclick = () => { if (window.ProgressionGates && !window.ProgressionGates.guard('academy_adv')) return; startTutorial(4); };
       document.getElementById('menuOptionsBtn').onclick = () => {
         SFX.play('click');
         setStartMenuView('options');
@@ -11725,11 +12363,12 @@
             if (SaveManager && typeof SaveManager.clearAllData === 'function') {
               SaveManager.clearAllData();
             }
-            safeWriteFlag(PROGRESSIVE_SHOW_ALL_KEY, false);
             safeWriteFlag(GUIDED_MATCH_DONE_KEY, false);
-            try { localStorage.removeItem(ROOKIE_HUD_PREF_KEY); localStorage.removeItem(THREAT_OVERLAY_PREF_KEY); } catch (e) {}
-            try { localStorage.removeItem(INTRO_BRIEF_KEY); } catch (e) {}
-            advancedDrawerExpanded = false;
+            try { localStorage.removeItem('telepaduells_show_all_modes_v1'); localStorage.removeItem(ROOKIE_HUD_PREF_KEY); localStorage.removeItem(THREAT_OVERLAY_PREF_KEY); } catch (e) {}
+            try { localStorage.removeItem(INTRO_BRIEF_KEY); localStorage.removeItem(MICRO_DUEL_DONE_KEY); } catch (e) {}
+            if (window.ProgressionGates && typeof window.ProgressionGates.reset === 'function') {
+              window.ProgressionGates.reset();
+            }
             secretBossUnlocked = false;
             if (typeof selectedMenuMode !== 'undefined' && selectedMenuVsAI && selectedMenuMode !== 'aivsai' && selectedMenuMode !== 'pvp') {
               selectedMenuMode = 'easy';
@@ -12764,6 +13403,7 @@
     }
 
     function openGauntletHub() {
+      if (window.ProgressionGates && !window.ProgressionGates.guard('gauntlet')) return;
       const prog = loadGauntletProgress();
       const escG = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const stageMeta = [
@@ -13981,7 +14621,10 @@
     }
 
     window.RankedLadder = {
-      openHub,
+      openHub: (tab) => {
+        if (window.ProgressionGates && !window.ProgressionGates.guard('ranked')) return;
+        return openHub(tab);
+      },
       startQueue,
       launchRankedMatch,
       watchLiveMatch,
@@ -14006,7 +14649,10 @@
 
     const _ladderRootBtn = document.getElementById('rootLadderBtn');
     if (_ladderRootBtn) {
-      _ladderRootBtn.addEventListener('click', () => openHub('play'));
+      _ladderRootBtn.addEventListener('click', () => {
+        if (window.ProgressionGates && !window.ProgressionGates.guard('ranked')) return;
+        openHub('play');
+      });
     }
     syncRootBadge();
   })();
@@ -15531,14 +16177,43 @@
           renderAll();
         };
       }
+      const syncLabTabGates = () => {
+        const pg = window.ProgressionGates;
+        const canDeck = !pg || pg.isUnlocked('deck');
+        const canLab = !pg || pg.isUnlocked('lab');
+        document.querySelectorAll('.td-lab-tab').forEach(b => {
+          const t = b.dataset.tab;
+          if (t === 'deck') b.classList.toggle('hidden', !canDeck);
+          else if (t === 'lab') b.classList.toggle('hidden', !canLab);
+          else if (t === 'vault') b.classList.toggle('hidden', false);
+        });
+        const blanksPill = document.getElementById('tdLabBlanksPill');
+        if (blanksPill) blanksPill.classList.toggle('hidden', !canLab);
+      };
+
       const openLabToTab = (targetTab) => {
-        if (targetTab) ui.tab = targetTab;
+        const pg = window.ProgressionGates;
+        if (pg && !pg.guard('vault')) return;
+        let desired = targetTab || (pg && pg.isUnlocked('lab') ? 'lab' : (pg && pg.isUnlocked('deck') ? 'deck' : 'vault'));
+        if (desired === 'lab' && pg && !pg.isUnlocked('lab')) {
+          if (targetTab === 'lab') { pg.guard('lab'); return; }
+          desired = pg.isUnlocked('deck') ? 'deck' : 'vault';
+        }
+        if (desired === 'deck' && pg && !pg.isUnlocked('deck')) {
+          if (targetTab === 'deck') { pg.guard('deck'); return; }
+          desired = 'vault';
+        }
+        ui.tab = desired;
+        syncLabTabGates();
         if (typeof BGM !== 'undefined' && BGM.setMode) BGM.setMode('lab_mixolydian');
         playVaultSfx('menu_open');
         initDraftFromActive();
         syncRestorePrevDeckBtn();
         if (typeof window.tdSetLabOpen === 'function') window.tdSetLabOpen(true);
         renderAll();
+        if (pg && typeof pg.maybeShowFeatureGuide === 'function') {
+          setTimeout(() => pg.maybeShowFeatureGuide(ui.tab), 60);
+        }
       };
       window.tdOpenLabToTab = openLabToTab;
 
@@ -15579,7 +16254,27 @@
         syncPilotRibbon();
       };
       setTimeout(syncPilotRibbon, 120);
-      document.querySelectorAll('.td-lab-tab').forEach(b => b.onclick = () => { playVaultSfx('vault_tap'); ui.tab = b.dataset.tab; renderAll(); });
+      document.querySelectorAll('.td-lab-tab').forEach(b => b.onclick = () => {
+        const target = b.dataset.tab;
+        const pg = window.ProgressionGates;
+        if (target === 'deck' && pg && !pg.guard('deck')) return;
+        if (target === 'lab' && pg && !pg.guard('lab')) return;
+        if (target === 'vault' && pg && !pg.guard('vault')) return;
+        playVaultSfx('vault_tap');
+        ui.tab = target;
+        syncLabTabGates();
+        renderAll();
+        if (pg && typeof pg.maybeShowFeatureGuide === 'function') {
+          setTimeout(() => pg.maybeShowFeatureGuide(ui.tab), 40);
+        }
+      });
+      const _labGuideBtn = document.getElementById('tdLabGuideBtn');
+      if (_labGuideBtn) {
+        _labGuideBtn.onclick = () => {
+          playVaultSfx('vault_tap');
+          if (window.ProgressionGates) window.ProgressionGates.showFeatureGuide(ui.tab || 'vault', true);
+        };
+      }
       document.getElementById('tdTestDeckBtn').onclick = () => {
         const p = getProg();
         const dt = deckTotals(p);
