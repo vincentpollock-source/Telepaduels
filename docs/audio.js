@@ -619,6 +619,186 @@
             o.start(now); o.stop(now + 0.18);
             return;
           }
+          if (type === 'vault_tap') {
+            // Crisp crystalline UI detent tap
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(1180, now);
+            o.frequency.exponentialRampToValueAtTime(740, now + 0.042);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.055, now + 0.005);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.05);
+            o.connect(g); g.connect(out);
+            this.cleanupOnEnd(o, [o, g]);
+            o.start(now); o.stop(now + 0.055);
+            return;
+          }
+          if (type === 'vault_confirm') {
+            // Warm resonant double-chime when opening purchase confirmation
+            [0, 4].forEach((deg, i) => {
+              const t = now + i * 0.055;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'sine';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg, 2), t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.068, t + 0.012);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.24);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.26);
+            });
+            return;
+          }
+          if (type === 'vault_error') {
+            // Tactile muted double-thud for unaffordable clicks
+            [0, 0.09].forEach((off, i) => {
+              const t = now + off;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'sawtooth';
+              const f = this.ctx.createBiquadFilter();
+              f.type = 'lowpass';
+              f.frequency.setValueAtTime(340, t);
+              o.frequency.setValueAtTime(i === 0 ? 155 : 122, t);
+              o.frequency.exponentialRampToValueAtTime(88, t + 0.075);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.085, t + 0.008);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.085);
+              o.connect(f); f.connect(g); g.connect(out);
+              this.cleanupOnEnd(o, [o, f, g]);
+              o.start(t); o.stop(t + 0.095);
+            });
+            return;
+          }
+          if (type === 'vault_craft') {
+            // Crisp mechanical-psychic snap + rising 2-note chime for copy crafting
+            this.playNoise(now, 0.045, 2600, 2.2, 0.055, out);
+            [2, 6].forEach((deg, i) => {
+              const t = now + 0.02 + i * 0.065;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = i === 0 ? 'triangle' : 'sine';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg, 2), t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.082, t + 0.01);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.28);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.30);
+            });
+            return;
+          }
+          if (type === 'vault_salvage') {
+            // Warm descending star-reclaim chime
+            [5, 2, 0].forEach((deg, i) => {
+              const t = now + i * 0.055;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'sine';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg, 2), t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.065, t + 0.01);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.22);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.24);
+            });
+            return;
+          }
+          if (type === 'vault_purchase') {
+            // Layered tactile latch + ascending star arpeggio + airy shimmer
+            this.playNoise(now, 0.05, 3100, 1.9, 0.06, out);
+            const sub = this.ctx.createOscillator();
+            const subG = this.ctx.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(140, now);
+            sub.frequency.exponentialRampToValueAtTime(68, now + 0.14);
+            subG.gain.setValueAtTime(0.095, now);
+            subG.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+            sub.connect(subG); subG.connect(out);
+            this.cleanupOnEnd(sub, [sub, subG]);
+            sub.start(now); sub.stop(now + 0.18);
+            [0, 2, 4, 7, 9].forEach((deg, i) => {
+              const t = now + 0.03 + i * 0.055;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = i % 2 === 0 ? 'triangle' : 'sine';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg % 7, 1 + Math.floor(deg / 7)), t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.088, t + 0.014);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.42);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.45);
+            });
+            return;
+          }
+          if (type === 'vault_bundle_reveal') {
+            // Grand AAA pack-opening fanfare: deep sub-swell + cascading crystalline chord + sparkle tail
+            this.playNoise(now, 0.18, 2200, 1.2, 0.085, out);
+            const sub = this.ctx.createOscillator();
+            const subG = this.ctx.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(92, now);
+            sub.frequency.exponentialRampToValueAtTime(138, now + 0.22);
+            sub.frequency.exponentialRampToValueAtTime(64, now + 0.55);
+            subG.gain.setValueAtTime(0.001, now);
+            subG.gain.linearRampToValueAtTime(0.14, now + 0.08);
+            subG.gain.exponentialRampToValueAtTime(0.0008, now + 0.58);
+            sub.connect(subG); subG.connect(out);
+            this.cleanupOnEnd(sub, [sub, subG]);
+            sub.start(now); sub.stop(now + 0.60);
+            [0, 2, 4, 6, 7, 9, 11, 14].forEach((deg, i) => {
+              const t = now + 0.05 + i * 0.058;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = i >= 5 ? 'sine' : 'triangle';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg % 7, 1 + Math.floor(deg / 7)), t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.095, t + 0.018);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.68);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.72);
+            });
+            return;
+          }
+          if (type === 'vault_forge') {
+            // Psychic anvil impact + resonant harmonic bloom for Design Lab blueprint forging
+            this.playNoise(now, 0.11, 3400, 1.8, 0.11, out);
+            const anvil = this.ctx.createOscillator();
+            const anvilG = this.ctx.createGain();
+            anvil.type = 'triangle';
+            anvil.frequency.setValueAtTime(220, now);
+            anvil.frequency.exponentialRampToValueAtTime(84, now + 0.20);
+            anvilG.gain.setValueAtTime(0.14, now);
+            anvilG.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+            anvil.connect(anvilG); anvilG.connect(out);
+            this.cleanupOnEnd(anvil, [anvil, anvilG]);
+            anvil.start(now); anvil.stop(now + 0.24);
+            [0, 4, 7, 11, 14].forEach((deg, i) => {
+              const t = now + 0.04 + i * 0.06;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'sine';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg % 7, 1 + Math.floor(deg / 7)), t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.088, t + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.58);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.62);
+            });
+            return;
+          }
           if (type === 'ascension_burst') {
             // Grand resonant harmonic swell + 8-stone cascading shimmer
             [0, 2, 4, 7, 9, 11, 12, 14].forEach((deg, i) => {

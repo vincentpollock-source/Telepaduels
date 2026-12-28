@@ -7904,7 +7904,7 @@
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-cyan-500/10 border border-cyan-400/40 space-y-2 text-sm sm:text-base">
               <div class="text-lg sm:text-xl font-extrabold text-cyan-300">36-Blueprint Overhaul &amp; Advanced Rules</div>
-              <p><b>Campaign Difficulties &amp; Unlocks:</b> Clear <b>Normal</b> Rank 1–8 Gatekeepers to unlock Batch 1 (8 cards) &amp; <b>Hard</b> Campaign (1.5× ★). Clear <b>Hard</b> Rank 1–8 to unlock Batch 2 (8 cards) &amp; <b>Extreme</b> Campaign (2.25× ★). Clear <b>Extreme</b> Rank 1–8 to unlock Batch 3 (8 cards) &amp; the Extreme Conqueror badge. All 24 new cards are also available in the <b>Star Vault</b> and unlock their atomic abilities in the <b>Design Lab</b>.</p>
+              <p><b>Campaign Difficulties &amp; Unlocks:</b> Clear <b>Normal</b> Rank 1–8 Gatekeepers to unlock the <b>Aether Vanguard</b> set (8 cards) &amp; <b>Hard</b> Campaign (1.5× ★). Clear <b>Hard</b> Rank 1–8 to unlock the <b>Psionic Conduit</b> set (8 cards) &amp; <b>Extreme</b> Campaign (2.25× ★). Clear <b>Extreme</b> Rank 1–8 to unlock the <b>Event Horizon</b> set (8 cards) &amp; the Extreme Conqueror badge. All 24 new cards are also available in the <b>Star Vault</b> and unlock their atomic abilities in the <b>Design Lab</b>.</p>
               <p><b>Effective Armor Aura Cap &amp; Sunder:</b> Armor auras like <i>Aegis Bastion</i> grant +1 effective Armor without mutating base stats and cap at <b>2 total Armor</b>. <i>Sunder Plating</i> strips 1 effective Armor (or −1d4 DEF, min 1, if target has 0 Armor) for the rest of the round.</p>
               <p><b>Displacement &amp; Gravitic Anchor:</b> Pulls (<i>Tractor Surge</i>, <i>Event Horizon</i>) and pushes (<i>Polarity Eject</i>) move platforms 1 tile along the shortest legal axis (moving a mounted Hero along with them). <i>Gravitic Anchor</i> makes its bearer and adjacent allies immune to enemy displacement. Ejected Blue Stones from <i>Polarity Eject</i> return to the opponent's <b>Energy Bank</b> (preserving the 18-token closed loop); ejected Grey Stones return to their Stone Bank.</p>
               <p><b>Reactions, Reaction Locks, 0-Action &amp; Bonus Action Cap:</b> <i>Cataclysm Core</i> deals 2 true damage in a 2×2 zone and sets a <b>Reaction Lock</b> for the turn (disabling Defend, Reactive Plating, Aegis Overdrive, and <i>Refraction Catch</i>). <b>0-Action</b> abilities (<i>Conduit Boost</i>, <i>Event Horizon</i>) do not spend a platform action. Every platform is strictly capped at <b>1 bonus action per round</b> (shared between <i>Hangar Launch</i> and <i>Conduit Boost</i>). <i>Hangar Launch</i> requires an adjacent Circle or Square with at least one legal Move or Attack, which must immediately execute a <b>0 EP</b> Move or Attack to end the turn.</p>
@@ -8508,9 +8508,9 @@
       ];
 
       const TOURNAMENT_TIER_DEFS = [
-        { id: 'tier1', name: 'Classic Cup', tierLabel: 'Bracket 1 (Base+B1)', poolDesc: 'Easy & Medium Rivals (Classic / Batch 1 Meta)', format: '8-Bot Single Elimination', unlockReq: 'Unlocked by default', nextTier: 'tier2', color: 'cyan' },
-        { id: 'tier2', name: 'Vanguard Relay Circuit', tierLabel: 'Bracket 2 (B1+B2)', poolDesc: 'Hard & Extreme Rivals (Tactical Relay Meta)', format: '8-Bot Single Elimination', unlockReq: 'Win Classic Cup to unlock', nextTier: 'tier3', color: 'amber' },
-        { id: 'tier3', name: 'Apex Grandmaster Championship', tierLabel: 'Bracket 3 (Full 36)', poolDesc: 'Master, Overlord & Grandmaster (Full 36-Card Meta)', format: '8-Bot Single Elimination', unlockReq: 'Win Vanguard Relay Circuit to unlock', nextTier: null, color: 'fuchsia' }
+        { id: 'tier1', name: 'Classic Cup', tierLabel: 'Bracket 1 (Core + Aether)', poolDesc: 'Easy & Medium Rivals (Core / Aether Vanguard Meta)', format: '8-Bot Single Elimination', unlockReq: 'Unlocked by default', nextTier: 'tier2', color: 'cyan' },
+        { id: 'tier2', name: 'Vanguard Relay Circuit', tierLabel: 'Bracket 2 (Aether + Conduit)', poolDesc: 'Hard & Extreme Rivals (Psionic Conduit Meta)', format: '8-Bot Single Elimination', unlockReq: 'Win Classic Cup to unlock', nextTier: 'tier3', color: 'amber' },
+        { id: 'tier3', name: 'Apex Grandmaster Championship', tierLabel: 'Bracket 3 (Event Horizon • Full 36)', poolDesc: 'Master, Overlord & Grandmaster (Full 36-Card Event Horizon Meta)', format: '8-Bot Single Elimination', unlockReq: 'Win Vanguard Relay Circuit to unlock', nextTier: null, color: 'fuchsia' }
       ];
 
       const renderCampaignView = () => {
@@ -11739,41 +11739,185 @@
         { id: 'event_horizon', bpMap: 'singularity_ark', req: 'Unlock Singularity Ark', name: 'Event Horizon', mod: 3, apex: true, cat: 'apex', desc: '0-Action (4 EP, 1/Rd): Pulls all enemies within 2 closer (closest first).' },
         { id: 'cataclysm_core', bpMap: 'omega_behemoth', req: 'Unlock Omega Behemoth', name: 'Cataclysm Core', mod: 3, apex: true, cat: 'apex', desc: 'Active (4 EP, 1/Rd): 2×2 zone for 2 true dmg & locks Reactions this turn.' }
       ];
+      const VAULT_CONFIRM_THRESHOLD = 6; // Purchases strictly over 6★ require confirmation
+      const VAULT_SETS = {
+        1: { name: 'Aether Vanguard', short: 'Aether Vanguard', tier: 'tier-vanguard', subtitle: 'Set I • Kinetic & Phase Assault' },
+        2: { name: 'Psionic Conduit', short: 'Psionic Conduit', tier: 'tier-conduit', subtitle: 'Set II • Relay & Carrier Command' },
+        3: { name: 'Event Horizon', short: 'Event Horizon', tier: 'tier-horizon', subtitle: 'Set III • Gravity & Apex Singularity' }
+      };
+
       const VAULT_ITEMS = [
-        { id: 'std_blank', name: 'Standard Blank Card', cost: 6, tag: 'Lab Chassis', desc: 'Forge 1 custom blueprint (Tier 0–3 abilities).', apply: p => { p.unlocks.blankCards.standard += 1; } },
-        { id: 'apex_blank', name: 'Apex Blank Card', cost: 20, tag: 'Apex Chassis', desc: 'Forge 1 custom blueprint with Tier 4 Boss abilities.', apply: p => { p.unlocks.blankCards.apex += 1; } },
-        { id: 'bundle_3', name: 'Architect 3-Pack', cost: 15, tag: 'Bundle', desc: '3× Standard Blank Cards (save 3★).', apply: p => { p.unlocks.blankCards.standard += 3; } },
-        { id: 'pb_volt', name: 'Volt Striker (5★)', cost: 10, tag: 'Pre-Built Square', desc: 'Ready-made blitz Square (HP4 MV2 RNG1 ATK4+0 DEF3). Grants +1 copy.', apply: p => addCustomUnique(p, { id: 'vault_volt_striker', abilityId: 'shock_vanguard', abilityIds: ['blitz_maneuver'], name: 'Volt Striker (Square)', stars: 5, shape: 'square', hp: 4, move: 2, range: 1, atk: 4, atkBonus: 0, def: 3, ability: 'Blitz Maneuver (Active 2 EP): Move up to Move stat and immediately attack.' }) },
-        { id: 'pb_titan', name: 'Titan Bastion (8★)', cost: 16, tag: 'Pre-Built Rect', desc: 'Heavy tank Rectangle (HP8 MV1 RNG2 ATK5+0 DEF8, Armor 1). Grants +1 copy.', apply: p => addCustomUnique(p, { id: 'vault_titan_bastion', abilityId: null, abilityIds: ['heavy_plating'], name: 'Titan Bastion (Rectangle)', stars: 8, shape: 'rect', hp: 8, move: 1, range: 2, atk: 5, atkBonus: 0, def: 8, armor: 1, ability: 'Heavy Plating (Passive): Reduces incoming damage by 1 (min 0).' }) },
-        { id: 'pb_vector', name: 'Vector Optic (4★)', cost: 8, tag: 'Pre-Built Circle', desc: 'Ranged Circle sniper (HP2 MV2 RNG2 ATK4+0 DEF1). Grants +1 copy.', apply: p => addCustomUnique(p, { id: 'vault_vector_optic', abilityId: 'longshot', abilityIds: ['focal_flare'], name: 'Vector Optic (Circle)', stars: 4, shape: 'circle', hp: 2, move: 2, range: 2, atk: 4, atkBonus: 0, def: 1, ability: 'Focal Flare (2 EP, Auto-Attack): Reroll 1 blank die (1–2) if rolled.' }) },
-        // Batch Supply Bundles (with duplicate-star refund for already unlocked blueprints)
-        { id: 'bundle_b1_vanguard', name: 'Batch 1 Vanguard Pack', cost: 28, tag: 'Batch 1 Bundle', desc: 'Unlocks all 8 Batch 1 blueprints + starter copies. Refunds 2★ per already-owned blueprint.', apply: p => unlockVaultBundle(p, ['conduit_wisp','prism_weaver','chrono_skiff','arc_harrier','bastion_pylon','volt_skirmisher','rift_artillery','astral_citadel'], 2) },
-        { id: 'bundle_b2_relay', name: 'Batch 2 Tactical Relay Pack', cost: 40, tag: 'Batch 2 Bundle', desc: 'Unlocks all 8 Batch 2 blueprints + starter copies. Refunds 3★ per already-owned blueprint.', apply: p => unlockVaultBundle(p, ['pulse_relay','siphon_mote','relay_beacon','null_beacon','pulse_medic','bastion_breaker','rampart_carrier','monolith_carrier'], 3) },
-        { id: 'bundle_b3_apex', name: 'Batch 3 Apex Singularity Pack', cost: 56, tag: 'Batch 3 Bundle', desc: 'Unlocks all 8 Batch 3 blueprints + starter copies. Refunds 4★ per already-owned blueprint.', apply: p => unlockVaultBundle(p, ['prism_intercept','grav_puller','mag_warden','overclock_forge','orbit_shredder','vortex_cruiser','singularity_ark','omega_behemoth'], 4) },
-        // Direct Star Vault Unlocks (Batch 1–3 highlights)
-        { id: 'unlock_conduit_wisp', name: 'Unlock: Conduit Wisp (1★)', cost: 4, tag: 'Batch 1 Unlock', desc: 'Directly unlocks Conduit Wisp (+2 copies; 2★ refund if owned).', apply: p => unlockVaultBlueprint(p, 'conduit_wisp', 2, 2) },
-        { id: 'unlock_volt_skirmisher', name: 'Unlock: Volt Skirmisher (5★)', cost: 9, tag: 'Batch 1 Unlock', desc: 'Directly unlocks Volt Skirmisher (+2 copies; 4★ refund if owned).', apply: p => unlockVaultBlueprint(p, 'volt_skirmisher', 2, 4) },
-        { id: 'unlock_astral_citadel', name: 'Unlock: Astral Citadel (8★)', cost: 14, tag: 'Batch 1 Unlock', desc: 'Directly unlocks Astral Citadel (+1 copy; 6★ refund if owned).', apply: p => unlockVaultBlueprint(p, 'astral_citadel', 1, 6) },
-        { id: 'unlock_pulse_medic', name: 'Unlock: Pulse Medic (4★)', cost: 9, tag: 'Batch 2 Unlock', desc: 'Directly unlocks Pulse Medic (+2 copies; 4★ refund if owned).', apply: p => unlockVaultBlueprint(p, 'pulse_medic', 2, 4) },
-        { id: 'unlock_monolith_carrier', name: 'Unlock: Monolith Carrier (6★)', cost: 13, tag: 'Batch 2 Unlock', desc: 'Directly unlocks Monolith Carrier (+1 copy; 5★ refund if owned).', apply: p => unlockVaultBlueprint(p, 'monolith_carrier', 1, 5) },
-        { id: 'unlock_overclock_forge', name: 'Unlock: Overclock Forge (6★)', cost: 14, tag: 'Batch 3 Unlock', desc: 'Directly unlocks Overclock Forge (+2 copies; 6★ refund if owned).', apply: p => unlockVaultBlueprint(p, 'overclock_forge', 2, 6) },
-        { id: 'unlock_singularity_ark', name: 'Unlock: Singularity Ark (9★)', cost: 18, tag: 'Batch 3 Unlock', desc: 'Directly unlocks Singularity Ark (+1 copy; 8★ refund if owned).', apply: p => unlockVaultBlueprint(p, 'singularity_ark', 1, 8) },
-        { id: 'unlock_omega_behemoth', name: 'Unlock: Omega Behemoth (9★)', cost: 18, tag: 'Batch 3 Unlock', desc: 'Directly unlocks Omega Behemoth (+1 copy; 8★ refund if owned).', apply: p => unlockVaultBlueprint(p, 'omega_behemoth', 1, 8) }
+        // Featured Expansion Arsenals (Sets I–III)
+        {
+          id: 'bundle_b1_vanguard', name: 'Aether Vanguard Arsenal', cost: 28, tag: 'Set I Arsenal', category: 'packs', tier: 'tier-vanguard', featured: true,
+          bpIds: ['conduit_wisp','prism_weaver','chrono_skiff','arc_harrier','bastion_pylon','volt_skirmisher','rift_artillery','astral_citadel'],
+          dupRefundPerOwned: 2,
+          desc: 'Unlocks all 8 Aether Vanguard blueprints + starter copies. Refunds 2★ per already-owned blueprint.',
+          apply: p => unlockVaultBundle(p, ['conduit_wisp','prism_weaver','chrono_skiff','arc_harrier','bastion_pylon','volt_skirmisher','rift_artillery','astral_citadel'], 2)
+        },
+        {
+          id: 'bundle_b2_relay', name: 'Psionic Conduit Command Pack', cost: 40, tag: 'Set II Arsenal', category: 'packs', tier: 'tier-conduit', featured: true,
+          bpIds: ['pulse_relay','siphon_mote','relay_beacon','null_beacon','pulse_medic','bastion_breaker','rampart_carrier','monolith_carrier'],
+          dupRefundPerOwned: 3,
+          desc: 'Unlocks all 8 Psionic Conduit blueprints + starter copies. Refunds 3★ per already-owned blueprint.',
+          apply: p => unlockVaultBundle(p, ['pulse_relay','siphon_mote','relay_beacon','null_beacon','pulse_medic','bastion_breaker','rampart_carrier','monolith_carrier'], 3)
+        },
+        {
+          id: 'bundle_b3_apex', name: 'Event Horizon Singularity Pack', cost: 56, tag: 'Set III Arsenal', category: 'packs', tier: 'tier-horizon', featured: true,
+          bpIds: ['prism_intercept','grav_puller','mag_warden','overclock_forge','orbit_shredder','vortex_cruiser','singularity_ark','omega_behemoth'],
+          dupRefundPerOwned: 4,
+          desc: 'Unlocks all 8 Event Horizon blueprints + starter copies. Refunds 4★ per already-owned blueprint.',
+          apply: p => unlockVaultBundle(p, ['prism_intercept','grav_puller','mag_warden','overclock_forge','orbit_shredder','vortex_cruiser','singularity_ark','omega_behemoth'], 4)
+        },
+        // Lab Chassis & Blank Cards
+        {
+          id: 'std_blank', name: 'Standard Blank Card', cost: 6, tag: 'Lab Chassis', category: 'chassis', tier: 'tier-chassis', chassisKind: 'standard', qtyGrant: 1,
+          desc: 'Forge 1 custom blueprint in the Design Lab (Tier 0–3 abilities).',
+          apply: p => { p.unlocks.blankCards.standard += 1; return { kind: 'chassis', summary: '+1 Standard Blank Card added to your Design Lab', detail: `You now hold ${p.unlocks.blankCards.standard} Standard Blank Card${p.unlocks.blankCards.standard === 1 ? '' : 's'}.`, refund: 0, ctaTab: 'lab', ctaLabel: 'Open Design Lab →' }; }
+        },
+        {
+          id: 'bundle_3', name: 'Architect 3-Pack', cost: 15, tag: 'Chassis Bundle', category: 'chassis', tier: 'tier-chassis', chassisKind: 'bundle3', qtyGrant: 3,
+          desc: '3× Standard Blank Cards for the Design Lab (save 3★ vs. buying individually).',
+          apply: p => { p.unlocks.blankCards.standard += 3; return { kind: 'chassis', summary: '+3 Standard Blank Cards added to your Design Lab', detail: `Saved 3★! You now hold ${p.unlocks.blankCards.standard} Standard Blank Cards.`, refund: 0, ctaTab: 'lab', ctaLabel: 'Open Design Lab →' }; }
+        },
+        {
+          id: 'apex_blank', name: 'Apex Blank Card', cost: 20, tag: 'Apex Chassis', category: 'chassis', tier: 'tier-horizon', chassisKind: 'apex', qtyGrant: 1,
+          desc: 'Forge 1 custom blueprint equipped with Tier 4 Boss & Singularity abilities.',
+          apply: p => { p.unlocks.blankCards.apex += 1; return { kind: 'chassis', summary: '+1 Apex Blank Card added to your Design Lab', detail: `Ready for Tier 4 Boss forging (${p.unlocks.blankCards.apex} Apex Blank held).`, refund: 0, ctaTab: 'lab', ctaLabel: 'Forge Apex Unit →' }; }
+        },
+        // Pre-Built Combat Units
+        {
+          id: 'pb_vector', name: 'Vector Optic (4★)', cost: 8, tag: 'Pre-Built Circle', category: 'prebuilt', tier: 'tier-prebuilt',
+          preBuilt: { id: 'vault_vector_optic', abilityId: 'longshot', abilityIds: ['focal_flare'], name: 'Vector Optic (Circle)', stars: 4, shape: 'circle', hp: 2, move: 2, range: 2, atk: 4, atkBonus: 0, def: 1, ability: 'Focal Flare (2 EP, Auto-Attack): Reroll 1 blank die (1–2) if rolled.' },
+          desc: 'Ranged Circle sniper with Focal Flare precision rerolls. Grants +1 playable copy.',
+          apply: p => addCustomUnique(p, { id: 'vault_vector_optic', abilityId: 'longshot', abilityIds: ['focal_flare'], name: 'Vector Optic (Circle)', stars: 4, shape: 'circle', hp: 2, move: 2, range: 2, atk: 4, atkBonus: 0, def: 1, ability: 'Focal Flare (2 EP, Auto-Attack): Reroll 1 blank die (1–2) if rolled.' })
+        },
+        {
+          id: 'pb_volt', name: 'Volt Striker (5★)', cost: 10, tag: 'Pre-Built Square', category: 'prebuilt', tier: 'tier-prebuilt',
+          preBuilt: { id: 'vault_volt_striker', abilityId: 'shock_vanguard', abilityIds: ['blitz_maneuver'], name: 'Volt Striker (Square)', stars: 5, shape: 'square', hp: 4, move: 2, range: 1, atk: 4, atkBonus: 0, def: 3, ability: 'Blitz Maneuver (Active 2 EP): Move up to Move stat and immediately attack.' },
+          desc: 'Ready-made blitz Square with Blitz Maneuver strike-on-move. Grants +1 playable copy.',
+          apply: p => addCustomUnique(p, { id: 'vault_volt_striker', abilityId: 'shock_vanguard', abilityIds: ['blitz_maneuver'], name: 'Volt Striker (Square)', stars: 5, shape: 'square', hp: 4, move: 2, range: 1, atk: 4, atkBonus: 0, def: 3, ability: 'Blitz Maneuver (Active 2 EP): Move up to Move stat and immediately attack.' })
+        },
+        {
+          id: 'pb_titan', name: 'Titan Bastion (8★)', cost: 16, tag: 'Pre-Built Rect', category: 'prebuilt', tier: 'tier-prebuilt',
+          preBuilt: { id: 'vault_titan_bastion', abilityId: 'dreadnought', abilityIds: ['heavy_plating'], name: 'Titan Bastion (Rectangle)', stars: 8, shape: 'rect', hp: 8, move: 1, range: 2, atk: 5, atkBonus: 0, def: 8, armor: 1, ability: 'Heavy Plating (Passive): Reduces incoming damage by 1 (min 0).' },
+          desc: 'Armored juggernaut Rectangle with Heavy Plating (Armor 1). Grants +1 playable copy.',
+          apply: p => addCustomUnique(p, { id: 'vault_titan_bastion', abilityId: null, abilityIds: ['heavy_plating'], name: 'Titan Bastion (Rectangle)', stars: 8, shape: 'rect', hp: 8, move: 1, range: 2, atk: 5, atkBonus: 0, def: 8, armor: 1, ability: 'Heavy Plating (Passive): Reduces incoming damage by 1 (min 0).' })
+        },
+        // Direct Star Vault Blueprint Unlocks (Aether Vanguard, Psionic Conduit, Event Horizon)
+        { id: 'unlock_conduit_wisp', name: 'Conduit Wisp (1★)', cost: 4, tag: 'Aether Vanguard', category: 'blueprints', tier: 'tier-vanguard', bpId: 'conduit_wisp', copies: 2, dupRefund: 2, desc: 'Unlocks Conduit Wisp + 2 starter copies (2★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'conduit_wisp', 2, 2) },
+        { id: 'unlock_volt_skirmisher', name: 'Volt Skirmisher (5★)', cost: 9, tag: 'Aether Vanguard', category: 'blueprints', tier: 'tier-vanguard', bpId: 'volt_skirmisher', copies: 2, dupRefund: 4, desc: 'Unlocks Volt Skirmisher + 2 starter copies (4★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'volt_skirmisher', 2, 4) },
+        { id: 'unlock_astral_citadel', name: 'Astral Citadel (8★)', cost: 14, tag: 'Aether Vanguard', category: 'blueprints', tier: 'tier-vanguard', bpId: 'astral_citadel', copies: 1, dupRefund: 6, desc: 'Unlocks Astral Citadel + 1 starter copy (6★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'astral_citadel', 1, 6) },
+        { id: 'unlock_pulse_medic', name: 'Pulse Medic (4★)', cost: 9, tag: 'Psionic Conduit', category: 'blueprints', tier: 'tier-conduit', bpId: 'pulse_medic', copies: 2, dupRefund: 4, desc: 'Unlocks Pulse Medic + 2 starter copies (4★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'pulse_medic', 2, 4) },
+        { id: 'unlock_monolith_carrier', name: 'Monolith Carrier (6★)', cost: 13, tag: 'Psionic Conduit', category: 'blueprints', tier: 'tier-conduit', bpId: 'monolith_carrier', copies: 1, dupRefund: 5, desc: 'Unlocks Monolith Carrier + 1 starter copy (5★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'monolith_carrier', 1, 5) },
+        { id: 'unlock_overclock_forge', name: 'Overclock Forge (6★)', cost: 14, tag: 'Event Horizon', category: 'blueprints', tier: 'tier-horizon', bpId: 'overclock_forge', copies: 2, dupRefund: 6, desc: 'Unlocks Overclock Forge + 2 starter copies (6★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'overclock_forge', 2, 6) },
+        { id: 'unlock_singularity_ark', name: 'Singularity Ark (9★)', cost: 18, tag: 'Event Horizon', category: 'blueprints', tier: 'tier-horizon', bpId: 'singularity_ark', copies: 1, dupRefund: 8, desc: 'Unlocks Singularity Ark + 1 starter copy (8★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'singularity_ark', 1, 8) },
+        { id: 'unlock_omega_behemoth', name: 'Omega Behemoth (9★)', cost: 18, tag: 'Event Horizon', category: 'blueprints', tier: 'tier-horizon', bpId: 'omega_behemoth', copies: 1, dupRefund: 8, desc: 'Unlocks Omega Behemoth + 1 starter copy (8★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'omega_behemoth', 1, 8) }
       ];
+
+      function playVaultSfx(kind) {
+        try {
+          if (typeof SFX !== 'undefined' && SFX && typeof SFX.play === 'function') SFX.play(kind);
+        } catch (e) {}
+      }
+
+      function spawnFloatPop(anchorEl, text, tone = 'gold') {
+        try {
+          const pop = document.createElement('div');
+          pop.className = `td-float-pop ${tone}`;
+          pop.textContent = text;
+          let x = window.innerWidth / 2;
+          let y = window.innerHeight / 2;
+          if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
+            const r = anchorEl.getBoundingClientRect();
+            x = r.left + r.width / 2;
+            y = r.top + 4;
+          }
+          pop.style.left = `${Math.round(x)}px`;
+          pop.style.top = `${Math.round(y)}px`;
+          document.body.appendChild(pop);
+          setTimeout(() => pop.remove(), 900);
+        } catch (e) {}
+      }
+
+      function animateStarBank(fromVal, toVal) {
+        const navEl = document.getElementById('tdLabBanked');
+        const heroEl = document.getElementById('tdVaultHeroStars');
+        const targets = [navEl, heroEl].filter(Boolean);
+        targets.forEach(el => {
+          const box = el.closest('.td-lab-pill, .aaa-vault-stat-box') || el;
+          box.classList.remove('td-star-bump');
+          void box.offsetWidth;
+          box.classList.add('td-star-bump');
+        });
+        const start = Number(fromVal) || 0;
+        const end = Number(toVal) || 0;
+        if (start === end) return;
+        const dur = 360;
+        const t0 = performance.now();
+        const step = (now) => {
+          const t = Math.min(1, (now - t0) / dur);
+          const ease = 1 - Math.pow(1 - t, 3);
+          const cur = Math.round(start + (end - start) * ease);
+          if (navEl) navEl.textContent = String(cur);
+          if (heroEl) heroEl.textContent = `★ ${cur}`;
+          if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+
+      function getVaultItemSvg(it, bpMap) {
+        if (it.bpId && typeof window.tdGetBlueprintSVG === 'function') {
+          const bp = bpMap.get(it.bpId);
+          if (bp) return window.tdGetBlueprintSVG({ bpId: bp.id, shape: bp.shape, abilityId: bp.id, abilityIds: bp.abilityIds }, it.tier === 'tier-horizon' ? 2 : 1);
+        }
+        if (it.preBuilt && typeof window.tdGetBlueprintSVG === 'function') {
+          const pb = it.preBuilt;
+          return window.tdGetBlueprintSVG({ bpId: pb.abilityId || pb.id, shape: pb.shape, abilityId: pb.abilityId, abilityIds: pb.abilityIds }, 1);
+        }
+        if (it.chassisKind === 'apex') {
+          return `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="rgba(217,70,239,0.22)" stroke="#e879f9" stroke-width="1.8"/><polygon points="12,6.5 16.5,12 12,17.5 7.5,12" fill="#f0abfc" fill-opacity="0.85"/></svg>`;
+        }
+        if (it.chassisKind === 'bundle3') {
+          return `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="11" height="14" rx="2" fill="rgba(34,211,238,0.14)" stroke="#38bdf8" stroke-width="1.4"/><rect x="6.5" y="4.5" width="11" height="14" rx="2" fill="rgba(34,211,238,0.22)" stroke="#67e8f9" stroke-width="1.5"/><rect x="10" y="3" width="11" height="14" rx="2" fill="rgba(15,23,42,0.95)" stroke="#fde68a" stroke-width="1.7"/><path d="M15.5 7.5V12.5M13 10H18" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+        }
+        return `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="rgba(34,211,238,0.16)" stroke="#67e8f9" stroke-width="1.8"/><path d="M12 8.5V15.5M8.5 12H15.5" stroke="#fde68a" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+      }
 
       function unlockVaultBlueprint(prog, bpId, copies = 1, dupRefund = 2) {
         if (!prog.unlocks) prog.unlocks = {};
         if (!Array.isArray(prog.unlocks.ownedBlueprints)) prog.unlocks.ownedBlueprints = [...(SaveManager.BASE_BLUEPRINT_IDS || [])];
         if (!prog.collection || typeof prog.collection !== 'object') prog.collection = { ...SaveManager.STARTER_COLLECTION };
+        const bp = BLUEPRINTS.find(x => x.id === bpId);
         const alreadyOwned = prog.unlocks.ownedBlueprints.includes(bpId);
         if (alreadyOwned) {
           prog.economy.bankedStars += dupRefund;
           prog.collection[bpId] = Math.max(0, Math.floor(prog.collection[bpId] || 0)) + 1;
-          toast(`Duplicate unlock refunded +${dupRefund}★ & +1 copy!`);
-        } else {
-          prog.unlocks.ownedBlueprints.push(bpId);
-          prog.collection[bpId] = Math.max(copies, Math.floor(prog.collection[bpId] || 0));
+          return {
+            kind: 'duplicate',
+            bp,
+            copiesAdded: 1,
+            totalOwned: prog.collection[bpId],
+            refund: dupRefund,
+            summary: `+1 Copy of ${bp ? bp.name : bpId} + ${dupRefund}★ Duplicate Refund`,
+            detail: `You already unlocked this blueprint, so you received +1 extra copy (${prog.collection[bpId]} owned) and ${dupRefund}★ back!`,
+            ctaTab: 'deck',
+            ctaLabel: 'Open Deck Builder →'
+          };
         }
+        prog.unlocks.ownedBlueprints.push(bpId);
+        prog.collection[bpId] = Math.max(copies, Math.floor(prog.collection[bpId] || 0));
+        return {
+          kind: 'blueprint',
+          bp,
+          copiesAdded: copies,
+          totalOwned: prog.collection[bpId],
+          refund: 0,
+          summary: `Blueprint Unlocked + ${copies} Starter ${copies === 1 ? 'Copy' : 'Copies'}`,
+          detail: `${bp ? bp.name : bpId} is now unlocked for Deck Building and its ability is unlocked in the Design Lab!`,
+          ctaTab: 'deck',
+          ctaLabel: 'Add to Deck →'
+        };
       }
 
       function unlockVaultBundle(prog, bpIds, dupRefundPerOwned = 2) {
@@ -11781,28 +11925,54 @@
         if (!Array.isArray(prog.unlocks.ownedBlueprints)) prog.unlocks.ownedBlueprints = [...(SaveManager.BASE_BLUEPRINT_IDS || [])];
         if (!prog.collection || typeof prog.collection !== 'object') prog.collection = { ...SaveManager.STARTER_COLLECTION };
         const bpMap = new Map(BLUEPRINTS.map(x => [x.id, x]));
-        let refund = 0, newlyUnlocked = 0;
+        let refund = 0, newlyUnlocked = 0, dupCount = 0;
+        const revealed = [];
         for (const bpId of bpIds) {
           const bp = bpMap.get(bpId);
           const copies = bp && bp.shape === 'rect' ? 1 : 2;
           if (prog.unlocks.ownedBlueprints.includes(bpId)) {
             refund += dupRefundPerOwned;
+            dupCount++;
             prog.collection[bpId] = Math.max(0, Math.floor(prog.collection[bpId] || 0)) + 1;
+            revealed.push({ bp, isNew: false, copiesAdded: 1, refund: dupRefundPerOwned, totalOwned: prog.collection[bpId] });
           } else {
             prog.unlocks.ownedBlueprints.push(bpId);
             prog.collection[bpId] = Math.max(copies, Math.floor(prog.collection[bpId] || 0));
             newlyUnlocked++;
+            revealed.push({ bp, isNew: true, copiesAdded: copies, refund: 0, totalOwned: prog.collection[bpId] });
           }
         }
         if (refund > 0) prog.economy.bankedStars += refund;
-        toast(`Pack opened: ${newlyUnlocked} unlocked${refund > 0 ? ` (+${refund}★ duplicate refund)` : ''}!`);
+        return {
+          kind: 'pack',
+          revealed,
+          newlyUnlocked,
+          dupCount,
+          refund,
+          summary: `${newlyUnlocked} New Blueprint${newlyUnlocked === 1 ? '' : 's'} Unlocked${dupCount > 0 ? ` • ${dupCount} Duplicate Cop${dupCount === 1 ? 'y' : 'ies'}` : ''}`,
+          detail: refund > 0 ? `Duplicate protection refunded +${refund}★ directly back to your Star Bank!` : 'All 8 set blueprints and their atomic Design Lab abilities are now unlocked!',
+          ctaTab: 'deck',
+          ctaLabel: 'Build with New Set →'
+        };
       }
 
       function addCustomUnique(prog, bp) {
         if (!Array.isArray(prog.customBlueprints)) prog.customBlueprints = [];
-        if (!prog.customBlueprints.some(x => x.id === bp.id)) prog.customBlueprints.unshift(bp);
+        const existed = prog.customBlueprints.some(x => x.id === bp.id);
+        if (!existed) prog.customBlueprints.unshift(bp);
         if (!prog.collection || typeof prog.collection !== 'object') prog.collection = { ...SaveManager.STARTER_COLLECTION };
         prog.collection[bp.id] = Math.max(0, Math.floor(prog.collection[bp.id] || 0)) + 1;
+        return {
+          kind: 'prebuilt',
+          bp,
+          copiesAdded: 1,
+          totalOwned: prog.collection[bp.id],
+          refund: 0,
+          summary: existed ? `+1 Extra Copy Added (${prog.collection[bp.id]} Owned)` : `Pre-Built Unit Acquired (+1 Copy)`,
+          detail: `${bp.name} is ready for immediate deployment in your 99★ Deck Builder.`,
+          ctaTab: 'deck',
+          ctaLabel: 'Equip in Deck Builder →'
+        };
       }
 
       const STAT_PREFIX_POOLS = {
@@ -12226,31 +12396,414 @@
         if (rrBtn) rrBtn.onclick = () => { ui.nameVariant = (ui.nameVariant || 0) + 1; renderAll(); };
       }
 
-      function renderVault(p) {
-        document.getElementById('tdVaultGrid').innerHTML = VAULT_ITEMS.map(it => {
-          const ok = p.economy.bankedStars >= it.cost;
-          return `<div class="aaa-vault-card ${ok ? 'can-buy' : ''}">
-            <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px;">
-                <span class="aaa-vault-tag">${it.tag}</span>
-                <span class="aaa-vault-price">${it.cost}★</span>
+      function buildSparksHtml(tier) {
+        const palette = tier === 'tier-horizon'
+          ? ['#f0abfc', '#e879f9', '#fde68a', '#67e8f9']
+          : tier === 'tier-vanguard'
+            ? ['#6ee7b7', '#34d399', '#fde68a', '#67e8f9']
+            : ['#fde68a', '#fbbf24', '#67e8f9', '#f8fafc'];
+        let html = '';
+        for (let i = 0; i < 14; i++) {
+          const ang = Math.round((360 / 14) * i + (i % 2 ? 9 : -6));
+          const dist = 62 + (i % 3) * 26;
+          const col = palette[i % palette.length];
+          html += `<span class="aaa-reveal-spark" style="--ang:${ang}deg;--dist:-${dist}px;--spark-col:${col};"></span>`;
+        }
+        return html;
+      }
+
+      function openVaultConfirmModal(it, p, bpMap, onConfirm) {
+        playVaultSfx('vault_confirm');
+        const bd = ensureLabDialogBackdrop();
+        const ownedSet = new Set((p.unlocks && p.unlocks.ownedBlueprints) || []);
+        const curStars = p.economy.bankedStars;
+        let estRefund = 0;
+        let previewHtml = '';
+
+        if (it.bpIds) {
+          const ownedInPack = it.bpIds.filter(id => ownedSet.has(id)).length;
+          estRefund = ownedInPack * (it.dupRefundPerOwned || 2);
+          const chips = it.bpIds.map(id => {
+            const bp = bpMap.get(id);
+            const isOwned = ownedSet.has(id);
+            const nm = bp ? bp.name.replace(/\s*\([^)]*\)/, '') : id;
+            return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:7px;font-size:10px;font-weight:800;background:${isOwned ? 'rgba(16,185,129,0.14)' : 'rgba(15,23,42,0.92)'};border:1px solid ${isOwned ? 'rgba(52,211,153,0.48)' : 'rgba(71,85,105,0.65)'};color:${isOwned ? '#6ee7b7' : '#e2e8f0'};">${escHtml(nm)} ${isOwned ? '✓' : 'NEW'}</span>`;
+          }).join('');
+          previewHtml = `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;">${chips}</div>`;
+        } else if (it.bpId) {
+          const bp = bpMap.get(it.bpId);
+          const isOwned = ownedSet.has(it.bpId);
+          if (isOwned) estRefund = it.dupRefund || 0;
+          if (bp) {
+            previewHtml = `
+              <div class="aaa-vault-stat-row" style="margin-top:10px;">
+                <span class="aaa-vault-stat-chip">HP ${bp.hp}</span>
+                <span class="aaa-vault-stat-chip">MV ${bp.move}</span>
+                <span class="aaa-vault-stat-chip">RNG ${bp.range}</span>
+                <span class="aaa-vault-stat-chip">ATK ${bp.atk}${bp.atkBonus ? `+${bp.atkBonus}` : ''}</span>
+                <span class="aaa-vault-stat-chip">DEF ${bp.def}</span>
               </div>
-              <div style="font-size:13.5px;font-weight:900;color:#f8fafc;letter-spacing:0.01em;">${it.name}</div>
-              <div style="font-size:11px;color:#94a3b8;margin-top:4px;line-height:1.35;">${it.desc}</div>
+              <div style="font-size:11px;color:#cbd5e1;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(2,6,23,0.75);border:1px solid rgba(51,65,85,0.6);line-height:1.4;">${escHtml(bp.ability)}</div>`;
+          }
+        } else if (it.preBuilt) {
+          const pb = it.preBuilt;
+          previewHtml = `
+            <div class="aaa-vault-stat-row" style="margin-top:10px;">
+              <span class="aaa-vault-stat-chip">HP ${pb.hp}</span>
+              <span class="aaa-vault-stat-chip">MV ${pb.move}</span>
+              <span class="aaa-vault-stat-chip">RNG ${pb.range}</span>
+              <span class="aaa-vault-stat-chip">ATK ${pb.atk}</span>
+              <span class="aaa-vault-stat-chip">DEF ${pb.def}</span>
+              ${pb.armor ? `<span class="aaa-vault-stat-chip">ARMOR ${pb.armor}</span>` : ''}
             </div>
-            <button type="button" class="td-buy-btn aaa-vault-buy ${ok ? 'ready' : 'locked'}" data-id="${it.id}" ${!ok ? 'disabled' : ''}>${ok ? `Unlock for ${it.cost}★` : `Need ${it.cost - p.economy.bankedStars}★ More`}</button>
-          </div>`;
-        }).join('');
-        document.querySelectorAll('.td-buy-btn').forEach(btn => btn.onclick = () => {
+            <div style="font-size:11px;color:#cbd5e1;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(2,6,23,0.75);border:1px solid rgba(51,65,85,0.6);line-height:1.4;">${escHtml(pb.ability)}</div>`;
+        }
+
+        const afterStars = curStars - it.cost + estRefund;
+        bd.innerHTML = `
+          <div class="aaa-vault-modal ${it.tier || 'tier-chassis'}">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="aaa-vault-emblem-box" style="width:54px;height:54px;">${getVaultItemSvg(it, bpMap)}</div>
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:9.5px;font-weight:900;letter-spacing:0.18em;text-transform:uppercase;color:var(--tier-tag-text,#fde68a);">Confirm Star Vault Purchase</div>
+                <h3 style="font-size:18px;font-weight:900;color:#fff;margin:2px 0 0;">${escHtml(it.name)}</h3>
+                <div style="font-size:11px;color:#94a3b8;margin-top:2px;">${escHtml(it.tag)} &bull; Cost: <strong style="color:#fde68a;">${it.cost}★</strong></div>
+              </div>
+            </div>
+            <p style="font-size:12px;color:#cbd5e1;line-height:1.45;margin:10px 0 0;">${escHtml(it.desc)}</p>
+            ${previewHtml}
+            <div class="aaa-vault-ledger">
+              <div class="aaa-vault-ledger-col">
+                <div class="aaa-vault-ledger-lbl">Current Balance</div>
+                <div class="aaa-vault-ledger-num" style="color:#fde68a;">★ ${curStars}</div>
+              </div>
+              <div style="font-size:18px;font-weight:900;color:#64748b;">→</div>
+              <div class="aaa-vault-ledger-col">
+                <div class="aaa-vault-ledger-lbl">After Purchase</div>
+                <div class="aaa-vault-ledger-num" style="color:#6ee7b7;">★ ${afterStars}</div>
+                ${estRefund > 0 ? `<div style="font-size:10px;font-weight:800;color:#67e8f9;margin-top:2px;">Includes +${estRefund}★ Refund</div>` : ''}
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1.35fr;gap:10px;">
+              <button type="button" id="tdLabDlgCancel" class="td-tactile-btn" style="padding:10px 12px;border-radius:11px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:12px;font-weight:800;cursor:pointer;">Cancel</button>
+              <button type="button" id="tdLabDlgOk" class="td-tactile-btn aaa-vault-buy ready" style="padding:10px 14px;font-size:12px;">Confirm Unlock (${it.cost}★)</button>
+            </div>
+          </div>
+        `;
+        bd.classList.remove('hidden');
+        bd.style.display = 'flex';
+        const cBtn = document.getElementById('tdLabDlgCancel');
+        const okBtn = document.getElementById('tdLabDlgOk');
+        if (cBtn) cBtn.onclick = () => { playVaultSfx('vault_tap'); closeLabDialog(); };
+        if (okBtn) {
+          okBtn.onclick = () => {
+            closeLabDialog();
+            if (typeof onConfirm === 'function') onConfirm();
+          };
+          okBtn.focus();
+        }
+      }
+
+      function openVaultRevealModal(it, receipt, bpMap, newBalance) {
+        const bd = ensureLabDialogBackdrop();
+        const isPack = receipt && receipt.kind === 'pack';
+        const tier = it.tier || 'tier-chassis';
+        const sparks = buildSparksHtml(tier);
+
+        let stageBody = '';
+        if (isPack) {
+          const cardsHtml = (receipt.revealed || []).map((entry, idx) => {
+            const bp = entry.bp;
+            const svg = bp && typeof window.tdGetBlueprintSVG === 'function'
+              ? window.tdGetBlueprintSVG({ bpId: bp.id, shape: bp.shape, abilityId: bp.id, abilityIds: bp.abilityIds }, tier === 'tier-horizon' ? 2 : 1)
+              : '';
+            const shortName = bp ? bp.name.replace(/\s*\([^)]*\)/, '') : 'Blueprint';
+            return `<div class="aaa-reveal-pack-item ${entry.isNew ? 'is-new' : 'is-dup'}" style="--stagger:${idx * 65}ms;">
+              <div style="width:40px;height:40px;">${svg}</div>
+              <div style="font-size:11px;font-weight:900;color:#f8fafc;line-height:1.2;">${escHtml(shortName)}</div>
+              <div style="font-size:9.5px;font-weight:900;color:${entry.isNew ? '#fde68a' : '#67e8f9'};">${entry.isNew ? `★ NEW (+${entry.copiesAdded})` : `+1 Copy • +${entry.refund}★`}</div>
+            </div>`;
+          }).join('');
+          stageBody = `<div class="aaa-reveal-pack-grid">${cardsHtml}</div>`;
+        } else {
+          stageBody = `<div class="aaa-reveal-hero-card">${getVaultItemSvg(it, bpMap)}</div>`;
+        }
+
+        const ctaBtn = receipt && receipt.ctaTab
+          ? `<button type="button" id="tdVaultRevealCta" class="td-tactile-btn" style="padding:10px 14px;border-radius:11px;border:1px solid rgba(34,211,238,0.6);background:linear-gradient(135deg,#0891b2,#0284c7);color:#fff;font-size:12px;font-weight:900;cursor:pointer;">${escHtml(receipt.ctaLabel || 'Inspect Now →')}</button>`
+          : '';
+
+        bd.innerHTML = `
+          <div class="aaa-vault-modal ${isPack ? 'is-wide' : ''} ${tier}">
+            <div class="aaa-reveal-stage">
+              <div class="aaa-reveal-rays"></div>
+              ${sparks}
+              <div style="position:relative;z-index:2;font-size:10px;font-weight:900;letter-spacing:0.22em;text-transform:uppercase;color:var(--tier-tag-text,#fde68a);margin-bottom:8px;">${isPack ? 'ARSENAL PACK UNLOCKED' : 'ACQUISITION COMPLETE'}</div>
+              ${stageBody}
+            </div>
+            <div style="text-align:center;">
+              <h3 style="font-size:20px;font-weight:900;color:#fff;margin:0;">${escHtml(it.name)}</h3>
+              <div style="font-size:12.5px;font-weight:800;color:#6ee7b7;margin-top:5px;">${escHtml((receipt && receipt.summary) || 'Added to your collection!')}</div>
+              <p style="font-size:11.5px;color:#cbd5e1;line-height:1.45;margin:6px 0 0;">${escHtml((receipt && receipt.detail) || '')}</p>
+              <div style="display:inline-flex;align-items:center;gap:10px;margin-top:12px;padding:6px 14px;border-radius:999px;background:rgba(2,6,23,0.86);border:1px solid rgba(251,191,36,0.42);font-family:var(--font-mono-tabular,monospace);font-size:12px;font-weight:900;">
+                <span style="color:#fda4af;">−${it.cost}★</span>
+                ${receipt && receipt.refund > 0 ? `<span style="color:#67e8f9;">+${receipt.refund}★ Refund</span>` : ''}
+                <span style="color:#64748b;">|</span>
+                <span style="color:#fde68a;">Balance: ★ ${newBalance}</span>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:${ctaBtn ? '1fr 1fr' : '1fr'};gap:10px;margin-top:16px;">
+              <button type="button" id="tdVaultRevealClose" class="td-tactile-btn" style="padding:10px 14px;border-radius:11px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-size:12px;font-weight:800;cursor:pointer;">Continue Shopping</button>
+              ${ctaBtn}
+            </div>
+          </div>
+        `;
+        bd.classList.remove('hidden');
+        bd.style.display = 'flex';
+        const closeBtn = document.getElementById('tdVaultRevealClose');
+        const goBtn = document.getElementById('tdVaultRevealCta');
+        if (closeBtn) {
+          closeBtn.onclick = () => { playVaultSfx('vault_tap'); closeLabDialog(); };
+          closeBtn.focus();
+        }
+        if (goBtn && receipt && receipt.ctaTab) {
+          goBtn.onclick = () => {
+            playVaultSfx('vault_tap');
+            closeLabDialog();
+            ui.tab = receipt.ctaTab;
+            renderAll();
+          };
+        }
+      }
+
+      function openForgeRevealModal(bp, isApex) {
+        const bd = ensureLabDialogBackdrop();
+        const tier = isApex ? 'tier-horizon' : 'tier-conduit';
+        const sparks = buildSparksHtml(tier);
+        const svg = typeof window.tdGetBlueprintSVG === 'function'
+          ? window.tdGetBlueprintSVG({ bpId: bp.abilityId || '', shape: bp.shape, abilityId: bp.abilityId || '', abilityIds: bp.abilityIds || [] }, isApex ? 2 : 1)
+          : '';
+        bd.innerHTML = `
+          <div class="aaa-vault-modal ${tier}">
+            <div class="aaa-reveal-stage">
+              <div class="aaa-reveal-rays"></div>
+              ${sparks}
+              <div style="position:relative;z-index:2;font-size:10px;font-weight:900;letter-spacing:0.22em;text-transform:uppercase;color:${isApex ? '#f0abfc' : '#fde68a'};margin-bottom:8px;">${isApex ? 'APEX BLUEPRINT FORGED' : 'CUSTOM BLUEPRINT FORGED'}</div>
+              <div class="aaa-reveal-hero-card">${svg}</div>
+            </div>
+            <div style="text-align:center;">
+              <h3 style="font-size:19px;font-weight:900;color:#fff;margin:0;">${escHtml(bp.name)}</h3>
+              <div style="font-size:12px;font-weight:800;color:#6ee7b7;margin-top:4px;">${bp.stars}★ ${bp.shape.toUpperCase()} &bull; +1 Playable Copy Added</div>
+              <div class="aaa-vault-stat-row" style="justify-content:center;margin-top:10px;">
+                <span class="aaa-vault-stat-chip">HP ${bp.hp}</span>
+                <span class="aaa-vault-stat-chip">MV ${bp.move}</span>
+                <span class="aaa-vault-stat-chip">RNG ${bp.range}</span>
+                <span class="aaa-vault-stat-chip">ATK ${bp.atk}${bp.atkBonus ? `+${bp.atkBonus}` : ''}</span>
+                <span class="aaa-vault-stat-chip">DEF ${bp.def}</span>
+              </div>
+              <div style="font-size:11px;color:#cbd5e1;margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(2,6,23,0.78);border:1px solid rgba(51,65,85,0.65);line-height:1.4;">${escHtml(bp.ability)}</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;">
+              <button type="button" id="tdForgeRevealClose" class="td-tactile-btn" style="padding:10px 14px;border-radius:11px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-size:12px;font-weight:800;cursor:pointer;">Forge Another</button>
+              <button type="button" id="tdForgeRevealDeck" class="td-tactile-btn" style="padding:10px 14px;border-radius:11px;border:1px solid rgba(52,211,153,0.6);background:linear-gradient(135deg,#059669,#10b981);color:#022c22;font-size:12px;font-weight:900;cursor:pointer;">Equip in Deck Builder →</button>
+            </div>
+          </div>
+        `;
+        bd.classList.remove('hidden');
+        bd.style.display = 'flex';
+        const cBtn = document.getElementById('tdForgeRevealClose');
+        const dBtn = document.getElementById('tdForgeRevealDeck');
+        if (cBtn) { cBtn.onclick = () => { playVaultSfx('vault_tap'); closeLabDialog(); }; cBtn.focus(); }
+        if (dBtn) {
+          dBtn.onclick = () => {
+            playVaultSfx('vault_tap');
+            closeLabDialog();
+            ui.tab = 'deck';
+            renderAll();
+          };
+        }
+      }
+
+      function renderVault(p) {
+        if (!ui.vaultFilter) ui.vaultFilter = 'all';
+        const bpMap = new Map(BLUEPRINTS.map(x => [x.id, x]));
+        const ownedSet = new Set((p.unlocks && p.unlocks.ownedBlueprints) || []);
+        const col = p.collection || {};
+
+        // Update Vault Hero Stats
+        const heroStars = document.getElementById('tdVaultHeroStars');
+        if (heroStars) heroStars.textContent = `★ ${p.economy.bankedStars}`;
+        const heroCol = document.getElementById('tdVaultHeroCollection');
+        if (heroCol) heroCol.textContent = `${ownedSet.size} / ${BLUEPRINTS.length}`;
+        const heroBlanks = document.getElementById('tdVaultHeroBlanks');
+        if (heroBlanks) heroBlanks.textContent = `Std ${p.unlocks.blankCards.standard} • Apex ${p.unlocks.blankCards.apex}`;
+
+        // Render Category Filter Bar
+        const cats = [
+          { id: 'all', label: 'All Items', count: VAULT_ITEMS.length },
+          { id: 'packs', label: 'Expansion Arsenals', count: VAULT_ITEMS.filter(x => x.category === 'packs').length },
+          { id: 'blueprints', label: 'Direct Blueprints', count: VAULT_ITEMS.filter(x => x.category === 'blueprints').length },
+          { id: 'prebuilt', label: 'Pre-Built Units', count: VAULT_ITEMS.filter(x => x.category === 'prebuilt').length },
+          { id: 'chassis', label: 'Lab Blank Cards', count: VAULT_ITEMS.filter(x => x.category === 'chassis').length }
+        ];
+        const filterBar = document.getElementById('tdVaultFilterBar');
+        if (filterBar) {
+          filterBar.innerHTML = cats.map(c => `<button type="button" role="tab" aria-selected="${ui.vaultFilter === c.id}" class="aaa-vault-filter-btn ${ui.vaultFilter === c.id ? 'is-active' : ''}" data-cat="${c.id}">${c.label}<span class="aaa-vault-filter-count">${c.count}</span></button>`).join('');
+          filterBar.querySelectorAll('.aaa-vault-filter-btn').forEach(btn => {
+            btn.onclick = () => {
+              playVaultSfx('vault_tap');
+              ui.vaultFilter = btn.dataset.cat;
+              renderVault(getProg());
+            };
+          });
+        }
+
+        // Featured Expansion Packs section
+        const featWrap = document.getElementById('tdVaultFeaturedWrap');
+        const featGrid = document.getElementById('tdVaultFeaturedGrid');
+        const showFeatured = ui.vaultFilter === 'all' || ui.vaultFilter === 'packs';
+        if (featWrap && featGrid) {
+          featWrap.style.display = showFeatured ? 'block' : 'none';
+          if (showFeatured) {
+            const packs = VAULT_ITEMS.filter(x => x.featured);
+            featGrid.innerHTML = packs.map(it => {
+              const ok = p.economy.bankedStars >= it.cost;
+              const ownedCount = (it.bpIds || []).filter(id => ownedSet.has(id)).length;
+              const totalCount = (it.bpIds || []).length || 8;
+              const pct = Math.round((ownedCount / totalCount) * 100);
+              const estRefund = ownedCount * (it.dupRefundPerOwned || 2);
+              const emblems = (it.bpIds || []).map(id => {
+                const bp = bpMap.get(id);
+                const isOwn = ownedSet.has(id);
+                const svg = bp && typeof window.tdGetBlueprintSVG === 'function'
+                  ? window.tdGetBlueprintSVG({ bpId: bp.id, shape: bp.shape, abilityId: bp.id, abilityIds: bp.abilityIds }, it.tier === 'tier-horizon' ? 2 : 1)
+                  : '';
+                return `<span class="aaa-vault-mini-emblem ${isOwn ? 'is-owned' : ''}" title="${escHtml(bp ? bp.name : id)}${isOwn ? ' (Owned)' : ' (New)'}">${svg}</span>`;
+              }).join('');
+              return `<div class="aaa-vault-pack-card ${it.tier || ''} ${ok ? 'can-buy' : ''}">
+                <div style="position:relative;z-index:1;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px;">
+                    <span class="aaa-vault-tag">${escHtml(it.tag)}</span>
+                    <span class="aaa-vault-price">${it.cost}★</span>
+                  </div>
+                  <div style="font-size:15.5px;font-weight:900;color:#fff;letter-spacing:0.01em;">${escHtml(it.name)}</div>
+                  <div style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.38;">${escHtml(it.desc)}</div>
+                  <div class="aaa-vault-emblem-strip" style="margin-top:10px;">${emblems}</div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;margin-top:8px;">
+                    <span style="color:${ownedCount === totalCount ? '#6ee7b7' : '#cbd5e1'};">${ownedCount}/${totalCount} Unlocked</span>
+                    ${estRefund > 0 ? `<span style="color:#67e8f9;">+${estRefund}★ Dup Refund</span>` : `<span style="color:#fde68a;">All ${totalCount} New!</span>`}
+                  </div>
+                  <div class="aaa-vault-progress-track"><div class="aaa-vault-progress-fill" style="width:${pct}%;"></div></div>
+                </div>
+                <button type="button" class="td-buy-btn td-tactile-btn aaa-vault-buy ${ok ? 'ready' : 'locked'}" data-id="${it.id}">${ok ? (ownedCount === totalCount ? `Buy Bonus Copies (${it.cost}★ • +${estRefund}★ Back)` : `Unlock Pack for ${it.cost}★`) : `Need ${it.cost - p.economy.bankedStars}★ More`}</button>
+              </div>`;
+            }).join('');
+          }
+        }
+
+        // Standard Catalog Grid
+        const catWrap = document.getElementById('tdVaultCatalogWrap');
+        const catTitle = document.getElementById('tdVaultCatalogTitle');
+        const showCatalog = ui.vaultFilter !== 'packs';
+        if (catWrap) catWrap.style.display = showCatalog ? 'block' : 'none';
+        if (showCatalog) {
+          const titleMap = {
+            all: 'Direct Blueprints, Pre-Builts & Lab Blank Cards',
+            blueprints: 'Direct Expansion Blueprint Unlocks',
+            prebuilt: 'Pre-Built Combat Units',
+            chassis: 'Design Lab Blank Cards & Bundles'
+          };
+          if (catTitle) catTitle.textContent = titleMap[ui.vaultFilter] || titleMap.all;
+          const items = VAULT_ITEMS.filter(x => !x.featured && (ui.vaultFilter === 'all' || x.category === ui.vaultFilter));
+          document.getElementById('tdVaultGrid').innerHTML = items.map(it => {
+            const ok = p.economy.bankedStars >= it.cost;
+            const bp = it.bpId ? bpMap.get(it.bpId) : (it.preBuilt || null);
+            const isBpOwned = it.bpId ? ownedSet.has(it.bpId) : false;
+            const copiesOwned = it.bpId ? (col[it.bpId] || 0) : (it.preBuilt ? (col[it.preBuilt.id] || 0) : 0);
+
+            let badgeHtml = '';
+            if (it.bpId) {
+              badgeHtml = isBpOwned
+                ? `<span class="aaa-vault-owned-pill is-owned">✓ Owned ×${copiesOwned} • +${it.dupRefund}★ Refund</span>`
+                : `<span class="aaa-vault-owned-pill is-new">★ New Unlock • +${it.copies} ${it.copies === 1 ? 'Copy' : 'Copies'}</span>`;
+            } else if (it.preBuilt) {
+              badgeHtml = copiesOwned > 0
+                ? `<span class="aaa-vault-owned-pill is-owned">✓ Owned ×${copiesOwned}</span>`
+                : `<span class="aaa-vault-owned-pill is-new">★ Ready-Made Unit</span>`;
+            } else if (it.chassisKind) {
+              const held = it.chassisKind === 'apex' ? p.unlocks.blankCards.apex : p.unlocks.blankCards.standard;
+              badgeHtml = `<span class="aaa-vault-owned-pill is-owned">In Lab: ${held} Held</span>`;
+            }
+
+            const statsHtml = bp ? `<div class="aaa-vault-stat-row">
+              <span class="aaa-vault-stat-chip">HP ${bp.hp}</span>
+              <span class="aaa-vault-stat-chip">MV ${bp.move}</span>
+              <span class="aaa-vault-stat-chip">RNG ${bp.range}</span>
+              <span class="aaa-vault-stat-chip">ATK ${bp.atk}${bp.atkBonus ? `+${bp.atkBonus}` : ''}</span>
+              <span class="aaa-vault-stat-chip">DEF ${bp.def}</span>
+            </div>` : '';
+
+            const btnText = !ok
+              ? `Need ${it.cost - p.economy.bankedStars}★ More`
+              : (isBpOwned ? `Buy +1 Copy (${it.cost}★ • +${it.dupRefund}★ Back)` : (it.cost > VAULT_CONFIRM_THRESHOLD ? `Unlock for ${it.cost}★` : `Instant Unlock (${it.cost}★)`));
+
+            return `<div class="aaa-vault-card ${it.tier || 'tier-chassis'} ${ok ? 'can-buy' : ''}">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <span class="aaa-vault-tag">${escHtml(it.tag)}</span>
+                  <span class="aaa-vault-price">${it.cost}★</span>
+                </div>
+                <div class="aaa-vault-card-head">
+                  <div class="aaa-vault-emblem-box">${getVaultItemSvg(it, bpMap)}</div>
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-size:13.5px;font-weight:900;color:#f8fafc;letter-spacing:0.01em;line-height:1.2;">${escHtml(it.name)}</div>
+                    ${badgeHtml}
+                  </div>
+                </div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:7px;line-height:1.36;">${escHtml(it.desc)}</div>
+                ${statsHtml}
+              </div>
+              <button type="button" class="td-buy-btn td-tactile-btn aaa-vault-buy ${ok ? 'ready' : 'locked'}" data-id="${it.id}">${btnText}</button>
+            </div>`;
+          }).join('');
+        }
+
+        const executeVaultPurchase = (it, triggerBtn) => {
+          const prevStars = getProg().economy.bankedStars;
+          const res = SaveManager.spendStars(it.cost);
+          if (!res.ok) {
+            playVaultSfx('vault_error');
+            return toast(res.error);
+          }
+          const prog = getProg();
+          const receipt = it.apply(prog) || { kind: 'generic', summary: `Acquired ${it.name}!`, detail: '', refund: 0 };
+          saveProg(prog);
+          const newBalance = prog.economy.bankedStars;
+          playVaultSfx(receipt.kind === 'pack' ? 'vault_bundle_reveal' : 'vault_purchase');
+          if (triggerBtn) spawnFloatPop(triggerBtn, `−${it.cost}★`, 'gold');
+          renderAll();
+          animateStarBank(prevStars, newBalance);
+          openVaultRevealModal(it, receipt, bpMap, newBalance);
+        };
+
+        document.querySelectorAll('#tdLabViewVault .td-buy-btn').forEach(btn => btn.onclick = () => {
           const it = VAULT_ITEMS.find(x => x.id === btn.dataset.id);
           if (!it) return;
-          const res = SaveManager.spendStars(it.cost);
-          if (!res.ok) return toast(res.error);
-          const prog = getProg();
-          it.apply(prog);
-          saveProg(prog);
-          toast(`Purchased ${it.name}!`);
-          renderAll();
+          const curProg = getProg();
+          if (curProg.economy.bankedStars < it.cost) {
+            playVaultSfx('vault_error');
+            btn.classList.remove('td-btn-shake');
+            void btn.offsetWidth;
+            btn.classList.add('td-btn-shake');
+            spawnFloatPop(btn, `Need ${it.cost - curProg.economy.bankedStars}★ More`, 'rose');
+            toast(`Need ${it.cost - curProg.economy.bankedStars}★ more — win Campaign, Duels, or Tournaments to earn Banked Stars!`);
+            return;
+          }
+          if (it.cost > VAULT_CONFIRM_THRESHOLD) {
+            openVaultConfirmModal(it, curProg, bpMap, () => executeVaultPurchase(it, btn));
+          } else {
+            executeVaultPurchase(it, btn);
+          }
         });
       }
 
@@ -12413,7 +12966,7 @@
           const atCap = !ui.sandboxAll && q >= own;
           const abilSnippet = bp.ability ? escHtml(String(bp.ability).slice(0, 92) + (String(bp.ability).length > 92 ? '…' : '')) : '';
           const bpUnlocked = isBpUnlocked(bp);
-          const unlockHint = bp.batch === 1 ? 'Normal Campaign / Vault' : (bp.batch === 2 ? 'Hard Campaign / Vault' : (bp.batch === 3 ? 'Extreme Campaign / Vault' : ''));
+          const unlockHint = bp.batch === 1 ? 'Aether Vanguard / Vault' : (bp.batch === 2 ? 'Psionic Conduit / Vault' : (bp.batch === 3 ? 'Event Horizon / Vault' : ''));
           const badge = !isBase(bp.id)
             ? '<span style="font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(168,85,247,0.2);color:#e9d5ff;">CUSTOM</span>'
             : (bp.batch ? `<span style="font-size:9px;padding:1px 5px;border-radius:4px;background:${bpUnlocked ? 'rgba(34,211,238,0.18)' : 'rgba(244,63,94,0.18)'};color:${bpUnlocked ? '#67e8f9' : '#fda4af'};">${bpUnlocked ? `B${bp.batch}` : `🔒 B${bp.batch}`}</span>` : '');
@@ -12463,19 +13016,55 @@
           renderAll();
         });
         document.querySelectorAll('.td-craft-copy').forEach(b => b.onclick = () => {
-          const res = SaveManager.craftBlueprintCopy(b.dataset.id, 1, id => byId.get(id));
-          if (!res.ok) return toast(res.error);
-          toast(`Crafted +1 copy (${res.owned} owned) for ${res.cost}★.`);
-          renderAll();
+          const id = b.dataset.id;
+          const bp = byId.get(id);
+          const curProg = getProg();
+          const cost = bp ? SaveManager.getCopyCraftCost(bp) : 0;
+          const doCraft = () => {
+            const prevStars = getProg().economy.bankedStars;
+            const res = SaveManager.craftBlueprintCopy(id, 1, k => byId.get(k));
+            if (!res.ok) {
+              playVaultSfx('vault_error');
+              return toast(res.error);
+            }
+            playVaultSfx('vault_craft');
+            spawnFloatPop(b, `+1 Copy • −${res.cost}★`, 'gold');
+            toast(`Crafted +1 copy of ${bp ? bp.name : id} (${res.owned} owned) for ${res.cost}★.`);
+            renderAll();
+            animateStarBank(prevStars, getProg().economy.bankedStars);
+            const refreshedBtn = document.querySelector(`.td-craft-copy[data-id="${CSS.escape(id)}"]`);
+            const cardEl = refreshedBtn && refreshedBtn.closest('div[style*="border-radius"], .aaa-deck-card');
+            if (cardEl) { cardEl.classList.remove('td-craft-flash'); void cardEl.offsetWidth; cardEl.classList.add('td-craft-flash'); }
+          };
+          if (cost > VAULT_CONFIRM_THRESHOLD && curProg.economy.bankedStars >= cost) {
+            playVaultSfx('vault_confirm');
+            openLabConfirm({
+              badge: 'Confirm Copy Craft',
+              title: `Craft +1 ${bp ? bp.name : 'Blueprint'}?`,
+              message: `Spend ${cost}★ to craft an additional playable copy for your Collection.`,
+              detail: `Balance: ★ ${curProg.economy.bankedStars} → ★ ${curProg.economy.bankedStars - cost}`,
+              confirmLabel: `Craft (${cost}★)`,
+              onConfirm: doCraft
+            });
+          } else {
+            doCraft();
+          }
         });
         document.querySelectorAll('.td-salvage-copy').forEach(b => b.onclick = () => {
           const id = b.dataset.id;
+          const prevStars = getProg().economy.bankedStars;
           const res = SaveManager.salvageBlueprintCopy(id, 1, x => byId.get(x));
-          if (!res.ok) return toast(res.error);
+          if (!res.ok) {
+            playVaultSfx('vault_error');
+            return toast(res.error);
+          }
+          playVaultSfx('vault_salvage');
+          spawnFloatPop(b, `+${res.refund}★ Reclaimed`, 'emerald');
           if ((ui.draftQty[id] || 0) > res.owned) ui.draftQty[id] = res.owned;
           const warn = res.affectedDecks && res.affectedDecks.length ? ` (Warning: ${res.affectedDecks.join(', ')} now short on copies)` : '';
           toast(`Salvaged 1 copy for +${res.refund}★ (${res.owned} left).${warn}`);
           renderAll();
+          animateStarBank(prevStars, getProg().economy.bankedStars);
         });
 
         const isDeckValidForCol = (d) => (d.entries || []).every(e => e.qty <= getOwned(e.blueprintId));
@@ -12601,7 +13190,7 @@
         if (typeof BGM !== 'undefined' && BGM.setMode) { const sm = document.getElementById('startMenuOverlay'); BGM.setMode(sm && !sm.classList.contains('hidden') ? 'menu' : 'battle'); }
         if (typeof window.tdSetLabOpen === 'function') window.tdSetLabOpen(false);
       };
-      document.querySelectorAll('.td-lab-tab').forEach(b => b.onclick = () => { ui.tab = b.dataset.tab; renderAll(); });
+      document.querySelectorAll('.td-lab-tab').forEach(b => b.onclick = () => { playVaultSfx('vault_tap'); ui.tab = b.dataset.tab; renderAll(); });
       document.getElementById('tdTestDeckBtn').onclick = () => {
         const p = getProg();
         const dt = deckTotals(p);
@@ -12659,8 +13248,11 @@
         p.collection[bp.id] = Math.max(0, Math.floor(p.collection[bp.id] || 0)) + 1;
         saveProg(p);
         document.getElementById('tdCustomNick').value = '';
-        toast(`Forged "${bp.name}" (${cost}★) +1 copy added to your Collection!`);
+        playVaultSfx('vault_forge');
+        const mintBtnEl = document.getElementById('tdMintBtn');
+        if (mintBtnEl) spawnFloatPop(mintBtnEl, `★ FORGED (${cost}★)`, 'gold');
         renderAll();
+        openForgeRevealModal(bp, isApex);
       };
       document.getElementById('tdSaveDeckBtn').onclick = () => {
         const p = getProg();
@@ -13015,6 +13607,7 @@
     return '';
   }
 
+  window.tdGetBlueprintSVG = getBlueprintSVG;
   function getBlueprintSVG(bp, ownerId = 1) {
     const color = ownerId === 2 ? '#e9d5ff' : '#fef3c7';
     const accent = ownerId === 2 ? '#a855f7' : '#f59e0b';

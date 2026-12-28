@@ -64,7 +64,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body class="p-2 sm:p-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
   <!-- Start Menu Overlay -->
@@ -1010,10 +1010,45 @@
 
         <!-- TAB: STAR VAULT -->
         <div id="tdLabViewVault" style="display:none;">
-          <div class="td-lab-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
-            <div style="font-size:12px;color:#cbd5e1;">Spend <strong style="color:#fcd34d;">Banked Stars</strong> earned from matches on Blank Cards &amp; pre-built blueprints. Spending never lowers your 99★ Deck Budget.</div>
+          <div class="aaa-vault-hero">
+            <div class="aaa-vault-hero-left">
+              <div class="aaa-vault-hero-eyebrow">TELEPADUELS ARMORY &bull; STAR VAULT</div>
+              <h2 class="aaa-vault-hero-title">Spend Banked Stars &bull; Expand Your Arsenal</h2>
+              <p class="aaa-vault-hero-sub">Unlock expansion sets, direct blueprints, pre-built units, and Blank Cards for the Design Lab. Spending Banked Stars never lowers your 99★ Deck Budget.</p>
+            </div>
+            <div class="aaa-vault-hero-stats">
+              <div class="aaa-vault-stat-box is-gold">
+                <span class="aaa-vault-stat-lbl">Banked Stars</span>
+                <span class="aaa-vault-stat-val" id="tdVaultHeroStars">★ 0</span>
+              </div>
+              <div class="aaa-vault-stat-box">
+                <span class="aaa-vault-stat-lbl">Blueprints</span>
+                <span class="aaa-vault-stat-val" id="tdVaultHeroCollection">0 / 36</span>
+              </div>
+              <div class="aaa-vault-stat-box">
+                <span class="aaa-vault-stat-lbl">Blank Cards</span>
+                <span class="aaa-vault-stat-val" id="tdVaultHeroBlanks">Std 0 &bull; Apex 0</span>
+              </div>
+            </div>
           </div>
-          <div id="tdVaultGrid" class="td-lab-auto-grid"></div>
+
+          <div id="tdVaultFilterBar" class="aaa-vault-filter-bar" role="tablist" aria-label="Star Vault Categories"></div>
+
+          <div id="tdVaultFeaturedWrap" style="margin-bottom:16px;">
+            <div class="aaa-vault-section-head">
+              <span class="aaa-vault-section-title">Featured Expansion Arsenals</span>
+              <span class="aaa-vault-section-hint">Instant full-set unlocks &bull; Automatic ★ refunds for blueprints you already own</span>
+            </div>
+            <div id="tdVaultFeaturedGrid" class="aaa-vault-featured-grid"></div>
+          </div>
+
+          <div id="tdVaultCatalogWrap">
+            <div class="aaa-vault-section-head">
+              <span class="aaa-vault-section-title" id="tdVaultCatalogTitle">Direct Unlocks, Pre-Builts &amp; Lab Chassis</span>
+              <span class="aaa-vault-section-hint">Purchases over 6★ ask for confirmation &bull; 6★ &amp; under unlock instantly</span>
+            </div>
+            <div id="tdVaultGrid" class="td-lab-auto-grid"></div>
+          </div>
         </div>
 
         <!-- TAB: 99★ DECK BUILDER -->
@@ -1059,9 +1094,9 @@
                 <select id="tdDeckFilterOwn" class="aaa-deck-select">
                   <option value="all">All Blueprints (36+)</option>
                   <option value="base12">Base Roster (12)</option>
-                  <option value="batch1">Normal / Batch 1 (8)</option>
-                  <option value="batch2">Hard / Batch 2 (8)</option>
-                  <option value="batch3">Extreme / Batch 3 (8)</option>
+                  <option value="batch1">Aether Vanguard (Set I &bull; 8)</option>
+                  <option value="batch2">Psionic Conduit (Set II &bull; 8)</option>
+                  <option value="batch3">Event Horizon (Set III &bull; 8)</option>
                   <option value="unlocked">Unlocked</option>
                   <option value="locked">Locked</option>
                   <option value="in_deck">In Deck</option>
@@ -1111,9 +1146,9 @@
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
   <script src="engine.js?v=1"></script>
-  <script src="audio.js?v=1"></script>
+  <script src="audio.js?v=2"></script>
   <script src="ai.js?v=1"></script>
-  <script src="ui.js?v=2"></script>
+  <script src="ui.js?v=3"></script>
   <script>
     (function () {
       window.__TD_VERSION__ = "__TD_BUILD_VER__";
