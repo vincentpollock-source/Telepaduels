@@ -7729,8 +7729,7 @@
                 <p id="onboardHeroNameHint" class="text-[11px] text-slate-400">This name appears on your Hero token, match HUD, and campaign profile.</p>
               </div>
               <div class="flex flex-col gap-2.5 pt-1">
-                <button id="onboardNextBtn" type="button" class="w-full min-h-[50px] px-5 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-sm sm:text-base font-extrabold text-slate-950 shadow-lg transition">Next: How TelepaDUELS Works &rarr;</button>
-                <button id="onboardSkipMenuBtn" type="button" class="w-full py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-slate-200 text-xs font-bold border border-slate-700/80 transition">Skip Intro &amp; Go to Main Menu</button>
+                <button id="onboardNextBtn" type="button" class="w-full min-h-[50px] px-5 py-3 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-sm sm:text-base font-extrabold text-slate-950 shadow-lg transition">Next: How TelepaDUELS Works &rarr;</button>
               </div>
             </div>
           `;
@@ -7777,7 +7776,7 @@
               </div>
               <div class="flex items-center gap-2.5 pt-1">
                 <button id="onboardBackBtn" type="button" class="px-4 min-h-[50px] rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 transition">&larr; Back</button>
-                <button id="onboardStartBtn" type="button" class="flex-1 min-h-[50px] px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-sm sm:text-base font-extrabold text-slate-950 shadow-lg transition">Enter the Arena &rarr;</button>
+                <button id="onboardStartBtn" type="button" class="flex-1 min-h-[50px] px-5 py-3 rounded-xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-sm sm:text-base font-extrabold text-slate-950 shadow-lg transition">Enter the Arena &rarr;</button>
               </div>
             </div>
           `;
@@ -7816,21 +7815,6 @@
           }
           const nBtn = document.getElementById('onboardNextBtn');
           if (nBtn) nBtn.onclick = goNext;
-          const skipBtn = document.getElementById('onboardSkipMenuBtn');
-          if (skipBtn) skipBtn.onclick = () => {
-            const val = String((inp && inp.value) || draftName || '').trim() || 'Commander';
-            if (typeof SaveManager !== 'undefined' && typeof SaveManager.createProfile === 'function' && !SaveManager.hasCreatedProfile()) {
-              SaveManager.createProfile(val);
-            }
-            markMicroDuelDone();
-            try {
-              if (typeof window.tdSafeStorageSet === 'function') window.tdSafeStorageSet('telepaduells_intro_brief_seen_v1', '1');
-              else localStorage.setItem('telepaduells_intro_brief_seen_v1', '1');
-            } catch (e) {}
-            closeModal();
-            if (typeof SFX !== 'undefined') SFX.play('click');
-            if (typeof showStartMenu === 'function') showStartMenu('root');
-          };
         } else if (step === 1) {
           const bBtn = document.getElementById('onboardBackBtn');
           if (bBtn) bBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('click'); step = 0; renderStep(); };
