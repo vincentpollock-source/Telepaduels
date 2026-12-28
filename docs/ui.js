@@ -4162,7 +4162,7 @@
               hEl.onclick = (e) => {
                 if (G.actionMode || p.isAI) return;
                 e.stopPropagation();
-                if (typeof G !== 'undefined' && G && (G.aiVsAI || G.winner)) {
+                if (typeof G !== 'undefined' && G && (G.aiVsAI || G.rankedSpectate || G.winner)) {
                   if (typeof window.tdInspectBoardCell === 'function' && window.tdInspectBoardCell(r, c)) return;
                 }
                 G.radialSubmenu = null;
@@ -4176,7 +4176,7 @@
           }
 
           cell.onclick = () => {
-            if (typeof G !== 'undefined' && G && (G.aiVsAI || G.winner)) {
+            if (typeof G !== 'undefined' && G && (G.aiVsAI || G.rankedSpectate || G.winner)) {
               if (typeof window.tdInspectBoardCell === 'function' && window.tdInspectBoardCell(r, c)) return;
             }
             onCellClick(r, c);
@@ -15891,16 +15891,76 @@
 
 
 // =========================================================================
-// SPECTATOR & POST-GAME BOARD UNIT INSPECTOR
+// SPECTATOR (ALL MODES + RANKED LADDER) & POST-GAME DRAGGABLE UNIT INSPECTOR
 // =========================================================================
 (function initBoardUnitInspector() {
+  const hideInspector = () => {
+    const el = document.getElementById('tdUnitInspectFloat');
+    if (el) el.classList.add('hidden');
+  };
+  window.tdHideUnitInspector = hideInspector;
+
   if (typeof TDHooks !== 'undefined' && Array.isArray(TDHooks.afterInitGame)) {
     TDHooks.afterInitGame.push(() => {
       if (typeof window.tdHideReturnToResultsBar === 'function') window.tdHideReturnToResultsBar();
+      hideInspector();
       window.__tdLastWinRecordedKey = '';
       window.__tdLastWinResults = null;
     });
   }
+
+  const clampPos = (el, left, top) => {
+    const rect = el.getBoundingClientRect();
+    const w = rect.width || 320;
+    const h = rect.height || 220;
+    const maxL = Math.max(8, window.innerWidth - w - 8);
+    const maxT = Math.max(8, window.innerHeight - Math.min(h, 120) - 8);
+    return {
+      left: Math.max(8, Math.min(maxL, Math.round(left))),
+      top: Math.max(8, Math.min(maxT, Math.round(top)))
+    };
+  };
+
+  const makeDraggable = (winEl, handleEl) => {
+    if (!winEl || !handleEl || handleEl.__tdDragBound) return;
+    handleEl.__tdDragBound = true;
+    let dragging = false;
+    let pointerId = null;
+    let startX = 0, startY = 0, origL = 0, origT = 0;
+
+    handleEl.addEventListener('pointerdown', (e) => {
+      if (e.target && e.target.closest && e.target.closest('button')) return;
+      dragging = true;
+      pointerId = e.pointerId;
+      const r = winEl.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      origL = r.left;
+      origT = r.top;
+      winEl.classList.add('is-dragging');
+      try { handleEl.setPointerCapture(pointerId); } catch (err) {}
+    });
+
+    handleEl.addEventListener('pointermove', (e) => {
+      if (!dragging || (pointerId !== null && e.pointerId !== pointerId)) return;
+      const next = clampPos(winEl, origL + (e.clientX - startX), origT + (e.clientY - startY));
+      winEl.style.left = `${next.left}px`;
+      winEl.style.top = `${next.top}px`;
+      window.__tdInspectPos = next;
+    });
+
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      winEl.classList.remove('is-dragging');
+      if (pointerId !== null) {
+        try { handleEl.releasePointerCapture(pointerId); } catch (err) {}
+      }
+      pointerId = null;
+    };
+    handleEl.addEventListener('pointerup', endDrag);
+    handleEl.addEventListener('pointercancel', endDrag);
+  };
 
   window.tdInspectBoardCell = function(r, c) {
     if (typeof G === 'undefined' || !G) return false;
@@ -15922,14 +15982,14 @@
       const riding = ownerP && typeof isHeroRiding === 'function' && isHeroRiding(ownerP, pl);
       const abilText = pl.ability || (typeof BLUEPRINTS !== 'undefined' && (BLUEPRINTS.find(b => b.id === pl.bpId) || {}).ability) || 'Standard tactical platform.';
       bodyHtml += `
-        <div style="display:flex;align-items:center;gap:12px;">
-          <div style="width:58px;height:58px;border-radius:14px;padding:8px;background:rgba(2,6,23,0.92);border:1.5px solid ${accent};display:flex;align-items:center;justify-content:center;flex-shrink:0;">${svg}</div>
+        <div style="display:flex;align-items:center;gap:11px;">
+          <div style="width:52px;height:52px;border-radius:12px;padding:7px;background:rgba(2,6,23,0.92);border:1.5px solid ${accent};display:flex;align-items:center;justify-content:center;flex-shrink:0;">${svg}</div>
           <div style="min-width:0;flex:1;">
-            <div style="font-size:10px;font-weight:900;letter-spacing:0.14em;text-transform:uppercase;color:${accent};">${esc(ownerName)} &bull; ${esc(pl.shape || 'platform').toUpperCase()}${riding ? ' &bull; PILOTED' : ''}</div>
-            <div style="font-size:18px;font-weight:900;color:#fff;margin-top:2px;">${esc(pl.name || pl.bpId || 'Platform')}</div>
+            <div style="font-size:9.5px;font-weight:900;letter-spacing:0.13em;text-transform:uppercase;color:${accent};">${esc(ownerName)} &bull; ${esc(pl.shape || 'platform').toUpperCase()}${riding ? ' &bull; PILOTED' : ''}</div>
+            <div style="font-size:16.5px;font-weight:900;color:#fff;margin-top:2px;line-height:1.18;">${esc(pl.name || pl.bpId || 'Platform')}</div>
           </div>
         </div>
-        <div class="aaa-vault-stat-row" style="margin-top:12px;">
+        <div class="aaa-vault-stat-row" style="margin-top:10px;">
           <span class="aaa-vault-stat-chip">HP ${pl.hp}/${pl.maxHp || pl.hp}</span>
           <span class="aaa-vault-stat-chip">MV ${pl.move ?? 0}</span>
           <span class="aaa-vault-stat-chip">RNG ${pl.range ?? 1}</span>
@@ -15937,7 +15997,7 @@
           <span class="aaa-vault-stat-chip">DEF ${pl.def ?? 0}</span>
           ${pl.armor ? `<span class="aaa-vault-stat-chip">ARMOR ${pl.armor}</span>` : ''}
         </div>
-        <div style="font-size:12px;color:#cbd5e1;margin-top:10px;padding:10px 12px;border-radius:11px;background:rgba(2,6,23,0.8);border:1px solid rgba(51,65,85,0.65);line-height:1.45;">${esc(abilText)}</div>
+        <div style="font-size:11.5px;color:#cbd5e1;margin-top:9px;padding:9px 10px;border-radius:10px;background:rgba(2,6,23,0.82);border:1px solid rgba(51,65,85,0.65);line-height:1.42;">${esc(abilText)}</div>
       `;
     }
 
@@ -15950,10 +16010,10 @@
       const greys = (hOwner && typeof countOrbit === 'function') ? countOrbit(hOwner, 'grey') : 0;
       const pilotLv = (hOwner && typeof getPilotLevel === 'function') ? getPilotLevel(hOwner) : (hOwner && hOwner.pilotLevel) || 1;
       bodyHtml += `
-        <div style="${pl ? 'margin-top:12px;padding-top:12px;border-top:1px solid rgba(51,65,85,0.7);' : ''}">
-          <div style="font-size:10px;font-weight:900;letter-spacing:0.14em;text-transform:uppercase;color:${accent};">Hero Unit &bull; ${esc(hOwner ? hOwner.name : `Player ${pid}`)}</div>
-          <div style="font-size:16px;font-weight:900;color:#fff;margin-top:2px;">Pilot Lv.${pilotLv} Hero</div>
-          <div class="aaa-vault-stat-row" style="margin-top:8px;">
+        <div style="${pl ? 'margin-top:10px;padding-top:10px;border-top:1px solid rgba(51,65,85,0.7);' : ''}">
+          <div style="font-size:9.5px;font-weight:900;letter-spacing:0.13em;text-transform:uppercase;color:${accent};">Hero Unit &bull; ${esc(hOwner ? hOwner.name : `Player ${pid}`)}</div>
+          <div style="font-size:15px;font-weight:900;color:#fff;margin-top:2px;">Pilot Lv.${pilotLv} Hero</div>
+          <div class="aaa-vault-stat-row" style="margin-top:7px;">
             <span class="aaa-vault-stat-chip">HP ${hOwner ? hOwner.hp : '?'}/${hOwner ? (hOwner.maxHp || 15) : 15}</span>
             <span class="aaa-vault-stat-chip">EP ${hOwner ? (hOwner.ep ?? 0) : 0}</span>
             <span class="aaa-vault-stat-chip" style="color:#fda4af;">Red ${reds}/8</span>
@@ -15964,23 +16024,40 @@
       `;
     }
 
-    if (typeof showModal === 'function') {
-      showModal(`
-        <div class="td-inspect-unit-card">
-          ${bodyHtml}
-          <div style="display:flex;justify-content:flex-end;margin-top:14px;">
-            <button type="button" id="tdInspectCloseBtn" class="td-tactile-btn" style="padding:8px 16px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-size:12px;font-weight:800;cursor:pointer;">Close</button>
-          </div>
-        </div>
-      `, { forceOverride: true });
-      const cb = document.getElementById('tdInspectCloseBtn');
-      if (cb) cb.onclick = () => {
-        try { if (typeof SFX !== 'undefined' && SFX.play) SFX.play('vault_tap'); } catch (e) {}
-        if (typeof closeModal === 'function') closeModal();
-        if (G && G.winner && typeof window.tdShowReturnToResultsBar === 'function') window.tdShowReturnToResultsBar();
-      };
-      return true;
+    let win = document.getElementById('tdUnitInspectFloat');
+    if (!win) {
+      win = document.createElement('div');
+      win.id = 'tdUnitInspectFloat';
+      win.setAttribute('role', 'dialog');
+      win.setAttribute('aria-label', 'Unit Inspector');
+      document.body.appendChild(win);
     }
-    return false;
+
+    const headerLabel = G.winner ? 'Post-Game Inspector' : (G.rankedSpectate ? 'Ladder Live Inspector' : 'Spectator Inspector');
+    win.innerHTML = `
+      <div class="td-inspect-drag-bar" id="tdInspectDragHandle" title="Drag to reposition">
+        <span class="td-inspect-grip">&#8942;&#8942; ${headerLabel}</span>
+        <button type="button" id="tdInspectCloseBtn" aria-label="Close Inspector" class="td-tactile-btn" style="padding:2px 8px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:11px;font-weight:900;cursor:pointer;">✕</button>
+      </div>
+      <div class="td-inspect-body">${bodyHtml}</div>
+    `;
+    win.classList.remove('hidden');
+
+    // Position at remembered spot or default top-right corner clear of the center board
+    const defLeft = Math.max(12, window.innerWidth - 348);
+    const defTop = 64;
+    const saved = window.__tdInspectPos || { left: defLeft, top: defTop };
+    const pos = clampPos(win, saved.left, saved.top);
+    win.style.left = `${pos.left}px`;
+    win.style.top = `${pos.top}px`;
+
+    makeDraggable(win, document.getElementById('tdInspectDragHandle'));
+
+    const cb = document.getElementById('tdInspectCloseBtn');
+    if (cb) cb.onclick = () => {
+      try { if (typeof SFX !== 'undefined' && SFX.play) SFX.play('vault_tap'); } catch (e) {}
+      hideInspector();
+    };
+    return true;
   };
 })();
