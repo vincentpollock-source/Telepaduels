@@ -7486,6 +7486,170 @@
     }
     window.tdMaybePromptJitTutorial = maybePromptJitTutorial;
 
+    // 3-Step Click-Through Welcome & Hero Naming Flow before the Micro-Duel
+    function showOnboardingWelcomeFlow(startStep = 0) {
+      if (typeof showModal !== 'function') {
+        startMicroDuel();
+        return;
+      }
+      const sm = document.getElementById('startMenuOverlay');
+      if (sm) sm.classList.add('hidden');
+      let step = Math.max(0, Math.min(2, Number(startStep) || 0));
+      let draftName = (typeof SaveManager !== 'undefined' && SaveManager.hasCreatedProfile && SaveManager.hasCreatedProfile())
+        ? (SaveManager.getProfileName() || '')
+        : '';
+
+      const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+      const renderStep = () => {
+        const dots = [0, 1, 2].map(i => {
+          const active = i === step;
+          const done = i < step;
+          const cls = active
+            ? 'w-7 h-2 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.7)]'
+            : (done ? 'w-2.5 h-2 rounded-full bg-emerald-400' : 'w-2.5 h-2 rounded-full bg-slate-700');
+          return `<span class="${cls} transition-all duration-200"></span>`;
+        }).join('');
+
+        const safeName = escHtml(draftName.trim() || 'Commander');
+        let bodyHtml = '';
+
+        if (step === 0) {
+          bodyHtml = `
+            <div class="space-y-4 text-left">
+              <div class="text-center space-y-2">
+                <span class="inline-block mono text-[11px] font-extrabold tracking-widest uppercase px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/45 text-cyan-200">Welcome • Step 1 of 3</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Name Your Hero</h2>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Command your Hero, deploy modular platforms, and outmaneuver rivals in fast tactical duels.</p>
+              </div>
+              <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 space-y-2">
+                <label for="onboardHeroNameInput" class="block text-xs font-extrabold uppercase tracking-wider text-cyan-300">Hero Callsign</label>
+                <input id="onboardHeroNameInput" type="text" maxlength="20" autocomplete="off" placeholder="Enter your Hero's name (e.g. Nova)" value="${escHtml(draftName)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-600 focus:border-cyan-400 focus:outline-none text-sm sm:text-base font-bold text-white placeholder-slate-500" />
+                <p id="onboardHeroNameHint" class="text-[11px] text-slate-400">This name appears on your Hero token, match HUD, and campaign profile.</p>
+              </div>
+              <div class="flex flex-col gap-2.5 pt-1">
+                <button id="onboardNextBtn" type="button" class="w-full min-h-[50px] px-5 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-sm sm:text-base font-extrabold text-slate-950 shadow-lg transition">Next: How TelepaDUELS Works &rarr;</button>
+                <button id="onboardSkipMenuBtn" type="button" class="w-full py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-slate-200 text-xs font-bold border border-slate-700/80 transition">Skip Intro &amp; Go to Main Menu</button>
+              </div>
+            </div>
+          `;
+        } else if (step === 1) {
+          bodyHtml = `
+            <div class="space-y-4 text-left">
+              <div class="text-center space-y-1.5">
+                <span class="inline-block mono text-[11px] font-extrabold tracking-widest uppercase px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/45 text-amber-200">Core Loop • Step 2 of 3</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">How a Turn Works, ${safeName}</h2>
+                <p class="text-xs sm:text-sm text-slate-300">Three simple pieces drive every duel:</p>
+              </div>
+              <div class="space-y-2.5">
+                <div class="flex items-start gap-3 bg-slate-900/90 border border-cyan-500/35 rounded-xl p-3">
+                  <span class="shrink-0 w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-xs flex items-center justify-center">EP</span>
+                  <div class="text-xs sm:text-sm text-slate-200 leading-snug"><strong class="text-cyan-200">Energy Points (EP):</strong> Spend EP to move, equip blueprints, summon platforms, and attack. Your EP refills when the round ends.</div>
+                </div>
+                <div class="flex items-start gap-3 bg-slate-900/90 border border-emerald-500/35 rounded-xl p-3">
+                  <span class="shrink-0 w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold text-xs flex items-center justify-center">&#9679;</span>
+                  <div class="text-xs sm:text-sm text-slate-200 leading-snug"><strong class="text-emerald-200">Grey Stones &amp; Platforms:</strong> Equip Circle blueprints into your Dock, place a Grey Stone on the grid, and summon platforms next to it.</div>
+                </div>
+                <div class="flex items-start gap-3 bg-slate-900/90 border border-rose-500/35 rounded-xl p-3">
+                  <span class="shrink-0 w-7 h-7 rounded-lg bg-rose-500/20 border border-rose-400/50 text-rose-200 font-extrabold text-xs flex items-center justify-center">KO</span>
+                  <div class="text-xs sm:text-sm text-slate-200 leading-snug"><strong class="text-rose-200">Attack to Win:</strong> Strike enemy units and the rival Hero to drop their HP to 0 and claim victory!</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 pt-1">
+                <button id="onboardBackBtn" type="button" class="px-4 min-h-[48px] rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 transition">&larr; Back</button>
+                <button id="onboardNextBtn" type="button" class="flex-1 min-h-[48px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-sm sm:text-base font-extrabold text-slate-950 shadow-lg transition">Next: 60-Second Warm-Up &rarr;</button>
+              </div>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="space-y-4 text-left">
+              <div class="text-center space-y-1.5">
+                <span class="inline-block mono text-[11px] font-extrabold tracking-widest uppercase px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/45 text-emerald-200">First Match • Step 3 of 3</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Ready for Your Warm-Up, ${safeName}?</h2>
+                <p class="text-xs sm:text-sm text-slate-300">You&rsquo;ll play 3 guided 1-tap beats before facing Pip Vance:</p>
+              </div>
+              <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3.5 space-y-2.5 text-xs sm:text-sm text-slate-200">
+                <div class="flex items-center gap-2.5"><span class="mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 font-extrabold text-[11px]">BEAT 1</span><span>Move <strong class="text-white">${safeName}</strong> into a glowing square.</span></div>
+                <div class="flex items-center gap-2.5"><span class="mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 font-extrabold text-[11px]">BEAT 2</span><span>Summon a Circle platform next to your Grey Stone.</span></div>
+                <div class="flex items-center gap-2.5"><span class="mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 font-extrabold text-[11px]">BEAT 3</span><span>Fire on the weakened Drone to score your first KO!</span></div>
+              </div>
+              <div class="flex items-center gap-2.5 pt-1">
+                <button id="onboardBackBtn" type="button" class="px-4 min-h-[50px] rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 transition">&larr; Back</button>
+                <button id="onboardStartBtn" type="button" class="flex-1 min-h-[50px] px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-sm sm:text-base font-extrabold text-slate-950 shadow-lg transition">Enter the Arena &rarr;</button>
+              </div>
+            </div>
+          `;
+        }
+
+        showModal(`
+          <div class="flex-1 flex flex-col items-center justify-center w-full max-w-lg mx-auto px-3 py-2 gap-4">
+            <div class="flex items-center justify-center gap-2">${dots}</div>
+            <div class="w-full">${bodyHtml}</div>
+          </div>
+        `, { fullscreen: true });
+
+        if (step === 0) {
+          const inp = document.getElementById('onboardHeroNameInput');
+          const hint = document.getElementById('onboardHeroNameHint');
+          const goNext = () => {
+            const val = String((inp && inp.value) || '').trim();
+            if (!val) {
+              if (hint) {
+                hint.textContent = 'Please enter a name for your Hero before continuing.';
+                hint.className = 'text-[11px] font-bold text-rose-300';
+              }
+              if (inp) inp.focus();
+              return;
+            }
+            draftName = val;
+            if (typeof SaveManager !== 'undefined' && typeof SaveManager.createProfile === 'function') {
+              SaveManager.createProfile(draftName);
+            }
+            if (typeof SFX !== 'undefined') SFX.play('stone');
+            step = 1;
+            renderStep();
+          };
+          if (inp) {
+            setTimeout(() => { try { inp.focus(); } catch (e) {} }, 40);
+            inp.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') { e.preventDefault(); goNext(); }
+            });
+          }
+          const nBtn = document.getElementById('onboardNextBtn');
+          if (nBtn) nBtn.onclick = goNext;
+          const skipBtn = document.getElementById('onboardSkipMenuBtn');
+          if (skipBtn) skipBtn.onclick = () => {
+            const val = String((inp && inp.value) || '').trim();
+            if (val && typeof SaveManager !== 'undefined' && typeof SaveManager.createProfile === 'function') {
+              SaveManager.createProfile(val);
+            }
+            markMicroDuelDone();
+            closeModal();
+            if (typeof SFX !== 'undefined') SFX.play('click');
+            if (typeof showStartMenu === 'function') showStartMenu();
+          };
+        } else if (step === 1) {
+          const bBtn = document.getElementById('onboardBackBtn');
+          if (bBtn) bBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('click'); step = 0; renderStep(); };
+          const nBtn = document.getElementById('onboardNextBtn');
+          if (nBtn) nBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('click'); step = 2; renderStep(); };
+        } else {
+          const bBtn = document.getElementById('onboardBackBtn');
+          if (bBtn) bBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('click'); step = 1; renderStep(); };
+          const sBtn = document.getElementById('onboardStartBtn');
+          if (sBtn) sBtn.onclick = () => {
+            if (typeof SFX !== 'undefined') SFX.play('stone');
+            closeModal();
+            startMicroDuel();
+          };
+        }
+      };
+
+      renderStep();
+    }
+    window.showOnboardingWelcomeFlow = showOnboardingWelcomeFlow;
+
     // 60-Second "Play First, Name Later" 3-Turn Micro-Duel
     function startMicroDuel() {
       clearAITimer();
@@ -7501,7 +7665,8 @@
       const qo = document.getElementById('quitOverlay');
       if (qo) qo.classList.add('hidden');
 
-      const p1 = createPlayer(1, 'You (P1)', false);
+      const heroDisplayName = (typeof window.__getActiveProfileName === 'function' && window.__getActiveProfileName()) || 'You (P1)';
+      const p1 = createPlayer(1, heroDisplayName, false);
       const p2 = createPlayer(2, 'Training Drone', true);
       p1.hero.row = 5;
       p1.hero.col = 1;
@@ -8200,7 +8365,12 @@
               <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-emerald-500/20 border-2 border-emerald-400 text-emerald-300 text-4xl font-extrabold shadow-[0_0_32px_rgba(16,185,129,0.35)]">&#10003;</div>
               <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">You&rsquo;ve got the basics!</h2>
               <p class="text-sm sm:text-base text-cyan-200 font-semibold">Move, summon, and strike — you&rsquo;re ready for your first real duel.</p>
-              <p class="text-xs sm:text-sm text-slate-300">Take on Pip &ldquo;Spark&rdquo; Vance in a fast 10-HP Rookie Match (Circles only, KO victory).</p>
+              <div class="text-left bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3.5 space-y-1.5 text-xs sm:text-sm text-slate-200">
+                <div class="font-extrabold text-emerald-300 text-xs uppercase tracking-wider">Your 10-HP Rookie Match Plan vs. Pip Vance</div>
+                <div><strong class="text-white">1. Equip:</strong> Click <em>Equip</em> on a Circle in your Hand to load it into Bay C1.</div>
+                <div><strong class="text-white">2. Place &amp; Summon:</strong> Drop a Grey Stone on the grid, then summon your Circle next to it.</div>
+                <div><strong class="text-white">3. Attack:</strong> Strike Pip&rsquo;s units and Hero to reach 0 HP and win!</div>
+              </div>
             </div>
             <div class="w-full flex flex-col gap-3 pt-1">
               <button id="microStartRookieBtn" type="button" class="w-full min-h-[58px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Start 10-HP Rookie Match vs. Pip Vance &rarr;</button>
@@ -10871,7 +11041,7 @@
       document.addEventListener('pointerdown', (e) => { const m = document.getElementById('resourceSmartMenu'); if (m && !m.classList.contains('hidden') && !m.contains(e.target) && !e.target.closest('.res-smart-btn') && !e.target.closest('.mob-res-btn') && !e.target.closest('.end-turn-smart-btn')) closeResourceSmartMenu(); });
       render();
       if (!EngineBridge.headless && typeof SaveManager !== 'undefined' && !SaveManager.hasCreatedProfile() && !hasCompletedMicroDuel()) {
-        startMicroDuel();
+        showOnboardingWelcomeFlow(0);
       }
     }
     if (typeof document !== 'undefined') {
