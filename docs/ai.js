@@ -4202,10 +4202,12 @@ if (chosen.type === 'atk_plat') {
               const curToken = `${G.round}|${G.activePlayer}`;
               if (curToken !== turnToken) { clearThinking(); return; }
               // Cap synchronous main-thread fallback so UI never freezes on file:// or no-Worker browsers
+              const _iterCap = (EngineBridge.headless && Number(EngineBridge.headlessMaxIters) > 0) ? Number(EngineBridge.headlessMaxIters) : 120;
+              const _timeCap = (EngineBridge.headless && Number(EngineBridge.headlessTimeBudgetMs) > 0) ? Number(EngineBridge.headlessTimeBudgetMs) : 500;
               const safeCfg = {
                 ...cfg,
-                maxIters: Math.min(cfg.maxIters || 120, 120),
-                timeBudgetMs: Math.min(cfg.timeBudgetMs || 500, 500)
+                maxIters: Math.min(cfg.maxIters || _iterCap, _iterCap),
+                timeBudgetMs: Math.min(cfg.timeBudgetMs || _timeCap, _timeCap)
               };
               const bestAct = runISMCTSTurn(safeCfg);
               clearThinking();
@@ -4305,7 +4307,9 @@ if (chosen.type === 'atk_plat') {
         const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1], w = MASTER_WEIGHTS;
         if (op.hp <= 0 || countOrbit(p, 'red') >= 8) return 10000;
         if (p.hp <= 0 || countOrbit(op, 'red') >= 8) return -10000;
-        let sc = (p.hp - op.hp) * w.hpDiff + (p.energyPool - op.energyPool) * w.epDiff + ((p.energyBank || 0) - (op.energyBank || 0)) * (w.epBank || 0) + (p.regen - op.regen) * w.regenDiff;
+        const lateRamp = st.round >= 16 ? Math.min(2.2, 1.0 + (st.round - 15) * 0.12) : 1.0;
+        const epDamp = st.round >= 16 ? 0.55 : 1.0;
+        let sc = (p.hp - op.hp) * w.hpDiff * lateRamp + (p.energyPool - op.energyPool) * w.epDiff * epDamp + ((p.energyBank || 0) - (op.energyBank || 0)) * (w.epBank || 0) * epDamp + (p.regen - op.regen) * w.regenDiff;
         sc += (countOrbit(p, 'red') - countOrbit(op, 'red')) * w.redOrb + (countOrbit(p, 'blue') - countOrbit(op, 'blue')) * w.blueOrb + (countOrbit(p, 'grey') - countOrbit(op, 'grey')) * w.greyOrb;
         sc += (getPilotLevel(p) - getPilotLevel(op)) * w.pilotLv;
         if (simHomeAdv(st, p)) sc += w.homeAdv;
@@ -4328,7 +4332,9 @@ if (chosen.type === 'atk_plat') {
             sc += sign * remActs * 1.3;
           }
           sc -= sign * Math.abs(pl.row - 2.5) * w.center;
-          if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, enemyP.hero.row, enemyP.hero.col))) <= pl.range) sc += sign * w.threatRange;
+          const _hDist = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, enemyP.hero.row, enemyP.hero.col)));
+          if (_hDist <= pl.range) sc += sign * w.threatRange * lateRamp;
+          else if (st.round >= 16) sc -= sign * _hDist * 0.85;
         }
         const pPlats = st.platforms.filter(x => x.owner === pid);
         const pMounted = pPlats.some(x => simRiding(p, x));

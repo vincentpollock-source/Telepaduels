@@ -360,7 +360,7 @@
       toby_cruz: { kinetic_striker: 10, chrono_skiff: 9, twin_needle: 8, shock_vanguard: 5, apex: 5 },
       sgt_rook: { phalanx: 7, bastion_pylon: 5, pulse_medic: 4, siege_sentinel: 4, dreadnought: 2, aegis_battery: 1, conduit_wisp: 1 },
       kira_sol: { conduit_wisp: 7, bastion_breaker: 6, shock_vanguard: 4, dreadnought: 4, tectonic_sovereign: 4 },
-      dorian_hale: { pulse_relay: 7, twin_needle: 7, longshot: 6, relay_beacon: 6, rampart_carrier: 6, siege_sentinel: 1 },
+      dorian_hale: { pulse_relay: 5, twin_needle: 2, relay_beacon: 5, pulse_medic: 4, longshot: 3, rift_artillery: 4, siege_sentinel: 2, dreadnought: 1, rampart_carrier: 1 },
       nyx_vellum: { prism_weaver: 9, kinetic_striker: 7, chrono_skiff: 6, grav_puller: 4, siege_sentinel: 4, relay_beacon: 3, pulse_relay: 2 },
       warden_vale: { aegis_battery: 7, bastion_pylon: 5, pulse_medic: 5, longshot: 4, astral_citadel: 3, conduit_wisp: 1, chrono_skiff: 1 },
       vex_kael: { prism_weaver: 6, bastion_pylon: 6, relay_beacon: 5, null_beacon: 5, mag_warden: 3, rift_artillery: 4 },
@@ -372,13 +372,13 @@
       cassian_mercer: { kinetic_striker: 6, arc_harrier: 5, grav_puller: 4, volt_skirmisher: 5, bastion_breaker: 3, vortex_cruiser: 2, pulse_relay: 1 },
       helena_cross: { bastion_pylon: 5, pulse_medic: 5, mag_warden: 4, dreadnought: 4, astral_citadel: 2, prism_intercept: 1, conduit_wisp: 1 },
       jett_rao: { overclock_forge: 5, apex: 5, tectonic_sovereign: 4, prism_intercept: 4, chrono_skiff: 2 },
-      gen_malakor: { conduit_wisp: 7, bastion_breaker: 5, siege_sentinel: 3, dreadnought: 3, leviathan: 2, omega_behemoth: 2, kinetic_striker: 1 },
+      gen_malakor: { conduit_wisp: 6, null_beacon: 3, bastion_breaker: 4, overclock_forge: 2, siege_sentinel: 4, dreadnought: 3, tectonic_sovereign: 2 },
       archon_sterling: { pulse_relay: 6, prism_weaver: 7, relay_beacon: 6, siege_sentinel: 5, singularity_ark: 3, chrono_skiff: 2 },
       vespera_null: { chrono_skiff: 5, siphon_mote: 6, null_beacon: 5, volt_skirmisher: 4, orbit_shredder: 3, tectonic_sovereign: 3 },
       krag_thorne: { phalanx: 6, prism_intercept: 5, mag_warden: 4, dreadnought: 3, vortex_cruiser: 3, pulse_relay: 1 },
       riven_soren: { pulse_relay: 7, prism_weaver: 6, arc_harrier: 8, overclock_forge: 4, monolith_carrier: 5, conduit_wisp: 2 },
       gt_lyra: { chrono_skiff: 5, prism_intercept: 4, pulse_medic: 4, overclock_forge: 4, vortex_cruiser: 3, leviathan: 2 },
-      sable_vane: { vanguard: 8, siphon_mote: 6, grav_puller: 4, orbit_shredder: 3, rampart_carrier: 4, singularity_ark: 2 },
+      sable_vane: { siphon_mote: 6, prism_intercept: 4, pulse_medic: 5, siege_sentinel: 3, orbit_shredder: 2, tectonic_sovereign: 2, singularity_ark: 1 },
       moros_krell: { siphon_mote: 7, null_beacon: 6, apex: 3, siege_sentinel: 3, orbit_shredder: 3, omega_behemoth: 1, pulse_medic: 1 },
       echo_9: { prism_weaver: 7, prism_intercept: 5, relay_beacon: 5, grav_puller: 4, vortex_cruiser: 3, singularity_ark: 1, pulse_relay: 5 },
       marshal_kaine: { pulse_relay: 5, relay_beacon: 5, prism_intercept: 4, rift_artillery: 5, omega_behemoth: 3, grav_puller: 2 },
@@ -652,6 +652,7 @@
         }
       }
     };
+    if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('keydown', (ev) => {
       if (ev.key !== 'Tab') return;
       const root = tdFocusTrap._activeRoot();
@@ -672,6 +673,7 @@
         }
       }
     });
+    }
 
     // Polite screen-reader status announcer for game events
     window.tdAnnounce = function(msg) {
@@ -1133,7 +1135,7 @@
         }
         if (typeof window.tdShowFinisherCinematic === 'function' && !(typeof EngineBridge !== 'undefined' && EngineBridge.headless) && !G.rankedSpectate) {
           window.tdShowFinisherCinematic(G.winner, () => showWinModal());
-        } else {
+        } else if (!(typeof EngineBridge !== 'undefined' && EngineBridge.headless) && typeof showWinModal === 'function') {
           showWinModal();
         }
         return true;
@@ -1664,7 +1666,7 @@
       const p = G.players[G.activePlayer];
       if (p.isAI && !allowAI) return;
       const mode = G.actionMode;
-      if (mode && isTutorialHudTour()) { G.actionMode = null; render(); return; }
+      if (mode && typeof isTutorialHudTour === 'function' && isTutorialHudTour()) { G.actionMode = null; render(); return; }
       if (!mode) {
         if (isPendingHangarLaunch(p.id)) {
           const launched = G.platforms.find(x => x.id === G.pendingHangarLaunch.platId);
@@ -2171,7 +2173,7 @@
       if (p.isAI) return;
       if (isPendingHangarLaunch(p.id)) return;
       const mode = G.actionMode;
-      if (mode && isTutorialHudTour()) { G.actionMode = null; render(); return; }
+      if (mode && typeof isTutorialHudTour === 'function' && isTutorialHudTour()) { G.actionMode = null; render(); return; }
       const key = `${nr},${nc}`;
       if (!mode) {
         G.radialSubmenu = null;
