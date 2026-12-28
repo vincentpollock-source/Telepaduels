@@ -9746,3 +9746,46 @@ body.mobile-mode[data-hud-tier="0"]:not(:has(.td-docked-coach:not(.hidden))) .bo
 body.mobile-mode[data-hud-tier="1"]:not(:has(.td-docked-coach:not(.hidden))) .board-wrap {
   max-width: min(368px, max(230px, calc((100dvh - 175px) * 0.6667)), calc(100vw - 20px)) !important;
 }
+
+/* Mobile Bottom-Right Prominent End Turn + Cycling Hand & Dock Bar */
+body.mobile-mode #mobileHudBar {
+  gap: 8px !important;
+  padding-top: 2px !important;
+}
+body.mobile-mode #mobileHudBar #mobTabBoard {
+  display: none !important;
+}
+body.mobile-mode #mobileHudBar #mobTabP1 {
+  flex: 1.15 1 0% !important;
+}
+body.mobile-mode #mobileHudBar #passTurnBtn {
+  flex: 0.95 1 0% !important;
+  min-width: 124px !important;
+  height: 54px !important;
+  min-height: 54px !important;
+  max-height: 54px !important;
+  padding: 6px 12px !important;
+  margin-left: auto !important;
+  border-radius: 0.75rem !important;
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #d97706 100%) !important;
+  color: #020617 !important;
+  border: 1.5px solid #fde68a !important;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.02em !important;
+  line-height: 1.1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-transform: uppercase !important;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease !important;
+}
+body.mobile-mode #mobileHudBar #passTurnBtn:active:not(:disabled) {
+  transform: scale(0.97) !important;
+}
+body.mobile-mode #mobileHudBar #passTurnBtn:disabled {
+  opacity: 0.42 !important;
+  filter: grayscale(0.45) !important;
+  box-shadow: none !important;
+}
