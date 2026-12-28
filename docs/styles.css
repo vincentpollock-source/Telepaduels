@@ -9922,3 +9922,281 @@ body.mobile-mode #mobileHudBar #passTurnBtn:disabled {
 body.mobile-mode[data-single-player="1"] #mobTabP2 {
   display: none !important;
 }
+
+
+/* =========================================================================
+   CAMPAIGN FOCUSED MOBILE LAYOUT, SEALED LOCKED DRAWER & MATCH SCROLL PULSE
+   ========================================================================= */
+.aaa-camp-locked-drawer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.52), rgba(7, 11, 22, 0.78));
+  border: 1px dashed rgba(100, 116, 139, 0.36);
+  color: #94a3b8;
+  cursor: not-allowed;
+  opacity: 0.78;
+  transition: border-color 0.16s ease, opacity 0.16s ease;
+}
+.aaa-camp-locked-drawer:hover {
+  border-color: rgba(148, 163, 184, 0.5);
+  opacity: 0.88;
+}
+.aaa-camp-locked-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(100, 116, 139, 0.35);
+  flex-shrink: 0;
+}
+.aaa-camp-locked-count {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(71, 85, 105, 0.65);
+  color: #64748b;
+}
+
+@keyframes tdCampMatchPulse {
+  0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.75); }
+  50% { box-shadow: 0 0 0 6px rgba(34, 211, 238, 0.28), 0 0 22px rgba(251, 191, 36, 0.35); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); }
+}
+.aaa-camp-match-pulse {
+  animation: tdCampMatchPulse 880ms cubic-bezier(0.22, 1, 0.36, 1);
+  border-color: rgba(34, 211, 238, 0.9) !important;
+}
+
+/* Maximize mobile screen utilization when Campaign is open */
+@media (max-width: 1023px), (pointer: coarse) {
+  #startMenuOverlay:has(#startCampaignView:not(.hidden)) {
+    padding: max(6px, env(safe-area-inset-top)) 6px max(18px, env(safe-area-inset-bottom)) 6px !important;
+  }
+  #startMenuOverlay:has(#startCampaignView:not(.hidden)) .aaa-menu-shell {
+    padding: 10px 10px 14px !important;
+    border-radius: 14px !important;
+  }
+  #startCampaignView .aaa-sub-header {
+    padding-bottom: 6px !important;
+    margin-bottom: 2px !important;
+    gap: 6px !important;
+  }
+  #startCampaignView .aaa-camp-diff-bar {
+    margin-bottom: 6px !important;
+  }
+  #startCampaignView #campaignTierDetail {
+    padding: 10px !important;
+    border-radius: 14px !important;
+  }
+  #startCampaignView .aaa-camp-act-banner {
+    padding: 9px 11px !important;
+  }
+  #startCampaignView .aaa-camp-rank-card {
+    padding: 8px 10px !important;
+  }
+  #startCampaignView .aaa-mission-card,
+  #startCampaignView .aaa-boss-card {
+    padding: 9px 10px !important;
+  }
+}
+body.mobile-mode #startMenuOverlay:has(#startCampaignView:not(.hidden)) {
+  padding: max(6px, env(safe-area-inset-top)) 6px max(18px, env(safe-area-inset-bottom)) 6px !important;
+}
+body.mobile-mode #startMenuOverlay:has(#startCampaignView:not(.hidden)) .aaa-menu-shell {
+  padding: 10px 10px 14px !important;
+  border-radius: 14px !important;
+}
+body.mobile-mode #startCampaignView #campaignTierDetail {
+  padding: 10px !important;
+  border-radius: 14px !important;
+}
+
+.aaa-camp-start-btn { width: 100%; }
+@media (min-width: 640px) { .aaa-camp-start-btn { width: auto; } }
+
+
+/* =========================================================================
+   AAA MINIMALIST MAIN MENU AMBIENT DECORATION
+   ========================================================================= */
+#tdMenuAmbientArt {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  transition: opacity 280ms ease;
+}
+/* Keep Campaign & Title views clean and distraction-free */
+#startMenuOverlay:has(#startCampaignView:not(.hidden)) #tdMenuAmbientArt,
+#startMenuOverlay:has(#startTitleView:not(.hidden)) #tdMenuAmbientArt {
+  opacity: 0.12;
+}
+#startMenuOverlay:has(#startCampaignView:not(.hidden)) .td-shell-watermark,
+#startMenuOverlay:has(#startTitleView:not(.hidden)) .td-shell-watermark {
+  opacity: 0;
+}
+
+.td-amb-orb {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+.td-amb-orb-left {
+  width: min(44vw, 460px);
+  height: min(44vw, 460px);
+  left: -120px;
+  top: -85px;
+  opacity: 0.72;
+  filter: drop-shadow(0 0 18px rgba(34, 211, 238, 0.14));
+}
+.td-amb-orb-right {
+  width: min(48vw, 500px);
+  height: min(48vw, 500px);
+  right: -135px;
+  bottom: -115px;
+  opacity: 0.72;
+  filter: drop-shadow(0 0 22px rgba(244, 63, 94, 0.14));
+}
+
+@keyframes tdAmbSpinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes tdAmbSpinRev {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+.td-amb-spin-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tdAmbSpinSlow 76s linear infinite;
+}
+.td-amb-spin-rev {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tdAmbSpinRev 94s linear infinite;
+}
+
+/* Precision Viewport Corner Reticles (Desktop / Tablet Unused Margins) */
+.td-amb-reticle {
+  position: fixed;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  opacity: 0.62;
+}
+.td-amb-reticle span {
+  position: absolute;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: rgba(148, 163, 184, 0.5);
+  white-space: nowrap;
+}
+.td-amb-tl {
+  top: 18px;
+  left: 18px;
+  border-top: 1.5px solid rgba(34, 211, 238, 0.36);
+  border-left: 1.5px solid rgba(34, 211, 238, 0.36);
+}
+.td-amb-tl span { top: 6px; left: 10px; }
+.td-amb-tr {
+  top: 18px;
+  right: 18px;
+  border-top: 1.5px solid rgba(251, 191, 36, 0.34);
+  border-right: 1.5px solid rgba(251, 191, 36, 0.34);
+}
+.td-amb-tr span { top: 6px; right: 10px; }
+.td-amb-bl {
+  bottom: 18px;
+  left: 18px;
+  border-bottom: 1.5px solid rgba(168, 85, 247, 0.34);
+  border-left: 1.5px solid rgba(168, 85, 247, 0.34);
+}
+.td-amb-bl span { bottom: 6px; left: 10px; }
+.td-amb-br {
+  bottom: 18px;
+  right: 18px;
+  border-bottom: 1.5px solid rgba(244, 63, 94, 0.36);
+  border-right: 1.5px solid rgba(244, 63, 94, 0.36);
+}
+.td-amb-br span { bottom: 6px; right: 10px; }
+
+/* Subtle Geometric Watermark tucked into Menu Shell's top-right corner */
+.td-shell-watermark {
+  position: absolute;
+  top: -42px;
+  right: -36px;
+  width: 210px;
+  height: 210px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.72;
+  transition: opacity 220ms ease;
+}
+.aaa-menu-shell > *:not(.td-shell-watermark) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Minimalist Thematic Footer Axis inside Root Main Menu */
+.td-root-footer-axis {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 6px;
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
+}
+.td-axis-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.32), transparent);
+}
+.td-axis-diamond {
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: rgba(244, 63, 94, 0.7);
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.45);
+}
+.td-axis-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  color: rgba(148, 163, 184, 0.78);
+  white-space: nowrap;
+}
+
+/* Responsive restraint: hide outer viewport telemetry labels on small screens so mobile stays crisp */
+@media (max-width: 1120px) {
+  .td-amb-reticle { display: none; }
+}
+@media (max-width: 767px) {
+  .td-amb-orb-left { width: 250px; height: 250px; left: -95px; top: -80px; opacity: 0.48; }
+  .td-amb-orb-right { width: 270px; height: 270px; right: -105px; bottom: -95px; opacity: 0.48; }
+  .td-shell-watermark { width: 155px; height: 155px; top: -36px; right: -34px; opacity: 0.5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .td-amb-spin-slow,
+  .td-amb-spin-rev {
+    animation: none !important;
+  }
+}

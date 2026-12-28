@@ -10673,8 +10673,11 @@
           : (activeDiff === 'extreme'
               ? (prog.campaign.extreme || { unlockedTierIdx: 0, selectedTierIdx: 0, completedTiers: [], defeatedRivals: {}, gatekeeperWins: {}, missionStars: {}, actChests: {} })
               : prog.campaign);
-        const badge = document.getElementById('campaignSlotBadge');
-        if (badge) badge.classList.add('hidden');
+
+        const maxUnlockedIdx = Math.max(0, Math.min(CAMPAIGN_TIER_DEFS.length - 1, Number(camp.unlockedTierIdx || 0)));
+        if (typeof camp.selectedTierIdx !== 'number' || camp.selectedTierIdx > maxUnlockedIdx || camp.selectedTierIdx < 0) {
+          camp.selectedTierIdx = maxUnlockedIdx;
+        }
 
         const listEl = document.getElementById('campaignTierList');
         const detailEl = document.getElementById('campaignTierDetail');
@@ -10683,9 +10686,8 @@
         const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const missionStars = (camp.missionStars && typeof camp.missionStars === 'object') ? camp.missionStars : {};
         const starStr = (n) => '★'.repeat(Math.max(0, Math.min(3, n))) + '☆'.repeat(Math.max(0, 3 - Math.max(0, Math.min(3, n))));
-        const diffMultLabel = activeDiff === 'extreme' ? '2.25× ★' : (activeDiff === 'hard' ? '1.5× ★' : '1× ★');
 
-        // Compute total campaign mastery & cleared ranks for the active difficulty
+        // Compact header stats (replaces redundant multi-row summary strip)
         let totalRanksCleared = 0;
         let totalStarsEarned = 0;
         let totalStarsMax = 0;
@@ -10696,28 +10698,26 @@
           rs.forEach(r => { totalStarsMax += 3; totalStarsEarned += Math.min(3, Number(missionStars[r.id] || 0)); });
           if (gk) { totalStarsMax += 3; totalStarsEarned += Math.min(3, Number(missionStars[gk.id] || 0)); }
         });
-        const pctCleared = Math.round((totalRanksCleared / CAMPAIGN_TIER_DEFS.length) * 100);
+
+        const badge = document.getElementById('campaignSlotBadge');
+        if (badge) {
+          badge.classList.remove('hidden');
+          badge.innerHTML = `<span class="text-cyan-300">${totalRanksCleared}/${CAMPAIGN_TIER_DEFS.length}</span> <span class="text-slate-500">&bull;</span> <span class="text-amber-300">★ ${totalStarsEarned}/${totalStarsMax}</span>`;
+        }
+        const subTitle = document.querySelector('#startCampaignView .aaa-sub-title-badge');
+        if (subTitle) subTitle.textContent = 'Campaign';
 
         const diffBarHtml = `
           <div class="aaa-camp-diff-bar" role="tablist" aria-label="Campaign Difficulty">
-            <button type="button" data-camp-diff="normal" class="td-camp-diff aaa-camp-diff-btn ${activeDiff === 'normal' ? 'is-active-normal' : ''}">Normal &bull; 1×</button>
-            <button type="button" data-camp-diff="hard" ${hardUnlocked ? '' : 'disabled'} title="${hardUnlocked ? 'Hard Campaign (1.5× Stars)' : 'Clear Normal Rank 8 to unlock Hard'}" class="td-camp-diff aaa-camp-diff-btn ${activeDiff === 'hard' ? 'is-active-hard' : ''}">${hardUnlocked ? 'Hard &bull; 1.5×' : '🔒 Hard'}</button>
-            <button type="button" data-camp-diff="extreme" ${extremeUnlocked ? '' : 'disabled'} title="${extremeUnlocked ? 'Extreme Campaign (2.25× Stars)' : 'Clear Hard Rank 8 to unlock Extreme'}" class="td-camp-diff aaa-camp-diff-btn ${activeDiff === 'extreme' ? 'is-active-extreme' : ''}">${extremeUnlocked ? 'Extreme &bull; 2.25×' : '🔒 Extreme'}</button>
-          </div>
-          <div class="aaa-camp-summary-strip space-y-1.5">
-            <div class="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider">
-              <span class="text-slate-300">Circuit Progress: <b class="text-cyan-300">${totalRanksCleared}/${CAMPAIGN_TIER_DEFS.length} Ranks</b></span>
-              <span class="mono text-amber-300">★ ${totalStarsEarned}/${totalStarsMax}</span>
-            </div>
-            <div class="aaa-camp-prog-track"><div class="aaa-camp-prog-fill" style="width:${pctCleared}%;"></div></div>
-            <div class="aaa-camp-set-banner ${activeDiff === 'extreme' ? 'tier-horizon' : (activeDiff === 'hard' ? 'tier-conduit' : 'tier-vanguard')}">
-              <span>${activeDiff === 'extreme' ? 'Set III Reward: Event Horizon (8 Cards)' : (activeDiff === 'hard' ? 'Set II Reward: Psionic Conduit (8 Cards)' : 'Set I Reward: Aether Vanguard (8 Cards)')}</span>
-              <span class="mono">${diffMultLabel}</span>
-            </div>
+            <button type="button" data-camp-diff="normal" title="${activeDiff === 'normal' ? 'Tap to jump to your current match' : 'Switch to Normal Campaign'}" class="td-camp-diff aaa-camp-diff-btn ${activeDiff === 'normal' ? 'is-active-normal' : ''}">Normal${activeDiff === 'normal' ? ' ▾' : ''}</button>
+            <button type="button" data-camp-diff="hard" ${hardUnlocked ? '' : 'disabled'} title="${hardUnlocked ? (activeDiff === 'hard' ? 'Tap to jump to your current match' : 'Hard Campaign (1.5× Stars)') : 'Clear Normal Rank 8 to unlock Hard'}" class="td-camp-diff aaa-camp-diff-btn ${activeDiff === 'hard' ? 'is-active-hard' : ''}">${hardUnlocked ? `Hard${activeDiff === 'hard' ? ' ▾' : ''}` : '🔒 Hard'}</button>
+            <button type="button" data-camp-diff="extreme" ${extremeUnlocked ? '' : 'disabled'} title="${extremeUnlocked ? (activeDiff === 'extreme' ? 'Tap to jump to your current match' : 'Extreme Campaign (2.25× Stars)') : 'Clear Hard Rank 8 to unlock Extreme'}" class="td-camp-diff aaa-camp-diff-btn ${activeDiff === 'extreme' ? 'is-active-extreme' : ''}">${extremeUnlocked ? `Extreme${activeDiff === 'extreme' ? ' ▾' : ''}` : '🔒 Extreme'}</button>
           </div>`;
 
-        listEl.innerHTML = diffBarHtml + CAMPAIGN_TIER_DEFS.map(t => {
-          const unlocked = t.idx <= camp.unlockedTierIdx;
+        const unlockedTiers = CAMPAIGN_TIER_DEFS.filter(t => t.idx <= maxUnlockedIdx);
+        const lockedTiers = CAMPAIGN_TIER_DEFS.filter(t => t.idx > maxUnlockedIdx);
+
+        const unlockedHtml = unlockedTiers.map(t => {
           const completed = camp.completedTiers.includes(t.id);
           const selected = t.idx === camp.selectedTierIdx;
           const tRivals = getRivalsForTier(t.id);
@@ -10731,30 +10731,46 @@
           const cardCls = [
             'td-camp-tier aaa-camp-rank-card',
             selected ? 'is-selected' : '',
-            completed ? 'is-cleared' : (unlocked ? 'is-open' : 'is-locked')
+            completed ? 'is-cleared' : 'is-open'
           ].filter(Boolean).join(' ');
           const shortTitle = t.name.replace(/^Rank\s+\d+:\s*/i, '');
           return `<button type="button" data-camp-idx="${t.idx}" class="${cardCls}">
-            <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex items-center gap-2 min-w-0">
               <span class="aaa-rank-num-pill">R${t.idx + 1}</span>
               <div class="min-w-0">
-                <div class="text-xs font-extrabold ${unlocked ? 'text-white' : 'text-slate-500'} truncate">${escHtml(shortTitle)}</div>
+                <div class="text-xs font-extrabold text-white truncate">${escHtml(shortTitle)}</div>
                 <div class="text-[10px] text-slate-400 flex items-center gap-1.5">
-                  <span>${escHtml(t.baseTier)}</span>
-                  <span>&bull;</span>
-                  <span class="${completed ? 'text-emerald-300 font-semibold' : ''}">${tDone}/${tTotal}</span>
+                  <span class="${completed ? 'text-emerald-300 font-semibold' : 'text-cyan-300 font-semibold'}">${tDone}/${tTotal}</span>
                   ${tStars > 0 ? `<span class="mono text-amber-300 font-bold">★${tStars}/${tStarsMax}</span>` : ''}
                 </div>
               </div>
             </div>
-            <span class="px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider shrink-0 ${completed ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : (unlocked ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40' : 'bg-slate-900 text-slate-500 border border-slate-800')}">
-              ${completed ? '✓ Cleared' : (unlocked ? 'Open' : 'Locked')}
+            <span class="px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider shrink-0 ${completed ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-amber-500/20 text-amber-200 border border-amber-400/40'}">
+              ${completed ? '✓ Cleared' : 'Active'}
             </span>
           </button>`;
         }).join('');
 
+        const lockedDrawerHtml = lockedTiers.length > 0 ? (() => {
+          const firstNum = lockedTiers[0].idx + 1;
+          const lastNum = lockedTiers[lockedTiers.length - 1].idx + 1;
+          const rangeLabel = firstNum === lastNum ? `Rank ${firstNum}` : `Ranks ${firstNum}–${lastNum}`;
+          return `<button type="button" id="campaignLockedDrawerBtn" class="aaa-camp-locked-drawer" aria-expanded="false" aria-disabled="true">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="aaa-camp-locked-icon" aria-hidden="true">🔒</span>
+              <div class="min-w-0 text-left">
+                <div class="text-[11px] font-extrabold text-slate-300 truncate">Locked Tiers &bull; ${rangeLabel}</div>
+                <div class="text-[10px] text-slate-500 truncate">Defeat Rank ${maxUnlockedIdx + 1} Gatekeeper to unlock</div>
+              </div>
+            </div>
+            <span class="aaa-camp-locked-count shrink-0">${lockedTiers.length} Sealed</span>
+          </button>`;
+        })() : '';
+
+        listEl.innerHTML = diffBarHtml + unlockedHtml + lockedDrawerHtml;
+
         const cur = CAMPAIGN_TIER_DEFS[camp.selectedTierIdx] || CAMPAIGN_TIER_DEFS[0];
-        const isUnlocked = cur.idx <= camp.unlockedTierIdx;
+        const isUnlocked = cur.idx <= maxUnlockedIdx;
         const curCompleted = camp.completedTiers.includes(cur.id);
         const tierRivals = getRivalsForTier(cur.id);
         const gatekeeper = getGatekeeperForTier(cur.id);
@@ -10763,32 +10779,27 @@
         const totalOpps = tierRivals.length + (gatekeeper ? 1 : 0);
         const defeatedCount = curCompleted ? totalOpps : tierRivals.filter(r => defeatedList.includes(r.id)).length;
         const rankPct = totalOpps > 0 ? Math.round((defeatedCount / totalOpps) * 100) : 0;
-        const actDef = getCampaignActForTier(cur.id);
 
         const rivalSlots = tierRivals.map((r, rIdx) => {
-          const arch = AI_ARCHETYPES[r.archetype];
           const sc = getCampaignScenario(r.id, activeDiff);
           const earned = Number(missionStars[r.id] || 0);
-          const dSum = typeof getDeckSummaryForPersonality === 'function' ? getDeckSummaryForPersonality(r) : null;
           const isDef = curCompleted || defeatedList.includes(r.id);
           const isNext = isUnlocked && !isDef && nextOpp.opp && nextOpp.opp.id === r.id;
           const canFight = isUnlocked && (isDef || isNext);
-          const mCls = ['aaa-mission-card', isDef ? 'is-cleared' : (isNext ? 'is-next' : 'opacity-65')].filter(Boolean).join(' ');
-          return `<div class="${mCls}">
+          const mCls = ['aaa-mission-card', isDef ? 'is-cleared' : (isNext ? 'is-next' : 'opacity-60')].filter(Boolean).join(' ');
+          return `<div ${isNext ? 'id="campaignCurrentMatchCard" data-camp-current-match="1"' : ''} class="${mCls}">
             <div class="min-w-0 space-y-1 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="mono text-[9px] font-bold text-slate-500">M${rIdx + 1}</span>
-                <span class="text-xs text-white font-extrabold">${escHtml(sc.title)}: ${escHtml(r.name)}</span>
+                <span class="text-xs text-white font-extrabold">${escHtml(r.name)}</span>
                 <span class="mono text-[10px] font-bold ${earned > 0 ? 'text-amber-300' : 'text-slate-600'}" title="Mission Mastery">${starStr(earned)}</span>
-                ${isDef ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-[9px] uppercase">Cleared</span>' : (isNext ? '<span class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400/60 text-[9px] font-extrabold text-cyan-200 uppercase">Up Next</span>' : '<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[9px] font-extrabold text-slate-400 uppercase">Locked</span>')}
+                ${isDef ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-[9px] uppercase">Cleared</span>' : (isNext ? '<span class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400/60 text-[9px] font-extrabold text-cyan-200 uppercase">Current Match</span>' : '<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[9px] font-extrabold text-slate-400 uppercase">Locked</span>')}
               </div>
               <div class="flex items-center gap-1.5 flex-wrap text-[10px]">
                 <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-400/30 text-cyan-200 font-semibold">${escHtml(sc.mutator.label)}</span>
                 <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-emerald-400/30 text-emerald-300 font-semibold">${escHtml(sc.objective.label)}</span>
                 <span class="mono text-slate-400">Par ≤${sc.parRounds}R</span>
               </div>
-              <div class="text-[10px] text-slate-400 italic truncate">"${escHtml(sc.quotes.start)}"</div>
-              ${dSum ? `<div class="text-[9px] text-cyan-300/85 mono font-semibold">${dSum.cards} cards &bull; ${escHtml(dSum.archLabel)} &bull; ${escHtml(arch ? arch.name : r.archetype)}</div>` : ''}
             </div>
             <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0">
               <button type="button" data-deck-pid="${escHtml(r.id)}" data-deck-fallback="${escHtml(r.name)}" class="px-2 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-600 text-[10px] font-bold text-slate-200 transition">Scout</button>
@@ -10801,38 +10812,27 @@
         const gkCanFight = isUnlocked && (curCompleted || gkIsNext);
         const gkSc = gatekeeper ? getCampaignScenario(gatekeeper.id, activeDiff) : null;
         const gkEarned = gatekeeper ? Number(missionStars[gatekeeper.id] || 0) : 0;
-        const gkDeck = gatekeeper && typeof getDeckSummaryForPersonality === 'function' ? getDeckSummaryForPersonality(gatekeeper) : null;
-        const bossCls = ['aaa-boss-card', curCompleted ? 'is-cleared' : (gkIsNext ? 'is-boss-ready' : 'opacity-65')].filter(Boolean).join(' ');
+        const bossCls = ['aaa-boss-card', curCompleted ? 'is-cleared' : (gkIsNext ? 'is-boss-ready' : 'opacity-60')].filter(Boolean).join(' ');
+        const bossIsCurrentAnchor = gkIsNext || curCompleted;
 
         detailEl.innerHTML = `
-          <div class="space-y-3">
-            <div class="aaa-camp-act-banner space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <div class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-cyan-300">${escHtml(actDef.label)} &bull; ${diffMultLabel}</div>
-                  <div class="text-base font-extrabold text-amber-300 leading-tight mt-0.5">${escHtml(cur.name)}</div>
-                  <div class="text-[11px] text-slate-300 mt-0.5">${escHtml(actDef.focus)}</div>
-                </div>
-                <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-amber-400/35 text-[10px] font-extrabold text-amber-200 shrink-0">${escHtml(cur.baseTier)}</span>
+          <div class="space-y-2.5">
+            <div class="aaa-camp-act-banner space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-sm sm:text-base font-extrabold text-amber-300 leading-tight truncate">${escHtml(cur.name)}</div>
+                <span class="mono text-[10px] font-extrabold text-cyan-300 shrink-0">${defeatedCount}/${totalOpps} Defeated</span>
               </div>
-              <div class="space-y-1">
-                <div class="flex items-center justify-between text-[10px] font-bold">
-                  <span class="text-slate-400 uppercase tracking-wider">Rank Progress</span>
-                  <span class="mono text-cyan-300">${defeatedCount}/${totalOpps} Defeated</span>
-                </div>
-                <div class="aaa-camp-prog-track"><div class="aaa-camp-prog-fill" style="width:${rankPct}%;"></div></div>
-              </div>
+              <div class="aaa-camp-prog-track"><div class="aaa-camp-prog-fill" style="width:${rankPct}%;"></div></div>
             </div>
 
             <div class="space-y-2">
-              <div class="aaa-section-heading" style="margin-bottom:4px;">Rank Missions</div>
               ${rivalSlots}
 
               <!-- Gatekeeper Boss Showcase -->
-              <div class="${bossCls}">
+              <div ${bossIsCurrentAnchor ? 'id="campaignCurrentMatchCard" data-camp-current-match="1"' : ''} class="${bossCls}">
                 <div class="min-w-0 space-y-1 flex-1">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="px-1.5 py-0.5 rounded bg-rose-500/25 border border-rose-400/50 text-[9px] font-extrabold uppercase tracking-wider text-rose-200">Gatekeeper Boss</span>
+                    <span class="px-1.5 py-0.5 rounded bg-rose-500/25 border border-rose-400/50 text-[9px] font-extrabold uppercase tracking-wider text-rose-200">Gatekeeper</span>
                     <span class="text-xs sm:text-sm font-extrabold text-amber-200">${escHtml(gatekeeper ? gatekeeper.name : 'Champion')}</span>
                     <span class="mono text-[10px] font-bold ${gkEarned > 0 ? 'text-amber-300' : 'text-slate-500'}">${starStr(gkEarned)}</span>
                     ${curCompleted ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-[9px] uppercase">Defeated</span>' : (gkIsNext ? '<span class="px-1.5 py-0.5 rounded bg-amber-400/25 border border-amber-300 text-[9px] font-extrabold text-amber-100 uppercase">Boss Ready</span>' : '<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[9px] font-extrabold text-slate-400 uppercase">Locked</span>')}
@@ -10842,8 +10842,6 @@
                     <span class="px-1.5 py-0.5 rounded bg-slate-950/90 border border-emerald-400/35 text-emerald-300 font-semibold">${escHtml(gkSc.objective.label)}</span>
                     <span class="mono text-amber-200/75">Par ≤${gkSc.parRounds}R</span>
                   </div>` : ''}
-                  ${gkSc ? `<div class="text-[10px] text-amber-100/75 italic truncate">"${escHtml(gkSc.quotes.start)}"</div>` : ''}
-                  ${gkDeck ? `<div class="text-[9px] text-amber-300 mono font-bold">${gkDeck.cards} cards &bull; ${escHtml(gkDeck.archLabel)} &bull; Reward: 9★ + Blank Blueprint</div>` : ''}
                 </div>
                 <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0">
                   ${gatekeeper ? `<button type="button" data-deck-pid="${escHtml(gatekeeper.id)}" data-deck-fallback="${escHtml(gatekeeper.name)}" class="px-2 py-1.5 rounded-lg bg-slate-950/90 hover:bg-slate-800 border border-amber-400/50 text-[10px] font-bold text-amber-200 transition">Scout</button>` : ''}
@@ -10853,27 +10851,73 @@
             </div>
           </div>
 
-          <div class="pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[11px] text-slate-400">${isUnlocked ? (curCompleted ? 'Rank conquered! Replay any mission for 3★ mastery.' : (nextOpp.opp ? `Up next: ${escHtml(nextOpp.opp.name)} (1 win to advance)` : 'Ready')) : 'Defeat the previous Rank Gatekeeper to unlock this circuit.'}</span>
-            <button id="campaignStartMatchBtn" type="button" class="px-4 py-2 rounded-xl ${isUnlocked ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white shadow-lg' : 'bg-slate-800 text-slate-500 cursor-not-allowed'} text-xs font-extrabold transition">
+          <div class="pt-2 border-t border-slate-800/80 flex items-center justify-end gap-2">
+            <button id="campaignStartMatchBtn" type="button" class="aaa-camp-start-btn px-4 py-2.5 rounded-xl ${isUnlocked ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white shadow-lg' : 'bg-slate-800 text-slate-500 cursor-not-allowed'} text-xs font-extrabold transition">
               ${isUnlocked ? (curCompleted ? 'Replay Gatekeeper &rsaquo;' : (nextOpp.opp ? `Fight ${escHtml(nextOpp.opp.name.split(' ')[0])} &rsaquo;` : 'Launch Next Match &rsaquo;')) : 'Locked'}
             </button>
           </div>
         `;
 
+        const scrollToCurrentCampaignMatch = (withPulse = true) => {
+          const doScroll = () => {
+            const targetEl = document.getElementById('campaignCurrentMatchCard')
+              || document.getElementById('campaignStartMatchBtn')
+              || document.getElementById('campaignTierDetail');
+            if (!targetEl) return;
+            try {
+              targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } catch (e) {
+              targetEl.scrollIntoView(true);
+            }
+            if (withPulse) {
+              targetEl.classList.remove('aaa-camp-match-pulse');
+              void targetEl.offsetWidth;
+              targetEl.classList.add('aaa-camp-match-pulse');
+              setTimeout(() => targetEl.classList.remove('aaa-camp-match-pulse'), 1000);
+            }
+          };
+          requestAnimationFrame(() => setTimeout(doScroll, 30));
+        };
+
+        const lockedDrawerBtn = document.getElementById('campaignLockedDrawerBtn');
+        if (lockedDrawerBtn) {
+          lockedDrawerBtn.onclick = () => {
+            try { if (typeof SFX !== 'undefined' && SFX.play) SFX.play('vault_error'); } catch (e) {}
+            lockedDrawerBtn.classList.remove('td-btn-shake');
+            void lockedDrawerBtn.offsetWidth;
+            lockedDrawerBtn.classList.add('td-btn-shake');
+            if (typeof showToast === 'function') {
+              showToast(`Defeat Rank ${maxUnlockedIdx + 1} Gatekeeper to unlock Rank ${maxUnlockedIdx + 2}.`, 'info');
+            }
+          };
+        }
+
         listEl.querySelectorAll('.td-camp-diff').forEach(btn => {
           btn.onclick = () => {
             const d = btn.dataset.campDiff;
             if (!d || btn.disabled) return;
+            const isSameDiff = (d === activeDiff);
             prog.campaign.difficulty = d;
+            const targetCamp = d === 'hard'
+              ? (prog.campaign.hard || (prog.campaign.hard = { unlockedTierIdx: 0, selectedTierIdx: 0, completedTiers: [], defeatedRivals: {}, gatekeeperWins: {} }))
+              : (d === 'extreme'
+                  ? (prog.campaign.extreme || (prog.campaign.extreme = { unlockedTierIdx: 0, selectedTierIdx: 0, completedTiers: [], defeatedRivals: {}, gatekeeperWins: {} }))
+                  : prog.campaign);
+            const targetActiveIdx = Math.max(0, Math.min(CAMPAIGN_TIER_DEFS.length - 1, Number(targetCamp.unlockedTierIdx || 0)));
+            const needsReRender = !isSameDiff || targetCamp.selectedTierIdx !== targetActiveIdx;
+            if (isSameDiff) {
+              targetCamp.selectedTierIdx = targetActiveIdx;
+            }
             SaveManager.saveSlotProgression(slotId, prog);
             SFX.play('click');
-            renderCampaignView();
+            if (needsReRender) renderCampaignView();
+            scrollToCurrentCampaignMatch(true);
           };
         });
         listEl.querySelectorAll('.td-camp-tier').forEach(btn => {
           btn.onclick = () => {
             const idx = Number(btn.dataset.campIdx);
+            if (idx > maxUnlockedIdx) return;
             if (activeDiff === 'hard') {
               if (!prog.campaign.hard) prog.campaign.hard = { unlockedTierIdx: 0, selectedTierIdx: 0, completedTiers: [], defeatedRivals: {}, gatekeeperWins: {} };
               prog.campaign.hard.selectedTierIdx = idx;
@@ -10886,6 +10930,9 @@
             SaveManager.saveSlotProgression(slotId, prog);
             SFX.play('click');
             renderCampaignView();
+            if (window.innerWidth < 1024 || document.body.classList.contains('mobile-mode')) {
+              scrollToCurrentCampaignMatch(false);
+            }
           };
         });
         detailEl.querySelectorAll('[data-camp-fight-id]').forEach(btn => {
@@ -11258,7 +11305,7 @@
           if (el) el.classList.toggle('hidden', k !== target);
         });
         const topHeader = document.getElementById('startTopHeader');
-        if (topHeader) topHeader.classList.toggle('hidden', target === 'title');
+        if (topHeader) topHeader.classList.toggle('hidden', target === 'title' || target === 'campaign');
         const profRow = document.getElementById('startProfileHeaderRow');
         if (profRow) profRow.classList.toggle('hidden', target !== 'root' || !hasProf);
 
@@ -18306,4 +18353,96 @@
     };
     return true;
   };
+})();
+
+
+// =========================================================================
+// AAA MINIMALIST MAIN MENU AMBIENT DECORATION (ORBITAL ASTROLABE & RETICLES)
+// =========================================================================
+(function initMenuAmbientDecor() {
+  if (window.__tdMenuAmbientInit) return;
+  window.__tdMenuAmbientInit = true;
+
+  const mountDecor = () => {
+    const overlay = document.getElementById('startMenuOverlay');
+    if (overlay && !document.getElementById('tdMenuAmbientArt')) {
+      const layer = document.createElement('div');
+      layer.id = 'tdMenuAmbientArt';
+      layer.setAttribute('aria-hidden', 'true');
+      layer.innerHTML = `
+        <!-- Left Orbital Astrolabe (P1 Gold / Cyan Resonance) -->
+        <svg class="td-amb-orb td-amb-orb-left" viewBox="0 0 420 420" fill="none">
+          <circle cx="210" cy="210" r="196" stroke="rgba(34,211,238,0.16)" stroke-width="1" stroke-dasharray="3 9" />
+          <g class="td-amb-spin-slow">
+            <circle cx="210" cy="210" r="154" stroke="rgba(251,191,36,0.22)" stroke-width="1" stroke-dasharray="28 14 6 14" />
+            <circle cx="210" cy="56" r="4.2" fill="#fbbf24" opacity="0.85" />
+            <circle cx="364" cy="210" r="3" fill="#22d3ee" opacity="0.75" />
+            <circle cx="98" cy="316" r="2.6" fill="#38bdf8" opacity="0.65" />
+          </g>
+          <g class="td-amb-spin-rev">
+            <polygon points="210,112 295,161 295,259 210,308 125,259 125,161" stroke="rgba(34,211,238,0.16)" stroke-width="1" />
+            <circle cx="210" cy="112" r="2.4" fill="#67e8f9" opacity="0.7" />
+          </g>
+          <polygon points="210,186 226,210 210,234 194,210" stroke="rgba(251,191,36,0.34)" stroke-width="1.2" fill="rgba(251,191,36,0.04)" />
+          <line x1="210" y1="8" x2="210" y2="412" stroke="rgba(148,163,184,0.06)" stroke-width="1" />
+          <line x1="8" y1="210" x2="412" y2="210" stroke="rgba(148,163,184,0.06)" stroke-width="1" />
+        </svg>
+
+        <!-- Right Orbital Constellation (P2 Violet / Red Telepastone Core) -->
+        <svg class="td-amb-orb td-amb-orb-right" viewBox="0 0 460 460" fill="none">
+          <circle cx="230" cy="230" r="214" stroke="rgba(168,85,247,0.16)" stroke-width="1" stroke-dasharray="2 10" />
+          <g class="td-amb-spin-rev">
+            <circle cx="230" cy="230" r="168" stroke="rgba(244,63,94,0.22)" stroke-width="1" stroke-dasharray="40 18 4 18" />
+            <circle cx="230" cy="62" r="4.4" fill="#f43f5e" opacity="0.82" />
+            <circle cx="398" cy="230" r="3.2" fill="#c084fc" opacity="0.78" />
+            <circle cx="110" cy="348" r="2.8" fill="#38bdf8" opacity="0.7" />
+          </g>
+          <g class="td-amb-spin-slow">
+            <circle cx="230" cy="230" r="116" stroke="rgba(192,132,252,0.18)" stroke-width="1" stroke-dasharray="10 8" />
+            <polygon points="230,152 298,230 230,308 162,230" stroke="rgba(244,63,94,0.22)" stroke-width="1.1" fill="rgba(244,63,94,0.03)" />
+          </g>
+          <polygon points="230,206 246,230 230,254 214,230" stroke="rgba(251,113,133,0.48)" stroke-width="1.3" fill="rgba(244,63,94,0.09)" />
+        </svg>
+
+        <!-- Viewport Corner Precision Reticles & Micro Telemetry -->
+        <div class="td-amb-reticle td-amb-tl"><span>ARENA // 07&times;05</span></div>
+        <div class="td-amb-reticle td-amb-tr"><span>ORBITAL LINK // ONLINE</span></div>
+        <div class="td-amb-reticle td-amb-bl"><span>TELEPASTONE PROTOCOL</span></div>
+        <div class="td-amb-reticle td-amb-br"><span>ENERGY MATRIX // 18 EP</span></div>
+      `;
+      overlay.insertBefore(layer, overlay.firstChild);
+    }
+
+    const shell = overlay ? overlay.querySelector('.aaa-menu-shell') : null;
+    if (shell && !shell.querySelector('.td-shell-watermark')) {
+      const wm = document.createElement('div');
+      wm.className = 'td-shell-watermark';
+      wm.setAttribute('aria-hidden', 'true');
+      wm.innerHTML = `
+        <svg viewBox="0 0 220 220" fill="none">
+          <circle cx="110" cy="110" r="96" stroke="rgba(34,211,238,0.14)" stroke-width="1" stroke-dasharray="4 7" />
+          <circle cx="110" cy="110" r="68" stroke="rgba(244,63,94,0.16)" stroke-width="1" stroke-dasharray="18 10" />
+          <polygon points="110,64 142,110 110,156 78,110" stroke="rgba(251,113,133,0.24)" stroke-width="1.1" fill="rgba(244,63,94,0.03)" />
+          <circle cx="110" cy="42" r="2.6" fill="#22d3ee" opacity="0.65" />
+          <circle cx="178" cy="110" r="2.6" fill="#fbbf24" opacity="0.65" />
+        </svg>
+      `;
+      shell.insertBefore(wm, shell.firstChild);
+    }
+
+    const rootMenu = document.getElementById('startRootMenu');
+    if (rootMenu && !rootMenu.querySelector('.td-root-footer-axis')) {
+      const axis = document.createElement('div');
+      axis.className = 'td-root-footer-axis';
+      axis.setAttribute('aria-hidden', 'true');
+      axis.innerHTML = `<span class="td-axis-line"></span><span class="td-axis-diamond"></span><span class="td-axis-label">TELEPASTONE PROTOCOL</span><span class="td-axis-diamond"></span><span class="td-axis-line"></span>`;
+      rootMenu.appendChild(axis);
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountDecor, { once: true });
+  } else {
+    mountDecor();
+  }
 })();
