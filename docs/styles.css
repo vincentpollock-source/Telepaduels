@@ -10040,9 +10040,11 @@ body.mobile-mode #startCampaignView #campaignTierDetail {
   transition: opacity 280ms ease;
 }
 /* Keep Campaign & Title views clean and distraction-free */
-#startMenuOverlay:has(#startCampaignView:not(.hidden)) #tdMenuAmbientArt,
-#startMenuOverlay:has(#startTitleView:not(.hidden)) #tdMenuAmbientArt {
+#startMenuOverlay:has(#startCampaignView:not(.hidden)) #tdMenuAmbientArt {
   opacity: 0.12;
+}
+#startMenuOverlay:has(#startTitleView:not(.hidden)) #tdMenuAmbientArt {
+  opacity: 0.58;
 }
 #startMenuOverlay:has(#startCampaignView:not(.hidden)) .td-shell-watermark,
 #startMenuOverlay:has(#startTitleView:not(.hidden)) .td-shell-watermark {
@@ -10199,4 +10201,107 @@ body.mobile-mode #startCampaignView #campaignTierDetail {
   .td-amb-spin-rev {
     animation: none !important;
   }
+}
+
+
+/* Resume Match menu: show all mode cards directly on screen (no inner scroll window) */
+#continueListContainer {
+  max-height: none !important;
+  overflow: visible !important;
+  padding-right: 0 !important;
+}
+
+
+/* =========================================================================
+   UNIFIED FULL-SCREEN CENTERED AAA TITLE SCREEN
+   ========================================================================= */
+#startMenuOverlay:has(#startTitleView:not(.hidden)) {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 100dvh !important;
+  padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) 10px !important;
+  overflow-y: auto !important;
+}
+#startMenuOverlay:has(#startTitleView:not(.hidden)) .aaa-menu-shell {
+  width: min(100%, 980px) !important;
+  max-width: 980px !important;
+  min-height: calc(100dvh - max(20px, env(safe-area-inset-top) + env(safe-area-inset-bottom))) !important;
+  margin: auto !important;
+  padding: 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+}
+#startTitleView:not(.hidden) {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-height: calc(100dvh - 52px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: clamp(3.25rem, 8vh, 5rem) clamp(1.25rem, 4vw, 3rem) !important;
+  margin: 0 !important;
+}
+#startTitleView .td-title-content {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1rem, 3vh, 1.85rem);
+}
+#startTitleView .td-title-content > * {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+#startTitleView .td-title-emblem {
+  width: clamp(138px, 28vw, 204px) !important;
+  height: clamp(138px, 28vw, 204px) !important;
+  filter: drop-shadow(0 0 28px rgba(244, 63, 94, 0.36)) drop-shadow(0 0 42px rgba(34, 211, 238, 0.22));
+}
+#startTitleView .aaa-title-wordmark {
+  font-size: clamp(2.85rem, 10vw, 5.25rem) !important;
+  line-height: 1.02 !important;
+  letter-spacing: -0.03em !important;
+}
+#startTitleView .aaa-title-subtitle {
+  font-size: clamp(0.82rem, 2.6vw, 1.15rem) !important;
+  letter-spacing: 0.28em !important;
+  margin-top: 0.45rem !important;
+}
+#startTitleView .aaa-press-start-btn {
+  min-width: min(84vw, 300px) !important;
+  min-height: 58px !important;
+  padding: 0.95rem 2.4rem !important;
+  font-size: clamp(1.02rem, 3vw, 1.2rem) !important;
+  letter-spacing: 0.14em !important;
+}
+#startTitleView .aaa-hud-row {
+  position: absolute !important;
+  left: 16px !important;
+  right: 16px !important;
+  flex-direction: row !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  margin: 0 !important;
+}
+#startTitleView .aaa-hud-row-top { top: 14px !important; bottom: auto !important; }
+#startTitleView .aaa-hud-row-bottom { bottom: 14px !important; top: auto !important; }
+
+
+/* =========================================================================
+   GAME IMMERSION LOCK: DISABLE BROWSER TEXT SELECTION & LONG-PRESS SEARCH
+   ========================================================================= */
+html, body, body * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+input, textarea, select, [contenteditable="true"], [contenteditable=""] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
 }

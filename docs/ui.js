@@ -8087,36 +8087,17 @@
     }
     window.tdMaybePromptJitTutorial = maybePromptJitTutorial;
 
-    // First-Launch Title Screen (shown before Step 1 of Welcome Flow)
+    // Unified Title Screen Launcher (always uses the single main #startTitleView)
     function showFirstLaunchTitleScreen() {
-      if (typeof showModal !== 'function') {
-        showOnboardingWelcomeFlow(0);
-        return;
-      }
+      if (typeof closeModal === 'function') closeModal();
       const sm = document.getElementById('startMenuOverlay');
-      if (sm) sm.classList.add('hidden');
-      showModal(`
-        <div class="flex-1 flex flex-col items-center justify-center text-center w-full max-w-md mx-auto px-4 py-6 gap-6">
-          <div class="flex flex-col items-center gap-4">
-            <div class="w-20 h-20 rounded-2xl bg-slate-900 border-2 border-cyan-400/70 flex items-center justify-center shadow-[0_0_32px_rgba(34,211,238,0.35)]">
-              <span class="text-3xl font-extrabold tracking-tight text-white">T<span class="text-cyan-300">D</span></span>
-            </div>
-            <div class="space-y-2">
-              <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">Telepa<span class="text-cyan-300">DUELS</span></h1>
-              <p class="mono text-xs sm:text-sm font-bold uppercase tracking-widest text-cyan-200">Telekinetic Arena Tactics</p>
-            </div>
-          </div>
-          <div class="w-full max-w-xs pt-2">
-            <button id="titleScreenStartBtn" type="button" class="w-full min-h-[56px] px-8 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-lg font-extrabold tracking-wider uppercase text-slate-950 shadow-lg transition">Start</button>
-          </div>
-        </div>
-      `, { fullscreen: true });
-      const btn = document.getElementById('titleScreenStartBtn');
-      if (btn) {
-        btn.onclick = () => {
-          if (typeof SFX !== 'undefined') SFX.play('stone');
-          showOnboardingWelcomeFlow(0);
-        };
+      if (sm) sm.classList.remove('hidden');
+      const qo = document.getElementById('quitOverlay');
+      if (qo) qo.classList.add('hidden');
+      if (typeof window.__setStartMenuView === 'function') {
+        window.__setStartMenuView('title');
+      } else {
+        showOnboardingWelcomeFlow(0);
       }
     }
     window.showFirstLaunchTitleScreen = showFirstLaunchTitleScreen;
@@ -11388,12 +11369,12 @@
 
       document.getElementById('titleStartBtn').onclick = () => {
         SFX.play('stone');
-        if (!SaveManager.hasCreatedProfile()) {
-          setStartMenuView('createprofile');
+        if (!hasCompletedMicroDuel()) {
+          showOnboardingWelcomeFlow(0);
           return;
         }
-        if (!hasCompletedMicroDuel() && !hasSeenIntroBrief()) {
-          showOnboardingWelcomeFlow(0);
+        if (!SaveManager.hasCreatedProfile()) {
+          setStartMenuView('createprofile');
           return;
         }
         setStartMenuView('root');
@@ -11449,6 +11430,7 @@
       const renderResumeModeSubmenu = () => {
         const cont = document.getElementById('continueListContainer');
         if (!cont) return;
+        cont.classList.remove('max-h-[360px]', 'overflow-y-auto', 'pr-1');
         const slotId = SaveManager.getActiveSlot();
         const slot = SaveManager.getSlotSummaries()[0] || {};
         const byMode = { ...(slot.savedByMode || {}) };
@@ -18445,4 +18427,37 @@
   } else {
     mountDecor();
   }
+})();
+
+
+// =========================================================================
+// GAME IMMERSION LOCK: BLOCK TEXT SELECTION & LONG-PRESS BROWSER SEARCH
+// =========================================================================
+(function initGameImmersionLock() {
+  if (window.__tdImmersionLockInit) return;
+  window.__tdImmersionLockInit = true;
+
+  const isEditableTarget = (el) => {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (el.isContentEditable) return true;
+    return !!(el.closest && el.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]'));
+  };
+
+  document.addEventListener('selectstart', (e) => {
+    if (isEditableTarget(e.target)) return;
+    e.preventDefault();
+  }, true);
+
+  document.addEventListener('contextmenu', (e) => {
+    if (isEditableTarget(e.target)) return;
+    e.preventDefault();
+  }, true);
+
+  document.addEventListener('dragstart', (e) => {
+    if (isEditableTarget(e.target)) return;
+    if (e.target && e.target.closest && e.target.closest('[draggable="true"]')) return;
+    e.preventDefault();
+  }, true);
 })();
