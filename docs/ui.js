@@ -3161,9 +3161,15 @@
       if (!p1 || !p2) return null;
       const sName = (n) => (n || 'Unit').replace(/\s*\([^)]*\)/, '');
       const redCount = countOrbit(p1, 'red');
+      const blueCount = countOrbit(p1, 'blue');
       const curLv = getPilotLevel(p1);
       const myPlats = G.platforms.filter(pl => pl.owner === 1);
       const enemyPlats = G.platforms.filter(pl => pl.owner === 2);
+      const hasBlueFallback = !p1.cashedBlueThisTurn && blueCount > 0;
+      const wantsMeditate = (p1.regen < 6) || (p1.orbit.length < 8 && blueCount < 2 && p1.energyBank > 0);
+      // Reserve 1 EP for Orbital Meditation whenever Regen/Orbit needs building and no Blue Orb safety net exists
+      const medReserve = (wantsMeditate && !hasBlueFallback) ? 1 : 0;
+      const spendableEP = Math.max(0, p1.energyPool - medReserve);
 
       // 1. Incoming Defense Reaction
       if (G.pendingReaction && G.pendingReaction.defender && G.pendingReaction.defender.id === 1) {
@@ -3295,12 +3301,14 @@
         };
       }
 
-      if (p1.energyPool === 1 && p1.cashedBlueThisTurn && p1.regen < 6) {
+      if (p1.energyPool === 1 && wantsMeditate) {
+        const nextRegen = Math.min(6, (p1.regen || 0) + 1);
         return {
-          badge: `ROUND ${G.round} • RECHARGE`,
-          title: 'Orbital Meditate Now!',
-          goal: 'Tap End Turn ▾ → Orbital Meditate (1 EP) to boost your Regen and refill Orbit stones.',
-          why: 'Using your last 1 EP on Orbital Meditation raises Regen (+1) and pulls Blue/Grey stones into Orbit.'
+          badge: `ROUND ${G.round} • ECONOMY`,
+          title: p1.cashedBlueThisTurn ? 'Orbital Meditate Now!' : 'Save 1 EP → Orbital Meditate!',
+          goal: `Stop at 1 EP! Tap End Turn ▾ → Orbital Meditate (1 EP) to bank a Blue Orb & build Regen (${p1.regen}→${nextRegen}).`,
+          why: 'Key habit: never burn your last 1 EP without a Blue Orb in Orbit! Orbital Meditation restores +1 Regen and banks a Blue Stone as your 0-EP safety net.',
+          pulseEndTurn: true
         };
       }
 
@@ -3326,11 +3334,11 @@
         }
       }
 
-      // 7. Attack an Enemy in Range
+      // 7. Attack an Enemy in Range (respecting 1 EP meditation reserve unless lethal)
       for (const pl of myPlats) {
         if (!canUsePlatAction(p1, pl)) continue;
         const scost = SHAPE_COST[pl.shape];
-        if (p1.energyPool < scost) continue;
+        if (spendableEP < scost) continue;
         const effRange = getEffectiveRange(pl, G);
         const adjEnemy = enemyPlats.find(ep => platDist(pl, ep.row, ep.col) <= effRange);
         if (adjEnemy) {
@@ -3351,13 +3359,13 @@
         }
       }
 
-      // 8. Summon an Equipped Dock Unit
+      // 8. Summon an Equipped Dock Unit (respecting 1 EP meditation reserve)
       for (const bay of getEquippedBays(p1)) {
         const bp = bay.blueprint;
         if (curLv < SHAPE_PILOT_REQ[bp.shape]) continue;
         for (let rr = 1; rr < 6; rr++) {
           for (let cc = 0; cc < 4; cc++) {
-            if (canSummonAt(p1, bp, rr, cc) && p1.energyPool >= getSummonCost(p1, bp, rr, cc, G)) {
+            if (canSummonAt(p1, bp, rr, cc) && spendableEP >= getSummonCost(p1, bp, rr, cc, G)) {
               return {
                 badge: `ROUND ${G.round} • DEPLOY`,
                 title: `Summon ${sName(bp.name)}`,
@@ -3369,9 +3377,9 @@
         }
       }
 
-      // 9. Mount an Adjacent Friendly Platform if Hero is Unmounted
+      // 9. Mount an Adjacent Friendly Platform if Hero is Unmounted (only with spare EP beyond meditate reserve)
       const ridingAny = myPlats.some(pl => isHeroRiding(p1, pl));
-      if (!ridingAny && p1.energyPool >= 1) {
+      if (!ridingAny && spendableEP >= 1) {
         const adjPlat = myPlats.find(pl => platDist(pl, p1.hero.row, p1.hero.col) === 1);
         if (adjPlat) {
           return {
@@ -3383,21 +3391,24 @@
         }
       }
 
-      // 10. Equip an Affordable Blueprint from Hand
-      for (const bp of p1.hand) {
-        const emptyBay = p1.dock.find(b => b.shape === bp.shape && b.status === 'empty');
-        if (emptyBay && curLv >= SHAPE_PILOT_REQ[bp.shape] && p1.energyPool >= bp.stars) {
+      // 10. Equip an Affordable Blueprint from Hand (respecting meditate reserve, max 1 queued if already on board)
+      const curEqCount = getEquippedBays(p1).length;
+      if (myPlats.length === 0 || curEqCount === 0) {
+        for (const bp of p1.hand) {
+          const emptyBay = p1.dock.find(b => b.shape === bp.shape && b.status === 'empty');
+          if (emptyBay && curLv >= SHAPE_PILOT_REQ[bp.shape] && spendableEP >= bp.stars) {
           return {
             badge: `ROUND ${G.round} • EQUIP`,
             title: `Equip ${sName(bp.name)}`,
             goal: `Tap Equip (${bp.stars} EP) on ${sName(bp.name)} in your Hand to load it into Dock Bay ${emptyBay.id}.`,
             why: 'Blueprints must be equipped into a matching Dock bay before you can summon them onto the board.'
           };
+          }
         }
       }
 
-      // 11. Place a Summoning Stone if Equipped Unit Needs Stones
-      if (getEquippedBays(p1).length > 0 && (p1.stonePool > 0 || countOrbit(p1, 'grey') > 0) && p1.energyPool >= 2) {
+      // 11. Place a Summoning Stone if Equipped Unit Needs Stones (respecting meditate reserve)
+      if (getEquippedBays(p1).length > 0 && (p1.stonePool > 0 || countOrbit(p1, 'grey') > 0) && spendableEP >= 2) {
         return {
           badge: `ROUND ${G.round} • STONE`,
           title: 'Place a Summoning Stone',
@@ -3406,11 +3417,11 @@
         };
       }
 
-      // 12. Advance a Platform Forward
+      // 12. Advance a Platform Forward (respecting meditate reserve)
       for (const pl of myPlats) {
         if (!canUsePlatAction(p1, pl)) continue;
         const scost = SHAPE_COST[pl.shape];
-        if (p1.energyPool >= scost && pl.row > 1) {
+        if (spendableEP >= scost && pl.row > 1) {
           return {
             badge: `ROUND ${G.round} • ADVANCE`,
             title: `Advance ${sName(pl.name)}`,
@@ -3420,8 +3431,8 @@
         }
       }
 
-      // 13. Draw a Blueprint if Hand Has Room & Plenty of EP
-      if (p1.hand.length < getHandCap(p1) && (p1.deck.length > 0 || p1.discard.length > 0) && p1.energyPool >= 3) {
+      // 13. Draw a Blueprint if Hand Has Room & Plenty of Spare EP
+      if (p1.hand.length < getHandCap(p1) && (p1.deck.length > 0 || p1.discard.length > 0) && spendableEP >= 3) {
         return {
           badge: `ROUND ${G.round} • DRAW`,
           title: 'Draw a Blueprint',
@@ -3432,11 +3443,13 @@
 
       // 14. End Turn / Meditate to Recharge
       if (p1.energyPool >= 1) {
+        const nextRegen = Math.min(6, (p1.regen || 0) + 1);
         return {
-          badge: `ROUND ${G.round} • RECHARGE`,
-          title: 'Meditate & End Round',
-          goal: `Tap End Turn ▾ → Orbital Meditate (1 EP) to boost Regen (${p1.regen}/6) and prepare for Round ${G.round + 1}.`,
-          why: 'Ending your round with Orbital Meditation raises your EP Regen and pulls extra stones into Orbit.'
+          badge: `ROUND ${G.round} • ECONOMY`,
+          title: 'Close Round With Orbital Meditate',
+          goal: `Tap End Turn ▾ → Orbital Meditate (1 EP) to boost Regen (${p1.regen}→${nextRegen}) and bank a Blue Orb for Round ${G.round + 1}.`,
+          why: 'Closing your round with Orbital Meditation instead of draining to 0 EP keeps your Regen high and builds your Blue Orb safety net.',
+          pulseEndTurn: true
         };
       }
 
@@ -3572,6 +3585,10 @@
         whyBox.classList.toggle('hidden', !G.guidedShowWhy);
       }
       if (nextBtn) nextBtn.classList.add('hidden');
+      const passBtn = document.getElementById('passTurnBtn');
+      if (passBtn && !passBtn.disabled) {
+        passBtn.classList.toggle('tutorial-pulse', !!advice.pulseEndTurn);
+      }
     }
 
     function render() {
