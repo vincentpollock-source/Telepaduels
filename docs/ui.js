@@ -7774,13 +7774,17 @@
       if (seen[actKey]) { if (typeof onContinue === 'function') onContinue(); return false; }
       if (typeof showModal !== 'function') { if (typeof onContinue === 'function') onContinue(); return false; }
       const bulletsHtml = (meta.bullets || []).map(b => `<li class="flex items-start gap-2"><span class="text-cyan-400 font-black mt-0.5">&bull;</span><span>${b}</span></li>`).join('');
-      const prevFxPaused = typeof UIState !== 'undefined' ? !!UIState.fxPaused : false;
       let handled = false;
       const finishJit = (shouldMarkSeen) => {
         if (handled) return;
         handled = true;
         if (shouldMarkSeen) markJitPromptSeen(actKey);
-        if (typeof UIState !== 'undefined') UIState.fxPaused = prevFxPaused;
+        if (typeof UIState !== 'undefined') {
+          const duelOv = typeof document !== 'undefined' ? document.getElementById('duelRevealOverlay') : null;
+          const duelOpen = !!(duelOv && !duelOv.classList.contains('hidden'));
+          const stillHoldingFx = (typeof CombatFX !== 'undefined' && CombatFX.holdUntil && Date.now() < CombatFX.holdUntil);
+          UIState.fxPaused = !!(duelOpen || stillHoldingFx);
+        }
         if (typeof onContinue === 'function') onContinue();
         if (typeof maybeTriggerAI === 'function') maybeTriggerAI(false);
       };
@@ -11580,7 +11584,7 @@
         }
         if (G && !G.winner && !G.pendingReaction && !isPendingHangarLaunch(G.activePlayer)) {
           const hasOpen = !!(G.selectedBoardItem || G.radialSubmenu || G.actionMode);
-          if (hasOpen && !e.target.closest('#radialMenu') && !e.target.closest('.smart-menu-card') && !e.target.closest('#gridBoard') && !e.target.closest('#resourceSmartMenu') && !e.target.closest('.sb-sum-btn') && !e.target.closest('.sb-eq-btn') && !e.target.closest('#stepBackBtn')) {
+          if (hasOpen && !e.target.closest('#modalBackdrop') && !e.target.closest('#radialMenu') && !e.target.closest('.smart-menu-card') && !e.target.closest('#gridBoard') && !e.target.closest('#resourceSmartMenu') && !e.target.closest('.sb-sum-btn') && !e.target.closest('.sb-eq-btn') && !e.target.closest('#stepBackBtn')) {
             if (G.actionMode && G.actionMode.type === 'blitz' && G.actionMode.moved) return;
             G.selectedBoardItem = null;
             G.selectedPlatformId = null;
