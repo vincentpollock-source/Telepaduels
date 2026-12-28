@@ -4162,6 +4162,9 @@
               hEl.onclick = (e) => {
                 if (G.actionMode || p.isAI) return;
                 e.stopPropagation();
+                if (typeof G !== 'undefined' && G && (G.aiVsAI || G.winner)) {
+                  if (typeof window.tdInspectBoardCell === 'function' && window.tdInspectBoardCell(r, c)) return;
+                }
                 G.radialSubmenu = null;
                 G.selectedPlatformId = null;
                 G.selectedBoardItem = isSelHero ? null : { type: 'hero', pid, row: r, col: c };
@@ -4172,7 +4175,12 @@
             }
           }
 
-          cell.onclick = () => onCellClick(r, c);
+          cell.onclick = () => {
+            if (typeof G !== 'undefined' && G && (G.aiVsAI || G.winner)) {
+              if (typeof window.tdInspectBoardCell === 'function' && window.tdInspectBoardCell(r, c)) return;
+            }
+            onCellClick(r, c);
+          };
           board.appendChild(cell);
         }
       }
@@ -5835,15 +5843,63 @@
       card.className = 'bg-slate-900 border border-slate-700 rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl space-y-4 max-h-[88dvh] overflow-y-auto scrollbar-thin';
     }
 
-    function showWinModal() {
+    function hideReturnToResultsBar() {
+      const bar = document.getElementById('tdReturnToResultsBar');
+      if (bar) bar.classList.add('hidden');
+    }
+    window.tdHideReturnToResultsBar = hideReturnToResultsBar;
+
+    function showReturnToResultsBar() {
+      if (typeof G === 'undefined' || !G || !G.winner) return;
+      let bar = document.getElementById('tdReturnToResultsBar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'tdReturnToResultsBar';
+        bar.setAttribute('role', 'region');
+        bar.setAttribute('aria-label', 'Post-Match Actions');
+        document.body.appendChild(bar);
+      }
+      const isDraw = G.winner.pid === 0;
+      const wName = isDraw ? 'Match Draw' : `${(G.players && G.players[G.winner.pid] && G.players[G.winner.pid].name) || 'Winner'} Wins`;
+      const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      bar.innerHTML = `
+        <span class="td-rtr-badge">🏆 ${esc(wName)}</span>
+        <button type="button" id="tdRtrResultsBtn" class="td-rtr-btn">Return to Results</button>
+        <button type="button" id="tdRtrMenuBtn" class="td-rtr-menu-btn">Main Menu</button>
+      `;
+      bar.classList.remove('hidden');
+      const rBtn = document.getElementById('tdRtrResultsBtn');
+      const mBtn = document.getElementById('tdRtrMenuBtn');
+      if (rBtn) {
+        rBtn.onclick = () => {
+          try { if (typeof SFX !== 'undefined' && SFX.play) SFX.play('vault_tap'); } catch (e) {}
+          hideReturnToResultsBar();
+          showWinModal(true);
+        };
+      }
+      if (mBtn) {
+        mBtn.onclick = () => {
+          try { if (typeof SFX !== 'undefined' && SFX.play) SFX.play('menu_back'); } catch (e) {}
+          hideReturnToResultsBar();
+          showStartMenu();
+        };
+      }
+    }
+    window.tdShowReturnToResultsBar = showReturnToResultsBar;
+
+    function showWinModal(isReopen = false) {
+      hideReturnToResultsBar();
+      const __winKey = G ? `${G.matchId || G.startTime || ''}_${G.round || 0}_${G.winner ? G.winner.pid : ''}_${G.winner ? G.winner.reason : ''}` : '';
+      const __alreadyRecorded = isReopen || (window.__tdLastWinRecordedKey && window.__tdLastWinRecordedKey === __winKey);
+      if (!__alreadyRecorded && __winKey) window.__tdLastWinRecordedKey = __winKey;
       if (typeof TDHooks !== 'undefined' && Array.isArray(TDHooks.beforeShowWin)) {
         for (const fn of TDHooks.beforeShowWin) { try { fn(); } catch (e) {} }
       }
       const isDraw = !!(G && G.winner && G.winner.pid === 0);
-      const ladderResult = (!isDraw && G && G.ladder && G.winner) ? LadderManager.recordMatchOutcome(G.winner.pid, G) : null;
-      const gauntletResult = (!isDraw && G && G.gauntlet && G.winner && window.GauntletMode) ? window.GauntletMode.recordOutcome(G.winner.pid === 1, G.gauntlet.stageIdx, G.round, G.players && G.players[1] ? G.players[1].hp : 0) : null;
-      const rankedResult = (G && G.rankedLadder && G.winner && window.RankedLadder) ? window.RankedLadder.recordPlayerMatch(G.rankedLadder, G.winner.pid, G.round) : null;
-      const rankedSpecResult = (G && G.rankedSpectate && G.winner && window.RankedLadder) ? window.RankedLadder.recordSpectatorMatch(G.rankedSpectate, G.winner.pid, G.round) : null;
+      const ladderResult = (!__alreadyRecorded && !isDraw && G && G.ladder && G.winner) ? LadderManager.recordMatchOutcome(G.winner.pid, G) : (window.__tdLastWinResults && __alreadyRecorded ? window.__tdLastWinResults.ladderResult : null);
+      const gauntletResult = (!__alreadyRecorded && !isDraw && G && G.gauntlet && G.winner && window.GauntletMode) ? window.GauntletMode.recordOutcome(G.winner.pid === 1, G.gauntlet.stageIdx, G.round, G.players && G.players[1] ? G.players[1].hp : 0) : (window.__tdLastWinResults && __alreadyRecorded ? window.__tdLastWinResults.gauntletResult : null);
+      const rankedResult = (!__alreadyRecorded && G && G.rankedLadder && G.winner && window.RankedLadder) ? window.RankedLadder.recordPlayerMatch(G.rankedLadder, G.winner.pid, G.round) : (window.__tdLastWinResults && __alreadyRecorded ? window.__tdLastWinResults.rankedResult : null);
+      const rankedSpecResult = (!__alreadyRecorded && G && G.rankedSpectate && G.winner && window.RankedLadder) ? window.RankedLadder.recordSpectatorMatch(G.rankedSpectate, G.winner.pid, G.round) : (window.__tdLastWinResults && __alreadyRecorded ? window.__tdLastWinResults.rankedSpecResult : null);
       if (!ladderResult && !gauntletResult && !rankedResult && !EngineBridge.headless && G && G.winner && !G.isTutorial && !G.aiVsAI && !G.rankedSpectate) {
         SaveManager.deleteMatchSave(SaveManager.getActiveSlot(), SaveManager.getModeKey(G));
       }
@@ -5857,7 +5913,8 @@
       let gauntletHtml = '';
       let vsUnlockBanner = '';
       let rankedHtml = '';
-      const phase1Reward = (!isDraw && !EngineBridge.headless && typeof RewardEngine !== 'undefined')
+      if (!__alreadyRecorded) window.__tdLastWinResults = { ladderResult, gauntletResult, rankedResult, rankedSpecResult };
+      const phase1Reward = (!__alreadyRecorded && !isDraw && !EngineBridge.headless && typeof RewardEngine !== 'undefined')
         ? RewardEngine.processMatchOutcome(G, { ladderResult, gauntletResult, rankedResult })
         : null;
       const rewardHtml = (phase1Reward && typeof RewardEngine !== 'undefined') ? RewardEngine.renderRewardBanner(phase1Reward) : '';
@@ -6004,10 +6061,11 @@
       }
       const winBackCampBtn = document.getElementById('winBackCampBtn');
       if (winBackCampBtn) winBackCampBtn.onclick = () => { closeModal(); showStartMenu('campaign'); };
-      document.getElementById('winMenuBtn').onclick = () => { closeModal(); showStartMenu(); };
+      document.getElementById('winMenuBtn').onclick = () => { hideReturnToResultsBar(); closeModal(); showStartMenu(); };
       document.getElementById('winCloseBtn').onclick = () => {
         closeModal();
         if (G && G.ladder && G.ladder.kind === 'tournament') syncLadderBanner();
+        showReturnToResultsBar();
       };
       document.getElementById('winReplayBtn').onclick = () => {
         closeModal();
@@ -14515,16 +14573,7 @@
     const headline = isDraw ? 'MUTUAL ANNIHILATION' : (isRed ? 'PSYCHIC ASCENSION' : 'HERO ANNIHILATED');
     const subBadge = isDraw ? 'Match Draw' : (isRed ? '8 / 8 Red Telepastones' : 'Critical Hero KO');
     const pips = isRed ? `<div class="aaa-stone-pips">${Array.from({ length: 8 }, (_, i) => `<span class="aaa-stone-pip" style="animation-delay:${i * 55}ms"></span>`).join('')}</div>` : '';
-    if (typeof SFX !== 'undefined' && SFX.play) SFX.play(isRed ? 'finisher_ascend' : 'finisher_ko');
-    ov.innerHTML = `
-      <div class="aaa-cine-finisher ${isRed ? 'ascend' : ''}">
-        <div class="aaa-duel-badge" style="margin-bottom:8px;"><span class="aaa-duel-dot"></span>${subBadge}</div>
-        <div style="font-size:28px;font-weight:900;letter-spacing:0.10em;color:#ffffff;text-shadow:0 0 24px rgba(244,63,94,0.75);line-height:1.1;">${headline}</div>
-        <div style="font-size:14px;font-weight:800;color:${winner.pid === 1 ? '#fde68a' : (winner.pid === 2 ? '#e9d5ff' : '#cbd5e1')};margin-top:6px;letter-spacing:0.06em;text-transform:uppercase;">${isDraw ? esc(winner.reason) : `${esc(victorName)} Claims Victory`}</div>
-        ${pips}
-      </div>
-    `;
-    ov.classList.remove('hidden');
+    const preDelayMs = tdPrefersReducedMotion() ? 650 : 2100;
     let finished = false;
     const finish = () => {
       if (finished) return;
@@ -14532,9 +14581,25 @@
       clearAaaCinematic();
       if (onDone) onDone();
     };
-    bindCinematicSkip(ov, finish);
+    const launchBanner = () => {
+      if (finished) return;
+      if (typeof SFX !== 'undefined' && SFX.play) SFX.play(isRed ? 'finisher_ascend' : 'finisher_ko');
+      ov.innerHTML = `
+        <div class="aaa-cine-finisher ${isRed ? 'ascend' : ''}">
+          <div class="aaa-duel-badge" style="margin-bottom:8px;"><span class="aaa-duel-dot"></span>${subBadge}</div>
+          <div style="font-size:28px;font-weight:900;letter-spacing:0.10em;color:#ffffff;text-shadow:0 0 24px rgba(244,63,94,0.75);line-height:1.1;">${headline}</div>
+          <div style="font-size:14px;font-weight:800;color:${winner.pid === 1 ? '#fde68a' : (winner.pid === 2 ? '#e9d5ff' : '#cbd5e1')};margin-top:6px;letter-spacing:0.06em;text-transform:uppercase;">${isDraw ? esc(winner.reason) : `${esc(victorName)} Claims Victory`}</div>
+          ${pips}
+        </div>
+      `;
+      ov.classList.remove('hidden');
+      bindCinematicSkip(ov, finish);
+      clearTimeout(window.__tdCineTimer);
+      window.__tdCineTimer = setTimeout(finish, tdPrefersReducedMotion() ? 550 : 1550);
+    };
+    // Let the player digest the final blow and finished board before covering it
     clearTimeout(window.__tdCineTimer);
-    window.__tdCineTimer = setTimeout(finish, tdPrefersReducedMotion() ? 480 : 1280);
+    window.__tdCineTimer = setTimeout(launchBanner, preDelayMs);
   }
   window.tdShowFinisherCinematic = showFinisherCinematic;
 
@@ -15822,4 +15887,100 @@
       }
     }).observe(rootMenu, { attributes: true, attributeFilter: ['class'] });
   }
+})();
+
+
+// =========================================================================
+// SPECTATOR & POST-GAME BOARD UNIT INSPECTOR
+// =========================================================================
+(function initBoardUnitInspector() {
+  if (typeof TDHooks !== 'undefined' && Array.isArray(TDHooks.afterInitGame)) {
+    TDHooks.afterInitGame.push(() => {
+      if (typeof window.tdHideReturnToResultsBar === 'function') window.tdHideReturnToResultsBar();
+      window.__tdLastWinRecordedKey = '';
+      window.__tdLastWinResults = null;
+    });
+  }
+
+  window.tdInspectBoardCell = function(r, c) {
+    if (typeof G === 'undefined' || !G) return false;
+    const pl = (typeof platformAt === 'function') ? platformAt(r, c) : null;
+    const h = (typeof heroAt === 'function') ? heroAt(r, c) : null;
+    if (!pl && !h) return false;
+
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    try { if (typeof SFX !== 'undefined' && SFX.play) SFX.play('vault_tap'); } catch (e) {}
+
+    let bodyHtml = '';
+    if (pl) {
+      const ownerP = G.players && G.players[pl.owner];
+      const ownerName = ownerP ? ownerP.name : `Player ${pl.owner}`;
+      const accent = pl.owner === 1 ? '#fbbf24' : '#c084fc';
+      const svg = typeof window.tdGetBlueprintSVG === 'function'
+        ? window.tdGetBlueprintSVG({ bpId: pl.bpId || '', shape: pl.shape, abilityId: pl.abilityId || pl.bpId || '', abilityIds: pl.abilityIds || [] }, pl.owner)
+        : '';
+      const riding = ownerP && typeof isHeroRiding === 'function' && isHeroRiding(ownerP, pl);
+      const abilText = pl.ability || (typeof BLUEPRINTS !== 'undefined' && (BLUEPRINTS.find(b => b.id === pl.bpId) || {}).ability) || 'Standard tactical platform.';
+      bodyHtml += `
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="width:58px;height:58px;border-radius:14px;padding:8px;background:rgba(2,6,23,0.92);border:1.5px solid ${accent};display:flex;align-items:center;justify-content:center;flex-shrink:0;">${svg}</div>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:10px;font-weight:900;letter-spacing:0.14em;text-transform:uppercase;color:${accent};">${esc(ownerName)} &bull; ${esc(pl.shape || 'platform').toUpperCase()}${riding ? ' &bull; PILOTED' : ''}</div>
+            <div style="font-size:18px;font-weight:900;color:#fff;margin-top:2px;">${esc(pl.name || pl.bpId || 'Platform')}</div>
+          </div>
+        </div>
+        <div class="aaa-vault-stat-row" style="margin-top:12px;">
+          <span class="aaa-vault-stat-chip">HP ${pl.hp}/${pl.maxHp || pl.hp}</span>
+          <span class="aaa-vault-stat-chip">MV ${pl.move ?? 0}</span>
+          <span class="aaa-vault-stat-chip">RNG ${pl.range ?? 1}</span>
+          <span class="aaa-vault-stat-chip">ATK ${pl.atk ?? 0}${pl.atkBonus ? `+${pl.atkBonus}` : ''}</span>
+          <span class="aaa-vault-stat-chip">DEF ${pl.def ?? 0}</span>
+          ${pl.armor ? `<span class="aaa-vault-stat-chip">ARMOR ${pl.armor}</span>` : ''}
+        </div>
+        <div style="font-size:12px;color:#cbd5e1;margin-top:10px;padding:10px 12px;border-radius:11px;background:rgba(2,6,23,0.8);border:1px solid rgba(51,65,85,0.65);line-height:1.45;">${esc(abilText)}</div>
+      `;
+    }
+
+    if (h) {
+      const hOwner = G.players && G.players[h.pid || h.owner || 1];
+      const pid = hOwner ? hOwner.id : (h.pid || 1);
+      const accent = pid === 1 ? '#fbbf24' : '#c084fc';
+      const reds = (hOwner && typeof countOrbit === 'function') ? countOrbit(hOwner, 'red') : 0;
+      const blues = (hOwner && typeof countOrbit === 'function') ? countOrbit(hOwner, 'blue') : 0;
+      const greys = (hOwner && typeof countOrbit === 'function') ? countOrbit(hOwner, 'grey') : 0;
+      const pilotLv = (hOwner && typeof getPilotLevel === 'function') ? getPilotLevel(hOwner) : (hOwner && hOwner.pilotLevel) || 1;
+      bodyHtml += `
+        <div style="${pl ? 'margin-top:12px;padding-top:12px;border-top:1px solid rgba(51,65,85,0.7);' : ''}">
+          <div style="font-size:10px;font-weight:900;letter-spacing:0.14em;text-transform:uppercase;color:${accent};">Hero Unit &bull; ${esc(hOwner ? hOwner.name : `Player ${pid}`)}</div>
+          <div style="font-size:16px;font-weight:900;color:#fff;margin-top:2px;">Pilot Lv.${pilotLv} Hero</div>
+          <div class="aaa-vault-stat-row" style="margin-top:8px;">
+            <span class="aaa-vault-stat-chip">HP ${hOwner ? hOwner.hp : '?'}/${hOwner ? (hOwner.maxHp || 15) : 15}</span>
+            <span class="aaa-vault-stat-chip">EP ${hOwner ? (hOwner.ep ?? 0) : 0}</span>
+            <span class="aaa-vault-stat-chip" style="color:#fda4af;">Red ${reds}/8</span>
+            <span class="aaa-vault-stat-chip" style="color:#7dd3fc;">Blue ${blues}</span>
+            <span class="aaa-vault-stat-chip">Grey ${greys}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    if (typeof showModal === 'function') {
+      showModal(`
+        <div class="td-inspect-unit-card">
+          ${bodyHtml}
+          <div style="display:flex;justify-content:flex-end;margin-top:14px;">
+            <button type="button" id="tdInspectCloseBtn" class="td-tactile-btn" style="padding:8px 16px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-size:12px;font-weight:800;cursor:pointer;">Close</button>
+          </div>
+        </div>
+      `, { forceOverride: true });
+      const cb = document.getElementById('tdInspectCloseBtn');
+      if (cb) cb.onclick = () => {
+        try { if (typeof SFX !== 'undefined' && SFX.play) SFX.play('vault_tap'); } catch (e) {}
+        if (typeof closeModal === 'function') closeModal();
+        if (G && G.winner && typeof window.tdShowReturnToResultsBar === 'function') window.tdShowReturnToResultsBar();
+      };
+      return true;
+    }
+    return false;
+  };
 })();
