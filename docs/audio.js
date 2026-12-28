@@ -619,6 +619,74 @@
             o.start(now); o.stop(now + 0.18);
             return;
           }
+          if (type === 'menu_hover') {
+            // Ultra-subtle gossamer harmonic micro-tick for AAA menu hover feel
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(1480, now);
+            o.frequency.exponentialRampToValueAtTime(1120, now + 0.025);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.018, now + 0.004);
+            g.gain.exponentialRampToValueAtTime(0.0005, now + 0.028);
+            o.connect(g); g.connect(out);
+            this.cleanupOnEnd(o, [o, g]);
+            o.start(now); o.stop(now + 0.032);
+            return;
+          }
+          if (type === 'menu_open') {
+            // Silky psychic hub entrance whoosh + crystalline ping
+            this.playNoise(now, 0.06, 2200, 1.8, 0.032, out);
+            [0, 3].forEach((deg, i) => {
+              const t = now + i * 0.042;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = i === 0 ? 'triangle' : 'sine';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg, 2), t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.052, t + 0.01);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.19);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.21);
+            });
+            return;
+          }
+          if (type === 'menu_back') {
+            // Crisp low-pass descending detent for returning to Main Menu
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(680, now);
+            o.frequency.exponentialRampToValueAtTime(410, now + 0.065);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.048, now + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.075);
+            o.connect(g); g.connect(out);
+            this.cleanupOnEnd(o, [o, g]);
+            o.start(now); o.stop(now + 0.08);
+            return;
+          }
+          if (type === 'deck_equip') {
+            // Confident locking harmonic chord when saving or equipping a 99★ deck
+            this.playNoise(now, 0.05, 2900, 2.0, 0.048, out);
+            [0, 2, 4, 7].forEach((deg, i) => {
+              const t = now + i * 0.045;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = i % 2 === 0 ? 'triangle' : 'sine';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg % 7, 1 + Math.floor(deg / 7)), t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.072, t + 0.012);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.36);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.38);
+            });
+            return;
+          }
           if (type === 'vault_tap') {
             // Crisp crystalline UI detent tap
             const o = this.ctx.createOscillator();

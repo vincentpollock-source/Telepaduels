@@ -8561,6 +8561,10 @@
               <span class="mono text-amber-300">★ ${totalStarsEarned}/${totalStarsMax}</span>
             </div>
             <div class="aaa-camp-prog-track"><div class="aaa-camp-prog-fill" style="width:${pctCleared}%;"></div></div>
+            <div class="aaa-camp-set-banner ${activeDiff === 'extreme' ? 'tier-horizon' : (activeDiff === 'hard' ? 'tier-conduit' : 'tier-vanguard')}">
+              <span>${activeDiff === 'extreme' ? 'Set III Reward: Event Horizon (8 Cards)' : (activeDiff === 'hard' ? 'Set II Reward: Psionic Conduit (8 Cards)' : 'Set I Reward: Aether Vanguard (8 Cards)')}</span>
+              <span class="mono">${diffMultLabel}</span>
+            </div>
           </div>`;
 
         listEl.innerHTML = diffBarHtml + CAMPAIGN_TIER_DEFS.map(t => {
@@ -12209,7 +12213,7 @@
       function renderAll() {
         const p = getProg();
         const dt = deckTotals(p);
-        const _ms = document.getElementById('tdMenuLabStars'); if (_ms) _ms.textContent = `${p.economy.bankedStars}★`;
+        const _ms = document.getElementById('tdMenuLabStars'); if (_ms) _ms.textContent = `${p.economy.bankedStars}★`; if (typeof window.tdSyncPilotRibbon === 'function') window.tdSyncPilotRibbon();
         document.getElementById('tdLabBanked').textContent = p.economy.bankedStars;
         document.getElementById('tdLabStd').textContent = p.unlocks.blankCards.standard;
         document.getElementById('tdLabApex').textContent = p.unlocks.blankCards.apex;
@@ -12388,12 +12392,19 @@
           });
         });
 
-        document.querySelectorAll('.td-card-opt').forEach(el => el.onclick = () => { ui.cardType = el.dataset.v; renderAll(); });
-        document.querySelectorAll('.td-shape-opt').forEach(el => el.onclick = () => { ui.shape = el.dataset.v; ui.nameVariant = 0; renderAll(); });
-        document.querySelectorAll('.td-blk-opt').forEach(el => el.onclick = () => { ui.blockId = el.dataset.v; ui.nameVariant = 0; renderAll(); });
-        document.querySelectorAll('.td-abil-opt').forEach(el => el.onclick = () => { ui.abilId = el.dataset.v; ui.nameVariant = 0; renderAll(); });
+        const pulseTokenPreview = () => {
+          const stg = document.getElementById('tdLabTokenPreview');
+          if (!stg) return;
+          stg.classList.remove('td-token-pulse');
+          void stg.offsetWidth;
+          stg.classList.add('td-token-pulse');
+        };
+        document.querySelectorAll('.td-card-opt').forEach(el => el.onclick = () => { playVaultSfx('vault_tap'); ui.cardType = el.dataset.v; renderAll(); pulseTokenPreview(); });
+        document.querySelectorAll('.td-shape-opt').forEach(el => el.onclick = () => { playVaultSfx('vault_tap'); ui.shape = el.dataset.v; ui.nameVariant = 0; renderAll(); pulseTokenPreview(); });
+        document.querySelectorAll('.td-blk-opt').forEach(el => el.onclick = () => { playVaultSfx('vault_tap'); ui.blockId = el.dataset.v; ui.nameVariant = 0; renderAll(); pulseTokenPreview(); });
+        document.querySelectorAll('.td-abil-opt').forEach(el => el.onclick = () => { playVaultSfx('vault_tap'); ui.abilId = el.dataset.v; ui.nameVariant = 0; renderAll(); pulseTokenPreview(); });
         const rrBtn = document.getElementById('tdRerollNameBtn');
-        if (rrBtn) rrBtn.onclick = () => { ui.nameVariant = (ui.nameVariant || 0) + 1; renderAll(); };
+        if (rrBtn) rrBtn.onclick = () => { playVaultSfx('vault_tap'); ui.nameVariant = (ui.nameVariant || 0) + 1; renderAll(); pulseTokenPreview(); };
       }
 
       function buildSparksHtml(tier) {
@@ -13091,6 +13102,8 @@
           prog.activeDeckId = target.id;
           saveProg(prog);
           initDraftFromActive();
+          playVaultSfx('deck_equip');
+          spawnFloatPop(b, '★ EQUIPPED', 'emerald');
           toast(`Equipped "${target.name}" for your next match!`);
           renderAll();
         });
@@ -13179,17 +13192,54 @@
           renderAll();
         };
       }
-      const _menuLabBtn = document.getElementById('rootDesignLabBtn'); if (_menuLabBtn) _menuLabBtn.onclick = () => {
+      const openLabToTab = (targetTab) => {
+        if (targetTab) ui.tab = targetTab;
         if (typeof BGM !== 'undefined' && BGM.setMode) BGM.setMode('lab_mixolydian');
+        playVaultSfx('menu_open');
         initDraftFromActive();
         syncRestorePrevDeckBtn();
         if (typeof window.tdSetLabOpen === 'function') window.tdSetLabOpen(true);
         renderAll();
       };
+      window.tdOpenLabToTab = openLabToTab;
+
+      const syncPilotRibbon = () => {
+        try {
+          const p = getProg();
+          const stars = (p && p.economy && p.economy.bankedStars) || 0;
+          const owned = (p && p.unlocks && Array.isArray(p.unlocks.ownedBlueprints)) ? p.unlocks.ownedBlueprints.length : 12;
+          const total = Array.isArray(BLUEPRINTS) ? BLUEPRINTS.length : 36;
+          const campIdx = (p && p.campaign && Number.isInteger(p.campaign.unlockedTierIdx)) ? p.campaign.unlockedTierIdx : 0;
+          const actDeck = (p && p.decks || []).find(d => d.id === p.activeDeckId);
+          const blanks = ((p && p.unlocks && p.unlocks.blankCards && p.unlocks.blankCards.standard) || 0)
+            + ((p && p.unlocks && p.unlocks.blankCards && p.unlocks.blankCards.apex) || 0);
+
+          const sEl = document.getElementById('ribbonStarsVal'); if (sEl) sEl.textContent = `★ ${stars}`;
+          const aEl = document.getElementById('ribbonArsenalVal'); if (aEl) aEl.textContent = `${owned} / ${total}`;
+          const cEl = document.getElementById('ribbonCampaignVal'); if (cEl) cEl.textContent = `Rank ${Math.min(8, campIdx + 1)} / 8`;
+          const dEl = document.getElementById('ribbonDeckVal'); if (dEl) dEl.textContent = actDeck ? actDeck.name : 'Starter 99★';
+          const bBadge = document.getElementById('tdMenuLabBlanksBadge');
+          if (bBadge) bBadge.classList.toggle('hidden', blanks <= 0);
+        } catch (e) {}
+      };
+      window.tdSyncPilotRibbon = syncPilotRibbon;
+
+      const _menuLabBtn = document.getElementById('rootDesignLabBtn'); if (_menuLabBtn) _menuLabBtn.onclick = () => openLabToTab(null);
+      const _ribVault = document.getElementById('ribbonVaultBtn'); if (_ribVault) _ribVault.onclick = () => openLabToTab('vault');
+      const _ribArsenal = document.getElementById('ribbonArsenalBtn'); if (_ribArsenal) _ribArsenal.onclick = () => openLabToTab('deck');
+      const _ribDeck = document.getElementById('ribbonDeckBtn'); if (_ribDeck) _ribDeck.onclick = () => openLabToTab('deck');
+      const _ribCamp = document.getElementById('ribbonCampaignBtn'); if (_ribCamp) _ribCamp.onclick = () => {
+        const campBtn = document.getElementById('rootCampaignBtn');
+        if (campBtn) campBtn.click();
+      };
+
       document.getElementById('tdLabCloseBtn').onclick = () => {
+        playVaultSfx('menu_back');
         if (typeof BGM !== 'undefined' && BGM.setMode) { const sm = document.getElementById('startMenuOverlay'); BGM.setMode(sm && !sm.classList.contains('hidden') ? 'menu' : 'battle'); }
         if (typeof window.tdSetLabOpen === 'function') window.tdSetLabOpen(false);
+        syncPilotRibbon();
       };
+      setTimeout(syncPilotRibbon, 120);
       document.querySelectorAll('.td-lab-tab').forEach(b => b.onclick = () => { playVaultSfx('vault_tap'); ui.tab = b.dataset.tab; renderAll(); });
       document.getElementById('tdTestDeckBtn').onclick = () => {
         const p = getProg();
@@ -13268,6 +13318,9 @@
         p.decks.unshift({ id: deckId, name, totalStars: 99, entries });
         p.activeDeckId = deckId;
         saveProg(p);
+        playVaultSfx('deck_equip');
+        const saveBtnEl = document.getElementById('tdSaveDeckBtn');
+        if (saveBtnEl) spawnFloatPop(saveBtnEl, '★ LOADOUT SAVED', 'emerald');
         toast(`Saved & equipped "${name}" (99/99★) for real matches!`);
         renderAll();
       };
@@ -15681,3 +15734,92 @@
       }
     })();
 
+
+
+// =========================================================================
+// UNIFIED AAA MENU AUDIO, TACTILE DELEGATION & LIVE SFX SLIDER PREVIEW
+// =========================================================================
+(function initUnifiedMenuPolish() {
+  if (window.__tdUnifiedMenuPolishInit) return;
+  window.__tdUnifiedMenuPolishInit = true;
+
+  let lastHoverAt = 0;
+  let lastSliderPreviewAt = 0;
+
+  const playSfxSafe = (type) => {
+    try {
+      if (typeof SFX !== 'undefined' && SFX && typeof SFX.play === 'function') SFX.play(type);
+    } catch (e) {}
+  };
+
+  // Delegated tactile click audio across Start Menu & Quit Overlay
+  document.addEventListener('click', (ev) => {
+    const t = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+    if (!t) return;
+
+    // Back buttons
+    if (t.classList.contains('aaa-back-btn')) {
+      playSfxSafe('menu_back');
+      if (typeof window.tdSyncPilotRibbon === 'function') setTimeout(window.tdSyncPilotRibbon, 40);
+      return;
+    }
+
+    // Primary mode cards & hero resume banner
+    if (t.classList.contains('aaa-card') || t.classList.contains('aaa-hero-continue')) {
+      if (t.id !== 'rootDesignLabBtn') playSfxSafe('menu_open');
+      return;
+    }
+
+    // Option tiles, Campaign rank cards, Tournament tier cards, Practice cards
+    if (t.classList.contains('aaa-opt-tile') || t.classList.contains('aaa-camp-diff-btn') || t.classList.contains('aaa-camp-rank-card') || t.classList.contains('aaa-tourn-tier-card') || t.classList.contains('practice-ai-card')) {
+      if (t.disabled || t.classList.contains('is-locked') || t.classList.contains('cursor-not-allowed')) {
+        playSfxSafe('vault_error');
+        t.classList.remove('td-btn-shake');
+        void t.offsetWidth;
+        t.classList.add('td-btn-shake');
+      } else {
+        playSfxSafe('vault_tap');
+      }
+      return;
+    }
+
+    if (t.id === 'floatingMenuBtn' || t.classList.contains('mob-tab-btn') || t.id === 'quitReturnBtn') {
+      playSfxSafe('vault_tap');
+    }
+  }, true);
+
+  // Subtle throttled hover tick on primary mode cards & telemetry ribbon
+  document.addEventListener('pointerenter', (ev) => {
+    const t = ev.target && ev.target.closest ? ev.target.closest('.aaa-card, .aaa-hero-continue, .aaa-ribbon-pill, .aaa-vault-pack-card.can-buy') : null;
+    if (!t) return;
+    const now = performance.now();
+    if (now - lastHoverAt < 90) return;
+    lastHoverAt = now;
+    playSfxSafe('menu_hover');
+  }, true);
+
+  // Live SFX volume preview chime when dragging/releasing SFX sliders
+  document.addEventListener('change', (ev) => {
+    const id = ev.target && ev.target.id;
+    if (id === 'startOptSfxVol' || id === 'optSfxVol' || id === 'startOptMasterVol' || id === 'optMasterVol') {
+      const now = performance.now();
+      if (now - lastSliderPreviewAt > 140) {
+        lastSliderPreviewAt = now;
+        playSfxSafe('vault_confirm');
+      }
+    }
+    if (id === 'aiVsAiP1' || id === 'aiVsAiP2') {
+      playSfxSafe('vault_tap');
+    }
+  }, true);
+
+  // Keep Pilot Telemetry Ribbon fresh whenever Start Menu becomes visible
+  const rootMenu = document.getElementById('startRootMenu');
+  if (rootMenu && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(() => {
+      if (!rootMenu.classList.contains('hidden') && typeof window.tdSyncPilotRibbon === 'function') {
+        window.tdSyncPilotRibbon();
+      }
+    }).observe(rootMenu, { attributes: true, attributeFilter: ['class'] });
+  }
+})();

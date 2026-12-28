@@ -64,7 +64,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body class="p-2 sm:p-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
   <!-- Start Menu Overlay -->
@@ -213,6 +213,26 @@
 
       <!-- Root Start Menu (AAA Command Hub) -->
       <div id="startRootMenu" class="hidden space-y-4">
+        <!-- AAA Live Pilot Telemetry Ribbon -->
+        <div id="aaaPilotRibbon" class="aaa-pilot-ribbon" aria-label="Pilot Status Summary">
+          <button type="button" id="ribbonVaultBtn" class="aaa-ribbon-pill is-gold td-tactile-btn" title="Open Star Vault">
+            <span class="aaa-ribbon-lbl">Star Bank</span>
+            <span class="aaa-ribbon-val" id="ribbonStarsVal">★ 0</span>
+          </button>
+          <button type="button" id="ribbonArsenalBtn" class="aaa-ribbon-pill is-cyan td-tactile-btn" title="View Blueprint Collection">
+            <span class="aaa-ribbon-lbl">Arsenal</span>
+            <span class="aaa-ribbon-val" id="ribbonArsenalVal">0 / 36</span>
+          </button>
+          <button type="button" id="ribbonCampaignBtn" class="aaa-ribbon-pill is-emerald td-tactile-btn" title="Open Campaign">
+            <span class="aaa-ribbon-lbl">Campaign</span>
+            <span class="aaa-ribbon-val" id="ribbonCampaignVal">Rank 1</span>
+          </button>
+          <button type="button" id="ribbonDeckBtn" class="aaa-ribbon-pill is-fuchsia td-tactile-btn" title="Open 99★ Deck Builder">
+            <span class="aaa-ribbon-lbl">Active Deck</span>
+            <span class="aaa-ribbon-val truncate" id="ribbonDeckVal">Starter 99★</span>
+          </button>
+        </div>
+
         <!-- Quick Resume Hero Banner -->
         <button id="menuContinueBtn" type="button" class="aaa-hero-continue">
           <div class="flex items-center gap-3 min-w-0">
@@ -331,10 +351,11 @@
                 </div>
                 <div class="min-w-0">
                   <div class="font-extrabold text-sm text-cyan-300 flex items-center gap-2 flex-wrap">
-                    <span>Design Lab &amp; Deck</span>
+                    <span>Star Vault, Lab &amp; Decks</span>
                     <span id="tdMenuLabStars" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-[10px] font-extrabold text-amber-200">0★</span>
+                    <span id="tdMenuLabBlanksBadge" class="hidden px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-[9px] font-extrabold uppercase tracking-wider text-cyan-200">Forge Ready</span>
                   </div>
-                  <div class="text-[11px] text-slate-400 mt-0.5">Forge custom blueprints, spend Stars &amp; build 99★ decks.</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">Unlock Expansion Arsenals, forge custom units &amp; equip 99★ decks.</div>
                 </div>
               </div>
               <span class="aaa-card-chevron">&rsaquo;</span>
@@ -538,9 +559,12 @@
           <span class="aaa-sub-title-badge text-sky-300">AI vs. AI &bull; Spectator Broadcast</span>
         </div>
         <div class="aaa-opt-group space-y-4">
-          <div>
-            <div class="font-bold text-base text-sky-300">Configure AI Matchup</div>
-            <div class="text-xs text-slate-400 mt-0.5">Watch two AIs battle at ~1.5s/move with live Pause, Step, Speed &amp; full hand visibility.</div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-base text-sky-300">Configure AI Matchup</div>
+              <div class="text-xs text-slate-400 mt-0.5">Watch two AIs battle at ~1.5s/move with live Pause, Step, Speed &amp; full hand visibility.</div>
+            </div>
+            <span class="aaa-live-telemetry-pill"><span class="aaa-live-dot" aria-hidden="true"></span>BROADCAST READY</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <label class="flex flex-col gap-1.5 text-amber-300 font-semibold">Player 1 AI
@@ -1146,9 +1170,9 @@
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
   <script src="engine.js?v=1"></script>
-  <script src="audio.js?v=2"></script>
+  <script src="audio.js?v=3"></script>
   <script src="ai.js?v=1"></script>
-  <script src="ui.js?v=3"></script>
+  <script src="ui.js?v=4"></script>
   <script>
     (function () {
       window.__TD_VERSION__ = "__TD_BUILD_VER__";
