@@ -2563,10 +2563,6 @@
     function resolveCombatAttack(attacker, pl, tr, tc, targetPlat, targetHero, splitFirst = null, obliterationBeam = false, attackOpts = {}) {
       if (G.isTutorial && attacker.id === 1 && G.tutorialFlags) {
         G.tutorialFlags.attacked = true;
-        if (G.tutorialPart === 0 && targetPlat && targetPlat.owner === 2 && targetPlat.hp > 0) {
-          targetPlat.hp = 0;
-          G.platforms = G.platforms.filter(x => x.id !== targetPlat.id);
-        }
       }
       if (typeof setLastActionHighlight === 'function' && pl) {
         setLastActionHighlight('attack', { r: pl.row, c: pl.col }, { r: tr, c: tc }, attacker.id);
@@ -2605,6 +2601,15 @@
       )) ? 1 : 0;
       const defCost = targetPlat ? SHAPE_COST[targetPlat.shape] : 0;
       const aegisBonus = getAegisBonus(targetPlat);
+      const isMicroAttack = !!(
+        G.isTutorial &&
+        G.tutorialPart === 0 &&
+        typeof getTutorialStepId === 'function' &&
+        getTutorialStepId() === 'micro_attack' &&
+        attacker.id === 1 &&
+        targetPlat &&
+        targetPlat.owner === 2
+      );
 
       const rollAttackPool = (diceCount, autoFocal = true) => {
         const rolls = [];
@@ -2613,6 +2618,10 @@
           const r = d(4);
           rolls.push(r);
           if (r >= 3) h += (pl.explosive && r === 4) ? 2 : 1;
+        }
+        if (isMicroAttack && diceCount > 0 && h === 0) {
+          rolls[0] = 3;
+          h = 1;
         }
         const hasFocal = hasBpAbility(pl, 'focal_flare') || hasBpAbility(pl, 'longshot');
         if (autoFocal && hasFocal && attacker.energyPool >= 2 && rolls.some(r => r <= 2)) {
