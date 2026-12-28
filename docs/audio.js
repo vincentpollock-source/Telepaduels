@@ -47,9 +47,30 @@
       },
       init() {
         if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
-          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          try {
+            // 'playback' latencyHint allocates a larger hardware buffer to prevent Bluetooth A2DP underruns/crackling
+            this.ctx = new AudioCtx({ latencyHint: 'playback' });
+          } catch (e) {
+            this.ctx = new AudioCtx();
+          }
         }
-        if (this.ctx && this.ctx.state === 'suspended' && !(typeof OfflineAudioContext !== 'undefined' && this.ctx instanceof OfflineAudioContext)) {
+        if (this.ctx && this._stateBoundCtx !== this.ctx && !(typeof OfflineAudioContext !== 'undefined' && this.ctx instanceof OfflineAudioContext)) {
+          this._stateBoundCtx = this.ctx;
+          this.ctx.onstatechange = () => {
+            if (!this.ctx) return;
+            if (this.ctx.state === 'running') {
+              if (typeof BGM !== 'undefined' && BGM.playing) {
+                BGM.nextNoteTime = 0;
+              }
+            } else if ((this.ctx.state === 'interrupted' || this.ctx.state === 'suspended') && typeof document !== 'undefined' && !document.hidden) {
+              if (this.enabled || (typeof BGM !== 'undefined' && BGM.enabled && BGM.playing)) {
+                this.ctx.resume().catch(() => {});
+              }
+            }
+          };
+        }
+        if (this.ctx && (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') && !(typeof OfflineAudioContext !== 'undefined' && this.ctx instanceof OfflineAudioContext)) {
           this.ctx.resume().catch(() => {});
         }
         if (this.ctx && !this.noiseBuf) {
@@ -97,34 +118,27 @@
         if (!this.limiter || this.limiterCtx !== this.ctx) {
           this.limiterCtx = this.ctx;
           const t = this.ctx.currentTime;
-          // Studio Mastering Chain: 28Hz Sub-HP -> Glue Compressor -> Brickwall Peak Limiter -> Master Gain
+          // Studio Mastering Chain: 28Hz Sub-HP -> Transparent Master Limiter -> Headroom Trim -> Master Gain
+          // Single-stage master dynamics keeps Bluetooth audio-thread CPU & latency low while preventing clipping
           const hp = this.ctx.createBiquadFilter();
           hp.type = 'highpass';
           hp.frequency.setValueAtTime(28, t);
           hp.Q.setValueAtTime(0.7, t);
 
-          const glue = this.ctx.createDynamicsCompressor();
-          glue.threshold.setValueAtTime(-16, t);
-          glue.knee.setValueAtTime(16, t);
-          glue.ratio.setValueAtTime(3.5, t);
-          glue.attack.setValueAtTime(0.008, t);
-          glue.release.setValueAtTime(0.18, t);
-
           const peak = this.ctx.createDynamicsCompressor();
-          peak.threshold.setValueAtTime(-4.5, t);
-          peak.knee.setValueAtTime(6, t);
-          peak.ratio.setValueAtTime(12, t);
-          peak.attack.setValueAtTime(0.003, t);
-          peak.release.setValueAtTime(0.09, t);
+          peak.threshold.setValueAtTime(-8, t);
+          peak.knee.setValueAtTime(12, t);
+          peak.ratio.setValueAtTime(8, t);
+          peak.attack.setValueAtTime(0.005, t);
+          peak.release.setValueAtTime(0.12, t);
 
-          // Calibrated master headroom trim (0.82) prevents mobile speaker / DAC clipping crackles
+          // Calibrated master headroom trim (0.82) prevents mobile/Bluetooth speaker DAC clipping crackles
           const headroom = this.ctx.createGain();
           headroom.gain.setValueAtTime(0.82, t);
 
           this.masterGain = this.ctx.createGain();
           this.masterGain.gain.setValueAtTime(this.masterVol, t);
-          hp.connect(glue);
-          glue.connect(peak);
+          hp.connect(peak);
           peak.connect(headroom);
           headroom.connect(this.masterGain);
           this.masterGain.connect(this.ctx.destination);
@@ -158,7 +172,7 @@
           this.spaceIn = spIn;
 
           this.masterHp = hp;
-          this.glueComp = glue;
+          this.glueComp = peak;
           this.limiter = hp;
         }
         return this.limiter;
@@ -199,7 +213,7 @@
       },
       playNoise(startTime, duration, freq, q, vol, dest = null) {
         if (!this.ctx || !this.noiseBuf) return;
-        const t = Math.max(startTime, this.ctx.currentTime + 0.002);
+        const t = Math.max(startTime, this.ctx.currentTime + 0.015);
         const src = this.ctx.createBufferSource();
         src.buffer = this.noiseBuf;
         const filter = this.ctx.createBiquadFilter();
@@ -235,7 +249,7 @@
               this.shouldDebounce(type, 45)) {
             return;
           }
-          const now = this.ctx.currentTime + 0.002;
+          const now = this.ctx.currentTime + 0.015;
           const out = this.getSfxOut();
           const space = this.getSpaceOut();
           const jitter = 1 + (Math.random() - 0.5) * 0.04; // subtle organic micro-variation
@@ -655,7 +669,7 @@
         if (this.shouldDebounce('duel_bid_tick', 38)) return;
         const lvl = Math.max(0, Math.min(4, Number(ep) || 0));
         this.runWhenReady(() => {
-          const now = this.ctx.currentTime + 0.002;
+          const now = this.ctx.currentTime + 0.015;
           const out = this.getSfxOut();
           const space = this.getSpaceOut();
           const baseFreq = stance === 'pull' ? 240 : (stance === 'push' ? 185 : 140);
@@ -688,7 +702,7 @@
         this.runWhenReady(() => {
           this.stopDuelTugAudio(0.02);
           if (typeof BGM !== 'undefined' && BGM.duck) BGM.duck(isBig ? 0.58 : 0.68, 1.8);
-          const now = this.ctx.currentTime + 0.002;
+          const now = this.ctx.currentTime + 0.015;
           const out = this.getTelepaOut();
           const space = this.getSpaceOut();
 
@@ -773,7 +787,7 @@
               clearInterval(handle.crackleTimer);
               return;
             }
-            const t = this.ctx.currentTime + 0.002;
+            const t = this.ctx.currentTime + 0.015;
             const freq = 1800 + Math.random() * (2200 + eNorm * 1200);
             this.playNoise(t, 0.042, freq, 2.4, 0.024 + eNorm * 0.02, out);
             if (eNorm >= 0.65 && Math.random() < 0.65) {
@@ -804,7 +818,7 @@
         const isRocket = !!(profile && profile.isRocket);
         this.runWhenReady(() => {
           this.stopDuelTugAudio(0.02);
-          const now = this.ctx.currentTime + 0.002;
+          const now = this.ctx.currentTime + 0.015;
           const out = this.getTelepaOut();
           const master = this.ctx.createGain();
           master.gain.setValueAtTime(0.001, now);
@@ -860,7 +874,7 @@
         const isHyper = !!prof.isHyper;
 
         this.runWhenReady(() => {
-          const now = this.ctx.currentTime + 0.002;
+          const now = this.ctx.currentTime + 0.015;
           const out = this.getTelepaOut();
           const space = this.getSpaceOut();
 
@@ -963,7 +977,7 @@
         const durSec = Math.max(0.18, Math.min(0.75, (Number(prof.travelMs) || 320) / 1000));
 
         this.runWhenReady(() => {
-          const now = this.ctx.currentTime + 0.002;
+          const now = this.ctx.currentTime + 0.015;
           const out = this.getTelepaOut();
           const space = this.getSpaceOut();
 
@@ -1064,7 +1078,7 @@
           const jetG = this.ctx.createGain();
           jetG.gain.setValueAtTime(0.004, now);
           jetG.gain.linearRampToValueAtTime(isHyper ? 0.26 : 0.21, now + 0.018);
-          jetG.gain.setValueAtTime(isHyper ? 0.22 : 0.17, now + durSec * 0.72);
+          jetG.gain.linearRampToValueAtTime(isHyper ? 0.22 : 0.17, now + durSec * 0.72);
           jetG.gain.exponentialRampToValueAtTime(0.0008, now + durSec + 0.16);
 
           const jet1 = this.ctx.createOscillator();
@@ -1096,7 +1110,7 @@
       playMachCrack(idx = 0, isHyper = false) {
         if (EngineBridge.headless || !this.enabled) return;
         this.runWhenReady(() => {
-          const now = this.ctx.currentTime + 0.002;
+          const now = this.ctx.currentTime + 0.015;
           const out = this.getTelepaOut();
           // Crisp supersonic whip-crack pop synced to Mach shock ring
           const pitch = (isHyper ? 1150 : 880) + idx * 170;
@@ -1133,7 +1147,7 @@
         const clamped = Math.max(0.35, Math.min(1.35, Number(prof.intensity) || 0.85));
 
         this.runWhenReady(() => {
-          const now = this.ctx.currentTime + 0.002;
+          const now = this.ctx.currentTime + 0.015;
           const out = this.getTelepaOut();
           const space = this.getSpaceOut();
 
@@ -1209,7 +1223,7 @@
           return;
         }
         this.runWhenReady(() => {
-          const now = this.ctx.currentTime + 0.002;
+          const now = this.ctx.currentTime + 0.015;
           const out = this.getTelepaOut();
           const space = this.getSpaceOut();
 
@@ -1267,7 +1281,7 @@
         if (EngineBridge.headless || !this.enabled) return;
         const scale = Math.min(1.4, Math.max(0.4, (Number(totalForce) || 4) / 12));
         this.runWhenReady(() => {
-          const now = this.ctx.currentTime + 0.002;
+          const now = this.ctx.currentTime + 0.015;
           const out = this.getTelepaOut();
           const space = this.getSpaceOut();
           // Two opposing tones collapsing into hollow electromagnetic cancellation burst
@@ -1725,7 +1739,7 @@
           this.mode = trackId;
           this.nextNoteTime = 0;
           this.resetOut();
-          if (this.playing) this.scheduleAhead(1.6);
+          if (this.playing) this.scheduleAhead(0.45);
         } else {
           this.manualTrackId = null;
           if (this.context === 'menu') {
@@ -1736,7 +1750,7 @@
           }
           this.nextNoteTime = 0;
           this.resetOut();
-          if (this.playing) this.scheduleAhead(1.6);
+          if (this.playing) this.scheduleAhead(0.45);
         }
         this.syncNowPlayingUI();
       },
@@ -1909,31 +1923,20 @@
           this.spaceHp = hp;
           this.spaceLp = lp;
           this.spaceWet = wet;
-          try {
-            if (typeof SFX.ctx.createConvolver === 'function') {
-              const conv = SFX.ctx.createConvolver();
-              conv.normalize = true;
-              conv.buffer = this.createSpaceImpulse(SFX.ctx, 2.1, 2.7);
-              inp.connect(hp);
-              hp.connect(conv);
-              conv.connect(lp);
-              lp.connect(wet);
-              wet.connect(out);
-              this.spaceConv = conv;
-              return this.spaceIn;
-            }
-          } catch (e) {}
-          // Graceful fallback dual diffused delay if ConvolverNode is unavailable
+          // Lightweight stereo diffused dual-delay space (avoids heavy 2.1s stereo FFT ConvolverNode CPU spikes over Bluetooth)
           const d1 = SFX.ctx.createDelay(1.0);
           const d2 = SFX.ctx.createDelay(1.0);
-          d1.delayTime.setValueAtTime(0.19, t);
-          d2.delayTime.setValueAtTime(0.31, t);
+          d1.delayTime.setValueAtTime(0.17, t);
+          d2.delayTime.setValueAtTime(0.29, t);
           const fb = SFX.ctx.createGain();
-          fb.gain.setValueAtTime(0.34, t);
+          fb.gain.setValueAtTime(0.30, t);
           inp.connect(hp); hp.connect(d1); d1.connect(lp); lp.connect(d2);
           d2.connect(fb); fb.connect(d1);
-          lp.connect(wet); d2.connect(wet); wet.connect(out);
+          const spPanL = this.connectWithPan(lp, wet, -0.35);
+          const spPanR = this.connectWithPan(d2, wet, 0.35);
+          wet.connect(out);
           this.spaceD1 = d1; this.spaceD2 = d2; this.spaceFb = fb;
+          this.spacePanL = spPanL; this.spacePanR = spPanR;
         }
         return this.spaceIn;
       },
@@ -1942,20 +1945,32 @@
         return this.getSpaceOut();
       },
       resetOut() {
+        const oldMaster = this.masterGain;
         const busNodes = [
           this.echoIn, this.echoDelay, this.echoDelayR, this.echoHp, this.echoFilter, this.echoFb, this.echoWet, this.echoPanL, this.echoPanR,
-          this.spaceIn, this.spaceHp, this.spaceLp, this.spaceConv, this.spaceWet, this.spaceD1, this.spaceD2, this.spaceFb,
+          this.spaceIn, this.spaceHp, this.spaceLp, this.spaceConv, this.spaceWet, this.spaceD1, this.spaceD2, this.spaceFb, this.spacePanL, this.spacePanR,
           this.masterGain, this.duckGain, this.busTrim, this.masterHp, this.humNotch, this.sfxCarve, this.masterFilter, this.limiter
         ];
-        if (this.masterGain && SFX.ctx) {
-          try { this.masterGain.gain.setValueAtTime(0, SFX.ctx.currentTime); } catch (e) {}
-        }
-        for (const n of busNodes) {
-          if (n) { try { n.disconnect(); } catch (e) {} }
-        }
         this.echoIn = this.echoDelay = this.echoDelayR = this.echoHp = this.echoFilter = this.echoFb = this.echoWet = this.echoPanL = this.echoPanR = this.echoCtx = null;
-        this.spaceIn = this.spaceHp = this.spaceLp = this.spaceConv = this.spaceWet = this.spaceD1 = this.spaceD2 = this.spaceFb = this.spaceCtx = null;
+        this.spaceIn = this.spaceHp = this.spaceLp = this.spaceConv = this.spaceWet = this.spaceD1 = this.spaceD2 = this.spaceFb = this.spacePanL = this.spacePanR = this.spaceCtx = null;
         this.masterGain = this.duckGain = this.busTrim = this.masterHp = this.humNotch = this.sfxCarve = this.masterFilter = this.limiter = this.masterCtx = null;
+        if (oldMaster && SFX.ctx) {
+          const t = SFX.ctx.currentTime;
+          try {
+            oldMaster.gain.cancelScheduledValues(t);
+            oldMaster.gain.setValueAtTime(Math.max(0.0001, oldMaster.gain.value), t);
+            oldMaster.gain.linearRampToValueAtTime(0.0001, t + 0.025);
+          } catch (e) {}
+          setTimeout(() => {
+            for (const n of busNodes) {
+              if (n) { try { n.disconnect(); } catch (e) {} }
+            }
+          }, 45);
+        } else {
+          for (const n of busNodes) {
+            if (n) { try { n.disconnect(); } catch (e) {} }
+          }
+        }
       },
       getStepDur() {
         const tr = this.getCurrentTrack();
@@ -2013,7 +2028,7 @@
         if (!SFX.ctx || !freqs || !freqs.length) return;
         const out = this.getOut();
         if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const t = Math.max(when, SFX.ctx.currentTime + 0.015);
         const tightDur = Math.max(0.14, Math.min(dur, 0.72));
 
         const hp = SFX.ctx.createBiquadFilter();
@@ -2081,7 +2096,7 @@
         if (!SFX.ctx || !freq) return;
         const out = this.getOut();
         if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const t = Math.max(when, SFX.ctx.currentTime + 0.015);
         const isPulse = style === 'pulse';
         const isHeart = style === 'heartbeat';
         const effectiveDur = isPulse ? Math.min(dur, 0.22) : (isHeart ? 0.22 : Math.min(dur, 0.72));
@@ -2113,7 +2128,7 @@
         g.gain.setValueAtTime(0.0005, t);
         g.gain.linearRampToValueAtTime(vol, t + att);
         if (!isPulse && !isHeart && effectiveDur > 0.32) {
-          g.gain.setValueAtTime(vol * 0.72, t + effectiveDur * 0.50);
+          g.gain.linearRampToValueAtTime(vol * 0.72, t + effectiveDur * 0.50);
         }
         g.gain.exponentialRampToValueAtTime(0.0005, t + effectiveDur);
 
@@ -2133,7 +2148,7 @@
         if (!SFX.ctx || !freq) return;
         const out = this.getOut();
         if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const t = Math.max(when, SFX.ctx.currentTime + 0.015);
         const o1 = SFX.ctx.createOscillator();
         const o2 = SFX.ctx.createOscillator();
         const o3 = SFX.ctx.createOscillator();
@@ -2185,7 +2200,7 @@
         if (!SFX.ctx || !freq) return;
         const out = this.getOut();
         if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const t = Math.max(when, SFX.ctx.currentTime + 0.015);
         const o1 = SFX.ctx.createOscillator();
         const o2 = SFX.ctx.createOscillator();
         const g2 = SFX.ctx.createGain();
@@ -2225,7 +2240,7 @@
         if (!SFX.ctx || !freqs || !freqs.length) return;
         const out = this.getOut();
         if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const t = Math.max(when, SFX.ctx.currentTime + 0.015);
         const tightDur = Math.max(0.18, Math.min(dur, 0.85));
         const hp = SFX.ctx.createBiquadFilter();
         hp.type = 'highpass';
@@ -2270,7 +2285,7 @@
         if (!SFX.ctx || !freq) return;
         const out = this.getOut();
         if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const t = Math.max(when, SFX.ctx.currentTime + 0.015);
         let f = freq;
         while (f > 130) f *= 0.5;
         while (f < 65) f *= 2;
@@ -2295,7 +2310,7 @@
         o3G.gain.setValueAtTime(0.45, t);
 
         shaper.curve = this.getDriveCurve(accented ? 30 : 26);
-        shaper.oversample = '2x';
+        shaper.oversample = 'none';
 
         hp.type = 'highpass';
         hp.frequency.setValueAtTime(95, t);
@@ -2328,7 +2343,7 @@
         if (!SFX.ctx) return;
         const out = this.getOut();
         if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const t = Math.max(when, SFX.ctx.currentTime + 0.015);
         const o = SFX.ctx.createOscillator();
         const lp = SFX.ctx.createBiquadFilter();
         const g = SFX.ctx.createGain();
@@ -2355,7 +2370,7 @@
         if (!SFX.ctx) return;
         const out = this.getOut();
         if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const t = Math.max(when, SFX.ctx.currentTime + 0.015);
         const space = this.getSpaceOut();
 
         // Punchy snare drum shell body
@@ -2408,7 +2423,7 @@
         if (!SFX.ctx || !SFX.noiseBuf) return;
         const out = this.getOut();
         if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const t = Math.max(when, SFX.ctx.currentTime + 0.015);
         const dur = open ? 0.105 : 0.028;
         const src = SFX.ctx.createBufferSource();
         src.buffer = SFX.noiseBuf;
@@ -2434,7 +2449,7 @@
         if (!SFX.ctx) return;
         const out = this.getOut();
         if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const t = Math.max(when, SFX.ctx.currentTime + 0.015);
         const o = SFX.ctx.createOscillator();
         const g = SFX.ctx.createGain();
         o.type = 'triangle';
@@ -2458,7 +2473,7 @@
         if (!SFX.ctx) return;
         const out = this.getOut();
         if (!out) return;
-        const t = Math.max(when, SFX.ctx.currentTime + 0.002);
+        const t = Math.max(when, SFX.ctx.currentTime + 0.015);
         const o = SFX.ctx.createOscillator();
         const lp = SFX.ctx.createBiquadFilter();
         const g = SFX.ctx.createGain();
@@ -3056,7 +3071,7 @@
         this.step++;
         this.movementStep = (this.movementStep + 1) % (32 * 16);
       },
-      scheduleAhead(lookaheadSec = 1.6) {
+      scheduleAhead(lookaheadSec = 0.45) {
         if (!this.enabled || !this.playing || document.hidden) return;
         if (!SFX.ctx || SFX.ctx.state !== 'running') return;
         const cur = SFX.ctx.currentTime;
@@ -3066,13 +3081,13 @@
             this.masterGain.gain.setTargetAtTime(this.volume, cur, 0.08);
           } catch (e) {}
         }
-        if (!this.nextNoteTime || this.nextNoteTime < cur + 0.02) {
-          this.nextNoteTime = cur + 0.04;
+        const capped = Math.min(0.90, Math.max(0.25, Number(lookaheadSec) || 0.45));
+        if (!this.nextNoteTime || this.nextNoteTime < cur + 0.02 || this.nextNoteTime > cur + capped + 0.5) {
+          this.nextNoteTime = cur + 0.05;
         }
-        const capped = Math.min(3.2, Math.max(0.6, Number(lookaheadSec) || 1.6));
         const horizon = cur + capped;
         const sd = this.getStepDur();
-        const maxSteps = Math.min(40, Math.ceil(capped / sd) + 4);
+        const maxSteps = Math.min(12, Math.ceil(capped / sd) + 2);
         let guard = 0;
         while (this.nextNoteTime < horizon && guard < maxSteps) {
           this.tick(this.nextNoteTime);
@@ -3080,9 +3095,9 @@
           guard++;
         }
       },
-      prebuffer(seconds = 2.4) {
+      prebuffer(seconds = 0.85) {
         if (EngineBridge.headless) return;
-        this.scheduleAhead(Math.min(3.2, Number(seconds) || 2.4));
+        this.scheduleAhead(Math.min(0.90, Number(seconds) || 0.85));
       },
       bindVisibility() {
         if (this._visBound) return;
@@ -3095,7 +3110,7 @@
           } else {
             SFX.init();
             this.nextNoteTime = 0;
-            this.scheduleAhead(1.6);
+            this.scheduleAhead(0.45);
           }
         });
       },
@@ -3166,14 +3181,9 @@
             // Warm, calm Transistor lounge filter for Menu & Hubs
             try { this.masterFilter.frequency.setTargetAtTime(2750, SFX.ctx.currentTime, 0.28); } catch (e) {}
           }
-          // Gentle 140ms breath transition when not already crossfaded by TDHooks.onBgmSetMode
-          if (this.masterGain && SFX.ctx && this.playing && !(typeof window !== 'undefined' && window.__tdBgmFadeTimer)) {
-            const t = SFX.ctx.currentTime;
-            try {
-              this.masterGain.gain.cancelScheduledValues(t);
-              this.masterGain.gain.setTargetAtTime(Math.max(0.08, this.volume * 0.25), t, 0.04);
-              this.masterGain.gain.setTargetAtTime(this.volume, t + 0.14, 0.14);
-            } catch (e) {}
+          // Smoothly retire any already-queued notes from the previous mode so they never collide with the new track
+          if (this.playing) {
+            this.resetOut();
           }
           this.nextNoteTime = 0;
         }
@@ -3188,8 +3198,8 @@
         this.nextNoteTime = 0;
         this.bindVisibility();
         if (this.timer) clearInterval(this.timer);
-        this.scheduleAhead(1.6);
-        this.timer = setInterval(() => this.scheduleAhead(1.6), 120);
+        this.scheduleAhead(0.45);
+        this.timer = setInterval(() => this.scheduleAhead(0.45), 100);
         this.syncNowPlayingUI();
       },
       stop() {
@@ -3226,7 +3236,7 @@
 
     SFX.playShieldBlockSfx = function(heavy = false) {
       this.runWhenReady(() => {
-        const t = this.ctx.currentTime + 0.003;
+        const t = this.ctx.currentTime + 0.015;
         const out = this.getSfxOut();
         const freqs = heavy ? [240, 360, 540, 720] : [420, 630, 945];
         freqs.forEach((f, idx) => {
@@ -3247,7 +3257,7 @@
 
     SFX.playMortarSfx = function(hit = true) {
       this.runWhenReady(() => {
-        const t = this.ctx.currentTime + 0.003;
+        const t = this.ctx.currentTime + 0.015;
         const out = this.getSfxOut();
         // 1. Hollow heavy mortar tube THOOMP
         const tube = this.ctx.createOscillator();
@@ -3300,7 +3310,7 @@
       this.runWhenReady(() => {
         const out = this.getSfxOut();
         [0, 0.055, 0.11].forEach((off, idx) => {
-          const t = this.ctx.currentTime + 0.003 + off;
+          const t = this.ctx.currentTime + 0.015 + off;
           const o = this.ctx.createOscillator();
           const g = this.ctx.createGain();
           o.type = 'sawtooth';
@@ -3318,7 +3328,7 @@
 
     SFX.playWeapon = function(pl, opts = {}) {
       this.runWhenReady(() => {
-        const t = this.ctx.currentTime + 0.003;
+        const t = this.ctx.currentTime + 0.015;
         const out = this.getSfxOut();
         const bpId = (pl && pl.bpId) || '';
         const shape = (pl && pl.shape) || 'circle';
