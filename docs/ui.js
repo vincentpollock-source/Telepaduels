@@ -4910,6 +4910,76 @@
       return { title: `Summon Stone (${ownerLabel})`, items, emptyMsg: 'Enables summoning on adjacent spaces.' };
     }
 
+    function stopMultiAttackBarrage() {
+      if (typeof G !== 'undefined' && G && G._multiAtkTimer) {
+        clearInterval(G._multiAtkTimer);
+        G._multiAtkTimer = null;
+      }
+      if (typeof G !== 'undefined' && G) G._multiAtkState = null;
+    }
+
+    function startMultiAttackBarrage(platId, tr, tc, totalStrikes) {
+      if (!G || G.winner || !totalStrikes || totalStrikes < 1) return;
+      stopMultiAttackBarrage();
+      const pid = G.activePlayer;
+      const p = G.players && G.players[pid];
+      const opp = G.players && G.players[pid === 1 ? 2 : 1];
+      if (!p || p.isAI || !opp || !opp.passed) return;
+
+      const fireOne = () => {
+        if (!G || G.winner || G.activePlayer !== pid || !opp.passed) return false;
+        const pl = G.platforms.find(x => x.id === platId && x.owner === pid);
+        if (!pl || !canUsePlatAction(p, pl)) return false;
+        const cost = SHAPE_COST[pl.shape];
+        if (p.energyPool < cost) return false;
+        const effRng = typeof getEffectiveRange === 'function' ? getEffectiveRange(pl, G) : pl.range;
+        const dist = platDist(pl, tr, tc);
+        if (dist === 0 || dist > effRng) return false;
+        const tp = platformAt(tr, tc);
+        const th = heroAt(tr, tc);
+        if (!((tp && tp.owner !== pid) || (th && th.id !== pid))) return false;
+        G.selectedBoardItem = null;
+        G.radialSubmenu = null;
+        G.actionMode = { type: 'attack', platId: pl.id, splitMode: false };
+        onCellClick(tr, tc);
+        return true;
+      };
+
+      const state = { platId, tr, tc, total: totalStrikes, fired: 0, waiting: false };
+      G._multiAtkState = state;
+      if (fireOne()) {
+        state.fired = 1;
+        if (totalStrikes > 1 && typeof showMicroToast === 'function') {
+          showMicroToast(`Barrage 1/${totalStrikes}…`, 'amber');
+        }
+      } else {
+        stopMultiAttackBarrage();
+        return;
+      }
+      if (state.fired >= state.total) {
+        stopMultiAttackBarrage();
+        return;
+      }
+      G._multiAtkTimer = setInterval(() => {
+        if (!G || G.winner || !G._multiAtkState) { stopMultiAttackBarrage(); return; }
+        if (G.pendingReaction || (typeof UIState !== 'undefined' && UIState.fxPaused)) return;
+        const bd = typeof document !== 'undefined' ? document.getElementById('modalBackdrop') : null;
+        if (bd && !bd.classList.contains('hidden')) return;
+        const ok = fireOne();
+        if (!ok) {
+          stopMultiAttackBarrage();
+          return;
+        }
+        state.fired++;
+        if (typeof showMicroToast === 'function') {
+          showMicroToast(`Barrage ${state.fired}/${state.total}${state.fired >= state.total ? ' Complete!' : '…'}`, 'amber');
+        }
+        if (state.fired >= state.total) {
+          stopMultiAttackBarrage();
+        }
+      }, 150);
+    }
+
     function getTileContextActions(p, r, c, hasEnemy) {
       if (G.isTutorial && isTutorialHudTour()) return [];
       const items = [];
@@ -4935,6 +5005,35 @@
                 reason,
                 run: () => { G.actionMode = { type: 'attack', platId: pl.id, splitMode: false }; onCellClick(r, c); }
               });
+              const _oppP = G.players[p.id === 1 ? 2 : 1];
+              if (!G.isTutorial && !dis && _oppP && _oppP.passed) {
+                const _maxByEp = Math.floor(p.energyPool / scost);
+                const _maxByAct = isHeroRiding(p, pl) ? _maxByEp : getPlatActionsRemaining(p, pl);
+                const _maxStrikes = Math.min(_maxByEp, _maxByAct);
+                if (_maxStrikes >= 2) {
+                  const _save1Strikes = Math.min(_maxByAct, Math.floor((p.energyPool - 1) / scost));
+                  if (_save1Strikes >= 2 && _save1Strikes < _maxStrikes) {
+                    items.push({
+                      id: `tile_multi_save_${pl.id}`,
+                      label: `Multi-Attack ×${_save1Strikes} (Save 1 EP)`,
+                      wide: true,
+                      cost: `${_save1Strikes * scost} EP`,
+                      dis: false,
+                      reason: '',
+                      run: () => startMultiAttackBarrage(pl.id, r, c, _save1Strikes)
+                    });
+                  }
+                  items.push({
+                    id: `tile_multi_all_${pl.id}`,
+                    label: _maxStrikes === 2 ? `Multi-Attack ×2 (${shortName(pl.name)})` : `All-In ×${_maxStrikes} (${shortName(pl.name)})`,
+                    wide: true,
+                    cost: `${_maxStrikes * scost} EP`,
+                    dis: false,
+                    reason: '',
+                    run: () => startMultiAttackBarrage(pl.id, r, c, _maxStrikes)
+                  });
+                }
+              }
             }
             if (hasBpAbility(pl, 'obliteration_beam') && enemyHero && enemyHero.id !== p.id && (!G.isTutorial || isTutorialActionAllowed('obliteration'))) {
               const oDis = !!pl.obliteratedThisRound || !canPlat || p.energyPool < scost;
@@ -5597,7 +5696,50 @@
             items = allHeroItems.filter(it => !it.dis && (!G.isTutorial || isTutorialActionAllowed(it.id)));
           }
         } else if (sel.type === 'platform') {
-          if (G.radialSubmenu === 'twin_needle_atk' && hasBpAbility(selPlat, 'twin_needle')) {
+          if (G.radialSubmenu === 'multi_atk' && selPlat) {
+            const _mCost = SHAPE_COST[selPlat.shape];
+            const _mByEp = Math.floor(p.energyPool / _mCost);
+            const _mByAct = isHeroRiding(p, selPlat) ? _mByEp : getPlatActionsRemaining(p, selPlat);
+            const _mMax = Math.min(_mByEp, _mByAct);
+            const _mRng = typeof getEffectiveRange === 'function' ? getEffectiveRange(selPlat, G) : selPlat.range;
+            const _oppP = G.players[p.id === 1 ? 2 : 1];
+            const _targets = [];
+            const _seenKey = new Set();
+            for (const ep of G.platforms.filter(x => x.owner !== p.id)) {
+              if (platDist(selPlat, ep.row, ep.col) <= _mRng) {
+                const k = `${ep.row},${ep.col}`;
+                if (!_seenKey.has(k)) { _seenKey.add(k); _targets.push({ r: ep.row, c: ep.col, label: ep.name.replace(/\s*\([^)]*\)/, '') }); }
+              }
+            }
+            if (_oppP && _oppP.hero && platDist(selPlat, _oppP.hero.row, _oppP.hero.col) <= _mRng) {
+              const k = `${_oppP.hero.row},${_oppP.hero.col}`;
+              if (!_seenKey.has(k)) { _seenKey.add(k); _targets.push({ r: _oppP.hero.row, c: _oppP.hero.col, label: _oppP.name || 'Enemy Hero' }); }
+            }
+            subTitle = _targets.length === 1 ? `Barrage ${_targets[0].label}:` : 'Pick Barrage Target & Count:';
+            items = [];
+            if (_targets.length === 1) {
+              const t0 = _targets[0];
+              const _save1 = Math.min(_mByAct, Math.floor((p.energyPool - 1) / _mCost));
+              if (_save1 >= 2 && _save1 < _mMax) {
+                items.push({ id: 'ma_save1', label: `×${_save1} Strikes (Save 1 EP)`, wide: true, cost: `${_save1 * _mCost} EP`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, _save1) });
+              }
+              items.push({ id: 'ma_all', label: `All-In ×${_mMax} Strikes`, wide: true, cost: `${_mMax * _mCost} EP`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, _mMax) });
+              if (_mMax >= 3) {
+                items.push({ id: 'ma_2', label: '×2 Strikes', cost: `${2 * _mCost} EP`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, 2) });
+              }
+            } else {
+              for (const t of _targets) {
+                items.push({
+                  id: `ma_tgt_${t.r}_${t.c}`,
+                  label: `×${_mMax} → ${t.label}`,
+                  wide: true,
+                  cost: `${_mMax * _mCost} EP`,
+                  dis: false,
+                  run: () => startMultiAttackBarrage(selPlat.id, t.r, t.c, _mMax)
+                });
+              }
+            }
+          } else if (G.radialSubmenu === 'twin_needle_atk' && hasBpAbility(selPlat, 'twin_needle')) {
             subTitle = launchLock ? 'Hangar Launch Attack (0 EP):' : 'Twin Needle Attack:';
             items = [
               { id: 'atk_focused', label: 'Focused', cost: launchLock ? '2d4 • 0 EP' : '2d4', dis: false, reason: '' },
@@ -5625,6 +5767,27 @@
               { id: 'move_plat', label: isFreeBonus ? 'Move (Launch)' : (moveFree ? 'Move (Slipstream)' : 'Move'), cost: `${moveCost} EP`, dis: !canPlat || p.energyPool < moveCost, reason: moveReason },
               { id: 'atk_plat', label: `Attack ${selPlat.atk}d4`, cost: `${atkCost} EP`, dis: !canPlat || p.energyPool < atkCost, reason }
             ];
+            const _oppPassed = !G.isTutorial && G.players[p.id === 1 ? 2 : 1] && G.players[p.id === 1 ? 2 : 1].passed;
+            if (_oppPassed && canPlat && !isFreeBonus) {
+              const _mEp = Math.floor(p.energyPool / scost);
+              const _mAct = isHeroRiding(p, selPlat) ? _mEp : getPlatActionsRemaining(p, selPlat);
+              const _mMax = Math.min(_mEp, _mAct);
+              const _mRng = typeof getEffectiveRange === 'function' ? getEffectiveRange(selPlat, G) : selPlat.range;
+              const _oppP = G.players[p.id === 1 ? 2 : 1];
+              const _hasTgt = G.platforms.some(x => x.owner !== p.id && platDist(selPlat, x.row, x.col) <= _mRng) ||
+                (_oppP && _oppP.hero && platDist(selPlat, _oppP.hero.row, _oppP.hero.col) <= _mRng);
+              if (_mMax >= 2 && _hasTgt) {
+                items.push({
+                  id: 'multi_atk_open',
+                  label: `Multi-Attack (×${_mMax})`,
+                  wide: true,
+                  cost: `Up to ${_mMax * scost} EP`,
+                  dis: false,
+                  reason: '',
+                  run: () => { G.radialSubmenu = 'multi_atk'; renderRadialMenu(); }
+                });
+              }
+            }
             if (selPlat.owner === p.id && !isHeroRiding(p, selPlat)) {
               const hDist = platDist(selPlat, p.hero.row, p.hero.col);
               const mountDis = hDist !== 1 || p.energyPool < 1;
