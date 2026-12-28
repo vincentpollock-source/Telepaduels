@@ -11938,7 +11938,7 @@
         }
         if (G && !G.winner && !G.pendingReaction && !isPendingHangarLaunch(G.activePlayer)) {
           const hasOpen = !!(G.selectedBoardItem || G.radialSubmenu || G.actionMode);
-          if (hasOpen && !e.target.closest('#modalBackdrop') && !e.target.closest('#radialMenu') && !e.target.closest('.smart-menu-card') && !e.target.closest('#gridBoard') && !e.target.closest('#resourceSmartMenu') && !e.target.closest('.sb-sum-btn') && !e.target.closest('.sb-eq-btn') && !e.target.closest('#stepBackBtn')) {
+          if (hasOpen && !e.target.closest('#modalBackdrop') && !e.target.closest('#radialMenu') && !e.target.closest('.smart-menu-card') && !e.target.closest('#gridBoard') && !e.target.closest('#heroLayer') && !e.target.closest('#resourceSmartMenu') && !e.target.closest('.sb-sum-btn') && !e.target.closest('.sb-eq-btn') && !e.target.closest('#stepBackBtn')) {
             if (G.actionMode && G.actionMode.type === 'blitz' && G.actionMode.moved) return;
             G.selectedBoardItem = null;
             G.selectedPlatformId = null;
@@ -17776,8 +17776,9 @@
           return;
         }
 
-        // Legal board cell target?
-        const cellEl = target.closest('.cell');
+        // Legal board cell target (including heroes rendered in #heroLayer)?
+        const heroEl = target.closest('.hero-badge');
+        const cellEl = target.closest('.cell') || (heroEl ? document.querySelector(`#gridBoard .cell[data-r="${heroEl.getAttribute('data-r')}"][data-c="${heroEl.getAttribute('data-c')}"]`) : null);
         if (cellEl) {
           if (cellEl.classList.contains('valid-target') || cellEl.classList.contains('attack-target')) {
             return;
