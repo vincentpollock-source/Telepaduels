@@ -10305,3 +10305,140 @@ input, textarea, select, [contenteditable="true"], [contenteditable=""] {
   user-select: text !important;
   -webkit-touch-callout: default !important;
 }
+
+/* =========================================================================
+   HERO LAYER, PILOTED RECTANGLE ELEVATION & HERO ORBIT STONES ON TOP
+   ========================================================================= */
+.hero-layer {
+  position: absolute !important;
+  inset: 0 !important;
+  pointer-events: none;
+  z-index: 28 !important;
+  overflow: visible !important;
+}
+.hero-layer .hero-badge {
+  pointer-events: auto;
+  z-index: 28 !important;
+  overflow: visible !important;
+}
+.hero-layer .hero-badge.mounted {
+  z-index: 30 !important;
+}
+.hero-layer .hero-badge.selected-hero {
+  z-index: 32 !important;
+}
+.hero-badge .hero-orbit-ring {
+  z-index: 30 !important;
+  overflow: visible !important;
+}
+.hero-badge .hero-orbit-stone {
+  z-index: 31 !important;
+}
+body.node-target-mode .hero-layer,
+body.node-target-mode .hero-layer .hero-badge {
+  pointer-events: none !important;
+}
+.rect-unified.platform-piloted-p1,
+.rect-unified.platform-piloted-p2 {
+  z-index: 7 !important;
+}
+.platform-token.platform-piloted-p1,
+.platform-token.platform-piloted-p2 {
+  z-index: 7 !important;
+}
+
+/* =========================================================================
+   STREAMLINED MAIN MENU: PLAY-FIRST TOP + COMPACT BOTTOM INFO / TELEMETRY
+   ========================================================================= */
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) {
+  align-items: flex-start !important;
+  padding-top: max(12px, env(safe-area-inset-top)) !important;
+  padding-bottom: max(18px, env(safe-area-inset-bottom)) !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) .aaa-menu-shell {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+  margin-top: 0 !important;
+  padding: 18px 20px 14px !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) .aaa-menu-shell > *:not(.td-shell-watermark) {
+  margin-top: 0 !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) #startRootMenu:not(.hidden) {
+  order: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) #startRootMenu > * {
+  margin-top: 0 !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) #startFreshStarterSection {
+  order: 1 !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) #startAdvancedDrawer {
+  order: 2 !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) #aaaPilotRibbon {
+  order: 3 !important;
+  padding-top: 12px !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.14) !important;
+  gap: 7px !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) #aaaPilotRibbon .aaa-ribbon-pill {
+  padding: 7px 10px !important;
+  border-radius: 11px !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) #aaaPilotRibbon .aaa-ribbon-val {
+  font-size: 12.5px !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) .td-root-footer-axis {
+  order: 4 !important;
+  padding-top: 2px !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) #startTopHeader {
+  order: 2 !important;
+  padding-top: 12px !important;
+  padding-bottom: 0 !important;
+  border-bottom: none !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.14) !important;
+  gap: 8px 12px !important;
+  opacity: 0.92;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) #startTopHeader .aaa-brand-mark {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 9px !important;
+  font-size: 0.78rem !important;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.2), 0 4px 10px rgba(0, 0, 0, 0.4) !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) #startTopHeader h1 {
+  font-size: 0.95rem !important;
+  line-height: 1.2 !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) #startTopHeader .aaa-edition-pill {
+  font-size: 0.62rem !important;
+  padding: 1px 6px !important;
+  margin-left: 4px !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) #startProfileHeaderRow {
+  margin-top: 3px !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) #startTopHeader .aaa-callsign-pill {
+  padding: 2px 8px !important;
+  font-size: 9.5px !important;
+}
+#startMenuOverlay:has(#startRootMenu:not(.hidden)) #uiModeToggleWrap button {
+  padding: 4px 10px !important;
+  font-size: 11px !important;
+}
+@media (max-width: 640px) {
+  #startMenuOverlay:has(#startRootMenu:not(.hidden)) .aaa-menu-shell {
+    padding: 14px 12px 12px !important;
+    gap: 12px !important;
+  }
+  #startMenuOverlay:has(#startRootMenu:not(.hidden)) #startRootMenu:not(.hidden) {
+    gap: 12px !important;
+  }
+}

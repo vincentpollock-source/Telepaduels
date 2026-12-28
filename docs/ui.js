@@ -3794,7 +3794,7 @@
       const board = document.getElementById('gridBoard');
       if (!board) return;
       const hp = G.players[pid];
-      const cell = board.querySelector(`.board-cell[data-r="${hp.hero.row}"][data-c="${hp.hero.col}"]`) || board.querySelector(`[data-id="hero-${pid}"]`);
+      const cell = board.querySelector(`.cell[data-r="${hp.hero.row}"][data-c="${hp.hero.col}"]`) || document.querySelector(`[data-id="hero-${pid}"]`);
       const bRect = board.getBoundingClientRect();
       let cx = bRect.width * 0.5;
       let cy = bRect.height * 0.5;
@@ -4179,8 +4179,16 @@
     function renderBoard() {
       const realBoard = document.getElementById('gridBoard');
       const realNodeLayer = document.getElementById('nodeLayer');
+      let realHeroLayer = document.getElementById('heroLayer');
+      if (!realHeroLayer && realNodeLayer && realNodeLayer.parentNode) {
+        realHeroLayer = document.createElement('div');
+        realHeroLayer.id = 'heroLayer';
+        realHeroLayer.className = 'hero-layer';
+        realNodeLayer.parentNode.insertBefore(realHeroLayer, realNodeLayer.nextSibling);
+      }
       const board = document.createElement('div');
       const nodeLayer = document.createElement('div');
+      const heroLayer = document.createElement('div');
 
       const p = G.players[G.activePlayer];
       const mode = G.actionMode;
@@ -4538,10 +4546,20 @@
               const _hAnim = G.recentAnim && (Date.now() - G.recentAnim.ts < 650) ? G.recentAnim : null;
               const _hAnimCls = (_hAnim && _hAnim.heroPid === pid) ? 'anim-move' : '';
               hEl.className = `hero-badge ${pid === 1 ? 'hero-p1' : 'hero-p2'} ${mountedPlat ? 'mounted' : 'unmounted-ring'} ${isSelHero ? 'selected-hero' : ''} ${tutHeroPulse} ${_hAnimCls}`;
+              hEl.setAttribute('data-dom-key', `hero-${pid}`);
               hEl.setAttribute('data-id', `hero-${pid}`);
               hEl.setAttribute('data-owner', String(pid));
               hEl.setAttribute('data-r', String(r));
               hEl.setAttribute('data-c', String(c));
+              if (mountedPlat) {
+                hEl.style.top = `calc(${r * (100 / 6)}% + 2px)`;
+                hEl.style.right = `calc(${(3 - c) * 25}% + 2px)`;
+                hEl.style.left = 'auto';
+              } else {
+                hEl.style.left = `calc(${(c + 0.5) * 25}% - 17px)`;
+                hEl.style.top = `calc(${(r + 0.5) * (100 / 6)}% - 17px)`;
+                hEl.style.right = 'auto';
+              }
               const crestSvg = pid === 1
                 ? `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L19 7L17 18L12 22L7 18L5 7L12 2Z" fill="currentColor" opacity="0.22"/><path d="M12 2L19 7L17 18L12 22L7 18L5 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10.5L12 8L15.5 10.5L12 15.5L8.5 10.5Z" fill="currentColor"/></svg>`
                 : `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6L9 10L12 3L15 10L20 6L17 18L12 21L7 18L4 6Z" fill="currentColor" opacity="0.22"/><path d="M4 6L9 10L12 3L15 10L20 6L17 18L12 21L7 18L4 6Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="14" r="2.3" fill="currentColor"/></svg>`;
@@ -4573,8 +4591,15 @@
               hEl.innerHTML = orbitRingHtml + hpRingHtml + crestSvg;
               hEl.title = `${hp.name} Hero (${hp.hp}/20 HP${mountedPlat ? `, Piloting ${mountedPlat.name}` : ''}) — click to select`;
               hEl.onclick = (e) => {
-                if (G.actionMode || p.isAI) return;
                 e.stopPropagation();
+                if (G.actionMode || p.isAI) {
+                  if (typeof G !== 'undefined' && G && (G.aiVsAI || G.rankedSpectate || G.winner)) {
+                    if (typeof window.tdInspectBoardCell === 'function' && window.tdInspectBoardCell(r, c)) return;
+                    if (typeof window.tdHideUnitInspector === 'function') window.tdHideUnitInspector();
+                  }
+                  onCellClick(r, c);
+                  return;
+                }
                 if (typeof G !== 'undefined' && G && (G.aiVsAI || G.rankedSpectate || G.winner)) {
                   if (typeof window.tdInspectBoardCell === 'function' && window.tdInspectBoardCell(r, c)) return;
                 }
@@ -4584,7 +4609,7 @@
                 SFX.play('click');
                 render();
               };
-              cell.appendChild(hEl);
+              heroLayer.appendChild(hEl);
             }
           }
 
@@ -4801,6 +4826,7 @@
       }
       _tdReconcileBoard(realBoard, board);
       _tdReconcileChildren(realNodeLayer, nodeLayer);
+      if (realHeroLayer) _tdReconcileChildren(realHeroLayer, heroLayer);
       if (typeof TDHooks !== 'undefined' && Array.isArray(TDHooks.afterRenderBoard)) {
         for (const fn of TDHooks.afterRenderBoard) { try { fn(realBoard, realNodeLayer); } catch (e) {} }
       }
