@@ -4217,7 +4217,7 @@
         kinetic_striker: { icon: '↩', title: 'Recoil Slide: Slides 1 space away after attacking' },
         aegis_battery: { icon: '+🛡', title: 'Grid Defense: Adjacent friendly platforms gain +1d4 DEF' },
         phalanx: { icon: '8🛡', title: 'Aegis Overdrive (3 EP): 8d4 DEF & advance 1' },
-        longshot: { icon: '◎', title: 'Focal Flare (2 EP): Reroll 1 blank attack die' },
+        longshot: { icon: '◎', title: 'Focal Flare (Passive, 0 EP): Auto-rerolls 1 blank attack die' },
         shock_vanguard: { icon: '»', title: 'Blitz Maneuver (2 EP): Move + Attack in 1 action' },
         apex: { icon: '☠', title: 'Terrifying Presence: Drains 2 enemy EP on kill' },
         siege_sentinel: { icon: '💥', title: 'Explosive (4s=2 dmg) & Shrapnel Mortar (3 EP)' },
@@ -14689,7 +14689,7 @@
         { id: 'static_discharge', bpMap: 'vanguard', req: 'Starter', name: 'Static Discharge', mod: 0, apex: false, cat: 'burn', desc: 'On destruction, deals 1 dmg to adjacent enemies & unmounted Heroes.' },
         { id: 'split_focus', bpMap: 'twin_needle', req: 'VS Comp Easy', name: 'Split Focus', mod: 0, apex: false, cat: 'precision', desc: '2d4 vs 1 target OR 1d4 each vs 2 targets in range.' },
         { id: 'recoil_slide', bpMap: 'kinetic_striker', req: 'VS Comp Medium', name: 'Recoil Slide', mod: 0, apex: false, cat: 'mobility', desc: 'After attacking, slides 1 space directly away if unobstructed.' },
-        { id: 'focal_flare', bpMap: 'longshot', req: 'Tournament T1', name: 'Focal Flare', mod: 1, apex: false, cat: 'precision', desc: 'Auto-Attack (2 EP): Reroll 1 blank die (1–2) if rolled.' },
+        { id: 'focal_flare', bpMap: 'longshot', req: 'Tournament T1', name: 'Focal Flare', mod: 1, apex: false, cat: 'precision', desc: 'Passive (0 EP): Automatically rerolls 1 blank attack die (1–2) if rolled.' },
         { id: 'grid_defense', bpMap: 'aegis_battery', req: 'VS Comp Hard', name: 'Grid Defense', mod: 1, apex: false, cat: 'defense', desc: 'Adjacent friendly platforms gain +1d4 DEF when defending.' },
         { id: 'blitz_maneuver', bpMap: 'shock_vanguard', req: 'VS Comp Extreme', name: 'Blitz Maneuver', mod: 1, apex: false, cat: 'mobility', desc: 'Active (2 EP): Move up to Move stat & immediately attack.' },
         { id: 'terrifying_presence', bpMap: 'apex', req: 'VS Comp Master', name: 'Terrifying Presence', mod: 1, apex: false, cat: 'burn', desc: 'On enemy platform kill, opponent loses 2 EP.' },
@@ -14780,9 +14780,9 @@
         // Pre-Built Combat Units
         {
           id: 'pb_vector', name: 'Vector Optic (4★)', cost: 8, tag: 'Pre-Built Circle', category: 'prebuilt', tier: 'tier-prebuilt',
-          preBuilt: { id: 'vault_vector_optic', abilityId: 'longshot', abilityIds: ['focal_flare'], name: 'Vector Optic (Circle)', stars: 4, shape: 'circle', hp: 2, move: 2, range: 2, atk: 4, atkBonus: 0, def: 1, ability: 'Focal Flare (2 EP, Auto-Attack): Reroll 1 blank die (1–2) if rolled.' },
+          preBuilt: { id: 'vault_vector_optic', abilityId: 'longshot', abilityIds: ['focal_flare'], name: 'Vector Optic (Circle)', stars: 4, shape: 'circle', hp: 2, move: 2, range: 2, atk: 4, atkBonus: 0, def: 1, ability: 'Focal Flare (Passive): Automatically rerolls 1 blank die (1–2) if rolled (0 EP).' },
           desc: 'Ranged Circle sniper with Focal Flare precision rerolls. Grants +1 playable copy.',
-          apply: p => addCustomUnique(p, { id: 'vault_vector_optic', abilityId: 'longshot', abilityIds: ['focal_flare'], name: 'Vector Optic (Circle)', stars: 4, shape: 'circle', hp: 2, move: 2, range: 2, atk: 4, atkBonus: 0, def: 1, ability: 'Focal Flare (2 EP, Auto-Attack): Reroll 1 blank die (1–2) if rolled.' })
+          apply: p => addCustomUnique(p, { id: 'vault_vector_optic', abilityId: 'longshot', abilityIds: ['focal_flare'], name: 'Vector Optic (Circle)', stars: 4, shape: 'circle', hp: 2, move: 2, range: 2, atk: 4, atkBonus: 0, def: 1, ability: 'Focal Flare (Passive): Automatically rerolls 1 blank die (1–2) if rolled (0 EP).' })
         },
         {
           id: 'pb_volt', name: 'Volt Striker (5★)', cost: 10, tag: 'Pre-Built Square', category: 'prebuilt', tier: 'tier-prebuilt',

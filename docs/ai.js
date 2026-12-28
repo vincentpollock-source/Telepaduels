@@ -3692,20 +3692,26 @@
         const effBonus = Math.max(0, (pl.atkBonus || 0) + refractedBonus - (dampened ? 1 : 0));
         const isExplosive = !!(pl.explosive || hasBpAbility(pl, 'explosive'));
         let raw = 0;
+        let hadBlank = false;
         if (!stochastic) {
           raw = pl.atk * (isExplosive ? 0.75 : 0.5) + effBonus;
         } else {
           raw = effBonus;
           for (let i = 0; i < pl.atk; i++) {
             const r = d(4);
+            if (r <= 2) hadBlank = true;
             if (isExplosive && r === 4) raw += 2;
             else if (r >= 3) raw += 1;
           }
         }
-        if ((hasBpAbility(pl, 'focal_flare') || hasBpAbility(pl, 'longshot')) && p.energyPool >= 2 && (!tp || raw < tp.hp + getEffectiveArmor(tp, st))) {
-          p.energyPool -= 2;
-          p.energyBank = (p.energyBank || 0) + 2;
-          raw += stochastic ? (d(4) >= 3 ? 1 : 0) : 0.5;
+        if ((hasBpAbility(pl, 'focal_flare') || hasBpAbility(pl, 'longshot')) && pl.atk > 0) {
+          if (!stochastic) {
+            raw += (1 - Math.pow(0.5, pl.atk)) * (isExplosive ? 0.75 : 0.5);
+          } else if (hadBlank) {
+            const rr = d(4);
+            if (isExplosive && rr === 4) raw += 2;
+            else if (rr >= 3) raw += 1;
+          }
         }
         return raw;
       };

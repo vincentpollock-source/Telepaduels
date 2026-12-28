@@ -18,7 +18,7 @@
       { id: 'kinetic_striker', name: 'Kinetic Striker (Circle)', stars: 2, shape: 'circle', hp: 2, move: 1, range: 1, atk: 2, atkBonus: 1, def: 2, abilityIds: ['recoil_slide'], ability: 'Recoil Slide (Passive): After attacking, automatically slides 1 space directly away from the target (if unobstructed).' },
       { id: 'aegis_battery', name: 'Aegis Battery (Circle)', stars: 3, shape: 'circle', hp: 3, move: 1, range: 1, atk: 3, atkBonus: 0, def: 4, abilityIds: ['grid_defense'], ability: 'Grid Defense (Passive): Adjacent friendly platforms gain +1d4 DEF when they defend.' },
       { id: 'phalanx', name: 'Phalanx Interceptor (Circle)', stars: 4, shape: 'circle', hp: 4, move: 1, range: 1, atk: 2, atkBonus: 0, def: 4, abilityIds: ['aegis_overdrive'], ability: 'Aegis Overdrive (3 EP, Reaction): Roll 8d4 DEF instead of 4d4 when defending. After defending (standard or Overdrive), moves 1 space toward the attacker if unobstructed.' },
-      { id: 'longshot', name: 'Longshot Array (Circle)', stars: 4, shape: 'circle', hp: 4, move: 2, range: 2, atk: 4, atkBonus: 0, def: 2, abilityIds: ['focal_flare'], ability: 'Focal Flare (2 EP, Auto-Attack): When attacking, automatically spends 2 EP to reroll 1 blank die (1–2) if you rolled any.' },
+      { id: 'longshot', name: 'Longshot Array (Circle)', stars: 4, shape: 'circle', hp: 4, move: 2, range: 2, atk: 4, atkBonus: 0, def: 2, abilityIds: ['focal_flare'], ability: 'Focal Flare (Passive): When attacking, automatically rerolls 1 blank die (1–2) if you rolled any (0 EP).' },
       { id: 'shock_vanguard', name: 'Shock Vanguard (Square)', stars: 4, shape: 'square', hp: 4, move: 2, range: 1, atk: 3, atkBonus: 0, def: 3, abilityIds: ['blitz_maneuver'], ability: 'Blitz Maneuver (2 EP, 1 Action): Move up to your Move stat (2) and immediately attack a target in range as a single action.' },
       { id: 'apex', name: 'Apex Executioner (Square)', stars: 5, shape: 'square', hp: 5, move: 2, range: 1, atk: 4, atkBonus: 1, def: 4, abilityIds: ['terrifying_presence'], ability: 'Terrifying Presence (Passive): Whenever you destroy an enemy platform (except via Shrapnel Mortar), the opponent loses 2 EP.' },
       { id: 'siege_sentinel', name: 'Siege Sentinel (Square)', stars: 6, shape: 'square', hp: 6, move: 2, range: 2, atk: 5, atkBonus: 0, def: 4, explosive: true, abilityIds: ['explosive', 'shrapnel_mortar'], ability: 'Explosive (Passive): Attack rolls of 4 deal 2 damage. | Shrapnel Mortar (3 EP, 1 Turn, No Plat Action): Target a tile at distance 2; on 3–4 (1d4), deals 1 splash damage to enemy units and unmounted Heroes within 1 space.' },
@@ -2627,19 +2627,12 @@
           h = 1;
         }
         const hasFocal = hasBpAbility(pl, 'focal_flare') || hasBpAbility(pl, 'longshot');
-        if (autoFocal && hasFocal && attacker.energyPool >= 2 && rolls.some(r => r <= 2)) {
-          const tEffArm = targetPlat ? getEffectiveArmor(targetPlat, G) : 0;
-          const needsMore = targetPlat
-            ? (h < targetPlat.hp + tEffArm + (defender.energyPool >= defCost ? 2 : 0))
-            : (targetHero ? h < targetHero.hp : true);
-          if (needsMore) {
-            const bi = rolls.findIndex(r => r <= 2);
-            spendEP(attacker, 2);
-            const reroll = d(4);
-            rolls[bi] = reroll;
-            if (reroll >= 3) h += (pl.explosive && reroll === 4) ? 2 : 1;
-            addLog(`Focal Flare (2 EP) rerolled a blank → ${reroll}!`, 'text-cyan-300');
-          }
+        if (autoFocal && hasFocal && rolls.some(r => r <= 2)) {
+          const bi = rolls.findIndex(r => r <= 2);
+          const reroll = d(4);
+          rolls[bi] = reroll;
+          if (reroll >= 3) h += (pl.explosive && reroll === 4) ? 2 : 1;
+          addLog(`Focal Flare (Passive) rerolled a blank → ${reroll}!`, 'text-cyan-300');
         }
         return { rolls, h };
       };
@@ -2803,9 +2796,7 @@
       }
 
       const finishAttack = (defendUsed, reactiveEP = 0, overdriveUsed = false) => {
-        const isAutoAttacker = !!(attacker.isAI || EngineBridge.headless);
-        const atkRes = rollAttackPool(pl.atk, isAutoAttacker);
-        const hasFocal = hasBpAbility(pl, 'focal_flare') || hasBpAbility(pl, 'longshot');
+        const atkRes = rollAttackPool(pl.atk, true);
 
         const continueAfterAttackRoll = () => {
           const atkRolls = atkRes.rolls;
@@ -3041,39 +3032,6 @@
           endActionTurn();
         };
 
-        if (!isAutoAttacker && hasFocal && attacker.energyPool >= 2 && atkRes.rolls.some(r => r <= 2)) {
-          showModal(`
-            <div class="space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-[10px] font-extrabold uppercase tracking-wider text-cyan-200">Optional Attack Boost</span>
-                <span class="mono text-xs font-extrabold text-amber-300">Cost: 2 EP</span>
-              </div>
-              <h3 class="text-base font-extrabold text-white">Focal Flare Reroll?</h3>
-              <p class="text-xs text-slate-300 leading-relaxed">Rolled <b class="mono text-white">[${atkRes.rolls.join(', ')}]</b> (${atkRes.h} hit${atkRes.h === 1 ? '' : 's'}). Spend <b>2 EP</b> to reroll one blank die (1&ndash;2)?</p>
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <button id="focalSkipBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">Keep Roll (0 EP)</button>
-                <button id="focalGoBtn" type="button" class="px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-sky-500 hover:from-cyan-500 hover:to-sky-400 text-xs font-extrabold text-white shadow transition">Reroll Blank (2 EP)</button>
-              </div>
-            </div>
-          `, { reactionLock: true });
-          const _fSkip = document.getElementById('focalSkipBtn');
-          const _fGo = document.getElementById('focalGoBtn');
-          if (_fSkip) _fSkip.onclick = () => { SFX.play('click'); closeModal(); continueAfterAttackRoll(); };
-          if (_fGo) _fGo.onclick = () => {
-            closeModal();
-            const bi = atkRes.rolls.findIndex(r => r <= 2);
-            if (bi !== -1 && attacker.energyPool >= 2) {
-              spendEP(attacker, 2);
-              const reroll = d(4);
-              atkRes.rolls[bi] = reroll;
-              if (reroll >= 3) atkRes.h += (pl.explosive && reroll === 4) ? 2 : 1;
-              SFX.play('stone');
-              addLog(`Focal Flare (2 EP) rerolled a blank → ${reroll}!`, 'text-cyan-300');
-            }
-            continueAfterAttackRoll();
-          };
-          return;
-        }
         continueAfterAttackRoll();
       };
 
