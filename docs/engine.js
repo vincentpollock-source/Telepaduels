@@ -249,6 +249,7 @@
         return { moved: false, reason: 'gravitic_anchor' };
       }
       const ownerP = st.players[targetPlat.owner];
+      const wasRiding = !!(ownerP && ownerP.hero && _unitCells(targetPlat).some(([pr, pc]) => pr === ownerP.hero.row && pc === ownerP.hero.col));
       const oppHome = targetPlat.owner === 1 ? 0 : 5;
       const curDist = _unitDist(targetPlat, srcR, srcC);
       const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
@@ -268,6 +269,7 @@
           if (occ) { legal = false; break; }
           const enemyHero = st.players[targetPlat.owner === 1 ? 2 : 1].hero;
           if (enemyHero && enemyHero.row === cr && enemyHero.col === cc) { legal = false; break; }
+          if (!wasRiding && ownerP && ownerP.hero && ownerP.hero.row === cr && ownerP.hero.col === cc) { legal = false; break; }
         }
         if (!legal) continue;
         const newDist = Math.min(...cells.map(([cr, cc]) => Math.abs(cr - srcR) + Math.abs(cc - srcC)));
@@ -284,7 +286,6 @@
       }
       if (!bestMove) return { moved: false, reason: 'blocked' };
       if (dryRun) return { moved: true, r: targetPlat.row + bestMove.dr, c: targetPlat.col + bestMove.dc };
-      const wasRiding = ownerP && _unitCells(targetPlat).some(([pr, pc]) => pr === ownerP.hero.row && pc === ownerP.hero.col);
       targetPlat.row += bestMove.dr;
       targetPlat.col += bestMove.dc;
       if (targetPlat.shape === 'rect' && targetPlat.backRow !== undefined && targetPlat.backCol !== undefined) {
@@ -1064,6 +1065,9 @@
         if (!G.aiMoveHistory) G.aiMoveHistory = [];
         G.aiMoveHistory.unshift({ msg, round: G.round });
         if (G.aiMoveHistory.length > 12) G.aiMoveHistory.pop();
+        if (!EngineBridge.headless && G.vsAI && !G.aiVsAI && !G.rankedSpectate && typeof window !== 'undefined' && typeof window.tdShowAiActionRecap === 'function') {
+          window.tdShowAiActionRecap(msg, cls);
+        }
       }
     }
 
@@ -1165,7 +1169,9 @@
     function runOpeningPhase() {
       // 1. Permanent Core Spawn Rule: Rounds 1-2 no spawn; Round 3+ roll 1d4 (3-4 spawns)
       //    only if Center Nexus (3,2) is empty AND fewer than 18 Red Telepastones are in play.
-      if (G.round < 3) {
+      if (G.isRookieMatch) {
+        addLog(`Rookie Match (Round ${G.round}): Circles only — reduce Pip to 0 HP to win!`, 'text-slate-400');
+      } else if (G.round < 3) {
         addLog(`Opening Phase (Round ${G.round}): Telepastone spawns begin in Round 3.`, 'text-slate-400');
       } else if (!G.nodes['3,2'] && countRedStonesInPlay(G) < MAX_RED_STONES_IN_PLAY) {
         const spawnRoll = d(4);
@@ -1173,6 +1179,9 @@
           G.nodes['3,2'] = { type: 'red', owner: 0 };
           CombatFX.playRedStoneSpawn(3, 2);
           addLog(`Opening Phase (d4=${spawnRoll}): New Red Telepastone spawned at center node (3,2)!`, 'text-rose-300');
+          if (!EngineBridge.headless && G.vsAI && !G.aiVsAI && !G.rankedSpectate && !G.isTutorial && typeof window !== 'undefined' && typeof window.tdMaybePromptJitTutorial === 'function') {
+            window.tdMaybePromptJitTutorial('act4');
+          }
         } else {
           addLog(`Opening Phase (d4=${spawnRoll}): No central spawn.`, 'text-slate-400');
         }
@@ -1220,6 +1229,7 @@
         pl.sunderedDefPenalty = false;
         pl.launchUsed = false;
         pl.bonusActionUsed = false;
+        pl.bonusActionsThisRound = 0;
         pl.freeBonusAction = false;
         pl.refractionUsed = false;
         pl.boostUsed = false;
@@ -1237,6 +1247,13 @@
         if (dampened) pl.dampenedAtk = 1;
       });
       G.activePlayer = G.initiative;
+      if (!EngineBridge.headless && typeof window !== 'undefined') {
+        window.__tdUndoSnapshot = null;
+        window.__tdTurnStartSnap = (G && G.vsAI && !G.aiVsAI && !G.rankedSpectate && !G.isTutorial && !G.rankedLadder && !G.ladder && !G.gauntlet && G.activePlayer === 1)
+          ? SaveManager.snapshotState(G)
+          : null;
+        if (typeof window.tdHideAiActionRecap === 'function') window.tdHideAiActionRecap();
+      }
       render();
       maybeTriggerAI();
     }
@@ -1260,6 +1277,7 @@
         pl.sunderedDefPenalty = false;
         pl.launchUsed = false;
         pl.bonusActionUsed = false;
+        pl.bonusActionsThisRound = 0;
         pl.freeBonusAction = false;
         pl.refractionUsed = false;
         pl.boostUsed = false;
@@ -1325,7 +1343,7 @@
     }
 
     function getMaxPlatActions(pl) {
-      return SHAPE_MAX_ACTIONS[pl?.shape] || 1;
+      return (SHAPE_MAX_ACTIONS[pl?.shape] || 1) + (pl?.bonusActionsThisRound || 0);
     }
 
     function getPlatActionsRemaining(p, pl) {
@@ -1495,7 +1513,6 @@
       G.platforms.forEach(pl => { pl.freeBonusAction = false; });
       G.selectedPlatformId = null;
       G.selectedBoardItem = null;
-      G.reactionsLocked = false;
       if (checkWin()) { render(); return; }
 
       const prevActivePlayer = G.activePlayer;
@@ -1512,6 +1529,14 @@
       G.players[G.activePlayer].cashedBlueThisTurn = false;
       if (!EngineBridge.headless && !G.winner && !G.isTutorial && !G.aiVsAI && !G.rankedSpectate) {
         SaveManager.saveToSlot(SaveManager.getActiveSlot(), null, null, G);
+        if (typeof window !== 'undefined' && G.vsAI && !G.rankedLadder && !G.ladder && !G.gauntlet) {
+          if (prevActivePlayer === 1 && window.__tdTurnStartSnap) {
+            window.__tdUndoSnapshot = window.__tdTurnStartSnap;
+          }
+          if (G.activePlayer === 1) {
+            window.__tdTurnStartSnap = SaveManager.snapshotState(G);
+          }
+        }
       }
       const needsPassVeil = !EngineBridge.headless && !G.vsAI && !G.aiVsAI && !G.isTutorial && !G.winner && G.activePlayer !== prevActivePlayer;
       if (needsPassVeil) {
@@ -1593,6 +1618,9 @@
       if (!spendEP(p, card.stars)) return;
       p.hand.splice(idx, 1);
       bay.status = 'equipped';
+      if (!EngineBridge.headless && G && G.vsAI && !G.aiVsAI && !G.rankedSpectate && !G.isTutorial && p && p.id === 1 && !p.isAI && bp && bp.shape === 'rect' && typeof window !== 'undefined' && typeof window.tdMaybePromptJitTutorial === 'function') {
+        window.tdMaybePromptJitTutorial('act3');
+      }
       bay.blueprint = card;
       SFX.play('equip');
       addLog(`${p.name} equipped ${card.name} to Dock Bay ${bay.id} (${card.stars} EP).`, 'text-emerald-300');
@@ -1959,7 +1987,8 @@
         if (!platCells(tp).some(([pr, pc]) => platDist(pl, pr, pc) === 1)) return;
         pl.boostUsed = true;
         tp.bonusActionUsed = true;
-        tp.actionsUsedThisRound = Math.max(0, (tp.actionsUsedThisRound || 0) - 1);
+        tp.bonusActionsThisRound = (tp.bonusActionsThisRound || 0) + 1;
+        tp.usedThisRound = (tp.actionsUsedThisRound || 0) >= getMaxPlatActions(tp);
         spendEP(p, 2);
         SFX.play('summon');
         spawnCombatFloat(tp.row, tp.col, '+1 ACTION', 'def');
@@ -2009,9 +2038,15 @@
           SFX.play('click');
           CombatFX.playAbilityCharge(pl, 'BLITZ MANEUVER', '#fbbf24', 760);
           triggerRetaliatoryJudgement(p, r, c, pl);
+          if (G.winner || !G.platforms.includes(pl) || pl.hp <= 0) {
+            if (!G.winner) endActionTurn();
+            else render();
+            return;
+          }
           const opp = G.players[p.id === 1 ? 2 : 1];
-          const hasTarget = (platDist(pl, opp.hero.row, opp.hero.col) <= pl.range) ||
-            G.platforms.some(tp => tp.owner !== p.id && platDist(pl, tp.row, tp.col) <= pl.range);
+          const effRange = getEffectiveRange(pl, G);
+          const hasTarget = (platDist(pl, opp.hero.row, opp.hero.col) <= effRange) ||
+            G.platforms.some(tp => tp.owner !== p.id && platCells(tp).some(([tr, tc]) => platDist(pl, tr, tc) <= effRange));
           if (!hasTarget) {
             addLog(`${pl.name} Blitz-moved to (${r + 1},${c + 1}) for 2 EP (no target in range).`, 'text-cyan-300');
             endActionTurn();
@@ -2355,7 +2390,10 @@
             const key = `${nr},${nc}`;
             if (visited.has(key)) continue;
             if (isCellBlockedByEnemy(p, nr, nc)) continue;
-            if (pl.shape === 'rect' && isCellBlockedByEnemy(p, nr + backDr, nc + backDc)) continue;
+            if (pl.shape === 'rect') {
+              const br = nr + backDr, bc = nc + backDc;
+              if (br < 0 || br >= 6 || bc < 0 || bc >= 4 || isCellBlockedByEnemy(p, br, bc)) continue;
+            }
             visited.add(key);
             queue.push([nr, nc, steps + 1]);
           }
@@ -2523,7 +2561,13 @@
     }
 
     function resolveCombatAttack(attacker, pl, tr, tc, targetPlat, targetHero, splitFirst = null, obliterationBeam = false, attackOpts = {}) {
-      if (G.isTutorial && attacker.id === 1 && G.tutorialFlags) G.tutorialFlags.attacked = true;
+      if (G.isTutorial && attacker.id === 1 && G.tutorialFlags) {
+        G.tutorialFlags.attacked = true;
+        if (G.tutorialPart === 0 && targetPlat && targetPlat.owner === 2 && targetPlat.hp > 0) {
+          targetPlat.hp = 0;
+          G.platforms = G.platforms.filter(x => x.id !== targetPlat.id);
+        }
+      }
       if (typeof setLastActionHighlight === 'function' && pl) {
         setLastActionHighlight('attack', { r: pl.row, c: pl.col }, { r: tr, c: tc }, attacker.id);
       }
@@ -5002,6 +5046,7 @@
             platforms: Array.isArray(state.platforms) ? state.platforms : [],
             nextPlatId: Number.isFinite(state.nextPlatId) ? state.nextPlatId : 1,
             pendingHangarLaunch: state.pendingHangarLaunch || null,
+            reactionsLocked: !!state.reactionsLocked,
             oppModel: state.oppModel || { 1: createOppModel(), 2: createOppModel() },
             winner: state.winner || null,
             log: Array.isArray(state.log) ? state.log.slice(0, 120) : [],

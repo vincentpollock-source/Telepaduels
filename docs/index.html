@@ -233,6 +233,73 @@
           </button>
         </div>
 
+        <!-- Progressive Starter Cards (Fresh Profiles) -->
+        <div id="startFreshStarterSection" class="td-starter-section hidden space-y-3">
+          <div class="td-starter-header">
+            <div>
+              <div class="aaa-section-heading !mb-0">Start Here &bull; New Pilot Path</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Complete your Guided First Match to automatically unlock the full arena menu.</div>
+            </div>
+            <button id="progressiveShowAllBtn" type="button" class="td-show-all-btn" title="Permanently unlock all modes in the Main Menu">
+              <span>Show All Modes</span>
+              <span aria-hidden="true">&rsaquo;</span>
+            </button>
+          </div>
+          <div class="td-starter-grid">
+            <button id="starterGuidedMatchBtn" type="button" class="aaa-card aaa-card-emerald td-starter-card">
+              <div class="td-starter-card-top">
+                <div class="aaa-card-icon">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <span class="td-starter-badge is-emerald">Recommended</span>
+              </div>
+              <div class="min-w-0">
+                <div class="font-extrabold text-base text-emerald-200 tracking-tight">Guided First Match</div>
+                <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Play a live coached duel vs. Pip Vance with step-by-step tactical tips.</div>
+              </div>
+              <div class="td-starter-cta text-emerald-300">Start Coached Match &rsaquo;</div>
+            </button>
+
+            <button id="starterQuickTutorialBtn" type="button" class="aaa-card aaa-card-indigo td-starter-card">
+              <div class="td-starter-card-top">
+                <div class="aaa-card-icon">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                </div>
+                <span class="td-starter-badge is-indigo">Act I &bull; 2 Min</span>
+              </div>
+              <div class="min-w-0">
+                <div class="font-extrabold text-base text-indigo-200 tracking-tight">Quick Tutorial</div>
+                <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Learn Energy, summoning, piloting, and attacks in a quick interactive drill.</div>
+              </div>
+              <div class="td-starter-cta text-indigo-300">Launch Quick Tutorial &rsaquo;</div>
+            </button>
+
+            <button id="starterPracticeMatchBtn" type="button" class="aaa-card aaa-card-cyan td-starter-card">
+              <div class="td-starter-card-top">
+                <div class="aaa-card-icon">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                </div>
+                <span class="td-starter-badge is-cyan">Free Play</span>
+              </div>
+              <div class="min-w-0">
+                <div class="font-extrabold text-base text-cyan-200 tracking-tight">Practice Match</div>
+                <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Jump straight into a skirmish vs. AI at your chosen difficulty level.</div>
+              </div>
+              <div class="td-starter-cta text-cyan-300">Choose Opponent &rsaquo;</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Advanced & Competitive Drawer (Collapsed for Fresh Profiles, Seamless Full Menu When Unlocked) -->
+        <div id="startAdvancedDrawer" class="td-adv-drawer">
+          <button id="advancedDrawerToggleBtn" type="button" class="td-adv-drawer-toggle hidden" aria-expanded="false" aria-controls="startAdvancedDrawerBody">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="td-adv-drawer-title">Advanced &amp; Competitive</span>
+              <span class="td-adv-drawer-pill">Ranked, Gauntlet, Tournaments, Lab &amp; More</span>
+            </div>
+            <span class="td-adv-drawer-chevron" aria-hidden="true">&#9662;</span>
+          </button>
+          <div id="startAdvancedDrawerBody" class="td-adv-drawer-body space-y-4">
         <!-- Quick Resume Hero Banner -->
         <button id="menuContinueBtn" type="button" class="aaa-hero-continue">
           <div class="flex items-center gap-3 min-w-0">
@@ -405,6 +472,8 @@
               </div>
               <span class="aaa-card-chevron">&rsaquo;</span>
             </button>
+          </div>
+        </div>
           </div>
         </div>
       </div>
@@ -635,6 +704,14 @@
               <span>Layout Mode</span>
               <span id="startOptUiModeState" class="text-cyan-300">Desktop</span>
             </button>
+            <button id="startOptDuelHintBtn" type="button" class="aaa-opt-tile">
+              <span>Duel Coach Hints</span>
+              <span id="startOptDuelHintState" class="text-emerald-300">Auto (Beginner)</span>
+            </button>
+            <button id="startOptRookieHudBtn" type="button" class="aaa-opt-tile">
+              <span>Rookie HUD</span>
+              <span id="startOptRookieHudState" class="text-emerald-300">ON</span>
+            </button>
           </div>
         </div>
 
@@ -691,6 +768,14 @@
             <span>Save &amp; Quit</span>
             <span class="text-[11px] text-emerald-200/85">Save Progress &amp; End Session</span>
           </button>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button id="startOptResetHintsBtn" type="button" class="aaa-opt-tile text-amber-200 justify-center">
+              <span>Reset Tutorial Hints</span>
+            </button>
+            <button id="startOptResetOnboardingBtn" type="button" class="aaa-opt-tile text-cyan-200 justify-center">
+              <span>Reset Onboarding Progress</span>
+            </button>
+          </div>
           <button id="startOptResetProgressBtn" type="button" class="aaa-danger-btn">
             <span>Restart Progress</span>
             <span class="text-[11px] text-rose-300/85">Erase All Saved Data</span>
@@ -761,6 +846,8 @@
         <span id="modeHint" class="text-slate-400 hidden sm:inline text-[11px] truncate whitespace-nowrap">Select an action below or click a unit on the board.</span>
       </div>
       <div class="flex items-center gap-1.5 shrink-0 flex-nowrap">
+        <button id="threatOverlayBtn" type="button" class="td-threat-toggle-btn" aria-pressed="false" title="Toggle Enemy Threat Range Overlay"><span class="td-threat-dot" aria-hidden="true"></span><span>Threat</span></button>
+        <button id="undoStepBtn" type="button" class="hidden px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-amber-200 text-[11px] font-semibold border border-amber-400/45 whitespace-nowrap" title="Undo last action (Practice &amp; Guided modes)">&#8630; Undo</button>
         <button id="stepBackBtn" class="hidden px-2 py-0.5 rounded bg-cyan-950/80 hover:bg-cyan-900/90 text-cyan-200 text-[11px] font-semibold border border-cyan-500/50 whitespace-nowrap" title="Step back to previous choice">&larr; Step Back</button>
         <button id="cancelActionBtn" class="hidden px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-600 whitespace-nowrap">Cancel Target</button>
         <button id="passTurnBtn" class="end-turn-smart-btn px-2.5 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-bold text-[11px] whitespace-nowrap">End Turn &#9662;</button>
@@ -776,6 +863,10 @@
       </button>
     </div>
     </div>
+    <!-- Inline Cause & Effect Delta Pill (Fixed overlay near HUD bar; zero layout shift) -->
+    <div id="hudDeltaPill" class="td-hud-delta-pill" role="status" aria-live="polite" aria-hidden="true"></div>
+    <!-- 1-Line AI Action Recap Toast (Fixed, non-blocking, auto-fades after 3s) -->
+    <div id="aiActionRecapToast" class="td-ai-recap-toast" role="status" aria-live="polite" aria-hidden="true"></div>
     <button id="lastActionStrip" type="button" class="shrink-0 w-full" title="Open full Arena Log" aria-label="Last action. Click to open full Arena Log">
       <span class="la-dot" id="lastActionDot" style="background:#22d3ee"></span>
       <span class="la-text" id="lastActionText">Arena initialized — awaiting opening move.</span>
