@@ -2219,7 +2219,7 @@
       m.innerHTML = `
         <div class="flex items-center justify-between border-b border-slate-800 pb-1">
           <span class="font-extrabold text-cyan-300 text-[11px]">${title}</span>
-          <button id="rsmCloseBtn" class="text-slate-400 hover:text-white font-bold text-xs px-1">&times;</button>
+          
         </div>
         <button id="rsmActBtn" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-cyan-600/30 hover:bg-cyan-600/50 border border-cyan-400/50 text-cyan-100 font-bold text-[11px] disabled:opacity-40 disabled:cursor-not-allowed" ${disabled ? 'disabled' : ''}>
           <span>${actionLabel}</span>
@@ -2240,7 +2240,7 @@
       m.style.left = `${left}px`;
       m.style.top = `${top}px`;
 
-      document.getElementById('rsmCloseBtn').onclick = closeResourceSmartMenu;
+      const _rsmC = document.getElementById('rsmCloseBtn'); if (_rsmC) _rsmC.onclick = closeResourceSmartMenu;
       const actBtn = document.getElementById('rsmActBtn');
       if (actBtn && !disabled && onActivate) actBtn.onclick = onActivate;
     }
@@ -2260,7 +2260,7 @@
         m.innerHTML = `
           <div class="flex items-center justify-between border-b border-slate-800 pb-1">
             <span class="font-extrabold text-amber-300 text-[11px]">End Turn Actions</span>
-            <button id="rsmCloseBtn" class="text-slate-400 hover:text-white font-bold text-xs px-1">&times;</button>
+            
           </div>
           <div class="space-y-1">
             <button id="etOrbMedBtn" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/45 border border-cyan-400/45 text-cyan-100 font-bold text-[11px] disabled:opacity-40 disabled:cursor-not-allowed" ${canOrb ? '' : 'disabled'}>
@@ -2277,7 +2277,7 @@
             </button>
           </div>
         `;
-        document.getElementById('rsmCloseBtn').onclick = closeResourceSmartMenu;
+        const _rsmC = document.getElementById('rsmCloseBtn'); if (_rsmC) _rsmC.onclick = closeResourceSmartMenu;
         const orbBtn = document.getElementById('etOrbMedBtn');
         if (orbBtn && canOrb) orbBtn.onclick = () => {
           closeResourceSmartMenu();
@@ -3724,8 +3724,94 @@
         const p2Act = G.players[2].dock.filter(b => b.status === 'deployed').length;
         m2.textContent = `${G.players[2].hand.length}H • ${getEquippedBays(G.players[2]).length}Eq • ${p2Act}Act`;
       }
+      if (G && G.players && G.players[1] && G.players[2] && typeof getPilotLevel === 'function') {
+        const _lv1 = getPilotLevel(G.players[1]);
+        const _lv2 = getPilotLevel(G.players[2]);
+        if (!G._lastPilotLevel) {
+          G._lastPilotLevel = { 1: _lv1, 2: _lv2 };
+        } else {
+          if (_lv1 > G._lastPilotLevel[1]) {
+            G._lastPilotLevel[1] = _lv1;
+            triggerHeroLevelUpFX(1, _lv1);
+          }
+          if (_lv2 > G._lastPilotLevel[2]) {
+            G._lastPilotLevel[2] = _lv2;
+            triggerHeroLevelUpFX(2, _lv2);
+          }
+        }
+      }
       if (typeof renderMobileArenaHud === 'function') renderMobileArenaHud();
     }
+
+    function playLevelUpSFX() {
+      try {
+        if (typeof SFX === 'undefined' || !SFX.enabled) return;
+        if (!SFX.ctx) SFX.init();
+        const ctx = SFX.ctx;
+        if (!ctx) return;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const now = ctx.currentTime + 0.01;
+        // Ascending radiant harmonic arpeggio (C5 -> E5 -> G5 -> B5 -> C6) + shimmer
+        const notes = [523.25, 659.25, 783.99, 987.77, 1046.50];
+        notes.forEach((freq, i) => {
+          const t = now + i * 0.075;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = i === notes.length - 1 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(i === notes.length - 1 ? 0.18 : 0.12, t + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + (i === notes.length - 1 ? 0.85 : 0.32));
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + (i === notes.length - 1 ? 0.9 : 0.36));
+        });
+        // Warm celestial fifth shimmer pad (G5 + D6)
+        [783.99, 1174.66].forEach((freq) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + 0.22);
+          gain.gain.setValueAtTime(0.0001, now + 0.22);
+          gain.gain.exponentialRampToValueAtTime(0.07, now + 0.36);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + 0.22);
+          osc.stop(now + 1.2);
+        });
+      } catch (e) {}
+    }
+
+    function triggerHeroLevelUpFX(pid, newLv) {
+      if (typeof document === 'undefined' || !G || !G.players || !G.players[pid]) return;
+      playLevelUpSFX();
+      const board = document.getElementById('gridBoard');
+      if (!board) return;
+      const hp = G.players[pid];
+      const cell = board.querySelector(`.board-cell[data-r="${hp.hero.row}"][data-c="${hp.hero.col}"]`) || board.querySelector(`[data-id="hero-${pid}"]`);
+      const bRect = board.getBoundingClientRect();
+      let cx = bRect.width * 0.5;
+      let cy = bRect.height * 0.5;
+      if (cell) {
+        const cRect = cell.getBoundingClientRect();
+        cx = (cRect.left - bRect.left) + cRect.width * 0.5;
+        cy = (cRect.top - bRect.top) + cRect.height * 0.5;
+      }
+      const fx = document.createElement('div');
+      fx.className = 'td-godray-fx';
+      fx.style.left = `${cx}px`;
+      fx.style.top = `${cy}px`;
+      fx.innerHTML = `
+        <div class="td-godray-beam"></div>
+        <div class="td-godray-halo"></div>
+        <div class="td-godray-label">&#9733; LEVEL UP! LV ${newLv} &#9733;</div>
+      `;
+      board.appendChild(fx);
+      setTimeout(() => { try { fx.remove(); } catch (e) {} }, 1600);
+    }
+    window.triggerHeroLevelUpFX = triggerHeroLevelUpFX;
 
     function renderMobileArenaHud() {
       const p1El = document.getElementById('mobileP1Strip');
@@ -4455,7 +4541,18 @@
                   <span class="hero-hp-pill">${hp.hp}</span>
                 `;
               }
-              hEl.innerHTML = hpRingHtml + crestSvg;
+              const _orbList = Array.isArray(hp.orbit) ? hp.orbit : [];
+              let orbitRingHtml = '';
+              if (_orbList.length > 0) {
+                const _stepDeg = 360 / _orbList.length;
+                const _orbSpans = _orbList.map((st, idx) => {
+                  const _deg = Math.round(idx * _stepDeg);
+                  const _cls = st === 'red' ? 'is-red' : (st === 'blue' ? 'is-blue' : 'is-grey');
+                  return `<span class="hero-orbit-stone ${_cls}" style="--orb-deg:${_deg}deg"></span>`;
+                }).join('');
+                orbitRingHtml = `<div class="hero-orbit-ring" aria-hidden="true">${_orbSpans}</div>`;
+              }
+              hEl.innerHTML = orbitRingHtml + hpRingHtml + crestSvg;
               hEl.title = `${hp.name} Hero (${hp.hp}/20 HP${mountedPlat ? `, Piloting ${mountedPlat.name}` : ''}) — click to select`;
               hEl.onclick = (e) => {
                 if (G.actionMode || p.isAI) return;
@@ -5103,13 +5200,13 @@
         card.innerHTML = `
           <div class="flex items-center justify-between gap-1 pb-1 border-b border-slate-700/80">
             <span class="text-[11px] font-extrabold ${titleColor} truncate">${titleTxt}</span>
-            <button id="smartOrientCancelBtn" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold leading-none flex items-center justify-center">&times;</button>
+            
           </div>
           <div class="text-[10px] text-cyan-200 font-semibold">Facing: <span class="text-white">${dirLabel}</span></div>
           <div class="flex flex-col gap-1">
             <button id="smartOrientRotateBtn" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-cyan-200 disabled:opacity-40" ${m.dirs.length <= 1 ? 'disabled' : ''}>Rotate &#8635; (${m.dirIdx + 1}/${m.dirs.length})</button>
             <button id="smartOrientConfirmBtn" class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[11px] font-extrabold text-white shadow">Summon (${m.cost} EP)</button>
-            <button id="smartOrientCancelFullBtn" class="w-full py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-[10.5px] font-bold text-slate-300">Cancel</button>
+            
           </div>
         `;
         rm.appendChild(card); clampCardToViewport(card);
@@ -5127,12 +5224,12 @@
           addLog(`${p.name} summoned ${m.bp.name} at (${m.r + 1},${m.c + 1}) for ${m.cost} EP.`, 'text-emerald-300');
           endActionTurn();
         };
-        card.querySelector('#smartOrientCancelBtn').onclick = () => {
+        const _socb = card.querySelector('#smartOrientCancelBtn'); if (_socb) _socb.onclick = () => {
           G.actionMode = { type: 'summon', bp: m.bp, bayId: m.bayId };
           SFX.play('click');
           render();
         };
-        card.querySelector('#smartOrientCancelFullBtn').onclick = () => {
+        const _socfb = card.querySelector('#smartOrientCancelFullBtn'); if (_socfb) _socfb.onclick = () => {
           G.actionMode = null;
           G.selectedBoardItem = null;
           SFX.play('click');
@@ -5176,8 +5273,10 @@
         anchorR = p.hero.row;
         anchorC = p.hero.col;
         ridingAny = G.platforms.some(x => x.owner === p.id && isHeroRiding(p, x));
-        unitTitle = `P${p.id}`;
-        cardStatsHtml = buildHeroStatsHtml(p);
+        const _hLv = typeof getPilotLevel === 'function' ? getPilotLevel(p) : (p.maxPilotLevel || 1);
+        const _hName = (p.name && p.name !== 'You (P1)') ? p.name : `Hero P${p.id}`;
+        unitTitle = `${_hName} • Lv${_hLv} (${p.energyPool} EP)`;
+        cardStatsHtml = '';
         if (ridingAny) {
           switchBtnHtml = `<button id="smartSwitchBtn" class="px-1.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-[10px] font-bold text-cyan-200">Platform</button>`;
         }
@@ -5312,8 +5411,7 @@
           <div class="flex items-center gap-1 shrink-0">
             ${launchLock
               ? `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 text-[9.5px] font-extrabold uppercase tracking-wider">Launch • 0 EP</span>`
-              : `${switchBtnHtml}
-            <button id="smartCloseBtn" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-[10px] font-bold leading-none" title="Cancel / Close">Cancel</button>`}
+              : `${switchBtnHtml}`}
           </div>
         </div>
       `;
@@ -11475,7 +11573,24 @@
         }
       };
       unlockEvents.forEach(ev => document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
-      document.addEventListener('pointerdown', (e) => { const m = document.getElementById('resourceSmartMenu'); if (m && !m.classList.contains('hidden') && !m.contains(e.target) && !e.target.closest('.res-smart-btn') && !e.target.closest('.mob-res-btn') && !e.target.closest('.end-turn-smart-btn')) closeResourceSmartMenu(); });
+      document.addEventListener('pointerdown', (e) => {
+        const m = document.getElementById('resourceSmartMenu');
+        if (m && !m.classList.contains('hidden') && !m.contains(e.target) && !e.target.closest('.res-smart-btn') && !e.target.closest('.mob-res-btn') && !e.target.closest('.end-turn-smart-btn')) {
+          closeResourceSmartMenu();
+        }
+        if (G && !G.winner && !G.pendingReaction && !isPendingHangarLaunch(G.activePlayer)) {
+          const hasOpen = !!(G.selectedBoardItem || G.radialSubmenu || G.actionMode);
+          if (hasOpen && !e.target.closest('#radialMenu') && !e.target.closest('.smart-menu-card') && !e.target.closest('#gridBoard') && !e.target.closest('#resourceSmartMenu') && !e.target.closest('.sb-sum-btn') && !e.target.closest('.sb-eq-btn') && !e.target.closest('#stepBackBtn')) {
+            if (G.actionMode && G.actionMode.type === 'blitz' && G.actionMode.moved) return;
+            G.selectedBoardItem = null;
+            G.selectedPlatformId = null;
+            G.radialSubmenu = null;
+            G.actionMode = null;
+            if (typeof CombatFX !== 'undefined' && CombatFX.clearDuelTracer) CombatFX.clearDuelTracer('telepathrow');
+            render();
+          }
+        }
+      });
       render();
       if (!EngineBridge.headless && typeof SaveManager !== 'undefined' && !hasCompletedMicroDuel()) {
         showFirstLaunchTitleScreen();
