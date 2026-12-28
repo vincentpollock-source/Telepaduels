@@ -2254,18 +2254,27 @@
       const renderMain = () => {
         const _tMedStep = G.isTutorial ? getTutorialStepId() : null;
         const tutMeditateOnly = _tMedStep === 'meditate' || _tMedStep === 'cash_blue_meditate';
-        const canOrb = p.energyPool >= 1;
+        const canAutoCashOrb = _tMedStep !== 'cash_blue_meditate' && p.energyPool === 0 && !p.cashedBlueThisTurn && countOrbit(p, 'blue') > 0;
+        const canOrb = p.energyPool >= 1 || canAutoCashOrb;
         const canPow = _tMedStep !== 'cash_blue_meditate' && p.energyPool >= 2 && p.regen < 6;
         const canPass = !tutMeditateOnly;
+        const orbBtnCls = canAutoCashOrb
+          ? 'w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-cyan-600/30 hover:bg-cyan-600/50 border border-cyan-400/60 text-cyan-100 font-bold text-[11px] text-left'
+          : 'w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/45 border border-cyan-400/45 text-cyan-100 font-bold text-[11px] text-left disabled:opacity-40 disabled:cursor-not-allowed';
+        const orbLabelHtml = canAutoCashOrb
+          ? `<span>Orbital Meditate<span class="block text-[9.5px] font-semibold text-sky-300 leading-tight">Auto-cashes 1 Blue Orb (+1 EP)</span></span>`
+          : `<span>Orbital Meditate</span>`;
+        const orbCostHtml = canAutoCashOrb
+          ? `<span class="mono text-[10px] text-sky-300 shrink-0">Blue Orb &rarr; Pass</span>`
+          : `<span class="mono text-[10px] ${canOrb ? 'text-amber-300' : 'text-rose-300'} shrink-0">${canOrb ? '1 EP (Pass)' : 'Need 1 EP'}</span>`;
         m.innerHTML = `
           <div class="flex items-center justify-between border-b border-slate-800 pb-1">
             <span class="font-extrabold text-amber-300 text-[11px]">End Turn Actions</span>
-            
           </div>
           <div class="space-y-1">
-            <button id="etOrbMedBtn" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/45 border border-cyan-400/45 text-cyan-100 font-bold text-[11px] disabled:opacity-40 disabled:cursor-not-allowed" ${canOrb ? '' : 'disabled'}>
-              <span>Orbital Meditate</span>
-              <span class="mono text-[10px] ${canOrb ? 'text-amber-300' : 'text-rose-300'}">${canOrb ? '1 EP (Pass)' : 'Need 1 EP'}</span>
+            <button id="etOrbMedBtn" class="${orbBtnCls}" ${canOrb ? '' : 'disabled'}>
+              ${orbLabelHtml}
+              ${orbCostHtml}
             </button>
             <button id="etPowMedBtn" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/45 border border-emerald-400/45 text-emerald-100 font-bold text-[11px] disabled:opacity-40 disabled:cursor-not-allowed" ${canPow ? '' : 'disabled'}>
               <span>Power Meditate</span>
@@ -2283,6 +2292,10 @@
           closeResourceSmartMenu();
           if (fromDockModal) closeModal();
           if (typeof window.closeMobileSmartSheet === 'function') window.closeMobileSmartSheet();
+          if (p.energyPool === 0 && !p.cashedBlueThisTurn && countOrbit(p, 'blue') > 0) {
+            doCashBlueOrbit();
+            if (typeof showMicroToast === 'function') showMicroToast('Auto-cashed Blue Orb → Orbital Meditate!', 'cyan');
+          }
           doOrbitalMeditation();
         };
         const powBtn = document.getElementById('etPowMedBtn');
@@ -3288,9 +3301,10 @@
         if (!p1.cashedBlueThisTurn && countOrbit(p1, 'blue') > 0) {
           return {
             badge: `ROUND ${G.round} • 0 EP RESCUE`,
-            title: 'Cash a Blue Orbit Stone',
-            goal: 'You’re at 0 EP! Tap a Blue Orbit stone (or Hero → Cash Blue Orb) for +1 free EP so you can Meditate.',
-            why: 'Cashing a Blue Orb gives you the 1 EP needed for Orbital Meditation instead of passing empty-handed.'
+            title: 'Auto-Cash Blue → Orbital Meditate',
+            goal: 'You’re at 0 EP! Tap End Turn ▾ → Orbital Meditate—it will auto-cash 1 Blue Orb (+1 EP) and meditate in one tap.',
+            why: 'Having a Blue Stone in Orbit saves you from passing empty-handed at 0 EP.',
+            pulseEndTurn: true
           };
         }
         return {
@@ -3826,8 +3840,10 @@
         if (stage === 2) return 2;
         return 3;
       })();
+      const isSinglePlayer = !!(G && G.vsAI && !G.aiVsAI && !G.rankedSpectate);
       if (document.body && document.body.dataset) {
         document.body.dataset.hudTier = String(hudTier);
+        document.body.dataset.singlePlayer = isSinglePlayer ? '1' : '0';
       }
       if (!isMob) return;
 
@@ -3867,12 +3883,23 @@
                 <span class="mono font-extrabold text-cyan-300">&#9889;${p1.energyPool}</span>
                 <button type="button" class="mob-res-btn mono font-bold text-slate-200 hover:text-white disabled:opacity-75" data-pid="1" data-kind="stone_pool" ${stoneDisabled ? 'disabled' : ''} title="Grey Summoning Stones">&#9679;${p1.stonePool}</button>
               </div>
-              <div class="td-slim-pill is-enemy ${p2Active ? 'is-p2-active' : ''}">
+              <div class="td-slim-pill is-enemy cursor-pointer ${p2Active ? 'is-p2-active' : ''}" data-enemy-dock-toggle="1" role="button" tabindex="0" title="Tap to inspect enemy Dock">
                 <span class="font-bold text-purple-300 truncate">${p2.name === 'Player 2' ? 'Pip' : p2.name.split(' ')[0]}</span>
                 <span class="mono font-bold text-rose-300">&#9829; ${p2.hp}/${p2MaxHp}</span>
                 <span class="mono font-bold text-cyan-300/90">&#9889;${p2.energyPool}</span>
               </div>
             </div>`;
+        }
+        const slimEnemyBtn = p1El.querySelector('[data-enemy-dock-toggle="1"]');
+        if (slimEnemyBtn) {
+          slimEnemyBtn.onclick = () => {
+            const gridEl = document.getElementById('desktopMainGrid');
+            const curTab = gridEl ? gridEl.dataset.mobileTab : 'board';
+            SFX.play('click');
+            if (typeof window.setMobileTab === 'function') {
+              window.setMobileTab(curTab === 'p2' ? 'board' : 'p2');
+            }
+          };
         }
         HudFX.applyMobileDeltas(curP);
         return;
@@ -3924,16 +3951,17 @@
         const stoneDisabled = !(canAct && (!G.isTutorial || isTutorialActionAllowed('play_stone')));
         const mobCardState = isActive ? (isP1 ? 'active-p1' : 'active-p2') : '';
         const _curTabNow = document.getElementById('desktopMainGrid') ? document.getElementById('desktopMainGrid').dataset.mobileTab : 'board';
-        const vitalsOpen = _curTabNow === (isP1 ? 'p1-vitals' : 'p2-vitals');
+        const enemyOpensDock = isSinglePlayer && !isP1;
+        const vitalsOpen = _curTabNow === (enemyOpensDock ? 'p2' : (isP1 ? 'p1-vitals' : 'p2-vitals'));
         return `
-          <div class="aaa-mob-card vitals-clickable ${mobCardState} ${vitalsOpen ? 'vitals-open' : ''} ${borderCls} rounded-xl px-2.5 py-1.5 space-y-1 min-w-0" data-vitals-pid="${pid}" role="button" tabindex="0" title="Tap to ${vitalsOpen ? 'return to Arena' : 'view Core Vitals'}">
+          <div class="aaa-mob-card vitals-clickable ${mobCardState} ${vitalsOpen ? 'vitals-open' : ''} ${borderCls} rounded-xl px-2.5 py-1.5 space-y-1 min-w-0" data-vitals-pid="${pid}" role="button" tabindex="0" title="Tap to ${vitalsOpen ? 'return to Arena' : (enemyOpensDock ? 'inspect Enemy Dock' : 'view Core Vitals')}">
             <div class="flex items-center justify-between gap-1 text-[11px] leading-none">
               <div class="flex items-center gap-1 min-w-0">
                 <span class="font-extrabold ${nameCls} truncate">${pl.name === `Player ${pid}` ? `P${pid}` : (pl.name.startsWith(`P${pid} `) ? pl.name : `P${pid} ${pl.name}`)}</span>
                 <span class="text-slate-300 font-semibold shrink-0 text-[10px]">Lv${lv}</span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <span class="mob-vitals-pill">${vitalsOpen ? 'Close ✕' : 'Vitals'}</span>
+                <span class="mob-vitals-pill">${vitalsOpen ? 'Close ✕' : (enemyOpensDock ? 'Dock' : 'Vitals')}</span>
                 <span class="mono font-bold text-rose-300">${pl.hp}/${maxHpVal}</span>
               </div>
             </div>
@@ -4016,7 +4044,7 @@
       p1El.querySelectorAll('.aaa-mob-card[data-vitals-pid]').forEach(card => {
         card.onclick = () => {
           const vPid = Number(card.dataset.vitalsPid);
-          const targetTab = vPid === 1 ? 'p1-vitals' : 'p2-vitals';
+          const targetTab = vPid === 1 ? 'p1-vitals' : (isSinglePlayer ? 'p2' : 'p2-vitals');
           const gridEl = document.getElementById('desktopMainGrid');
           const curTab = gridEl ? gridEl.dataset.mobileTab : 'board';
           SFX.play('click');
@@ -5284,8 +5312,10 @@
         const eh = G.players[sel.pid];
         anchorR = eh.hero.row;
         anchorC = eh.hero.col;
-        unitTitle = `Enemy: P${sel.pid}`;
+        const _ehName = (eh && eh.name && eh.name !== `Player ${sel.pid}`) ? eh.name : `Enemy P${sel.pid}`;
+        unitTitle = `${_ehName}`;
         cardStatsHtml = buildHeroStatsHtml(eh);
+        switchBtnHtml = `<button id="smartInspectEnemyDockBtn" class="px-2 py-0.5 rounded bg-purple-500/25 hover:bg-purple-500/40 border border-purple-400/60 text-[10px] font-bold text-purple-200">Inspect Dock</button>`;
         tileMode = 'enemy';
       } else if (sel.type === 'platform') {
         const anyPlat = G.platforms.find(x => x.id === sel.id);
@@ -5489,8 +5519,16 @@
             ];
           } else if (G.radialSubmenu === 'hero_end_turn') {
             subTitle = 'End Turn Actions:';
+            const _tHMed = G.isTutorial ? getTutorialStepId() : null;
+            const _canAutoOrb = _tHMed !== 'cash_blue_meditate' && p.energyPool === 0 && !p.cashedBlueThisTurn && countOrbit(p, 'blue') > 0;
             items = [
-              { id: 'orb_med', label: 'Orbital Meditate', cost: '1 EP (Pass)', dis: p.energyPool < 1, reason: 'Need 1 EP' },
+              {
+                id: 'orb_med',
+                label: _canAutoOrb ? 'Orbital Meditate (Auto-Cash Blue)' : 'Orbital Meditate',
+                cost: _canAutoOrb ? 'Blue Orb → Pass' : '1 EP (Pass)',
+                dis: p.energyPool < 1 && !_canAutoOrb,
+                reason: 'Need 1 EP'
+              },
               { id: 'pow_med', label: 'Power Meditate', cost: '2–5 EP', dis: p.energyPool < 2 || p.regen >= 5, reason: p.regen >= 5 ? 'Regen Max' : 'Need 2 EP' },
               { id: 'pass_turn', label: 'Pass (End Turn)', cost: '0 EP', dis: false, reason: '' }
             ];
@@ -5907,6 +5945,22 @@
           render();
         };
       }
+      const inspectEnemyDockBtn = card.querySelector('#smartInspectEnemyDockBtn');
+      if (inspectEnemyDockBtn) {
+        inspectEnemyDockBtn.onclick = () => {
+          SFX.play('click');
+          G.radialSubmenu = null;
+          G.selectedPlatformId = null;
+          G.selectedBoardItem = null;
+          if (document.body.classList.contains('mobile-mode') && typeof window.setMobileTab === 'function') {
+            window.setMobileTab('p2');
+          } else {
+            const p2Sb = document.getElementById('p2Sidebar');
+            if (p2Sb && typeof p2Sb.scrollIntoView === 'function') p2Sb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+          render();
+        };
+      }
       const switchBtn = card.querySelector('#smartSwitchBtn');
       if (switchBtn) {
         switchBtn.onclick = () => {
@@ -5952,6 +6006,10 @@
         G.actionMode = { type: 'move_hero', dismount: ridingAny };
         render();
       } else if (id === 'orb_med') {
+        if (p && p.energyPool === 0 && !p.cashedBlueThisTurn && countOrbit(p, 'blue') > 0) {
+          doCashBlueOrbit();
+          if (typeof showMicroToast === 'function') showMicroToast('Auto-cashed Blue Orb → Orbital Meditate!', 'cyan');
+        }
         doOrbitalMeditation();
       } else if (id === 'pow_med') {
         const max = Math.min(5, p.energyPool, 6 - p.regen);
@@ -9680,9 +9738,15 @@
           btn.classList.toggle('border-purple-400', active && t === 'p2');
           btn.classList.toggle('bg-slate-900', !active);
         });
+        const isSpMob = document.body && document.body.dataset && document.body.dataset.singlePlayer === '1';
         const p1Btn = document.getElementById('mobTabP1');
         if (p1Btn && p1Btn.firstElementChild) {
-          p1Btn.firstElementChild.textContent = normalizedTab === 'p1' ? '↩ Back to Arena' : 'Hand & Dock';
+          const showingReturn = normalizedTab === 'p1' || (isSpMob && normalizedTab === 'p2');
+          p1Btn.firstElementChild.textContent = showingReturn ? '↩ Back to Arena' : 'Hand & Dock';
+          if (isSpMob && normalizedTab === 'p2') {
+            p1Btn.classList.add('bg-cyan-500/25', 'border-cyan-400/70');
+            p1Btn.classList.remove('bg-slate-900');
+          }
         }
         const p2Btn = document.getElementById('mobTabP2');
         if (p2Btn && p2Btn.firstElementChild) {
@@ -9703,7 +9767,10 @@
           const target = btn.dataset.mobTab;
           const gridEl = document.getElementById('desktopMainGrid');
           const curTab = (gridEl && gridEl.dataset.mobileTab) || 'board';
-          if (target === 'p1' || target === 'p2') {
+          const isSpMob = document.body && document.body.dataset && document.body.dataset.singlePlayer === '1';
+          if (target === 'p1' && isSpMob && curTab === 'p2') {
+            setMobileTab('board');
+          } else if (target === 'p1' || target === 'p2') {
             setMobileTab(curTab === target ? 'board' : target);
           } else {
             setMobileTab(target);

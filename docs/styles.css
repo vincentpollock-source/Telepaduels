@@ -9906,3 +9906,8 @@ body.mobile-mode #mobileHudBar #passTurnBtn:disabled {
   75% { opacity: 1; transform: translate(-50%, -22px) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -34px) scale(0.95); }
 }
+
+/* Single-player mobile modes: keep P1 Hand & Dock wide next to End Turn */
+body.mobile-mode[data-single-player="1"] #mobTabP2 {
+  display: none !important;
+}
