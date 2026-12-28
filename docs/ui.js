@@ -2610,44 +2610,20 @@
         const eqCount = p.dock.filter(b => b.status === 'equipped').length;
         const actCount = p.dock.filter(b => b.status === 'deployed').length;
 
+        const aiScoutFooterHtml = (p.isAI && typeof getDeckSummaryForPersonality === 'function') ? (() => {
+          const ds = getDeckSummaryForPersonality(p.deckPersonalityId || null);
+          const startCnt = p.deckCardCount || ds.cards;
+          return `<div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-slate-950/70 border border-slate-800 text-[9.5px] text-cyan-300/90 mono">
+            <span class="truncate">${ds.archLabel} &bull; ${p.deck.length}/${startCnt}</span>
+            <button type="button" data-deck-pid="${p.deckPersonalityId || ''}" data-deck-fallback="${escAttr(p.name || 'AI')}" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-cyan-400/45 text-[9px] font-bold text-cyan-200 transition shrink-0" style="font-family:inherit;">Scout Deck</button>
+          </div>`;
+        })() : '';
+
         el.innerHTML = `
-          <div class="aaa-sb-header">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full ${pid === 1 ? 'bg-amber-400 shadow-[0_0_8px_#fbbf24]' : 'bg-purple-400 shadow-[0_0_8px_#c084fc]'} shrink-0"></span>
-                <div class="text-xs font-extrabold ${accentText} truncate">${p.name}</div>
-              </div>
-              <div class="text-[10px] text-slate-400 mt-0.5">Pilot <b class="text-white">Lv ${curLv}</b> &bull; EP <b class="text-cyan-300">${p.energyPool}/18</b></div>
-              ${p.isAI && typeof getDeckSummaryForPersonality === 'function' ? (() => {
-                const ds = getDeckSummaryForPersonality(p.deckPersonalityId || null);
-                const startCnt = p.deckCardCount || ds.cards;
-                return `<div class="flex items-center gap-1.5 mt-0.5 text-[9px] text-cyan-300/90 mono">
-                  <span>${ds.archLabel} &bull; ${p.deck.length}/${startCnt}</span>
-                  <button type="button" data-deck-pid="${p.deckPersonalityId || ''}" data-deck-fallback="${escAttr(p.name || 'AI')}" class="px-1.5 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 border border-cyan-400/40 text-[8px] font-bold text-cyan-200 transition" style="font-family:inherit;">Scout</button>
-                </div>`;
-              })() : ''}
-            </div>
-            <span class="mono px-2 py-0.5 rounded-md border text-[9px] font-black tracking-wider ${isActive ? accentBadge : 'bg-slate-950/90 border-slate-700 text-slate-400'}">${isActive ? '● ACTIVE' : (p.passed ? 'PASSED' : 'WAIT')}</span>
-          </div>
-
-          <div class="td-vault-strip">
-            <div class="td-vault-chip">
-              <span class="text-[9.5px] uppercase tracking-wider text-slate-400 font-extrabold">Deck</span>
-              <span class="mono text-xs font-black text-cyan-300">${p.deck.length}</span>
-            </div>
-            <button class="sb-disc-view-btn td-vault-chip text-left cursor-pointer" data-pid="${pid}" title="Click to inspect Discard Pile">
-              <span class="text-[9.5px] uppercase tracking-wider text-slate-400 font-extrabold">Discard</span>
-              <span class="mono text-xs font-black text-rose-300">${p.discard.length}</span>
-            </button>
-          </div>
-
           <div class="space-y-2">
             <div class="aaa-sb-section-bar">
               <span>Hand <b class="text-white">${p.hand.length}/${handCap}</b></span>
-              <div class="flex items-center gap-1.5">
-                <button class="sb-pass-btn end-turn-smart-btn px-2 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/55 text-amber-100 font-extrabold text-[10px] disabled:opacity-40 disabled:cursor-not-allowed transition ${canAct && G.isTutorial && isTutorialActionAllowed('end_turn') ? 'tutorial-pulse' : ''}" data-pid="${pid}" ${(!canAct || (G.isTutorial && !isTutorialActionAllowed('end_turn'))) ? 'disabled' : ''}>End Turn &#9662;</button>
-                <button class="sb-draw-btn px-2.5 py-1 rounded-md bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400/60 text-cyan-100 font-extrabold text-[10px] disabled:opacity-40 disabled:cursor-not-allowed transition" data-pid="${pid}" ${(!canAct || !canDraw) ? 'disabled' : ''}>Draw (1 EP)</button>
-              </div>
+              ${!p.isAI ? `<button class="sb-draw-btn px-3 py-1 rounded-lg bg-cyan-600/30 hover:bg-cyan-600/50 border border-cyan-400/60 text-cyan-100 font-extrabold text-[10.5px] disabled:opacity-40 disabled:cursor-not-allowed transition" data-pid="${pid}" ${(!canAct || !canDraw) ? 'disabled' : ''}>+ Draw Card &bull; 1 EP</button>` : `<span class="mono text-[9.5px] text-purple-300">${p.hand.length} Hidden</span>`}
             </div>
             <div class="td-hand-grid">${handHtml}</div>
           </div>
@@ -2681,6 +2657,20 @@
               </div>
               <div class="td-dock-grid td-dock-rect">${rectBays.map(renderBayCard).join('')}</div>
             </div>
+          </div>
+
+          <div class="space-y-1.5 pt-2 border-t border-slate-800/80">
+            <div class="td-vault-strip">
+              <div class="td-vault-chip">
+                <span class="text-[9.5px] uppercase tracking-wider text-slate-400 font-extrabold">Deck</span>
+                <span class="mono text-xs font-black text-cyan-300">${p.deck.length}</span>
+              </div>
+              <button class="sb-disc-view-btn td-vault-chip text-left cursor-pointer" data-pid="${pid}" title="Click to inspect Discard Pile">
+                <span class="text-[9.5px] uppercase tracking-wider text-slate-400 font-extrabold">Discard</span>
+                <span class="mono text-xs font-black text-rose-300">${p.discard.length}</span>
+              </button>
+            </div>
+            ${aiScoutFooterHtml}
           </div>
         `;
 
