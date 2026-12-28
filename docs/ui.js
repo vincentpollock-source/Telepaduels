@@ -2533,7 +2533,7 @@
                 </div>
                 ${canAct ? `
                   <div class="flex gap-1.5 pt-1">
-                    <button class="sb-sum-btn flex-1 py-1 rounded-lg bg-emerald-600/40 hover:bg-emerald-500/60 border border-emerald-400/60 text-emerald-50 font-extrabold text-[10px] disabled:opacity-45 transition ${G.isTutorial && canSum && (!G.actionMode || G.actionMode.type !== 'summon') ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-bay="${bay.id}" ${canSum ? '' : 'disabled'}>${canSum ? 'Summon' : blk}</button>
+                    <button class="sb-sum-btn flex-1 py-1 rounded-lg bg-emerald-600/40 hover:bg-emerald-500/60 border border-emerald-400/60 text-emerald-50 font-extrabold text-[10px] disabled:opacity-45 transition ${(G.isTutorial || (pid === 1 && typeof getRookieTurn1Cue === 'function' && getRookieTurn1Cue() === 'summon')) && canSum && (!G.actionMode || G.actionMode.type !== 'summon') ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-bay="${bay.id}" ${canSum ? '' : 'disabled'}>${canSum ? 'Summon' : blk}</button>
                     <button class="sb-disc-bay-btn px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-rose-600/45 border border-slate-600 text-slate-300 hover:text-white font-bold text-[10px] transition" data-pid="${pid}" data-bay="${bay.id}" title="Discard from Dock">&times;</button>
                   </div>
                 ` : `<div class="text-[9.5px] font-bold ${lvLocked ? 'text-rose-300' : 'text-emerald-300'} pt-0.5">${blk}</div>`}
@@ -2586,7 +2586,7 @@
                     </div>
                     <div class="td-ability-preview">${escAttr(bp.ability || 'Standard tactical platform.')}</div>
                   </div>
-                  ${canAct ? `<button class="sb-eq-btn w-full py-1.5 rounded-lg bg-cyan-600/40 hover:bg-cyan-500/60 border border-cyan-400/60 text-cyan-50 font-extrabold text-[10.5px] disabled:opacity-45 transition ${G.isTutorial && canEq ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-idx="${idx}" ${canEq ? '' : 'disabled'}>${eqLabel}</button>` : ''}
+                  ${canAct ? `<button class="sb-eq-btn w-full py-1.5 rounded-lg bg-cyan-600/40 hover:bg-cyan-500/60 border border-cyan-400/60 text-cyan-50 font-extrabold text-[10.5px] disabled:opacity-45 transition ${(G.isTutorial || (pid === 1 && idx === 0 && typeof getRookieTurn1Cue === 'function' && getRookieTurn1Cue() === 'equip')) && canEq ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-idx="${idx}" ${canEq ? '' : 'disabled'}>${eqLabel}</button>` : ''}
                 </div>
               `;
             }).join('')
@@ -3125,6 +3125,36 @@
       { title: 'Live Coach Active', goal: 'Follow each step to beat Pip Vance!', why: 'The live coach watches the board and recommends your best next move every turn until you win.', check: () => false }
     ];
 
+    function getRookieTurn1Cue() {
+      if (!G || !G.isRookieMatch || G.winner || G.activePlayer !== 1 || G.round !== 1) return null;
+      const p1 = G.players && G.players[1];
+      if (!p1) return null;
+      if (G.platforms.some(pl => pl.owner === 1)) return null;
+      const eqBays = getEquippedBays(p1);
+      if (eqBays.length === 0) {
+        const hasAffCircle = p1.hand.some(bp => bp.shape === 'circle' && p1.energyPool >= bp.stars && p1.dock.some(b => b.shape === 'circle' && b.status === 'empty'));
+        if (hasAffCircle) return 'equip';
+      }
+      const hasGrey = Object.values(G.nodes || {}).some(n => n && n.type === 'grey' && n.owner === 1);
+      if (eqBays.length > 0 && !hasGrey && (p1.stonePool > 0 || countOrbit(p1, 'grey') > 0) && p1.energyPool >= 2) {
+        return 'stone';
+      }
+      if (eqBays.length > 0 && hasGrey) {
+        for (const bay of eqBays) {
+          const bp = bay.blueprint;
+          if (!bp) continue;
+          for (let rr = 1; rr < 6; rr++) {
+            for (let cc = 0; cc < 4; cc++) {
+              if (canSummonAt(p1, bp, rr, cc) && p1.energyPool >= getSummonCost(p1, bp, rr, cc, G)) {
+                return 'summon';
+              }
+            }
+          }
+        }
+      }
+      return null;
+    }
+
     function computeGuidedAdvice() {
       const p1 = G && G.players ? G.players[1] : null;
       const p2 = G && G.players ? G.players[2] : null;
@@ -3165,10 +3195,56 @@
         const mt = G.actionMode.type;
         if (mt === 'summon') return { badge: `ROUND ${G.round} • DEPLOY`, title: 'Choose Summon Square', goal: 'Tap any glowing square to deploy your platform onto the board.', why: 'Summoning closer to the center saves movement EP later; summoning near your Hero keeps the cost low.' };
         if (mt === 'attack' || mt === 'obliteration_beam' || mt === 'pds') return { badge: `ROUND ${G.round} • ATTACK`, title: 'Pick Your Target', goal: 'Tap a red-highlighted enemy unit or Hero (H2) to fire!', why: 'Attack dice score hits on 3–4. Eliminating enemy units or damaging H2 moves you closer to a KO win.' };
-        if (mt === 'move_platform' || mt === 'move_hero') return { badge: `ROUND ${G.round} • MOVE`, title: 'Pick Destination', goal: 'Tap a glowing square closer to the center or enemy side.', why: 'Controlling the middle rows puts you in range of Red Telepastones and Pip’s Hero.' };
-        if (mt === 'play_stone') return { badge: `ROUND ${G.round} • STONE`, title: 'Place Summoning Stone', goal: 'Tap a glowing corner dot near your Hero to drop a Grey Stone.', why: 'Circles need 1 touching stone, Squares need 2, and Rectangles need 3.' };
+        if (mt === 'move_platform' || mt === 'move_hero') return {
+          badge: `ROUND ${G.round} • MOVE`,
+          title: 'Pick Destination',
+          goal: 'Tap a glowing square closer to the center or enemy side.',
+          why: G.isRookieMatch
+            ? 'Controlling the middle rows puts your Circles in attack range of Pip’s units and Hero (H2).'
+            : 'Controlling the middle rows puts you in range of Red Telepastones and Pip’s Hero.'
+        };
+        if (mt === 'play_stone') return {
+          badge: `ROUND ${G.round} • STONE`,
+          title: 'Place Summoning Stone',
+          goal: 'Tap a glowing corner dot near your Hero to drop a Grey Stone.',
+          why: G.isRookieMatch
+            ? 'Circles need 1 touching Grey Stone on any corner of the square to deploy.'
+            : 'Circles need 1 touching stone, Squares need 2, and Rectangles need 3.'
+        };
         if (mt === 'absorb_telepa') return { badge: `ROUND ${G.round} • ABSORB`, title: 'Absorb Red Stone', goal: 'Tap the glowing Red Telepastone to pull it into your Orbit.', why: 'Each Red Stone grants +2 EP/round, raises your Pilot Level, and 8 Red Stones wins the match immediately!' };
         if (mt === 'telepathrow_target') return { badge: `ROUND ${G.round} • THROW`, title: 'Aim Telepathrow', goal: 'Tap an enemy unit or Hero (H2) to launch your Red Stone!', why: 'Telepathrow deals Force minus Distance damage from afar.' };
+      }
+
+      // 3b. Rookie Match Turn-1 Guided Spotlight (Equip -> Grey Stone -> Summon)
+      const rookieCue = getRookieTurn1Cue();
+      if (rookieCue === 'equip') {
+        const eqBp = p1.hand.find(bp => bp.shape === 'circle' && p1.energyPool >= bp.stars) || p1.hand[0];
+        const eqBay = p1.dock.find(b => b.shape === 'circle' && b.status === 'empty');
+        if (eqBp) {
+          return {
+            badge: 'TURN 1 • STEP 1/3',
+            title: `Equip ${sName(eqBp.name)}`,
+            goal: `Tap Equip (${eqBp.stars} EP) on ${sName(eqBp.name)} in your Hand to load it into Dock Bay ${eqBay ? eqBay.id : 'C1'}.`,
+            why: 'Every platform starts in your Hand—equipping it into a matching Dock bay readies it for deployment.'
+          };
+        }
+      } else if (rookieCue === 'stone') {
+        return {
+          badge: 'TURN 1 • STEP 2/3',
+          title: 'Place a Grey Summoning Stone',
+          goal: 'Tap a glowing corner dot next to your Hero → Place Stone to create a launch pad.',
+          why: 'Circles need 1 touching Grey Stone on a corner of the target square before you can summon them.'
+        };
+      } else if (rookieCue === 'summon') {
+        const bay = getEquippedBays(p1)[0];
+        if (bay && bay.blueprint) {
+          return {
+            badge: 'TURN 1 • STEP 3/3',
+            title: `Deploy ${sName(bay.blueprint.name)}`,
+            goal: `Tap Summon on ${sName(bay.blueprint.name)} (${bay.id}) in your Dock → tap a glowing square touching your Grey Stone!`,
+            why: 'Deploying onto the arena lets you attack Pip’s units and Hero (H2) to win by KO.'
+          };
+        }
       }
 
       // 4. Immediate Win Opportunities
@@ -3215,7 +3291,7 @@
           badge: `ROUND ${G.round} • END TURN`,
           title: 'Pass to Refill Energy',
           goal: 'You’re out of EP. Tap End Turn ▾ → Pass to recharge for the next round.',
-          why: 'Once both players pass, Cleanup refills your EP Pool using your Regen plus +2 EP per Red Stone.'
+          why: G.isRookieMatch ? 'Once both players pass, Cleanup refills your EP Pool using your Regen so you can act again.' : 'Once both players pass, Cleanup refills your EP Pool using your Regen plus +2 EP per Red Stone.'
         };
       }
 
@@ -3326,7 +3402,7 @@
           badge: `ROUND ${G.round} • STONE`,
           title: 'Place a Summoning Stone',
           goal: 'Tap an empty corner dot near your Hero → Place Stone so you can summon your equipped unit.',
-          why: 'Circles need 1 touching stone, Squares need 2, and Rectangles need 3 to deploy.'
+          why: G.isRookieMatch ? 'Circles need 1 touching Grey Stone on any corner of the square to deploy.' : 'Circles need 1 touching stone, Squares need 2, and Rectangles need 3 to deploy.'
         };
       }
 
@@ -3339,7 +3415,7 @@
             badge: `ROUND ${G.round} • ADVANCE`,
             title: `Advance ${sName(pl.name)}`,
             goal: `Tap ${sName(pl.name)} → Move (${scost} EP) forward toward Pip’s side of the board.`,
-            why: 'Moving forward brings your platforms into attack range of Pip’s units, center Red Stones, and Hero H2.'
+            why: G.isRookieMatch ? 'Moving forward brings your platforms into attack range of Pip’s units and Hero (H2).' : 'Moving forward brings your platforms into attack range of Pip’s units, center Red Stones, and Hero H2.'
           };
         }
       }
@@ -3613,7 +3689,8 @@
       if (mobTabP1) {
         const _curMobTab = document.getElementById('desktopMainGrid') ? document.getElementById('desktopMainGrid').dataset.mobileTab : 'board';
         const _tMobStep = G.isTutorial ? getTutorialStepId() : null;
-        const _tNeedP1Tab = _tMobStep === 'summon_platform' || (_tMobStep === 'place_stones_square' && hasTutorialSquareSummonSpot(G.players[1])) || (_tMobStep === 'cash_blue_meditate' && G.players[1] && G.players[1].energyPool === 0);
+        const _rookieMobCue = typeof getRookieTurn1Cue === 'function' ? getRookieTurn1Cue() : null;
+        const _tNeedP1Tab = _tMobStep === 'summon_platform' || (_tMobStep === 'place_stones_square' && hasTutorialSquareSummonSpot(G.players[1])) || (_tMobStep === 'cash_blue_meditate' && G.players[1] && G.players[1].energyPool === 0) || _rookieMobCue === 'equip' || _rookieMobCue === 'summon';
         mobTabP1.classList.toggle('tutorial-pulse', !!(_tNeedP1Tab && document.body.classList.contains('mobile-mode') && _curMobTab !== 'p1' && !(G.actionMode && G.actionMode.type === 'summon')));
       }
       const passBtnEl = document.getElementById('passTurnBtn');
@@ -4463,6 +4540,8 @@
           if ((_tNodeStep === 'level_up' || _tNodeStep === 'duel_contest' || _tNodeStep === 'duel_stances') && node && node.type === 'red') {
             cls += 'tutorial-pulse ';
           } else if (_tNodeStep === 'place_stones_square' && !node && !hasTutorialSquareSummonSpot(G.players[1]) && ((nr === 2 && nc === 1) || (nr === 2 && nc === 2))) {
+            cls += 'tutorial-pulse ';
+          } else if (typeof getRookieTurn1Cue === 'function' && getRookieTurn1Cue() === 'stone' && !node && !(nr === 3 && nc === 2) && G.players && G.players[1] && spaceToNodeDist(G.players[1].hero.row, G.players[1].hero.col, nr, nc) <= 1) {
             cls += 'tutorial-pulse ';
           }
           let nodeCostLabel = '';
@@ -5963,8 +6042,14 @@
       const card = document.getElementById('modalCard');
       if (bd.dataset.reactionLock === '1' && !opts.reactionLock && !opts.forceOverride) {
         if (typeof showToast === 'function') showToast('Resolve the active reaction first!', 'info');
-        return;
+        return false;
       }
+      if (typeof window.__tdModalOnClose === 'function') {
+        const prevCb = window.__tdModalOnClose;
+        window.__tdModalOnClose = null;
+        try { prevCb('replaced'); } catch (e) {}
+      }
+      window.__tdModalOnClose = typeof opts.onClose === 'function' ? opts.onClose : null;
       if (opts.reactionLock) bd.dataset.reactionLock = '1';
       else if (opts.forceOverride) delete bd.dataset.reactionLock;
       card.style.transform = '';
@@ -5987,6 +6072,7 @@
       if (window.tdFocusTrap) window.tdFocusTrap.activate(bd);
       const _tutArr = document.getElementById('tutorialHudArrowsSvg');
       if (_tutArr) _tutArr.remove();
+      return true;
     }
 
     const DUEL_HINT_PREF_KEY = 'telepaduells_duel_coach_hint_v1';
@@ -6498,6 +6584,11 @@
       bd.className = 'hidden fixed inset-0 bg-black/45 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4';
       if (window.tdFocusTrap) window.tdFocusTrap.restore();
       card.className = 'bg-slate-900 border border-slate-700 rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl space-y-4 max-h-[88dvh] overflow-y-auto scrollbar-thin';
+      if (typeof window.__tdModalOnClose === 'function') {
+        const cb = window.__tdModalOnClose;
+        window.__tdModalOnClose = null;
+        try { cb('closed'); } catch (e) {}
+      }
     }
 
     function hideReturnToResultsBar() {
@@ -6649,13 +6740,16 @@
         : (isDefeat
           ? '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4zm-3 7l6 6m0-6l-6 6"/></svg>'
           : '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-17h10v4a5 5 0 01-10 0V4zM7 6H4v2a3 3 0 003 3m10-5h3v2a3 3 0 01-3 3"/></svg>');
-      const primaryReplayLabel = gauntletResult
-        ? (!gauntletResult.playerWon ? 'Retry Stage &rsaquo;' : (gauntletResult.nextStageIdx !== null ? 'Next Boss &rsaquo;' : 'Run Gauntlet Again &rsaquo;'))
-        : (ladderResult
-          ? (ladderResult.kind === 'campaign'
-            ? (!ladderResult.playerWonGame ? 'Rematch &rsaquo;' : (ladderResult.nextOpponentName ? 'Next Mission &rsaquo;' : 'Campaign Hub &rsaquo;'))
-            : 'Tournament Bracket &rsaquo;')
-          : (rankedResult ? 'Next Ranked Match &rsaquo;' : (rankedSpecResult ? 'Live Matches &rsaquo;' : 'Play Again &rsaquo;')));
+      const isRookieWin = !!(G && G.isRookieMatch && !isDraw && !isDefeat);
+      const primaryReplayLabel = isRookieWin
+        ? 'Start Campaign: Rank 1 &rsaquo;'
+        : (gauntletResult
+          ? (!gauntletResult.playerWon ? 'Retry Stage &rsaquo;' : (gauntletResult.nextStageIdx !== null ? 'Next Boss &rsaquo;' : 'Run Gauntlet Again &rsaquo;'))
+          : (ladderResult
+            ? (ladderResult.kind === 'campaign'
+              ? (!ladderResult.playerWonGame ? 'Rematch &rsaquo;' : (ladderResult.nextOpponentName ? 'Next Mission &rsaquo;' : 'Campaign Hub &rsaquo;'))
+              : 'Tournament Bracket &rsaquo;')
+            : (rankedResult ? 'Next Ranked Match &rsaquo;' : (rankedSpecResult ? 'Live Matches &rsaquo;' : 'Play Again &rsaquo;'))));
 
       showModal(`
         <div class="aaa-debrief-hero ${heroOutcomeCls}">
@@ -6731,6 +6825,10 @@
       };
       document.getElementById('winReplayBtn').onclick = () => {
         closeModal();
+        if (isRookieWin) {
+          showStartMenu('campaign');
+          return;
+        }
         if (rankedResult && window.RankedLadder) {
           window.RankedLadder.startQueue();
           return;
@@ -7432,20 +7530,35 @@
       act2: {
         part: 2,
         badge: 'Campaign Rank 2 Unlock',
-        title: 'Quick Lesson: 0 EP Rescue & Squares',
-        body: 'Rank 2 opponents pressure your energy economy. Learn how to cash a Blue Orb at 0 EP and summon durable Square platforms in 60 seconds.'
+        title: 'Quick Tip: 0 EP Rescue & Squares',
+        bullets: [
+          '<strong>0 EP Rescue:</strong> Tap a Blue Orbit stone (or Hero &rarr; Cash Blue Orb) for +1 free EP so you can still Orbital Meditate.',
+          '<strong>2 Grey Stones for Squares:</strong> Place 2 Grey Stones touching the same square to unlock heavy Square platforms.',
+          '<strong>Pilot Level 2:</strong> Absorb Red Stones to raise your Pilot Level and unlock Square &amp; Rectangle Dock bays.'
+        ],
+        footer: 'Full interactive Act 2 lesson is available anytime in Tutorials from the Main Menu.'
       },
       act3: {
         part: 3,
         badge: 'Rectangle Platform Unlocked',
-        title: 'Quick Lesson: Rectangles & Heavy Firepower',
-        body: 'You just equipped a 2-tile Rectangle platform! Try a 60-second lesson on piloting Rectangles, Point-Defense Swarm, and Obliteration Beam.'
+        title: 'Quick Tip: Rectangles & Heavy Firepower',
+        bullets: [
+          '<strong>2-Tile Footprint:</strong> Rectangles occupy two adjacent squares&mdash;pick the front square, then choose its orientation.',
+          '<strong>3 Grey Stones Required:</strong> At least 3 Grey Summoning Stones must touch the deployment footprint.',
+          '<strong>Heavy Weapons:</strong> Unlock devastating flagship abilities like Point-Defense Swarm and Obliteration Beam.'
+        ],
+        footer: 'Full interactive Act 3 lesson is available anytime in Tutorials from the Main Menu.'
       },
       act4: {
         part: 4,
         badge: 'Red Telepastones Active',
-        title: 'Quick Lesson: Red Stones & Telepaduels',
-        body: 'Red Telepastones just entered the arena! Learn how contested Push/Pull/Hold duels, Telepacatch, and Telepathrows win games.'
+        title: 'Quick Tip: Red Stones & Telepaduels',
+        bullets: [
+          '<strong>+2 EP &amp; Pilot Level:</strong> Each Red Stone you absorb grants +2 EP per round and raises your Pilot Level.',
+          '<strong>Contested Telepaduels:</strong> Trying to absorb a Red Stone near the enemy triggers a Push / Pull / Hold mind-game.',
+          '<strong>Instant Victory:</strong> Collect 8 Red Telepastones in your Orbit to win the match immediately.'
+        ],
+        footer: 'Full interactive Act 4 lesson is available anytime in Tutorials from the Main Menu.'
       }
     };
     function maybePromptJitTutorial(actKey, onContinue) {
@@ -7457,30 +7570,41 @@
       if (!meta) { if (typeof onContinue === 'function') onContinue(); return false; }
       const seen = getSeenJitPrompts();
       if (seen[actKey]) { if (typeof onContinue === 'function') onContinue(); return false; }
-      markJitPromptSeen(actKey);
       if (typeof showModal !== 'function') { if (typeof onContinue === 'function') onContinue(); return false; }
-      showModal(`
+      const bulletsHtml = (meta.bullets || []).map(b => `<li class="flex items-start gap-2"><span class="text-cyan-400 font-black mt-0.5">&bull;</span><span>${b}</span></li>`).join('');
+      const prevFxPaused = typeof UIState !== 'undefined' ? !!UIState.fxPaused : false;
+      let handled = false;
+      const finishJit = (shouldMarkSeen) => {
+        if (handled) return;
+        handled = true;
+        if (shouldMarkSeen) markJitPromptSeen(actKey);
+        if (typeof UIState !== 'undefined') UIState.fxPaused = prevFxPaused;
+        if (typeof onContinue === 'function') onContinue();
+        if (typeof maybeTriggerAI === 'function') maybeTriggerAI(false);
+      };
+      if (typeof UIState !== 'undefined') UIState.fxPaused = true;
+      const shown = showModal(`
         <div class="td-jit-card">
           <span class="td-jit-badge">${meta.badge}</span>
           <h3 class="text-lg font-extrabold text-white tracking-tight">${meta.title}</h3>
-          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${meta.body}</p>
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-2">
-            <button id="jitSkipBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">Skip</button>
-            <button id="jitPlayBtn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-xs font-extrabold text-slate-950 shadow-lg transition">Play Quick Lesson &rarr;</button>
+          <ul class="space-y-1.5 text-xs sm:text-sm text-slate-200 leading-relaxed pt-1">${bulletsHtml}</ul>
+          <p class="text-[11px] text-slate-400 pt-1">${meta.footer}</p>
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button id="jitConfirmBtn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-xs font-extrabold text-slate-950 shadow-lg transition">Got It &mdash; Back to Match</button>
           </div>
         </div>
-      `, { forceOverride: true });
-      const skipBtn = document.getElementById('jitSkipBtn');
-      const playBtn = document.getElementById('jitPlayBtn');
-      if (skipBtn) skipBtn.onclick = () => {
+      `, {
+        onClose: (reason) => finishJit(reason !== 'replaced')
+      });
+      if (shown === false) {
+        finishJit(false);
+        return false;
+      }
+      const contBtn = document.getElementById('jitConfirmBtn');
+      if (contBtn) contBtn.onclick = () => {
         if (typeof SFX !== 'undefined') SFX.play('click');
         closeModal();
-        if (typeof onContinue === 'function') onContinue();
-      };
-      if (playBtn) playBtn.onclick = () => {
-        if (typeof SFX !== 'undefined') SFX.play('stone');
-        closeModal();
-        startTutorial(meta.part);
+        finishJit(true);
       };
       return true;
     }
@@ -7603,9 +7727,6 @@
               return;
             }
             draftName = val;
-            if (typeof SaveManager !== 'undefined' && typeof SaveManager.createProfile === 'function') {
-              SaveManager.createProfile(draftName);
-            }
             if (typeof SFX !== 'undefined') SFX.play('stone');
             step = 1;
             renderStep();
@@ -7620,14 +7741,18 @@
           if (nBtn) nBtn.onclick = goNext;
           const skipBtn = document.getElementById('onboardSkipMenuBtn');
           if (skipBtn) skipBtn.onclick = () => {
-            const val = String((inp && inp.value) || '').trim();
-            if (val && typeof SaveManager !== 'undefined' && typeof SaveManager.createProfile === 'function') {
+            const val = String((inp && inp.value) || draftName || '').trim() || 'Commander';
+            if (typeof SaveManager !== 'undefined' && typeof SaveManager.createProfile === 'function' && !SaveManager.hasCreatedProfile()) {
               SaveManager.createProfile(val);
             }
             markMicroDuelDone();
+            try {
+              if (typeof window.tdSafeStorageSet === 'function') window.tdSafeStorageSet('telepaduells_intro_brief_seen_v1', '1');
+              else localStorage.setItem('telepaduells_intro_brief_seen_v1', '1');
+            } catch (e) {}
             closeModal();
             if (typeof SFX !== 'undefined') SFX.play('click');
-            if (typeof showStartMenu === 'function') showStartMenu();
+            if (typeof showStartMenu === 'function') showStartMenu('root');
           };
         } else if (step === 1) {
           const bBtn = document.getElementById('onboardBackBtn');
@@ -7639,6 +7764,10 @@
           if (bBtn) bBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('click'); step = 1; renderStep(); };
           const sBtn = document.getElementById('onboardStartBtn');
           if (sBtn) sBtn.onclick = () => {
+            const finalName = String(draftName || '').trim() || 'Commander';
+            if (typeof SaveManager !== 'undefined' && typeof SaveManager.createProfile === 'function' && !SaveManager.hasCreatedProfile()) {
+              SaveManager.createProfile(finalName);
+            }
             if (typeof SFX !== 'undefined') SFX.play('stone');
             closeModal();
             startMicroDuel();
@@ -7890,7 +8019,7 @@
           const cBp = BLUEPRINTS.find(b => b.shape === 'circle') || BLUEPRINTS[0];
           if (emptyC) { emptyC.blueprint = { ...cBp }; emptyC.status = 'equipped'; eqBay = emptyC; }
         }
-        if (eqBay) G.actionMode = { type: 'summon', bayId: eqBay.id };
+        if (eqBay) G.actionMode = { type: 'summon', bp: eqBay.blueprint, bayId: eqBay.id };
       } else if (stepId === 'micro_attack') {
         G.tutorialFlags.attacked = false;
         p2.energyPool = 0;
@@ -8303,7 +8432,7 @@
       let done = false;
       if (stepId === 'micro_move') done = !!(flags.heroMoved || flags.platMoved);
       else if (stepId === 'micro_summon') done = G.platforms.filter(pl => pl.owner === 1).length >= 2;
-      else if (stepId === 'micro_attack') done = !!(flags.attacked || !G.platforms.some(pl => pl.owner === 2));
+      else if (stepId === 'micro_attack') done = !G.platforms.some(pl => pl.owner === 2);
       else if (stepId === 'move_hero') done = !!flags.heroMoved;
       else if (stepId === 'summon_platform') done = G.platforms.some(pl => pl.owner === 1);
       else if (stepId === 'mount_platform') done = G.platforms.some(pl => pl.owner === 1 && isHeroRiding(p1, pl));
@@ -10529,7 +10658,7 @@
           return;
         }
         if (!hasCompletedMicroDuel() && !hasSeenIntroBrief()) {
-          startMicroDuel();
+          showOnboardingWelcomeFlow(0);
           return;
         }
         setStartMenuView('root');
@@ -10666,9 +10795,13 @@
       const contBackBtn = document.getElementById('continueBackBtn');
       if (contBackBtn) contBackBtn.onclick = () => { SFX.play('click'); setStartMenuView('root'); };
       const gmBtn = document.getElementById('menuGuidedMatchBtn');
-      if (gmBtn) gmBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('click'); startGuidedMatch(); };
+      if (gmBtn) gmBtn.onclick = () => {
+        if (typeof SFX !== 'undefined') SFX.play('click');
+        if (!safeReadFlag(GUIDED_MATCH_DONE_KEY)) startRookieMatch();
+        else startGuidedMatch();
+      };
       const starterGuidedBtn = document.getElementById('starterGuidedMatchBtn');
-      if (starterGuidedBtn) starterGuidedBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); startGuidedMatch(); };
+      if (starterGuidedBtn) starterGuidedBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); startRookieMatch(); };
       const starterQuickTutBtn = document.getElementById('starterQuickTutorialBtn');
       if (starterQuickTutBtn) starterQuickTutBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); startTutorial(1); };
       const starterPracticeBtn = document.getElementById('starterPracticeMatchBtn');
@@ -11040,7 +11173,7 @@
       unlockEvents.forEach(ev => document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
       document.addEventListener('pointerdown', (e) => { const m = document.getElementById('resourceSmartMenu'); if (m && !m.classList.contains('hidden') && !m.contains(e.target) && !e.target.closest('.res-smart-btn') && !e.target.closest('.mob-res-btn') && !e.target.closest('.end-turn-smart-btn')) closeResourceSmartMenu(); });
       render();
-      if (!EngineBridge.headless && typeof SaveManager !== 'undefined' && !SaveManager.hasCreatedProfile() && !hasCompletedMicroDuel()) {
+      if (!EngineBridge.headless && typeof SaveManager !== 'undefined' && !hasCompletedMicroDuel()) {
         showOnboardingWelcomeFlow(0);
       }
     }
