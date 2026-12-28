@@ -9604,3 +9604,145 @@ body.mobile-mode:has(#tutorialBanner.td-docked-coach:not(.hidden)) #p1Wing,
 body.mobile-mode:has(#guidedOverlay.td-docked-coach:not(.hidden)) #p1Wing {
   padding-bottom: 72px !important;
 }
+
+
+/* =====================================================================
+   MOBILE PROGRESSIVE HUD, SLIM BAR & BIGGER BOARD (STAGES 0-3)
+   ===================================================================== */
+.td-prog-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(51, 65, 85, 0.8);
+  font-size: 10.5px;
+  font-weight: 800;
+}
+.td-prog-step {
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.td-prog-step.is-done {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+}
+.td-prog-step.is-active {
+  background: rgba(34, 211, 238, 0.22);
+  color: #a5f3fc;
+  border: 1px solid rgba(34, 211, 238, 0.65);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.25);
+}
+.td-prog-step.is-locked {
+  background: rgba(30, 41, 59, 0.7);
+  color: #64748b;
+  border: 1px solid rgba(51, 65, 85, 0.6);
+}
+.td-prog-sep {
+  color: #475569;
+  font-weight: 900;
+}
+.td-railroad-primary {
+  box-shadow: 0 0 22px rgba(16, 185, 129, 0.25), inset 0 0 0 1px rgba(52, 211, 153, 0.35) !important;
+}
+.td-locked-mode-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px dashed rgba(71, 85, 105, 0.7);
+  opacity: 0.78;
+}
+.td-lock-pill {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(71, 85, 105, 0.8);
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+/* Ultra-slim 1-row mobile HUD bar (Stages 0 & 1) */
+.td-slim-mob-hud {
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 5px;
+  width: 100%;
+}
+.td-slim-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 4px 8px;
+  min-height: 28px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(51, 65, 85, 0.85);
+  font-size: 11px;
+  line-height: 1;
+  min-width: 0;
+}
+.td-slim-pill.is-p1-active {
+  border-color: rgba(251, 191, 36, 0.85);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.2);
+}
+.td-slim-pill.is-p2-active {
+  border-color: rgba(192, 132, 252, 0.85);
+  box-shadow: 0 0 10px rgba(192, 132, 252, 0.2);
+}
+
+/* Stage 0 & 1 Mobile: hide unnecessary chrome (log strip, Threat, 1ST badge, P2 tab) & maximize board */
+body.mobile-mode[data-hud-tier="0"] #lastActionStrip,
+body.mobile-mode[data-hud-tier="1"] #lastActionStrip,
+body.mobile-mode[data-hud-tier="0"] #threatOverlayBtn,
+body.mobile-mode[data-hud-tier="1"] #threatOverlayBtn,
+body.mobile-mode[data-hud-tier="0"] #initBadge,
+body.mobile-mode[data-hud-tier="1"] #initBadge,
+body.mobile-mode[data-hud-tier="0"] #mobTabP2,
+body.mobile-mode[data-hud-tier="1"] #mobTabP2 {
+  display: none !important;
+}
+body.mobile-mode[data-hud-tier="0"] #topHudRow,
+body.mobile-mode[data-hud-tier="1"] #topHudRow,
+body.mobile-mode[data-hud-tier="0"] #turnBanner,
+body.mobile-mode[data-hud-tier="1"] #turnBanner,
+body.mobile-mode[data-hud-tier="0"] #floatingMenuBtn,
+body.mobile-mode[data-hud-tier="1"] #floatingMenuBtn {
+  height: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+}
+body.mobile-mode[data-hud-tier="0"] #bottomHud,
+body.mobile-mode[data-hud-tier="1"] #bottomHud {
+  padding: 4px 6px !important;
+}
+body.mobile-mode[data-hud-tier="0"] #mobileHudBar .mob-tab-btn,
+body.mobile-mode[data-hud-tier="1"] #mobileHudBar .mob-tab-btn {
+  min-height: 42px !important;
+  padding: 6px 8px !important;
+}
+
+/* Reclaim horizontal padding & enlarge board across mobile, especially Stages 0-1 */
+body.mobile-mode .board-frame-wrap {
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+  max-width: 100% !important;
+}
+body.mobile-mode[data-hud-tier="0"]:has(#tutorialBanner.td-docked-coach:not(.hidden)) .board-wrap,
+body.mobile-mode[data-hud-tier="1"]:has(#tutorialBanner.td-docked-coach:not(.hidden)) .board-wrap,
+body.mobile-mode[data-hud-tier="0"]:has(#guidedOverlay.td-docked-coach:not(.hidden)) .board-wrap,
+body.mobile-mode[data-hud-tier="1"]:has(#guidedOverlay.td-docked-coach:not(.hidden)) .board-wrap {
+  max-width: min(344px, max(216px, calc((100dvh - 255px) * 0.6667)), calc(100vw - 24px)) !important;
+}
+body.mobile-mode[data-hud-tier="0"]:not(:has(.td-docked-coach:not(.hidden))) .board-wrap,
+body.mobile-mode[data-hud-tier="1"]:not(:has(.td-docked-coach:not(.hidden))) .board-wrap {
+  max-width: min(368px, max(230px, calc((100dvh - 175px) * 0.6667)), calc(100vw - 20px)) !important;
+}

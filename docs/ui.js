@@ -3715,10 +3715,65 @@
       if (!p1El || !G || !G.players) return;
       const isMob = document.body.classList.contains('mobile-mode');
       p1El.classList.toggle('hidden', !isMob);
+      const hudTier = (() => {
+        if (G.isMicroDuel || (G.isTutorial && G.tutorialPart === 0)) return 0;
+        if (G.isRookieMatch) return 1;
+        const stage = typeof window.getOnboardingStage === 'function' ? window.getOnboardingStage() : 3;
+        if (stage <= 1) return 1;
+        if (stage === 2) return 2;
+        return 3;
+      })();
+      if (document.body && document.body.dataset) {
+        document.body.dataset.hudTier = String(hudTier);
+      }
       if (!isMob) return;
 
       const curId = G.activePlayer || 1;
       const curP = G.players[curId] || G.players[1];
+
+      // Ultra-slim single-row mobile HUD for Stage 0 (Micro-Duel) & Stage 1 (Rookie Match)
+      if (hudTier <= 1) {
+        const p1 = G.players[1];
+        const p2 = G.players[2];
+        const p1MaxHp = (p1 && p1.maxHp) || (G.isRookieMatch ? 10 : 20);
+        const p2MaxHp = (p2 && p2.maxHp) || (G.isRookieMatch ? 10 : 20);
+        const p1Active = curId === 1 && !G.winner;
+        const p2Active = curId === 2 && !G.winner;
+        const canActP1 = p1Active && p1 && !p1.isAI;
+        const stoneDisabled = !(canActP1 && (!G.isTutorial || isTutorialActionAllowed('play_stone')));
+        if (hudTier === 0) {
+          const enemyDrone = G.platforms && G.platforms.find(pl => pl.owner === 2);
+          p1El.innerHTML = `
+            <div class="td-slim-mob-hud">
+              <div class="td-slim-pill ${p1Active ? 'is-p1-active' : ''}">
+                <span class="font-extrabold text-amber-300 truncate">${p1.name === 'Player 1' ? 'You' : p1.name}</span>
+                <span class="mono font-bold text-rose-300">&#9829; ${p1.hp}/${p1MaxHp}</span>
+                <span class="mono font-extrabold text-cyan-300">&#9889; ${p1.energyPool} EP</span>
+              </div>
+              <div class="td-slim-pill is-enemy">
+                <span class="font-bold text-purple-300 truncate">${enemyDrone ? 'Target Drone' : 'Drone KO'}</span>
+                <span class="mono font-bold text-rose-300">${enemyDrone ? `&#9829; ${enemyDrone.hp} HP` : '&#10003;'}</span>
+              </div>
+            </div>`;
+        } else {
+          p1El.innerHTML = `
+            <div class="td-slim-mob-hud">
+              <div class="td-slim-pill ${p1Active ? 'is-p1-active' : ''}">
+                <span class="font-extrabold text-amber-300 truncate">${p1.name === 'Player 1' ? 'You' : p1.name}</span>
+                <span class="mono font-bold text-rose-300">&#9829; ${p1.hp}/${p1MaxHp}</span>
+                <span class="mono font-extrabold text-cyan-300">&#9889;${p1.energyPool}</span>
+                <button type="button" class="mob-res-btn mono font-bold text-slate-200 hover:text-white disabled:opacity-75" data-pid="1" data-kind="stone_pool" ${stoneDisabled ? 'disabled' : ''} title="Grey Summoning Stones">&#9679;${p1.stonePool}</button>
+              </div>
+              <div class="td-slim-pill is-enemy ${p2Active ? 'is-p2-active' : ''}">
+                <span class="font-bold text-purple-300 truncate">${p2.name === 'Player 2' ? 'Pip' : p2.name.split(' ')[0]}</span>
+                <span class="mono font-bold text-rose-300">&#9829; ${p2.hp}/${p2MaxHp}</span>
+                <span class="mono font-bold text-cyan-300/90">&#9889;${p2.energyPool}</span>
+              </div>
+            </div>`;
+        }
+        HudFX.applyMobileDeltas(curP);
+        return;
+      }
 
       const renderMiniOrbs = (pl, interactive) => Array.from({ length: 8 }, (_, i) => {
         const st = pl.orbit[i];
@@ -3751,7 +3806,8 @@
         const isActive = curId === pid && !G.winner;
         const canAct = isActive && !pl.isAI;
         const lv = getPilotLevel(pl);
-        const hpPct = Math.max(0, Math.min(100, (pl.hp / 20) * 100));
+        const maxHpVal = pl.maxHp || 20;
+        const hpPct = Math.max(0, Math.min(100, (pl.hp / maxHpVal) * 100));
         const epPct = Math.max(0, Math.min(100, (pl.energyPool / 18) * 100));
         const bankPct = Math.max(0, Math.min(100, ((pl.energyBank || 0) / 18) * 100));
         const regenCount = Math.max(0, Math.min(6, Number(pl.regen) || 0));
@@ -3775,7 +3831,7 @@
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <span class="mob-vitals-pill">${vitalsOpen ? 'Close ✕' : 'Vitals'}</span>
-                <span class="mono font-bold text-rose-300">${pl.hp}/20</span>
+                <span class="mono font-bold text-rose-300">${pl.hp}/${maxHpVal}</span>
               </div>
             </div>
             <div class="relative w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
@@ -6652,9 +6708,13 @@
         SaveManager.deleteMatchSave(SaveManager.getActiveSlot(), SaveManager.getModeKey(G));
       }
       if (!__alreadyRecorded && !EngineBridge.headless && G && G.winner && (G.isGuidedMatch || G.wasGuidedMatch)) {
-        if (typeof window.__markGuidedFirstMatchDone === 'function') {
+        if (G.winner.pid === 1 && typeof window.__markGuidedFirstMatchDone === 'function') {
           window.__markGuidedFirstMatchDone();
         }
+      }
+      if (!__alreadyRecorded && !EngineBridge.headless && ladderResult && ladderResult.kind === 'campaign' && ladderResult.unlockedNextRank) {
+        if (typeof window.__syncProgressiveMainMenu === 'function') window.__syncProgressiveMainMenu();
+        if (typeof showToast === 'function') showToast('Stage 3 Unlocked! Full Arena, Ranked, Gauntlet, Tournaments & Design Lab unlocked!', 'ok');
       }
       if (EngineBridge.headless) { EngineBridge.emit('win', G && G.winner ? G.winner : null, ladderResult); return; }
       const wP = isDraw ? G.players[1] : G.players[G.winner.pid];
@@ -8502,8 +8562,8 @@
               </div>
             </div>
             <div class="w-full flex flex-col gap-3 pt-1">
-              <button id="microStartRookieBtn" type="button" class="w-full min-h-[58px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Start 10-HP Rookie Match vs. Pip Vance &rarr;</button>
-              <button id="microMainMenuBtn" type="button" class="w-full min-h-[48px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-sm font-bold border border-slate-700 transition">Main Menu</button>
+              <button id="microMainMenuBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Stage 1 Unlocked &bull; Open Command Hub &rarr;</button>
+              <button id="microStartRookieBtn" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-emerald-300 text-sm font-bold border border-emerald-500/45 transition">Jump Straight into Rookie Match &rarr;</button>
             </div>
           </div>
         `, { fullscreen: true });
@@ -9898,12 +9958,157 @@
         } catch (e) {}
       };
 
-      const isFreshProfileMenu = () => {
-        if (safeReadFlag(PROGRESSIVE_SHOW_ALL_KEY)) return false;
-        if (safeReadFlag(GUIDED_MATCH_DONE_KEY)) return false;
-        const prog = SaveManager.getSlotProgression(SaveManager.getActiveSlot());
-        if (prog && Array.isArray(prog.tutorialsCompleted) && prog.tutorialsCompleted.length > 0) return false;
-        return true;
+      const getOnboardingStage = () => {
+        if (safeReadFlag(PROGRESSIVE_SHOW_ALL_KEY)) return 3;
+        const prog = (typeof SaveManager !== 'undefined' && SaveManager.getSlotProgression)
+          ? SaveManager.getSlotProgression(SaveManager.getActiveSlot())
+          : null;
+        const camp = prog && prog.campaign ? prog.campaign : null;
+        const clearedRank1 = !!(camp && ((Array.isArray(camp.completedTiers) && camp.completedTiers.includes('easy')) || (Number(camp.unlockedTierIdx) || 0) >= 1));
+        const allTutsDone = !!(prog && Array.isArray(prog.tutorialsCompleted) && prog.tutorialsCompleted.length >= 4);
+        if (clearedRank1 || allTutsDone) return 3;
+        if (safeReadFlag(GUIDED_MATCH_DONE_KEY)) return 2;
+        if (typeof hasCompletedMicroDuel === 'function' && hasCompletedMicroDuel()) return 1;
+        return 0;
+      };
+      window.getOnboardingStage = getOnboardingStage;
+
+      const isFreshProfileMenu = () => getOnboardingStage() < 3;
+
+      const renderProgressiveStarterSection = (stage) => {
+        const starterSec = document.getElementById('startFreshStarterSection');
+        if (!starterSec) return;
+        const stepCls = (n) => stage > n ? 'is-done' : (stage === n ? 'is-active' : 'is-locked');
+        const roadmapHtml = `
+          <div class="td-prog-stepper" aria-label="Arena Unlock Progress">
+            <span class="td-prog-step ${stepCls(0)}">${stage > 0 ? '&#10003;' : '1'} Micro-Duel</span>
+            <span class="td-prog-sep">&rsaquo;</span>
+            <span class="td-prog-step ${stepCls(1)}">${stage > 1 ? '&#10003;' : '2'} Rookie Match</span>
+            <span class="td-prog-sep">&rsaquo;</span>
+            <span class="td-prog-step ${stepCls(2)}">${stage > 2 ? '&#10003;' : '3'} Rank 1</span>
+            <span class="td-prog-sep">&rsaquo;</span>
+            <span class="td-prog-step is-locked">Full Arena</span>
+          </div>`;
+
+        let cardsHtml = '';
+        let subtitle = '';
+        if (stage <= 1) {
+          subtitle = stage === 0
+            ? 'Finish the 60-second Micro-Duel to unlock your first real match.'
+            : 'Defeat Pip Vance in your 10-HP Rookie Match to unlock Campaign, Practice & Academy.';
+          cardsHtml = `
+            <div class="td-starter-grid">
+              ${stage === 0 ? `
+                <button id="progStageMicroBtn" type="button" class="aaa-card aaa-card-cyan td-starter-card td-railroad-primary">
+                  <div class="td-starter-card-top">
+                    <span class="td-starter-badge is-cyan">Next Mission &bull; 60s</span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-extrabold text-base text-cyan-200 tracking-tight">60-Second Micro-Duel</div>
+                    <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Move, summon, and score your first KO in 3 quick taps.</div>
+                  </div>
+                  <div class="td-starter-cta text-cyan-300">Launch Micro-Duel &rsaquo;</div>
+                </button>
+              ` : `
+                <button id="starterGuidedMatchBtn" type="button" class="aaa-card aaa-card-emerald td-starter-card td-railroad-primary">
+                  <div class="td-starter-card-top">
+                    <span class="td-starter-badge is-emerald">Next Mission &bull; 10 HP</span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-extrabold text-base text-emerald-200 tracking-tight">Rookie Match vs. Pip Vance</div>
+                    <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Circles only, coached Turn 1, reduced HUD. Win to unlock Campaign &amp; Practice!</div>
+                  </div>
+                  <div class="td-starter-cta text-emerald-300">Start Rookie Match &rsaquo;</div>
+                </button>
+              `}
+              <div class="td-locked-mode-card">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-extrabold text-sm text-slate-400">&#128274; Campaign: Rank 1</span>
+                  <span class="td-lock-pill">Win Rookie Match</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Unlocks Red Telepastones, Regen &amp; Orbit HUD, plus Practice &amp; Academy.</div>
+              </div>
+              <div class="td-locked-mode-card">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-extrabold text-sm text-slate-400">&#128274; Ranked, Gauntlet, Tournaments &amp; Lab</span>
+                  <span class="td-lock-pill">Clear Rank 1</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Unlocks full competitive arena, 99&#9733; Deck Builder &amp; full tactical HUD.</div>
+              </div>
+            </div>`;
+        } else {
+          subtitle = 'Clear Campaign Rank 1 to unlock Ranked Ladder, Gauntlet, Tournaments & Design Lab.';
+          cardsHtml = `
+            <div class="td-starter-grid">
+              <button id="progStageCampaignBtn" type="button" class="aaa-card aaa-card-amber td-starter-card td-railroad-primary">
+                <div class="td-starter-card-top">
+                  <span class="td-starter-badge is-amber">Next Mission &bull; Stage 2</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-base text-amber-200 tracking-tight">Campaign: Rank 1</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Full 20-HP rules with Red Stones, Regen &amp; Orbit unlocked. Clear Rank 1 to unlock all modes!</div>
+                </div>
+                <div class="td-starter-cta text-amber-300">Enter Campaign &rsaquo;</div>
+              </button>
+              <button id="starterPracticeMatchBtn" type="button" class="aaa-card aaa-card-cyan td-starter-card">
+                <div class="td-starter-card-top">
+                  <span class="td-starter-badge is-cyan">Unlocked</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-sm text-cyan-200 tracking-tight">Practice vs. AI</div>
+                  <div class="text-[11px] text-slate-300 mt-0.5">Skirmish any AI difficulty at your own pace.</div>
+                </div>
+              </button>
+              <button id="starterQuickTutorialBtn" type="button" class="aaa-card aaa-card-indigo td-starter-card">
+                <div class="td-starter-card-top">
+                  <span class="td-starter-badge is-indigo">Unlocked</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-sm text-indigo-200 tracking-tight">Academy Tutorials</div>
+                  <div class="text-[11px] text-slate-300 mt-0.5">Master Squares, Rectangles &amp; Telepaduels.</div>
+                </div>
+              </button>
+              <div class="td-locked-mode-card">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-extrabold text-sm text-slate-400">&#128274; Ranked, Gauntlet, Tournaments &amp; Lab</span>
+                  <span class="td-lock-pill">Clear Rank 1</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Unlocks full competitive arena, 99&#9733; Deck Builder &amp; full tactical HUD.</div>
+              </div>
+            </div>`;
+        }
+
+        starterSec.innerHTML = `
+          <div class="td-starter-header">
+            <div>
+              <div class="aaa-section-heading !mb-0">Pilot Progression &bull; Stage ${stage + 1} of 4</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${subtitle}</div>
+            </div>
+            <button id="progressiveShowAllBtn" type="button" class="td-show-all-btn" title="Veteran shortcut: unlock all modes and full HUD immediately">
+              <span>Unlock All</span>
+              <span aria-hidden="true">&rsaquo;</span>
+            </button>
+          </div>
+          ${roadmapHtml}
+          ${cardsHtml}`;
+
+        const microBtn = document.getElementById('progStageMicroBtn');
+        if (microBtn) microBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); startMicroDuel(); };
+        const rookieBtn = document.getElementById('starterGuidedMatchBtn');
+        if (rookieBtn) rookieBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); startRookieMatch(); };
+        const campBtn = document.getElementById('progStageCampaignBtn');
+        if (campBtn) campBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); setStartMenuView('campaign'); };
+        const pracBtn = document.getElementById('starterPracticeMatchBtn');
+        if (pracBtn) pracBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('click'); setStartMenuView('practice'); };
+        const tutBtn = document.getElementById('starterQuickTutorialBtn');
+        if (tutBtn) tutBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('click'); setStartMenuView('tutorial'); };
+        const showAllBtn = document.getElementById('progressiveShowAllBtn');
+        if (showAllBtn) showAllBtn.onclick = () => {
+          if (typeof SFX !== 'undefined') SFX.play('stone');
+          safeWriteFlag(PROGRESSIVE_SHOW_ALL_KEY, true);
+          syncProgressiveMainMenu();
+          if (typeof showToast === 'function') showToast('All arena modes & full HUD unlocked!', 'ok');
+        };
       };
 
       const syncProgressiveMainMenu = () => {
@@ -9911,27 +10116,33 @@
         const starterSec = document.getElementById('startFreshStarterSection');
         const drawerToggle = document.getElementById('advancedDrawerToggleBtn');
         const drawerBody = document.getElementById('startAdvancedDrawerBody');
+        const pilotRibbon = document.getElementById('aaaPilotRibbon');
         if (!rootEl || !starterSec || !drawerToggle || !drawerBody) return;
-        const fresh = isFreshProfileMenu();
+        const stage = getOnboardingStage();
+        const fresh = stage < 3;
         rootEl.classList.toggle('is-fresh-profile', fresh);
+        rootEl.dataset.onboardingStage = String(stage);
         starterSec.classList.toggle('hidden', !fresh);
-        drawerToggle.classList.toggle('hidden', !fresh);
+        if (pilotRibbon) pilotRibbon.classList.toggle('hidden', stage < 2);
         if (fresh) {
-          drawerToggle.setAttribute('aria-expanded', advancedDrawerExpanded ? 'true' : 'false');
-          drawerBody.classList.toggle('hidden', !advancedDrawerExpanded);
+          renderProgressiveStarterSection(stage);
+          // Railroaded: hide advanced drawer entirely during Stages 0-1; allow collapsed peek in Stage 2
+          drawerToggle.classList.toggle('hidden', stage < 2);
+          drawerToggle.setAttribute('aria-expanded', (stage >= 2 && advancedDrawerExpanded) ? 'true' : 'false');
+          drawerBody.classList.toggle('hidden', stage < 2 || !advancedDrawerExpanded);
         } else {
+          drawerToggle.classList.add('hidden');
           drawerToggle.setAttribute('aria-expanded', 'true');
           drawerBody.classList.remove('hidden');
         }
       };
 
       const markGuidedFirstMatchDone = () => {
-        const wasFresh = isFreshProfileMenu();
+        const prevStage = getOnboardingStage();
         safeWriteFlag(GUIDED_MATCH_DONE_KEY, true);
-        safeWriteFlag(PROGRESSIVE_SHOW_ALL_KEY, true);
         syncProgressiveMainMenu();
-        if (wasFresh && typeof showToast === 'function') {
-          showToast('Guided First Match complete! Full Main Menu unlocked.', 'ok');
+        if (prevStage < 2 && typeof showToast === 'function') {
+          showToast('Stage 2 Unlocked! Campaign Rank 1, Practice, Academy & Orbit HUD unlocked!', 'ok');
         }
       };
       window.__markGuidedFirstMatchDone = markGuidedFirstMatchDone;
