@@ -11342,7 +11342,7 @@
               title: 'Welcome to the 99★ Deck Builder',
               lead: 'You can now replace the Starter loadout with custom-built combat decks.',
               cards: [
-                { num: '01', head: 'Exact 99★ Budget', desc: 'Every legal TelepaDUELS deck must total exactly 99★ across all slotted Blueprints.' },
+                { num: '01', head: 'Exact 99★ & 3/2/1 Cap', desc: 'Every legal deck totals exactly 99★ with max 3× Circle, 2× Square, and 1× Rectangle copies per Blueprint.' },
                 { num: '02', head: 'Collection Synced', desc: 'Add copies from both Starter Blueprints and the Expansion units you unlocked in the Star Vault.' }
               ]
             },
@@ -15518,16 +15518,19 @@
         const bp = BLUEPRINTS.find(x => x.id === bpId);
         const alreadyOwned = prog.unlocks.ownedBlueprints.includes(bpId);
         if (alreadyOwned) {
+          const cap = typeof getBlueprintCopyCap === 'function' ? getBlueprintCopyCap(bp) : ({ circle: 3, square: 2, rect: 1 }[(bp && bp.shape) || 'circle'] || 3);
+          const prevOwned = Math.max(0, Math.floor(prog.collection[bpId] || 0));
+          const added = prevOwned < cap ? 1 : 0;
           prog.economy.bankedStars += dupRefund;
-          prog.collection[bpId] = Math.max(0, Math.floor(prog.collection[bpId] || 0)) + 1;
+          prog.collection[bpId] = prevOwned + added;
           return {
             kind: 'duplicate',
             bp,
-            copiesAdded: 1,
+            copiesAdded: added,
             totalOwned: prog.collection[bpId],
             refund: dupRefund,
-            summary: `+1 Copy of ${bp ? bp.name : bpId} + ${dupRefund}★ Duplicate Refund`,
-            detail: `You already unlocked this blueprint, so you received +1 extra copy (${prog.collection[bpId]} owned) and ${dupRefund}★ back!`,
+            summary: added ? `+1 Copy of ${bp ? bp.name : bpId} + ${dupRefund}★ Duplicate Refund` : `Max Copies Owned (${cap}/${cap}) • +${dupRefund}★ Duplicate Refund`,
+            detail: added ? `You already unlocked this blueprint, so you received +1 extra copy (${prog.collection[bpId]}/${cap} owned) and ${dupRefund}★ back!` : `You already own the maximum ${cap}/${cap} copies of this blueprint, so you received +${dupRefund}★ back!`,
             ctaTab: 'deck',
             ctaLabel: 'Open Deck Builder →'
           };
@@ -15558,10 +15561,13 @@
           const bp = bpMap.get(bpId);
           const copies = bp && bp.shape === 'rect' ? 1 : 2;
           if (prog.unlocks.ownedBlueprints.includes(bpId)) {
+            const cap = typeof getBlueprintCopyCap === 'function' ? getBlueprintCopyCap(bp) : ({ circle: 3, square: 2, rect: 1 }[(bp && bp.shape) || 'circle'] || 3);
+            const prevOwned = Math.max(0, Math.floor(prog.collection[bpId] || 0));
+            const added = prevOwned < cap ? 1 : 0;
             refund += dupRefundPerOwned;
             dupCount++;
-            prog.collection[bpId] = Math.max(0, Math.floor(prog.collection[bpId] || 0)) + 1;
-            revealed.push({ bp, isNew: false, copiesAdded: 1, refund: dupRefundPerOwned, totalOwned: prog.collection[bpId] });
+            prog.collection[bpId] = prevOwned + added;
+            revealed.push({ bp, isNew: false, copiesAdded: added, refund: dupRefundPerOwned, totalOwned: prog.collection[bpId] });
           } else {
             prog.unlocks.ownedBlueprints.push(bpId);
             prog.collection[bpId] = Math.max(copies, Math.floor(prog.collection[bpId] || 0));
@@ -15588,15 +15594,19 @@
         const existed = prog.customBlueprints.some(x => x.id === bp.id);
         if (!existed) prog.customBlueprints.unshift(bp);
         if (!prog.collection || typeof prog.collection !== 'object') prog.collection = { ...SaveManager.STARTER_COLLECTION };
-        prog.collection[bp.id] = Math.max(0, Math.floor(prog.collection[bp.id] || 0)) + 1;
+        const cap = typeof getBlueprintCopyCap === 'function' ? getBlueprintCopyCap(bp) : ({ circle: 3, square: 2, rect: 1 }[(bp && bp.shape) || 'circle'] || 3);
+        const prevOwned = Math.max(0, Math.floor(prog.collection[bp.id] || 0));
+        const nextOwned = Math.min(cap, prevOwned + 1);
+        const added = Math.max(0, nextOwned - prevOwned);
+        prog.collection[bp.id] = nextOwned;
         return {
           kind: 'prebuilt',
           bp,
-          copiesAdded: 1,
-          totalOwned: prog.collection[bp.id],
+          copiesAdded: added,
+          totalOwned: nextOwned,
           refund: 0,
-          summary: existed ? `+1 Extra Copy Added (${prog.collection[bp.id]} Owned)` : `Pre-Built Unit Acquired (+1 Copy)`,
-          detail: `${bp.name} is ready for immediate deployment in your 99★ Deck Builder.`,
+          summary: !added ? `Max Copies Owned (${nextOwned}/${cap})` : (existed ? `+1 Extra Copy Added (${nextOwned}/${cap} Owned)` : `Pre-Built Unit Acquired (+1 Copy)`),
+          detail: !added ? `You already own the maximum ${cap}/${cap} copies of ${bp.name} for your 99★ Deck Builder.` : `${bp.name} is ready for immediate deployment in your 99★ Deck Builder.`,
           ctaTab: 'deck',
           ctaLabel: 'Equip in Deck Builder →'
         };
@@ -16456,24 +16466,32 @@
         const byId = new Map(allBps.map(bp => [bp.id, bp]));
         const col = p.collection || {};
         const getOwned = (id) => Math.max(0, Math.floor(col[id] || 0));
+        const getCopyCap = (bp) => (typeof getBlueprintCopyCap === 'function') ? getBlueprintCopyCap(bp) : ({ circle: 3, square: 2, rect: 1 }[(bp && bp.shape) || 'circle'] || 3);
 
         let missingEntries = [];
+        let overCapEntries = [];
         let missingCraftCost = 0;
         let totalOwnedCopies = 0;
         allBps.forEach(bp => {
+          const cap = getCopyCap(bp);
           const own = getOwned(bp.id);
           totalOwnedCopies += own;
           const q = Math.max(0, ui.draftQty[bp.id] || 0);
-          if (q > own) {
-            const need = q - own;
+          if (q > cap) {
+            overCapEntries.push({ bp, q, cap });
+          }
+          const legalQ = Math.min(q, cap);
+          if (legalQ > own) {
+            const need = legalQ - own;
             const c = SaveManager.getCopyCraftCost(bp) * need;
             missingEntries.push({ bp, need, cost: c });
             missingCraftCost += c;
           }
         });
 
+        const hasOverCap = overCapEntries.length > 0;
         const hasMissing = !ui.sandboxAll && missingEntries.length > 0;
-        const ok = dt.stars === 99 && !hasMissing;
+        const ok = dt.stars === 99 && !hasMissing && !hasOverCap;
         document.getElementById('tdDeckStars').textContent = dt.stars;
         document.getElementById('tdDeckStars').style.color = ok ? '#34d399' : (dt.stars < 99 ? '#fcd34d' : '#fb7185');
         document.getElementById('tdDeckCards').textContent = dt.cards;
@@ -16483,7 +16501,10 @@
         if (archEl) archEl.textContent = detectArchetype(dt);
 
         const st = document.getElementById('tdDeckStatus');
-        if (hasMissing) {
+        if (hasOverCap) {
+          st.textContent = 'OVER 3/2/1 CAP';
+          st.style.color = '#fda4af';
+        } else if (hasMissing) {
           st.textContent = `NEED ${missingEntries.reduce((s, x) => s + x.need, 0)} COPIES`;
           st.style.color = '#fde68a';
         } else {
@@ -16505,7 +16526,17 @@
 
         const missBanner = document.getElementById('tdDeckMissingBanner');
         if (missBanner) {
-          if (hasMissing) {
+          if (hasOverCap) {
+            missBanner.style.display = 'flex';
+            missBanner.innerHTML = `<span style="color:#fda4af;">${overCapEntries.length} blueprint${overCapEntries.length === 1 ? '' : 's'} exceed the copy cap (<strong>3× Circle / 2× Square / 1× Rect</strong>). Trim them to save or play.</span>
+              <button type="button" id="tdTrimCapBtn" style="padding:5px 10px;border-radius:7px;border:none;font-size:10px;font-weight:800;cursor:pointer;background:#f43f5e;color:#fff;">Trim to 3/2/1 Cap</button>`;
+            const tcb = document.getElementById('tdTrimCapBtn');
+            if (tcb) tcb.onclick = () => {
+              overCapEntries.forEach(x => { ui.draftQty[x.bp.id] = x.cap; });
+              toast('Trimmed deck entries to 3× Circle / 2× Square / 1× Rect cap.');
+              renderAll();
+            };
+          } else if (hasMissing) {
             const canAfford = p.economy.bankedStars >= missingCraftCost;
             missBanner.style.display = 'flex';
             missBanner.innerHTML = `<span>Missing ${missingEntries.reduce((s, x) => s + x.need, 0)} blueprint copy/copies to play this deck (Total craft cost: <strong style="color:#fcd34d;">${missingCraftCost}★</strong> • You have ${p.economy.bankedStars}★).</span>
@@ -16527,7 +16558,7 @@
         }
 
         const pct = (v) => dt.stars > 0 ? Math.round((v / dt.stars) * 100) : 0;
-        document.getElementById('tdDeckShapeInfo').innerHTML = `<span style="color:#67e8f9;">Circle: ${dt.bySh.circle[0]} (${dt.bySh.circle[1]}★, ${pct(dt.bySh.circle[1])}%)</span> &bull; <span style="color:#fcd34d;">Square: ${dt.bySh.square[0]} (${dt.bySh.square[1]}★, ${pct(dt.bySh.square[1])}%)</span> &bull; <span style="color:#f0abfc;">Rect: ${dt.bySh.rect[0]} (${dt.bySh.rect[1]}★, ${pct(dt.bySh.rect[1])}%)</span>`;
+        document.getElementById('tdDeckShapeInfo').innerHTML = `<span style="color:#67e8f9;">Circle (max 3×): ${dt.bySh.circle[0]} (${dt.bySh.circle[1]}★, ${pct(dt.bySh.circle[1])}%)</span> &bull; <span style="color:#fcd34d;">Square (max 2×): ${dt.bySh.square[0]} (${dt.bySh.square[1]}★, ${pct(dt.bySh.square[1])}%)</span> &bull; <span style="color:#f0abfc;">Rect (max 1×): ${dt.bySh.rect[0]} (${dt.bySh.rect[1]}★, ${pct(dt.bySh.rect[1])}%)</span>`;
 
         // Populate P2 local deck dropdown
         const p2Sel = document.getElementById('tdP2DeckSelect');
@@ -16595,9 +16626,13 @@
           const atkB = bp.atkBonus ?? 0;
           const craftCost = SaveManager.getCopyCraftCost(bp);
           const salvageRefund = SaveManager.getCopySalvageRefund(bp);
-          const canAfford = p.economy.bankedStars >= craftCost;
-          const overOwned = !ui.sandboxAll && q > own;
-          const atCap = !ui.sandboxAll && q >= own;
+          const copyCap = getCopyCap(bp);
+          const ownMaxed = own >= copyCap;
+          const canAfford = p.economy.bankedStars >= craftCost && !ownMaxed;
+          const overCap = q > copyCap;
+          const overOwned = overCap || (!ui.sandboxAll && q > own);
+          const atShapeCap = q >= copyCap;
+          const atCap = atShapeCap || (!ui.sandboxAll && q >= own);
           const abilSnippet = bp.ability ? escHtml(String(bp.ability).slice(0, 92) + (String(bp.ability).length > 92 ? '…' : '')) : '';
           const bpUnlocked = isBpUnlocked(bp);
           const unlockHint = bp.batch === 1 ? 'Aether Vanguard / Vault' : (bp.batch === 2 ? 'Psionic Conduit / Vault' : (bp.batch === 3 ? 'Event Horizon / Vault' : ''));
@@ -16626,12 +16661,12 @@
                 <span style="font-size:10px;color:${overOwned ? '#fbbf24' : '#94a3b8'};">Owned: <strong style="color:${overOwned ? '#fde68a' : '#fff'};">${own}</strong> &bull; Sub: <strong style="color:#67e8f9;">${q * sc}★</strong></span>
                 <div style="display:flex;align-items:center;gap:5px;">
                   <button type="button" class="td-qty" data-id="${bp.id}" data-d="-1" style="width:25px;height:25px;border-radius:7px;border:1px solid rgba(100,116,139,0.55);background:linear-gradient(180deg,#1e293b,#0f172a);color:#fff;font-weight:900;cursor:pointer;">−</button>
-                  <span style="min-width:34px;text-align:center;font-family:ui-monospace,monospace;font-weight:900;color:${overOwned ? '#fde68a' : '#fff'};font-size:11px;">${q}/${own}</span>
-                  <button type="button" class="td-qty" data-id="${bp.id}" data-d="1" ${atCap ? 'disabled' : ''} title="${atCap ? 'Craft more copies below to add more' : 'Add 1 copy to deck'}" style="width:25px;height:25px;border-radius:7px;border:1px solid ${atCap ? 'rgba(51,65,85,0.6)' : 'rgba(103,232,249,0.7)'};background:${atCap ? '#1e293b' : 'linear-gradient(180deg,#0891b2,#155e75)'};color:${atCap ? '#64748b' : '#ecfeff'};font-weight:900;cursor:${atCap ? 'not-allowed' : 'pointer'};">+</button>
+                  <span style="min-width:34px;text-align:center;font-family:ui-monospace,monospace;font-weight:900;color:${overCap ? '#fda4af' : (overOwned ? '#fde68a' : '#fff')};font-size:11px;">${q}/${copyCap}</span>
+                  <button type="button" class="td-qty" data-id="${bp.id}" data-d="1" ${atCap ? 'disabled' : ''} title="${atShapeCap ? `Max ${copyCap} cop${copyCap === 1 ? 'y' : 'ies'} for ${bp.shape} blueprints` : (atCap ? 'Craft more copies below to add more' : 'Add 1 copy to deck')}" style="width:25px;height:25px;border-radius:7px;border:1px solid ${atCap ? 'rgba(51,65,85,0.6)' : 'rgba(103,232,249,0.7)'};background:${atCap ? '#1e293b' : 'linear-gradient(180deg,#0891b2,#155e75)'};color:${atCap ? '#64748b' : '#ecfeff'};font-weight:900;cursor:${atCap ? 'not-allowed' : 'pointer'};">+</button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;gap:5px;">
-                <button type="button" class="td-craft-copy" data-id="${bp.id}" ${(!canAfford || !bpUnlocked) ? 'disabled' : ''} style="flex:1;padding:4px 6px;border-radius:7px;border:1px solid ${(canAfford && bpUnlocked) ? 'rgba(251,191,36,0.65)' : 'rgba(51,65,85,0.6)'};background:${(canAfford && bpUnlocked) ? 'rgba(245,158,11,0.18)' : 'rgba(5,8,16,0.85)'};color:${(canAfford && bpUnlocked) ? '#fde68a' : '#64748b'};font-size:9.5px;font-weight:800;cursor:${(canAfford && bpUnlocked) ? 'pointer' : 'not-allowed'};">${bpUnlocked ? `+1 Copy (${craftCost}★)` : `🔒 ${unlockHint}`}</button>
+                <button type="button" class="td-craft-copy" data-id="${bp.id}" ${(!canAfford || !bpUnlocked) ? 'disabled' : ''} style="flex:1;padding:4px 6px;border-radius:7px;border:1px solid ${(canAfford && bpUnlocked) ? 'rgba(251,191,36,0.65)' : (ownMaxed ? 'rgba(52,211,153,0.4)' : 'rgba(51,65,85,0.6)')};background:${(canAfford && bpUnlocked) ? 'rgba(245,158,11,0.18)' : (ownMaxed ? 'rgba(16,185,129,0.1)' : 'rgba(5,8,16,0.85)')};color:${(canAfford && bpUnlocked) ? '#fde68a' : (ownMaxed ? '#6ee7b7' : '#64748b')};font-size:9.5px;font-weight:800;cursor:${(canAfford && bpUnlocked) ? 'pointer' : 'not-allowed'};">${!bpUnlocked ? `🔒 ${unlockHint}` : (ownMaxed ? `✓ MAX (${copyCap}/${copyCap})` : `+1 Copy (${craftCost}★)`)}</button>
                 <button type="button" class="td-salvage-copy" data-id="${bp.id}" ${own <= 0 ? 'disabled' : ''} style="padding:4px 7px;border-radius:7px;border:1px solid ${own > 0 ? 'rgba(100,116,139,0.55)' : 'rgba(30,41,59,0.6)'};background:rgba(5,8,16,0.85);color:${own > 0 ? '#cbd5e1' : '#475569'};font-size:9.5px;font-weight:800;cursor:${own > 0 ? 'pointer' : 'not-allowed'};" title="Salvage 1 copy for +${salvageRefund}★">−1 (+${salvageRefund}★)</button>
               </div>
             </div>
@@ -16641,8 +16676,13 @@
         document.querySelectorAll('.td-qty').forEach(b => b.onclick = () => {
           const id = b.dataset.id;
           const d = parseInt(b.dataset.d, 10);
+          const bp = byId.get(id);
+          const copyCap = getCopyCap(bp);
           const own = getOwned(id);
           const cur = Math.max(0, ui.draftQty[id] || 0);
+          if (d > 0 && cur >= copyCap) {
+            return toast(`Max ${copyCap} cop${copyCap === 1 ? 'y' : 'ies'} allowed for ${(bp && bp.shape) || 'this'} blueprints (3× Circle / 2× Square / 1× Rect).`);
+          }
           if (d > 0 && !ui.sandboxAll && cur >= own) {
             return toast(`You own ${own} copy/copies. Craft more copies with Banked Stars to add more.`);
           }
@@ -16918,7 +16958,14 @@
         const dt = deckTotals(p);
         if (dt.stars !== 99) return toast('Your deck must total exact 99★ before testing vs. AI.');
         const entries = Object.entries(ui.draftQty).filter(([, q]) => q > 0).map(([blueprintId, qty]) => ({ blueprintId, qty }));
-        const short = entries.find(e => e.qty > ((p.collection && p.collection[e.blueprintId]) || 0));
+        const bpMapTest = new Map(getAllBPs(p).map(x => [x.id, x]));
+        const overCapTest = entries.find(e => {
+          const bp = bpMapTest.get(e.blueprintId);
+          const cap = (typeof getBlueprintCopyCap === 'function') ? getBlueprintCopyCap(bp) : ({ circle: 3, square: 2, rect: 1 }[(bp && bp.shape) || 'circle'] || 3);
+          return e.qty > cap;
+        });
+        if (overCapTest) return toast('Deck exceeds the 3× Circle / 2× Square / 1× Rect copy cap.');
+        const short = !ui.sandboxAll && entries.find(e => e.qty > ((p.collection && p.collection[e.blueprintId]) || 0));
         if (short) return toast('You are missing copies in your collection. Craft them in the Star Vault first.');
         if (typeof closeModal === 'function') closeModal();
         else if (typeof window.tdSetLabOpen === 'function') window.tdSetLabOpen(false);
@@ -16981,6 +17028,13 @@
         const dt = deckTotals(p);
         if (dt.stars !== 99) return;
         const entries = Object.entries(ui.draftQty).filter(([, q]) => q > 0).map(([blueprintId, qty]) => ({ blueprintId, qty }));
+        const bpMapSave = new Map(getAllBPs(p).map(x => [x.id, x]));
+        const overCapSave = entries.find(e => {
+          const bp = bpMapSave.get(e.blueprintId);
+          const cap = (typeof getBlueprintCopyCap === 'function') ? getBlueprintCopyCap(bp) : ({ circle: 3, square: 2, rect: 1 }[(bp && bp.shape) || 'circle'] || 3);
+          return e.qty > cap;
+        });
+        if (overCapSave) return toast('Deck exceeds the 3× Circle / 2× Square / 1× Rect copy cap.');
         if (!ui.sandboxAll) {
           const short = entries.find(e => e.qty > ((p.collection && p.collection[e.blueprintId]) || 0));
           if (short) return toast('Craft missing blueprint copies before saving this deck.');
@@ -17133,6 +17187,8 @@
           for (const [bpId, qty] of Object.entries(rawEntries)) {
             const bp = knownMap.get(bpId);
             if (!bp) return toast(`Import rejected: unknown blueprint "${bpId}".`);
+            const cap = (typeof getBlueprintCopyCap === 'function') ? getBlueprintCopyCap(bp) : ({ circle: 3, square: 2, rect: 1 }[bp.shape || 'circle'] || 3);
+            if (qty > cap) return toast(`Import rejected: "${bp.name}" has ${qty} copies (max ${cap}× for ${bp.shape} blueprints).`);
             const sc = Number(bp.stars ?? bp.star ?? 1);
             totalStars += sc * qty;
           }

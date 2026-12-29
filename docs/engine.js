@@ -341,14 +341,20 @@
       return best;
     }
 
+    const DECK_COPY_CAP = { circle: 3, square: 2, rect: 1 };
+    function getBlueprintCopyCap(bpOrShape) {
+      const sh = typeof bpOrShape === 'string' ? bpOrShape : (bpOrShape && bpOrShape.shape);
+      return DECK_COPY_CAP[sh] || 3;
+    }
+
     const AI_ARCHETYPE_DECKS = {
-      swarm_99: { vanguard: 11, twin_needle: 10, kinetic_striker: 10, longshot: 2, shock_vanguard: 4, apex: 2, tectonic_sovereign: 2 },
-      midrange_99: { vanguard: 7, aegis_battery: 6, shock_vanguard: 6, siege_sentinel: 2, tectonic_sovereign: 2, longshot: 6 },
-      apex_99: { vanguard: 6, phalanx: 6, dreadnought: 7, leviathan: 3, aegis_battery: 1 },
-      iron_aegis_99: { conduit_wisp: 4, bastion_pylon: 4, pulse_medic: 4, mag_warden: 3, bastion_breaker: 4, dreadnought: 2, astral_citadel: 3 },
-      volt_swarm_99: { conduit_wisp: 6, pulse_relay: 5, chrono_skiff: 6, arc_harrier: 5, prism_intercept: 3, volt_skirmisher: 6, rampart_carrier: 2, monolith_carrier: 2 },
-      relay_control_99: { pulse_relay: 5, prism_weaver: 5, siphon_mote: 4, relay_beacon: 4, null_beacon: 4, rift_artillery: 5, rampart_carrier: 2, monolith_carrier: 2 },
-      apex_singularity_99: { conduit_wisp: 4, pulse_relay: 4, prism_intercept: 3, grav_puller: 2, mag_warden: 2, overclock_forge: 2, vortex_cruiser: 2, singularity_ark: 2, omega_behemoth: 2 }
+      swarm_99: { conduit_wisp: 1, vanguard: 3, chrono_skiff: 3, kinetic_striker: 3, prism_weaver: 1, twin_needle: 3, aegis_battery: 1, arc_harrier: 3, longshot: 2, phalanx: 2, shock_vanguard: 2, apex: 2, volt_skirmisher: 2, siege_sentinel: 1, dreadnought: 1, tectonic_sovereign: 1 },
+      midrange_99: { vanguard: 3, kinetic_striker: 3, twin_needle: 3, aegis_battery: 3, longshot: 3, phalanx: 3, bastion_pylon: 1, shock_vanguard: 2, apex: 2, volt_skirmisher: 1, siege_sentinel: 2, dreadnought: 1, tectonic_sovereign: 1 },
+      apex_99: { vanguard: 3, aegis_battery: 3, longshot: 2, phalanx: 3, pulse_medic: 1, shock_vanguard: 1, apex: 2, siege_sentinel: 1, rampart_carrier: 1, dreadnought: 1, tectonic_sovereign: 1, astral_citadel: 1, leviathan: 1, omega_behemoth: 1 },
+      iron_aegis_99: { conduit_wisp: 3, prism_weaver: 1, aegis_battery: 1, null_beacon: 1, longshot: 1, phalanx: 1, pulse_medic: 3, bastion_pylon: 2, bastion_breaker: 2, apex: 1, grav_puller: 1, mag_warden: 2, orbit_shredder: 1, rampart_carrier: 1, dreadnought: 1, astral_citadel: 1, leviathan: 1 },
+      volt_swarm_99: { conduit_wisp: 3, pulse_relay: 3, vanguard: 3, chrono_skiff: 3, kinetic_striker: 3, twin_needle: 3, arc_harrier: 3, prism_intercept: 3, bastion_breaker: 1, shock_vanguard: 2, volt_skirmisher: 2, orbit_shredder: 2, rampart_carrier: 1, monolith_carrier: 1, vortex_cruiser: 1 },
+      relay_control_99: { conduit_wisp: 1, pulse_relay: 3, prism_weaver: 3, siphon_mote: 3, aegis_battery: 2, null_beacon: 3, prism_intercept: 2, relay_beacon: 3, longshot: 1, pulse_medic: 1, bastion_pylon: 1, grav_puller: 1, mag_warden: 1, rift_artillery: 2, rampart_carrier: 1, monolith_carrier: 1, singularity_ark: 1 },
+      apex_singularity_99: { conduit_wisp: 3, pulse_relay: 3, siphon_mote: 1, prism_intercept: 3, relay_beacon: 1, bastion_pylon: 1, grav_puller: 2, mag_warden: 2, overclock_forge: 2, dreadnought: 1, monolith_carrier: 1, tectonic_sovereign: 1, vortex_cruiser: 1, omega_behemoth: 1, singularity_ark: 1 }
     };
 
     const STARTER_DECK_99 = {
@@ -360,70 +366,70 @@
     // Canonical signature 99-star decklists for all 64 named AI personalities
     // (32 Campaign AI_PERSONALITIES + 32 ELITE_32_PERSONALITIES). Baseline agents always use STARTER_DECK_99.
     const AI_PERSONALITY_DECKS = {
-      pip_vance: { vanguard: 15, twin_needle: 12, kinetic_striker: 9, arc_harrier: 10, shock_vanguard: 3 },
-      mira_stone: { aegis_battery: 9, bastion_pylon: 8, prism_intercept: 6, shock_vanguard: 5, apex: 2 },
-      toby_cruz: { kinetic_striker: 10, chrono_skiff: 9, twin_needle: 8, shock_vanguard: 5, apex: 5 },
-      sgt_rook: { phalanx: 7, bastion_pylon: 5, pulse_medic: 4, siege_sentinel: 4, dreadnought: 2, aegis_battery: 1, conduit_wisp: 1 },
-      kira_sol: { conduit_wisp: 7, bastion_breaker: 6, shock_vanguard: 4, dreadnought: 4, tectonic_sovereign: 4 },
-      dorian_hale: { pulse_relay: 5, twin_needle: 2, relay_beacon: 5, pulse_medic: 4, longshot: 3, rift_artillery: 4, siege_sentinel: 2, dreadnought: 1, rampart_carrier: 1 },
-      nyx_vellum: { prism_weaver: 9, kinetic_striker: 7, chrono_skiff: 6, grav_puller: 4, siege_sentinel: 4, relay_beacon: 3, pulse_relay: 2 },
-      warden_vale: { aegis_battery: 7, bastion_pylon: 5, pulse_medic: 5, longshot: 4, astral_citadel: 3, conduit_wisp: 1, chrono_skiff: 1 },
-      vex_kael: { prism_weaver: 6, bastion_pylon: 6, relay_beacon: 5, null_beacon: 5, mag_warden: 3, rift_artillery: 4 },
-      zane_blitz: { conduit_wisp: 6, volt_skirmisher: 6, bastion_breaker: 5, dreadnought: 3, tectonic_sovereign: 3, chrono_skiff: 2 },
-      sora_takahashi: { chrono_skiff: 6, prism_intercept: 5, pulse_medic: 5, apex: 4, leviathan: 4 },
-      lyra_mote: { conduit_wisp: 12, vanguard: 14, twin_needle: 10, chrono_skiff: 9, arc_harrier: 5, rampart_carrier: 4 },
-      cmdr_vance: { aegis_battery: 5, null_beacon: 6, pulse_medic: 4, bastion_breaker: 4, siege_sentinel: 3, dreadnought: 2, kinetic_striker: 2 },
-      orin_locke: { pulse_relay: 5, siphon_mote: 7, null_beacon: 6, relay_beacon: 5, rampart_carrier: 4, monolith_carrier: 4, prism_intercept: 1 },
-      cassian_mercer: { kinetic_striker: 6, arc_harrier: 5, grav_puller: 4, volt_skirmisher: 5, bastion_breaker: 3, vortex_cruiser: 2, pulse_relay: 1 },
-      helena_cross: { bastion_pylon: 5, pulse_medic: 5, mag_warden: 4, dreadnought: 4, astral_citadel: 2, prism_intercept: 1, conduit_wisp: 1 },
-      jett_rao: { overclock_forge: 5, apex: 5, tectonic_sovereign: 4, prism_intercept: 4, chrono_skiff: 2 },
-      gen_malakor: { conduit_wisp: 6, null_beacon: 3, bastion_breaker: 4, overclock_forge: 2, siege_sentinel: 4, dreadnought: 3, tectonic_sovereign: 2 },
-      archon_sterling: { pulse_relay: 6, prism_weaver: 7, relay_beacon: 6, siege_sentinel: 5, singularity_ark: 3, chrono_skiff: 2 },
-      vespera_null: { chrono_skiff: 5, siphon_mote: 6, null_beacon: 5, volt_skirmisher: 4, orbit_shredder: 3, tectonic_sovereign: 3 },
-      krag_thorne: { phalanx: 6, prism_intercept: 5, mag_warden: 4, dreadnought: 3, vortex_cruiser: 3, pulse_relay: 1 },
-      riven_soren: { pulse_relay: 7, prism_weaver: 6, arc_harrier: 8, overclock_forge: 4, monolith_carrier: 5, conduit_wisp: 2 },
-      gt_lyra: { chrono_skiff: 5, prism_intercept: 4, pulse_medic: 4, overclock_forge: 4, vortex_cruiser: 3, leviathan: 2 },
-      sable_vane: { siphon_mote: 6, prism_intercept: 4, pulse_medic: 5, siege_sentinel: 3, orbit_shredder: 2, tectonic_sovereign: 2, singularity_ark: 1 },
-      moros_krell: { siphon_mote: 7, null_beacon: 6, apex: 3, siege_sentinel: 3, orbit_shredder: 3, omega_behemoth: 1, pulse_medic: 1 },
-      echo_9: { prism_weaver: 7, prism_intercept: 5, relay_beacon: 5, grav_puller: 4, vortex_cruiser: 3, singularity_ark: 1, pulse_relay: 5 },
-      marshal_kaine: { pulse_relay: 5, relay_beacon: 5, prism_intercept: 4, rift_artillery: 5, omega_behemoth: 3, grav_puller: 2 },
-      aurelius_prime: { prism_intercept: 4, bastion_breaker: 4, apex: 3, overclock_forge: 4, orbit_shredder: 3, leviathan: 1, relay_beacon: 1 },
-      lady_isolde: { phalanx: 7, mag_warden: 4, prism_intercept: 5, bastion_breaker: 3, astral_citadel: 3 },
-      apex_vector: { conduit_wisp: 7, chrono_skiff: 6, tectonic_sovereign: 4, vortex_cruiser: 4, leviathan: 3 },
-      sovereign_zero: { pulse_relay: 3, null_beacon: 5, mag_warden: 4, overclock_forge: 4, orbit_shredder: 2, singularity_ark: 2, grav_puller: 1 },
-      telepa_architect: { prism_intercept: 5, pulse_medic: 4, overclock_forge: 4, leviathan: 2, singularity_ark: 2, omega_behemoth: 1, conduit_wisp: 1 },
-      vanguard_kestrel: { shock_vanguard: 6, bastion_breaker: 5, arc_harrier: 5, volt_skirmisher: 4, apex: 4 },
-      citadel_brennan: { siphon_mote: 6, bastion_pylon: 5, null_beacon: 5, dreadnought: 4, astral_citadel: 3, conduit_wisp: 3, prism_intercept: 2 },
-      hex_marlowe: { prism_weaver: 7, prism_intercept: 5, relay_beacon: 5, grav_puller: 4, tectonic_sovereign: 3, pulse_relay: 4, chrono_skiff: 5 },
-      iron_valkyrie: { aegis_battery: 6, bastion_breaker: 5, mag_warden: 4, rift_artillery: 3, astral_citadel: 2, phalanx: 1, pulse_relay: 3 },
-      siege_dax: { conduit_wisp: 7, bastion_breaker: 5, siege_sentinel: 4, vortex_cruiser: 4, omega_behemoth: 2, pulse_relay: 2 },
-      wraith_sato: { pulse_relay: 5, kinetic_striker: 7, chrono_skiff: 6, longshot: 6, rift_artillery: 5, relay_beacon: 4, prism_weaver: 1 },
-      brood_vespa: { conduit_wisp: 10, pulse_relay: 7, twin_needle: 7, siphon_mote: 6, rampart_carrier: 4, monolith_carrier: 6 },
-      master_orion: { pulse_relay: 6, prism_weaver: 6, grav_puller: 4, overclock_forge: 4, vortex_cruiser: 4, prism_intercept: 3 },
-      obsidian_kane: { siphon_mote: 5, null_beacon: 5, pulse_medic: 4, orbit_shredder: 3, dreadnought: 3, astral_citadel: 2, bastion_pylon: 1 },
-      razor_talia: { kinetic_striker: 5, arc_harrier: 5, apex: 4, bastion_breaker: 4, vortex_cruiser: 3, leviathan: 2, conduit_wisp: 1 },
-      null_seraph: { pulse_relay: 6, twin_needle: 7, siphon_mote: 6, arc_harrier: 5, siege_sentinel: 4, rampart_carrier: 4, relay_beacon: 2, prism_weaver: 1 },
-      anubis_grid: { aegis_battery: 6, bastion_pylon: 6, prism_intercept: 5, mag_warden: 4, dreadnought: 4, conduit_wisp: 4 },
-      cinder_forge: { conduit_wisp: 8, overclock_forge: 5, dreadnought: 4, tectonic_sovereign: 3, omega_behemoth: 1, bastion_breaker: 1, pulse_relay: 3 },
-      echo_shrike: { vanguard: 9, chrono_skiff: 8, arc_harrier: 7, volt_skirmisher: 5, rampart_carrier: 4, siphon_mote: 4 },
-      kaleidoscope_ix: { prism_weaver: 6, kinetic_striker: 6, chrono_skiff: 5, grav_puller: 4, orbit_shredder: 3, singularity_ark: 2, relay_beacon: 2 },
-      warden_erebus: { phalanx: 5, prism_intercept: 5, pulse_medic: 5, orbit_shredder: 3, leviathan: 2, bastion_pylon: 2, conduit_wisp: 1 },
-      solaris_monarch: { chrono_skiff: 6, volt_skirmisher: 5, prism_intercept: 5, orbit_shredder: 3, leviathan: 3, conduit_wisp: 2 },
-      aegis_valerian: { phalanx: 6, aegis_battery: 5, pulse_medic: 4, mag_warden: 4, monolith_carrier: 4 },
-      kronos_engine: { siphon_mote: 6, overclock_forge: 4, monolith_carrier: 4, dreadnought: 3, singularity_ark: 2, conduit_wisp: 3 },
-      phantom_meridian: { pulse_relay: 6, siphon_mote: 7, null_beacon: 5, relay_beacon: 5, rift_artillery: 4, orbit_shredder: 3, prism_weaver: 2 },
-      lattice_prime: { prism_weaver: 6, relay_beacon: 5, grav_puller: 4, volt_skirmisher: 4, rift_artillery: 3, vortex_cruiser: 2 },
-      bastion_omega: { conduit_wisp: 6, bastion_pylon: 5, pulse_medic: 4, overclock_forge: 4, astral_citadel: 3, omega_behemoth: 1, prism_intercept: 1, pulse_relay: 2 },
-      hive_sovereign: { vanguard: 8, twin_needle: 9, shock_vanguard: 4, apex: 5, rampart_carrier: 6, conduit_wisp: 2 },
-      gm_celestia: { pulse_relay: 5, prism_weaver: 6, relay_beacon: 5, grav_puller: 3, tectonic_sovereign: 3, singularity_ark: 2, longshot: 3, conduit_wisp: 1 },
-      apex_helios: { prism_intercept: 5, bastion_breaker: 4, overclock_forge: 3, tectonic_sovereign: 3, leviathan: 2, omega_behemoth: 1, chrono_skiff: 2 },
-      apex_nemesis: { siphon_mote: 5, null_beacon: 5, prism_intercept: 4, bastion_breaker: 4, orbit_shredder: 3, vortex_cruiser: 3, chrono_skiff: 2 },
-      apex_colossus: { conduit_wisp: 9, overclock_forge: 4, dreadnought: 5, leviathan: 4, bastion_pylon: 1, pulse_relay: 1 },
-      apex_nyx: { chrono_skiff: 6, kinetic_striker: 5, null_beacon: 4, orbit_shredder: 3, tectonic_sovereign: 3, omega_behemoth: 2, pulse_relay: 5 },
-      apex_bulwark: { conduit_wisp: 6, aegis_battery: 5, bastion_pylon: 5, siege_sentinel: 4, dreadnought: 3, omega_behemoth: 2, pulse_relay: 3 },
-      apex_aegis: { prism_intercept: 5, null_beacon: 4, pulse_medic: 4, singularity_ark: 3, omega_behemoth: 3, conduit_wisp: 2 },
-      apex_legion: { vanguard: 7, chrono_skiff: 7, volt_skirmisher: 5, overclock_forge: 3, monolith_carrier: 4, singularity_ark: 1, pulse_relay: 2 },
-      omega_architect: { siphon_mote: 3, relay_beacon: 4, overclock_forge: 3, orbit_shredder: 2, tectonic_sovereign: 3, singularity_ark: 2, omega_behemoth: 1, pulse_relay: 1 }
+      pip_vance: { conduit_wisp: 3, pulse_relay: 2, vanguard: 3, chrono_skiff: 3, kinetic_striker: 3, twin_needle: 3, aegis_battery: 2, arc_harrier: 3, longshot: 2, phalanx: 2, shock_vanguard: 2, apex: 1, volt_skirmisher: 2, orbit_shredder: 1, rampart_carrier: 1, tectonic_sovereign: 1 },
+      mira_stone: { prism_weaver: 1, aegis_battery: 3, prism_intercept: 3, longshot: 3, phalanx: 1, pulse_medic: 3, bastion_pylon: 2, shock_vanguard: 2, apex: 2, grav_puller: 1, mag_warden: 2, siege_sentinel: 1, dreadnought: 1 },
+      toby_cruz: { conduit_wisp: 2, vanguard: 3, chrono_skiff: 3, kinetic_striker: 3, siphon_mote: 1, twin_needle: 3, arc_harrier: 3, longshot: 1, phalanx: 2, bastion_breaker: 1, shock_vanguard: 2, apex: 2, volt_skirmisher: 2, orbit_shredder: 2, tectonic_sovereign: 1 },
+      sgt_rook: { conduit_wisp: 1, twin_needle: 1, aegis_battery: 3, longshot: 3, phalanx: 3, pulse_medic: 3, bastion_pylon: 2, shock_vanguard: 1, apex: 1, mag_warden: 2, siege_sentinel: 2, dreadnought: 1, leviathan: 1 },
+      kira_sol: { conduit_wisp: 3, kinetic_striker: 2, twin_needle: 2, bastion_breaker: 2, shock_vanguard: 2, apex: 2, volt_skirmisher: 1, siege_sentinel: 2, orbit_shredder: 1, dreadnought: 1, tectonic_sovereign: 1, astral_citadel: 1, leviathan: 1, omega_behemoth: 1 },
+      dorian_hale: { pulse_relay: 3, prism_weaver: 1, twin_needle: 2, aegis_battery: 3, prism_intercept: 1, relay_beacon: 3, longshot: 3, pulse_medic: 3, grav_puller: 1, mag_warden: 1, rift_artillery: 2, siege_sentinel: 2, rampart_carrier: 1, dreadnought: 1 },
+      nyx_vellum: { pulse_relay: 2, chrono_skiff: 3, kinetic_striker: 3, prism_weaver: 3, twin_needle: 2, aegis_battery: 2, relay_beacon: 3, longshot: 3, shock_vanguard: 1, apex: 1, grav_puller: 2, volt_skirmisher: 1, rift_artillery: 1, siege_sentinel: 2, monolith_carrier: 1 },
+      warden_vale: { conduit_wisp: 1, chrono_skiff: 1, prism_weaver: 1, aegis_battery: 3, null_beacon: 2, prism_intercept: 3, longshot: 3, phalanx: 2, pulse_medic: 3, bastion_pylon: 2, mag_warden: 2, dreadnought: 1, astral_citadel: 1, leviathan: 1 },
+      vex_kael: { pulse_relay: 1, prism_weaver: 3, siphon_mote: 2, aegis_battery: 2, null_beacon: 3, prism_intercept: 2, relay_beacon: 3, longshot: 1, pulse_medic: 1, bastion_pylon: 2, grav_puller: 2, mag_warden: 2, rift_artillery: 2, siege_sentinel: 1, monolith_carrier: 1 },
+      zane_blitz: { conduit_wisp: 3, chrono_skiff: 2, kinetic_striker: 2, twin_needle: 1, arc_harrier: 2, bastion_breaker: 2, shock_vanguard: 2, apex: 2, volt_skirmisher: 2, orbit_shredder: 2, dreadnought: 1, tectonic_sovereign: 1, leviathan: 1, omega_behemoth: 1 },
+      sora_takahashi: { vanguard: 1, chrono_skiff: 3, aegis_battery: 2, prism_intercept: 3, longshot: 1, phalanx: 2, pulse_medic: 3, bastion_pylon: 1, apex: 2, mag_warden: 1, siege_sentinel: 1, dreadnought: 1, tectonic_sovereign: 1, astral_citadel: 1, leviathan: 1 },
+      lyra_mote: { conduit_wisp: 3, pulse_relay: 3, vanguard: 3, chrono_skiff: 3, kinetic_striker: 3, siphon_mote: 1, twin_needle: 3, aegis_battery: 1, arc_harrier: 3, null_beacon: 1, prism_intercept: 1, longshot: 1, phalanx: 2, pulse_medic: 1, shock_vanguard: 2, volt_skirmisher: 2, rampart_carrier: 1, monolith_carrier: 1, tectonic_sovereign: 1 },
+      cmdr_vance: { kinetic_striker: 2, aegis_battery: 3, null_beacon: 3, prism_intercept: 1, longshot: 2, phalanx: 2, pulse_medic: 3, bastion_pylon: 2, bastion_breaker: 2, shock_vanguard: 1, mag_warden: 2, siege_sentinel: 2, dreadnought: 1 },
+      orin_locke: { conduit_wisp: 3, pulse_relay: 3, prism_weaver: 3, siphon_mote: 3, aegis_battery: 2, arc_harrier: 1, null_beacon: 3, prism_intercept: 2, relay_beacon: 3, pulse_medic: 2, bastion_pylon: 1, grav_puller: 1, mag_warden: 1, rampart_carrier: 1, monolith_carrier: 1, vortex_cruiser: 1, singularity_ark: 1 },
+      cassian_mercer: { pulse_relay: 1, chrono_skiff: 3, kinetic_striker: 3, twin_needle: 2, arc_harrier: 3, longshot: 1, bastion_breaker: 2, shock_vanguard: 2, apex: 1, grav_puller: 2, volt_skirmisher: 2, orbit_shredder: 2, tectonic_sovereign: 1, vortex_cruiser: 1 },
+      helena_cross: { conduit_wisp: 1, aegis_battery: 1, null_beacon: 1, prism_intercept: 1, longshot: 1, phalanx: 3, pulse_medic: 3, bastion_pylon: 2, apex: 1, grav_puller: 1, mag_warden: 2, overclock_forge: 1, dreadnought: 1, vortex_cruiser: 1, astral_citadel: 1, leviathan: 1 },
+      jett_rao: { chrono_skiff: 2, kinetic_striker: 1, prism_intercept: 3, bastion_breaker: 1, shock_vanguard: 2, apex: 2, overclock_forge: 2, siege_sentinel: 1, orbit_shredder: 2, dreadnought: 1, tectonic_sovereign: 1, leviathan: 1, omega_behemoth: 1 },
+      gen_malakor: { conduit_wisp: 3, null_beacon: 3, phalanx: 1, bastion_breaker: 2, shock_vanguard: 1, apex: 2, overclock_forge: 2, siege_sentinel: 2, orbit_shredder: 1, dreadnought: 1, tectonic_sovereign: 1, leviathan: 1, omega_behemoth: 1 },
+      archon_sterling: { pulse_relay: 3, chrono_skiff: 2, prism_weaver: 3, siphon_mote: 2, aegis_battery: 1, relay_beacon: 3, longshot: 3, overclock_forge: 2, rift_artillery: 2, siege_sentinel: 2, monolith_carrier: 1, vortex_cruiser: 1, singularity_ark: 1 },
+      vespera_null: { chrono_skiff: 3, kinetic_striker: 1, siphon_mote: 3, twin_needle: 1, arc_harrier: 3, null_beacon: 3, bastion_breaker: 1, shock_vanguard: 1, apex: 2, volt_skirmisher: 2, orbit_shredder: 2, tectonic_sovereign: 1, vortex_cruiser: 1, omega_behemoth: 1 },
+      krag_thorne: { pulse_relay: 1, siphon_mote: 1, aegis_battery: 2, null_beacon: 1, prism_intercept: 3, longshot: 1, phalanx: 3, pulse_medic: 3, bastion_pylon: 2, grav_puller: 1, mag_warden: 2, dreadnought: 1, vortex_cruiser: 1, astral_citadel: 1, leviathan: 1 },
+      riven_soren: { conduit_wisp: 3, pulse_relay: 3, chrono_skiff: 2, kinetic_striker: 1, prism_weaver: 3, siphon_mote: 3, twin_needle: 1, arc_harrier: 3, relay_beacon: 3, longshot: 1, volt_skirmisher: 1, overclock_forge: 2, orbit_shredder: 1, rampart_carrier: 1, monolith_carrier: 1, vortex_cruiser: 1, singularity_ark: 1 },
+      gt_lyra: { chrono_skiff: 3, null_beacon: 1, prism_intercept: 3, longshot: 1, pulse_medic: 3, bastion_pylon: 1, mag_warden: 1, overclock_forge: 2, orbit_shredder: 1, dreadnought: 1, vortex_cruiser: 1, astral_citadel: 1, leviathan: 1, singularity_ark: 1 },
+      sable_vane: { siphon_mote: 3, aegis_battery: 1, prism_intercept: 3, longshot: 2, pulse_medic: 3, bastion_pylon: 1, apex: 1, mag_warden: 1, siege_sentinel: 2, orbit_shredder: 2, dreadnought: 1, tectonic_sovereign: 1, singularity_ark: 1 },
+      moros_krell: { siphon_mote: 3, null_beacon: 3, longshot: 1, phalanx: 1, pulse_medic: 1, bastion_breaker: 1, shock_vanguard: 1, apex: 2, overclock_forge: 1, siege_sentinel: 2, orbit_shredder: 2, dreadnought: 1, tectonic_sovereign: 1, omega_behemoth: 1 },
+      echo_9: { pulse_relay: 3, prism_weaver: 3, siphon_mote: 3, aegis_battery: 1, null_beacon: 3, prism_intercept: 3, relay_beacon: 3, longshot: 1, pulse_medic: 1, bastion_pylon: 1, grav_puller: 2, mag_warden: 1, rift_artillery: 1, monolith_carrier: 1, vortex_cruiser: 1, singularity_ark: 1 },
+      marshal_kaine: { pulse_relay: 3, prism_weaver: 2, siphon_mote: 1, aegis_battery: 2, prism_intercept: 3, relay_beacon: 3, longshot: 1, bastion_pylon: 1, grav_puller: 2, overclock_forge: 1, rift_artillery: 2, siege_sentinel: 1, vortex_cruiser: 1, omega_behemoth: 1, singularity_ark: 1 },
+      aurelius_prime: { twin_needle: 1, prism_intercept: 3, relay_beacon: 1, bastion_breaker: 2, shock_vanguard: 1, apex: 2, volt_skirmisher: 2, overclock_forge: 2, siege_sentinel: 1, orbit_shredder: 2, dreadnought: 1, tectonic_sovereign: 1, leviathan: 1 },
+      lady_isolde: { aegis_battery: 2, prism_intercept: 3, longshot: 2, phalanx: 3, pulse_medic: 3, bastion_pylon: 2, bastion_breaker: 2, mag_warden: 2, siege_sentinel: 1, dreadnought: 1, astral_citadel: 1, leviathan: 1 },
+      apex_vector: { conduit_wisp: 3, vanguard: 1, chrono_skiff: 3, kinetic_striker: 1, twin_needle: 2, arc_harrier: 2, apex: 1, orbit_shredder: 1, rampart_carrier: 1, dreadnought: 1, monolith_carrier: 1, tectonic_sovereign: 1, vortex_cruiser: 1, astral_citadel: 1, leviathan: 1, omega_behemoth: 1, singularity_ark: 1 },
+      sovereign_zero: { conduit_wisp: 1, pulse_relay: 3, null_beacon: 3, relay_beacon: 1, pulse_medic: 1, bastion_pylon: 2, apex: 1, grav_puller: 2, mag_warden: 2, overclock_forge: 2, orbit_shredder: 2, dreadnought: 1, vortex_cruiser: 1, singularity_ark: 1 },
+      telepa_architect: { conduit_wisp: 1, pulse_relay: 1, prism_weaver: 1, prism_intercept: 3, relay_beacon: 1, longshot: 1, pulse_medic: 3, bastion_pylon: 1, mag_warden: 1, overclock_forge: 2, dreadnought: 1, vortex_cruiser: 1, astral_citadel: 1, leviathan: 1, omega_behemoth: 1, singularity_ark: 1 },
+      vanguard_kestrel: { chrono_skiff: 2, kinetic_striker: 2, twin_needle: 2, arc_harrier: 3, bastion_pylon: 1, bastion_breaker: 2, shock_vanguard: 2, apex: 2, volt_skirmisher: 2, overclock_forge: 1, siege_sentinel: 2, orbit_shredder: 2, tectonic_sovereign: 1 },
+      citadel_brennan: { conduit_wisp: 3, pulse_relay: 1, siphon_mote: 3, aegis_battery: 1, null_beacon: 3, prism_intercept: 2, phalanx: 1, pulse_medic: 2, bastion_pylon: 2, mag_warden: 2, rampart_carrier: 1, dreadnought: 1, vortex_cruiser: 1, astral_citadel: 1, leviathan: 1, singularity_ark: 1 },
+      hex_marlowe: { pulse_relay: 3, chrono_skiff: 3, prism_weaver: 3, siphon_mote: 1, aegis_battery: 1, null_beacon: 1, prism_intercept: 3, relay_beacon: 3, longshot: 2, grav_puller: 2, mag_warden: 1, rift_artillery: 1, monolith_carrier: 1, tectonic_sovereign: 1, vortex_cruiser: 1, singularity_ark: 1 },
+      iron_valkyrie: { pulse_relay: 3, aegis_battery: 3, prism_intercept: 1, longshot: 1, phalanx: 1, pulse_medic: 2, bastion_pylon: 2, bastion_breaker: 2, apex: 1, grav_puller: 1, mag_warden: 2, rift_artillery: 2, siege_sentinel: 1, astral_citadel: 1, leviathan: 1 },
+      siege_dax: { conduit_wisp: 3, pulse_relay: 2, arc_harrier: 1, longshot: 1, bastion_breaker: 2, apex: 1, volt_skirmisher: 1, rift_artillery: 1, siege_sentinel: 2, orbit_shredder: 2, dreadnought: 1, tectonic_sovereign: 1, vortex_cruiser: 1, leviathan: 1, omega_behemoth: 1 },
+      wraith_sato: { pulse_relay: 3, vanguard: 1, chrono_skiff: 3, kinetic_striker: 3, prism_weaver: 3, siphon_mote: 1, twin_needle: 1, aegis_battery: 3, arc_harrier: 1, prism_intercept: 2, relay_beacon: 3, longshot: 3, shock_vanguard: 1, rift_artillery: 2, siege_sentinel: 2, monolith_carrier: 1 },
+      brood_vespa: { conduit_wisp: 3, pulse_relay: 3, vanguard: 3, chrono_skiff: 2, kinetic_striker: 3, prism_weaver: 2, siphon_mote: 3, twin_needle: 3, arc_harrier: 3, relay_beacon: 3, overclock_forge: 2, rampart_carrier: 1, monolith_carrier: 1, tectonic_sovereign: 1, vortex_cruiser: 1, singularity_ark: 1 },
+      master_orion: { conduit_wisp: 1, pulse_relay: 3, prism_weaver: 3, siphon_mote: 1, null_beacon: 1, prism_intercept: 3, relay_beacon: 2, longshot: 1, bastion_pylon: 1, grav_puller: 2, mag_warden: 1, overclock_forge: 2, rift_artillery: 1, orbit_shredder: 1, monolith_carrier: 1, vortex_cruiser: 1, singularity_ark: 1 },
+      obsidian_kane: { siphon_mote: 3, aegis_battery: 1, null_beacon: 3, prism_intercept: 1, phalanx: 1, pulse_medic: 3, bastion_pylon: 1, apex: 1, mag_warden: 1, overclock_forge: 1, orbit_shredder: 2, dreadnought: 1, vortex_cruiser: 1, astral_citadel: 1, leviathan: 1 },
+      razor_talia: { conduit_wisp: 1, vanguard: 1, chrono_skiff: 1, kinetic_striker: 3, twin_needle: 1, arc_harrier: 3, bastion_breaker: 2, shock_vanguard: 1, apex: 2, volt_skirmisher: 1, orbit_shredder: 2, dreadnought: 1, tectonic_sovereign: 1, vortex_cruiser: 1, leviathan: 1, omega_behemoth: 1 },
+      null_seraph: { conduit_wisp: 2, pulse_relay: 3, vanguard: 3, chrono_skiff: 3, kinetic_striker: 3, prism_weaver: 1, siphon_mote: 3, twin_needle: 3, aegis_battery: 1, arc_harrier: 3, relay_beacon: 2, longshot: 1, shock_vanguard: 2, volt_skirmisher: 1, siege_sentinel: 2, rampart_carrier: 1, monolith_carrier: 1, tectonic_sovereign: 1 },
+      anubis_grid: { conduit_wisp: 3, aegis_battery: 3, null_beacon: 1, prism_intercept: 3, longshot: 2, phalanx: 2, pulse_medic: 3, bastion_pylon: 2, grav_puller: 1, mag_warden: 2, rift_artillery: 1, siege_sentinel: 1, dreadnought: 1, leviathan: 1 },
+      cinder_forge: { conduit_wisp: 3, pulse_relay: 3, vanguard: 1, phalanx: 1, bastion_breaker: 1, shock_vanguard: 2, apex: 2, overclock_forge: 2, orbit_shredder: 1, dreadnought: 1, tectonic_sovereign: 1, astral_citadel: 1, leviathan: 1, omega_behemoth: 1, singularity_ark: 1 },
+      echo_shrike: { conduit_wisp: 3, pulse_relay: 2, vanguard: 3, chrono_skiff: 3, kinetic_striker: 3, siphon_mote: 3, twin_needle: 3, arc_harrier: 3, phalanx: 1, bastion_breaker: 1, shock_vanguard: 2, volt_skirmisher: 2, orbit_shredder: 2, rampart_carrier: 1, monolith_carrier: 1, tectonic_sovereign: 1 },
+      kaleidoscope_ix: { pulse_relay: 1, chrono_skiff: 3, kinetic_striker: 3, prism_weaver: 3, siphon_mote: 1, twin_needle: 1, arc_harrier: 1, relay_beacon: 2, apex: 1, grav_puller: 2, volt_skirmisher: 2, overclock_forge: 1, orbit_shredder: 2, monolith_carrier: 1, vortex_cruiser: 1, singularity_ark: 1 },
+      warden_erebus: { conduit_wisp: 1, aegis_battery: 2, null_beacon: 1, prism_intercept: 3, longshot: 1, phalanx: 3, pulse_medic: 3, bastion_pylon: 2, mag_warden: 2, orbit_shredder: 2, dreadnought: 1, astral_citadel: 1, leviathan: 1 },
+      solaris_monarch: { conduit_wisp: 2, chrono_skiff: 3, arc_harrier: 2, prism_intercept: 3, bastion_breaker: 1, shock_vanguard: 2, apex: 2, volt_skirmisher: 2, orbit_shredder: 2, dreadnought: 1, tectonic_sovereign: 1, leviathan: 1, omega_behemoth: 1 },
+      aegis_valerian: { prism_weaver: 1, siphon_mote: 1, aegis_battery: 3, null_beacon: 2, prism_intercept: 2, longshot: 3, phalanx: 3, pulse_medic: 3, bastion_pylon: 2, grav_puller: 1, mag_warden: 2, rampart_carrier: 1, dreadnought: 1, monolith_carrier: 1 },
+      kronos_engine: { conduit_wisp: 3, pulse_relay: 3, siphon_mote: 3, relay_beacon: 3, pulse_medic: 1, bastion_pylon: 1, grav_puller: 1, mag_warden: 1, overclock_forge: 2, rampart_carrier: 1, dreadnought: 1, monolith_carrier: 1, vortex_cruiser: 1, astral_citadel: 1, leviathan: 1, singularity_ark: 1 },
+      phantom_meridian: { pulse_relay: 3, chrono_skiff: 1, prism_weaver: 3, siphon_mote: 3, aegis_battery: 1, null_beacon: 3, prism_intercept: 1, relay_beacon: 3, longshot: 1, bastion_pylon: 1, grav_puller: 1, mag_warden: 1, overclock_forge: 1, rift_artillery: 2, orbit_shredder: 2, singularity_ark: 1 },
+      lattice_prime: { pulse_relay: 1, prism_weaver: 3, siphon_mote: 2, aegis_battery: 1, null_beacon: 1, relay_beacon: 3, longshot: 1, bastion_pylon: 1, grav_puller: 2, mag_warden: 1, volt_skirmisher: 2, overclock_forge: 1, rift_artillery: 2, orbit_shredder: 1, vortex_cruiser: 1, singularity_ark: 1 },
+      bastion_omega: { conduit_wisp: 3, pulse_relay: 3, prism_intercept: 1, relay_beacon: 1, pulse_medic: 3, bastion_pylon: 2, apex: 1, mag_warden: 1, overclock_forge: 2, orbit_shredder: 1, dreadnought: 1, astral_citadel: 1, leviathan: 1, omega_behemoth: 1, singularity_ark: 1 },
+      hive_sovereign: { conduit_wisp: 2, vanguard: 3, chrono_skiff: 3, kinetic_striker: 3, prism_weaver: 1, twin_needle: 3, arc_harrier: 3, shock_vanguard: 2, apex: 2, volt_skirmisher: 2, siege_sentinel: 1, orbit_shredder: 1, rampart_carrier: 1, dreadnought: 1, monolith_carrier: 1, tectonic_sovereign: 1 },
+      gm_celestia: { conduit_wisp: 1, pulse_relay: 3, vanguard: 1, prism_weaver: 3, siphon_mote: 2, aegis_battery: 1, relay_beacon: 3, longshot: 3, grav_puller: 2, overclock_forge: 1, rift_artillery: 1, monolith_carrier: 1, tectonic_sovereign: 1, vortex_cruiser: 1, omega_behemoth: 1, singularity_ark: 1 },
+      apex_helios: { chrono_skiff: 2, kinetic_striker: 1, arc_harrier: 1, prism_intercept: 3, bastion_breaker: 2, apex: 2, overclock_forge: 2, siege_sentinel: 1, orbit_shredder: 1, dreadnought: 1, tectonic_sovereign: 1, astral_citadel: 1, leviathan: 1, omega_behemoth: 1 },
+      apex_nemesis: { chrono_skiff: 2, prism_weaver: 1, siphon_mote: 3, arc_harrier: 1, null_beacon: 3, prism_intercept: 3, pulse_medic: 1, bastion_breaker: 2, grav_puller: 1, volt_skirmisher: 2, orbit_shredder: 2, vortex_cruiser: 1, omega_behemoth: 1, singularity_ark: 1 },
+      apex_colossus: { conduit_wisp: 3, pulse_relay: 1, phalanx: 3, bastion_pylon: 1, apex: 2, overclock_forge: 2, siege_sentinel: 1, rampart_carrier: 1, dreadnought: 1, tectonic_sovereign: 1, astral_citadel: 1, leviathan: 1, omega_behemoth: 1, singularity_ark: 1 },
+      apex_nyx: { pulse_relay: 3, vanguard: 1, chrono_skiff: 3, kinetic_striker: 3, twin_needle: 2, arc_harrier: 2, null_beacon: 3, shock_vanguard: 1, apex: 2, volt_skirmisher: 1, orbit_shredder: 2, tectonic_sovereign: 1, vortex_cruiser: 1, leviathan: 1, omega_behemoth: 1 },
+      apex_bulwark: { conduit_wisp: 3, pulse_relay: 3, aegis_battery: 3, longshot: 2, phalanx: 1, pulse_medic: 1, bastion_pylon: 2, shock_vanguard: 1, apex: 1, mag_warden: 1, rift_artillery: 1, siege_sentinel: 2, dreadnought: 1, tectonic_sovereign: 1, leviathan: 1, omega_behemoth: 1 },
+      apex_aegis: { conduit_wisp: 2, prism_weaver: 1, siphon_mote: 1, aegis_battery: 1, null_beacon: 3, prism_intercept: 3, relay_beacon: 1, longshot: 1, pulse_medic: 3, rift_artillery: 1, monolith_carrier: 1, vortex_cruiser: 1, astral_citadel: 1, leviathan: 1, omega_behemoth: 1, singularity_ark: 1 },
+      apex_legion: { conduit_wisp: 2, pulse_relay: 2, vanguard: 3, chrono_skiff: 3, kinetic_striker: 1, twin_needle: 1, arc_harrier: 3, bastion_breaker: 1, shock_vanguard: 2, apex: 1, volt_skirmisher: 2, overclock_forge: 2, orbit_shredder: 1, rampart_carrier: 1, monolith_carrier: 1, vortex_cruiser: 1, singularity_ark: 1 },
+      omega_architect: { conduit_wisp: 1, pulse_relay: 1, siphon_mote: 3, relay_beacon: 3, apex: 2, overclock_forge: 2, orbit_shredder: 2, monolith_carrier: 1, tectonic_sovereign: 1, vortex_cruiser: 1, leviathan: 1, omega_behemoth: 1, singularity_ark: 1 }
     };
 
     const AI_ARCHETYPE_LABEL_MAP = {
@@ -5440,18 +5446,24 @@
       };
 
       const craftBlueprintCopy = (bpId, count = 1, bpLookup = null, slotId = PROFILE_ID) => {
-        const qty = Math.max(1, Math.floor(Number(count) || 1));
+        let qty = Math.max(1, Math.floor(Number(count) || 1));
         const prog = getSlotProgression(slotId);
         const bp = resolveBp(prog, bpId, bpLookup);
         if (!bp) return { ok: false, error: 'Blueprint not found.' };
+        if (!prog.collection || typeof prog.collection !== 'object') prog.collection = { ...STARTER_COLLECTION };
+        const cap = getBlueprintCopyCap(bp);
+        const current = Math.max(0, Math.floor(prog.collection[bpId] || 0));
+        if (current >= cap) {
+          return { ok: false, error: `Max ${cap} cop${cap === 1 ? 'y' : 'ies'} allowed for ${bp.shape} blueprints.` };
+        }
+        qty = Math.min(qty, cap - current);
         const unitCost = getCopyCraftCost(bp);
         const totalCost = unitCost * qty;
         if (prog.economy.bankedStars < totalCost) {
           return { ok: false, error: `Need ${totalCost}★ (have ${prog.economy.bankedStars}★).`, needed: totalCost };
         }
         prog.economy.bankedStars -= totalCost;
-        if (!prog.collection || typeof prog.collection !== 'object') prog.collection = { ...STARTER_COLLECTION };
-        prog.collection[bpId] = Math.max(0, Math.floor(prog.collection[bpId] || 0)) + qty;
+        prog.collection[bpId] = current + qty;
         saveSlotProgression(slotId, prog);
         return { ok: true, bpId, qty, cost: totalCost, owned: prog.collection[bpId], bankedStars: prog.economy.bankedStars };
       };
