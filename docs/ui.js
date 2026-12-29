@@ -3816,14 +3816,30 @@
       const sName = (n) => (n || 'Unit').replace(/\s*\([^)]*\)/, '');
       const redCount = countOrbit(p1, 'red');
       const blueCount = countOrbit(p1, 'blue');
+      const orbitCount = p1.orbit.length;
       const curLv = getPilotLevel(p1);
+      const nextLvReq = curLv === 1 ? 3 : (curLv === 2 ? 6 : (curLv === 3 ? 8 : null));
+      const nextLvUnlock = curLv === 1 ? 'Square platforms & Hand Cap 4' : (curLv === 2 ? 'Rectangle flagships & Hand Cap 5' : 'Hand Cap 6');
+      const stonesToNextLv = nextLvReq ? Math.max(0, nextLvReq - orbitCount) : 0;
+      const blockedHighBp = !G.isRookieMatch ? (
+        p1.hand.find(bp => curLv < SHAPE_PILOT_REQ[bp.shape]) ||
+        getEquippedBays(p1).map(b => b.blueprint).find(bp => bp && curLv < SHAPE_PILOT_REQ[bp.shape])
+      ) : null;
       const myPlats = G.platforms.filter(pl => pl.owner === 1);
       const enemyPlats = G.platforms.filter(pl => pl.owner === 2);
+      const oppPassed = !!p2.passed;
       const hasBlueFallback = !p1.cashedBlueThisTurn && blueCount > 0;
-      const wantsMeditate = (p1.regen < 6) || (p1.orbit.length < 8 && blueCount < 2 && p1.energyBank > 0);
+      const wantsMeditate = (p1.regen < 6) || (orbitCount < 8 && blueCount < 2 && p1.energyBank > 0) || (!G.isRookieMatch && !!blockedHighBp && orbitCount < 8 && p1.energyBank > 0);
       // Reserve 1 EP for Orbital Meditation whenever Regen/Orbit needs building and no Blue Orb safety net exists
       const medReserve = (wantsMeditate && !hasBlueFallback) ? 1 : 0;
       const spendableEP = Math.max(0, p1.energyPool - medReserve);
+      const getMultiStrikes = (pl, reserve = 0) => {
+        if (!oppPassed || G.isTutorial || !canUsePlatAction(p1, pl)) return 0;
+        const sc = SHAPE_COST[pl.shape];
+        const byEp = Math.floor(Math.max(0, p1.energyPool - reserve) / sc);
+        const actCap = isHeroRiding(p1, pl) ? 24 : getPlatActionsRemaining(p1, pl);
+        return Math.min(byEp, actCap);
+      };
 
       // 1. Incoming Defense Reaction
       if (G.pendingReaction && G.pendingReaction.defender && G.pendingReaction.defender.id === 1) {
@@ -3927,7 +3943,18 @@
       for (const pl of myPlats) {
         if (!canUsePlatAction(p1, pl)) continue;
         const scost = SHAPE_COST[pl.shape];
-        if (p1.energyPool >= scost && platDist(pl, p2.hero.row, p2.hero.col) <= getEffectiveRange(pl, G) && p2.hp <= Math.max(4, pl.atk)) {
+        if (platDist(pl, p2.hero.row, p2.hero.col) > getEffectiveRange(pl, G)) continue;
+        const allInStrikes = getMultiStrikes(pl, 0);
+        if (oppPassed && allInStrikes >= 2 && p2.hp <= allInStrikes * Math.max(2, pl.atk)) {
+          const btnName = allInStrikes === 2 ? `Multi-Attack ×2 (${sName(pl.name)})` : `All-In ×${allInStrikes} (${sName(pl.name)})`;
+          return {
+            badge: `ROUND ${G.round} • BARRAGE KO!`,
+            title: `Multi-Attack ×${allInStrikes} for the KO!`,
+            goal: `Pip has passed! Tap Pip's Hero (H2, ${p2.hp} HP) → ${btnName} (${allInStrikes * scost} EP) to unleash ${allInStrikes} consecutive strikes!`,
+            why: 'Because Pip already passed this round, you can chain multiple attacks in a single barrage to finish H2 before Cleanup.'
+          };
+        }
+        if (p1.energyPool >= scost && p2.hp <= Math.max(4, pl.atk)) {
           return {
             badge: `ROUND ${G.round} • KNOCKOUT!`,
             title: 'Go for the Knockout!',
@@ -3958,11 +3985,16 @@
 
       if (p1.energyPool === 1 && wantsMeditate) {
         const nextRegen = Math.min(6, (p1.regen || 0) + 1);
+        const lvUpNow = !G.isRookieMatch && stonesToNextLv === 1 && orbitCount < 8 && p1.energyBank > 0;
         return {
-          badge: `ROUND ${G.round} • ECONOMY`,
-          title: p1.cashedBlueThisTurn ? 'Orbital Meditate Now!' : 'Save 1 EP → Orbital Meditate!',
-          goal: `Stop at 1 EP! Tap End Turn ▾ → Orbital Meditate (1 EP) to bank a Blue Orb & build Regen (${p1.regen}→${nextRegen}).`,
-          why: 'Key habit: never burn your last 1 EP without a Blue Orb in Orbit! Orbital Meditation restores +1 Regen and banks a Blue Stone as your 0-EP safety net.',
+          badge: lvUpNow ? `ROUND ${G.round} • LEVEL UP!` : `ROUND ${G.round} • ECONOMY`,
+          title: lvUpNow ? `Orbital Meditate → Pilot Lv ${curLv + 1}!` : (p1.cashedBlueThisTurn ? 'Orbital Meditate Now!' : 'Save 1 EP → Orbital Meditate!'),
+          goal: lvUpNow
+            ? `Tap End Turn ▾ → Orbital Meditate (1 EP) to hit ${nextLvReq}/${nextLvReq} Orbit stones and unlock Pilot Lv ${curLv + 1} (${nextLvUnlock})!`
+            : `Stop at 1 EP! Tap End Turn ▾ → Orbital Meditate (1 EP) to bank a Blue Orb & build Regen (${p1.regen}→${nextRegen}).`,
+          why: lvUpNow
+            ? `Pilot Level rises automatically from total Orbit stones (3 = Lv 2 Squares, 6 = Lv 3 Rectangles, 8 = Lv 4). Adding this Blue Stone to Orbit levels you up right away!`
+            : `Key habit: Orbital Meditation restores +1 Regen and adds a Blue Stone to Orbit — building your 0-EP safety net${!G.isRookieMatch && nextLvReq ? ` and pushing Orbit toward Pilot Lv ${curLv + 1} (${orbitCount}/${nextLvReq})` : ''}.`,
           pulseEndTurn: true
         };
       }
@@ -3980,23 +4012,40 @@
         }).filter(x => x.cost <= p1.energyPool).sort((a, b) => a.cost - b.cost);
         if (redEntries.length > 0) {
           const best = redEntries[0];
+          const lvUpRed = !G.isRookieMatch && stonesToNextLv === 1;
           return {
-            badge: `ROUND ${G.round} • ORBIT ${p1.orbit.length}/8`,
-            title: 'Capture a Red Stone',
-            goal: `Tap the Red Stone at (${best.nr},${best.nc}) → Absorb Stone (${best.cost} EP).`,
-            why: `Red Stones give +2 EP every round, raise your Pilot Level (currently Lv ${curLv}), and 8 Red Stones wins the match.`
+            badge: lvUpRed ? `ROUND ${G.round} • LEVEL UP!` : `ROUND ${G.round} • ORBIT ${orbitCount}/8`,
+            title: lvUpRed ? `Absorb Red Stone → Pilot Lv ${curLv + 1}!` : 'Capture a Red Stone',
+            goal: `Tap the Red Stone at (${best.nr},${best.nc}) → Absorb Stone (${best.cost} EP)${lvUpRed ? ` to reach ${nextLvReq} Orbit stones (Lv ${curLv + 1})` : ''}.`,
+            why: lvUpRed
+              ? `Hitting ${nextLvReq} total Orbit stones immediately promotes you to Pilot Lv ${curLv + 1} (${nextLvUnlock}) — plus each Red Stone grants +2 EP/round!`
+              : `Red Stones give +2 EP/round and add to your Orbit (currently ${orbitCount} stones, Pilot Lv ${curLv}; 3 = Lv 2 Squares, 6 = Lv 3 Rectangles, 8 Red = Ascension win).`
           };
         }
       }
 
-      // 7. Attack an Enemy in Range (respecting 1 EP meditation reserve unless lethal)
+      // 7. Attack an Enemy in Range (prioritize Multi-Attack barrage when opponent has passed)
       for (const pl of myPlats) {
         if (!canUsePlatAction(p1, pl)) continue;
         const scost = SHAPE_COST[pl.shape];
         if (spendableEP < scost) continue;
         const effRange = getEffectiveRange(pl, G);
+        const saveStrikes = getMultiStrikes(pl, medReserve);
+        const maxStrikes = getMultiStrikes(pl, 0);
+        const bestStrikes = saveStrikes >= 2 ? saveStrikes : (medReserve === 0 && maxStrikes >= 2 ? maxStrikes : 0);
         const adjEnemy = enemyPlats.find(ep => platDist(pl, ep.row, ep.col) <= effRange);
         if (adjEnemy) {
+          if (bestStrikes >= 2) {
+            const multiLbl = (saveStrikes >= 2 && saveStrikes < maxStrikes)
+              ? `Multi-Attack ×${saveStrikes} (Save 1 EP)`
+              : (bestStrikes === 2 ? `Multi-Attack ×2 (${sName(pl.name)})` : `All-In ×${bestStrikes} (${sName(pl.name)})`);
+            return {
+              badge: `ROUND ${G.round} • MULTI-ATTACK`,
+              title: `Multi-Attack ×${bestStrikes} on ${sName(adjEnemy.name)}!`,
+              goal: `Pip has passed! Tap ${sName(adjEnemy.name)} (${adjEnemy.hp} HP) → ${multiLbl} (${bestStrikes * scost} EP) to chain ${bestStrikes} strikes.`,
+              why: 'When your opponent has passed for the round, they cannot counter-act—use Multi-Attack to spend spare EP efficiently before Cleanup!'
+            };
+          }
           return {
             badge: `ROUND ${G.round} • COMBAT`,
             title: `Attack ${sName(adjEnemy.name)}`,
@@ -4005,6 +4054,17 @@
           };
         }
         if (platDist(pl, p2.hero.row, p2.hero.col) <= effRange) {
+          if (bestStrikes >= 2) {
+            const multiLbl = (saveStrikes >= 2 && saveStrikes < maxStrikes)
+              ? `Multi-Attack ×${saveStrikes} (Save 1 EP)`
+              : (bestStrikes === 2 ? `Multi-Attack ×2 (${sName(pl.name)})` : `All-In ×${bestStrikes} (${sName(pl.name)})`);
+            return {
+              badge: `ROUND ${G.round} • MULTI-ATTACK`,
+              title: `Multi-Attack ×${bestStrikes} on Pip's Hero!`,
+              goal: `Pip has passed! Tap Pip's Hero (H2, ${p2.hp} HP) → ${multiLbl} (${bestStrikes * scost} EP) for ${bestStrikes} rapid hits!`,
+              why: 'Because Pip already passed this round, you can safely chain multiple strikes against H2 before Cleanup.'
+            };
+          }
           return {
             badge: `ROUND ${G.round} • DIRECT HIT`,
             title: "Strike Pip's Hero!",
@@ -4035,13 +4095,25 @@
       // 9. Mount an Adjacent Friendly Platform if Hero is Unmounted (only with spare EP beyond meditate reserve)
       const ridingAny = myPlats.some(pl => isHeroRiding(p1, pl));
       if (!ridingAny && spendableEP >= 1) {
-        const adjPlat = myPlats.find(pl => platDist(pl, p1.hero.row, p1.hero.col) === 1);
+        const adjPlats = myPlats.filter(pl => platDist(pl, p1.hero.row, p1.hero.col) === 1);
+        const exhaustedAdj = adjPlats.find(pl => !canUsePlatAction(p1, pl));
+        const adjPlat = exhaustedAdj || adjPlats[0];
         if (adjPlat) {
+          const shapeCap = (typeof SHAPE_MAX_ACTIONS !== 'undefined' && SHAPE_MAX_ACTIONS[adjPlat.shape]) || (adjPlat.shape === 'rect' ? 3 : (adjPlat.shape === 'square' ? 2 : 1));
+          const shapeName = adjPlat.shape === 'rect' ? 'Rectangle' : (adjPlat.shape === 'square' ? 'Square' : 'Circle');
+          if (exhaustedAdj) {
+            return {
+              badge: `ROUND ${G.round} • ACTION LIMIT`,
+              title: `Mount ${sName(adjPlat.name)} to Keep Acting!`,
+              goal: `Tap ${sName(adjPlat.name)} → Mount Platform (1 EP) — unpiloted ${shapeName}s only get ${shapeCap} action${shapeCap === 1 ? '' : 's'}/round, and piloting removes that limit!`,
+              why: 'Unpiloted platforms are capped per round (Circle: 1, Square: 2, Rectangle: 3). Riding inside a platform removes its action limit, unlocks Multi-Attack chains, and shields your Hero.'
+            };
+          }
           return {
             badge: `ROUND ${G.round} • PILOT`,
             title: `Pilot ${sName(adjPlat.name)}`,
-            goal: `Tap ${sName(adjPlat.name)} → Mount Platform (1 EP) to ride inside it.`,
-            why: 'Piloting shields your Hero from direct attacks and lets your Hero move safely with the platform.'
+            goal: `Tap ${sName(adjPlat.name)} → Mount Platform (1 EP) to ride inside it and remove its ${shapeCap}-action/round unpiloted limit.`,
+            why: 'Unpiloted units have a per-round action limit (Circle: 1, Square: 2, Rectangle: 3). Piloting removes that limit so you can act as long as you have EP, and shields your Hero from direct attacks.'
           };
         }
       }
@@ -4096,14 +4168,42 @@
         };
       }
 
-      // 14. End Turn / Meditate to Recharge
+      // 14. End Turn / Meditate to Recharge (and explain Pilot Level-Up progress)
       if (p1.energyPool >= 1) {
         const nextRegen = Math.min(6, (p1.regen || 0) + 1);
+        const lvUpNow = !G.isRookieMatch && stonesToNextLv === 1 && orbitCount < 8 && p1.energyBank > 0;
+        const blockedShape = blockedHighBp ? (blockedHighBp.shape === 'rect' ? 'Rectangle' : 'Square') : null;
+        const blockedReqLv = blockedHighBp ? SHAPE_PILOT_REQ[blockedHighBp.shape] : null;
+        const blockedReqStones = blockedReqLv === 3 ? 6 : 3;
+        if (lvUpNow) {
+          return {
+            badge: `ROUND ${G.round} • LEVEL UP!`,
+            title: `Orbital Meditate → Pilot Lv ${curLv + 1}!`,
+            goal: `Tap End Turn ▾ → Orbital Meditate (1 EP) to hit ${nextLvReq}/${nextLvReq} Orbit stones and unlock Pilot Lv ${curLv + 1} (${nextLvUnlock})!`,
+            why: `Pilot Level increases automatically as your Orbit fills (3 stones = Lv 2 Squares, 6 = Lv 3 Rectangles, 8 = Lv 4). Orbital Meditation adds a Blue Stone to Orbit right now!`,
+            pulseEndTurn: true
+          };
+        }
+        if (blockedHighBp && orbitCount < blockedReqStones && p1.energyBank > 0) {
+          const need = blockedReqStones - orbitCount;
+          return {
+            badge: `ROUND ${G.round} • LEVEL UP (${orbitCount}/${blockedReqStones})`,
+            title: `Build Orbit to Unlock ${sName(blockedHighBp.name)}`,
+            goal: `Tap End Turn ▾ → Orbital Meditate (1 EP) to add a Blue Stone to Orbit — you need ${need} more Orbit stone${need === 1 ? '' : 's'} for Pilot Lv ${blockedReqLv} (${blockedShape}s).`,
+            why: `You level up by adding stones to your Orbit via Orbital Meditate or Absorbing Red Stones (3 stones = Lv 2 Squares, 6 = Lv 3 Rectangles, 8 = Lv 4).`,
+            pulseEndTurn: true
+          };
+        }
+        const allUnpilotedSpent = myPlats.length > 0 && !ridingAny && myPlats.every(pl => !canUsePlatAction(p1, pl));
         return {
-          badge: `ROUND ${G.round} • ECONOMY`,
-          title: 'Close Round With Orbital Meditate',
-          goal: `Tap End Turn ▾ → Orbital Meditate (1 EP) to boost Regen (${p1.regen}→${nextRegen}) and bank a Blue Orb for Round ${G.round + 1}.`,
-          why: 'Closing your round with Orbital Meditation instead of draining to 0 EP keeps your Regen high and builds your Blue Orb safety net.',
+          badge: allUnpilotedSpent ? `ROUND ${G.round} • ACTION LIMIT` : `ROUND ${G.round} • ECONOMY`,
+          title: allUnpilotedSpent ? 'Units Spent — Orbital Meditate' : 'Close Round With Orbital Meditate',
+          goal: allUnpilotedSpent
+            ? `Your unpiloted units hit their per-round action limit! Tap End Turn ▾ → Orbital Meditate (1 EP) to refresh for Round ${G.round + 1}.`
+            : `Tap End Turn ▾ → Orbital Meditate (1 EP) to boost Regen (${p1.regen}→${nextRegen}) and bank a Blue Orb for Round ${G.round + 1}.`,
+          why: allUnpilotedSpent
+            ? 'Unpiloted platforms are limited each round (Circle: 1, Square: 2, Rectangle: 3) until Cleanup—mount a platform with your Hero to remove its action limit!'
+            : `Closing your round with Orbital Meditation keeps Regen high, banks a Blue Orb safety net${!G.isRookieMatch && nextLvReq ? `, and advances Orbit toward Pilot Lv ${curLv + 1} (${orbitCount}/${nextLvReq} stones)` : ''}.`,
           pulseEndTurn: true
         };
       }
@@ -4307,7 +4407,7 @@
             hangar_launch: 'Hangar Launch (3 EP): Tap an adjacent friendly Circle or Square with a legal Move or Attack.',
             blitz: m.moved ? 'Blitz (2/2): Tap an enemy target to attack.' : 'Blitz (1/2): Tap a highlighted tile to move (2 EP).',
             mortar: 'Shrapnel Mortar: Tap a tile at distance 2 (3 EP).',
-            pds: 'Defense Swarm: Tap an adjacent enemy target (2 EP).',
+            pds: 'Defense Swarm: Blast ALL adjacent enemies (2 EP).',
             obliteration_beam: 'Obliteration Beam: Tap the enemy Hero in range.',
             absorb_telepa: 'Absorb Stone: Tap a highlighted Red Telepastone.',
             telepathrow_pick_node: 'Telepathrow (1/2): Tap a Red Telepastone on the board.',
@@ -5731,7 +5831,8 @@
                 run: () => { G.actionMode = { type: 'attack', platId: pl.id, splitMode: false }; onCellClick(r, c); }
               });
               const _oppP = G.players[p.id === 1 ? 2 : 1];
-              if (!G.isTutorial && canPlat && _oppP && _oppP.passed) {
+              const _allowTutMultiTile = !!(G.isTutorial && typeof getTutorialStepId === 'function' && getTutorialStepId() === 'exhaust_ep');
+              if ((!G.isTutorial || _allowTutMultiTile) && canPlat && _oppP && _oppP.passed) {
                 const _blueCnt = countOrbit(p, 'blue');
                 const _maxByEp = Math.floor(p.energyPool / scost);
                 const _actCap = isHeroRiding(p, pl) ? 24 : getPlatActionsRemaining(p, pl);
@@ -5760,7 +5861,7 @@
                     run: () => startMultiAttackBarrage(pl.id, r, c, _maxStrikes, false)
                   });
                 }
-                if (_withBlue.strikes >= 2 && _withBlue.strikes > _maxStrikes) {
+                if (!_allowTutMultiTile && _withBlue.strikes >= 2 && _withBlue.strikes > _maxStrikes) {
                   items.push({
                     id: `tile_multi_blue_${pl.id}`,
                     label: `All-In + Blue Orbs ×${_withBlue.strikes}`,
@@ -6454,7 +6555,7 @@
               if (_mMax >= 2) {
                 items.push({ id: 'ma_all', label: `All-In ×${_mMax} Strikes`, wide: true, cost: `${_mMax * _mCost} EP`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, _mMax, false) });
               }
-              if (_mBlue.strikes >= 2 && _mBlue.strikes > _mMax) {
+              if (!(G.isTutorial && typeof getTutorialStepId === 'function' && getTutorialStepId() === 'exhaust_ep') && _mBlue.strikes >= 2 && _mBlue.strikes > _mMax) {
                 items.push({ id: 'ma_blue', label: `All-In + Blue Orbs ×${_mBlue.strikes}`, wide: true, cost: `${p.energyPool} EP + ${_mBlue.bluesUsed} Blue`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, _mBlue.strikes, true) });
               }
               if (_mMax >= 3) {
@@ -6472,7 +6573,7 @@
                     run: () => startMultiAttackBarrage(selPlat.id, t.r, t.c, _mMax, false)
                   });
                 }
-                if (_mBlue.strikes >= 2 && _mBlue.strikes > _mMax) {
+                if (!(G.isTutorial && typeof getTutorialStepId === 'function' && getTutorialStepId() === 'exhaust_ep') && _mBlue.strikes >= 2 && _mBlue.strikes > _mMax) {
                   items.push({
                     id: `ma_tgt_b_${t.r}_${t.c}`,
                     label: `×${_mBlue.strikes} (+Blue) → ${t.label}`,
@@ -6513,7 +6614,8 @@
               { id: 'move_plat', label: isFreeBonus ? 'Move (Launch)' : (moveFree ? 'Move (Slipstream)' : 'Move'), cost: `${moveCost} EP`, dis: !canPlat || p.energyPool < moveCost, reason: moveReason },
               { id: 'atk_plat', label: `Attack ${selPlat.atk}d4`, cost: `${atkCost} EP`, dis: !canPlat || p.energyPool < atkCost, reason }
             ];
-            const _oppPassed = !G.isTutorial && G.players[p.id === 1 ? 2 : 1] && G.players[p.id === 1 ? 2 : 1].passed;
+            const _allowTutMultiPlat = !!(G.isTutorial && typeof getTutorialStepId === 'function' && getTutorialStepId() === 'exhaust_ep');
+        const _oppPassed = (!G.isTutorial || _allowTutMultiPlat) && G.players[p.id === 1 ? 2 : 1] && G.players[p.id === 1 ? 2 : 1].passed;
             if (_oppPassed && canPlat && !isFreeBonus) {
               const _mEp = Math.floor(p.energyPool / scost);
               const _mActCap = isHeroRiding(p, selPlat) ? 24 : getPlatActionsRemaining(p, selPlat);
@@ -7011,8 +7113,14 @@
         G.actionMode = { type: 'obliteration_beam', platId: selPlat.id };
         render();
       } else if (id === 'pds' && selPlat) {
-        G.actionMode = { type: 'pds', platId: selPlat.id };
-        render();
+        if (typeof executeDefenseSwarm === 'function') {
+          if (!executeDefenseSwarm(G.players[G.activePlayer], selPlat)) {
+            if (typeof showToast === 'function') showToast('No adjacent enemies in range for Defense Swarm.', 'info');
+          }
+        } else {
+          G.actionMode = { type: 'pds', platId: selPlat.id };
+          render();
+        }
       } else if (id === 'overcharge_dash' && selPlat) {
         G.actionMode = { type: 'overcharge_dash', platId: selPlat.id };
         render();
@@ -8074,7 +8182,7 @@
         meditate: ['end_turn', 'meditate', 'hero_end_turn', 'orb_med', 'pow_med'],
         level_up: ['node_absorb', 'absorb'],
         // Part 2
-        exhaust_ep: ['atk_plat'],
+        exhaust_ep: ['atk_plat', 'multi_atk', 'ma_all'],
         place_stones_square: ['play_stone', 'summon_dock', 'hero_summon'],
         finish_with_square: ['atk_plat', 'move_plat'],
         // Part 3
@@ -8193,11 +8301,13 @@
     const TUTORIAL_PART2_STEPS = [
       {
         id: 'exhaust_ep',
-        title: 'Attack Until 0 EP',
-        desc: 'Keep pressing your attack! Every attack spends EP until your Energy Pool hits 0.',
+        title: 'Attack Until 0 EP (or Multi-Attack!)',
+        desc: 'The opponent has passed! Spend all your EP attacking the Armored Dummy—either tap Attack one at a time, or use Multi-Attack (All-In) to fire all strikes in one barrage.',
         goal: () => {
           const ep = G && G.players && G.players[1] ? G.players[1].energyPool : 0;
-          return `Tap Vanguard Bolt → Attack the Target Dummy until you hit 0 EP (${ep} EP left).`;
+          return ep >= 2
+            ? `Tap Armored Dummy → All-In ×${ep} (or tap Vanguard Bolt → Multi-Attack / Attack) until you hit 0 EP (${ep} EP left).`
+            : `Tap Vanguard Bolt → Attack the Armored Dummy to spend your last ${ep} EP.`;
         },
         focus: ['#gridBoard'],
         mobileTab: 'board'
@@ -8263,8 +8373,8 @@
       {
         id: 'swarm_defense',
         title: 'Defense Swarm While Surrounded',
-        desc: 'Point-Defense Swarm (2 EP, 0-Action) zaps an adjacent enemy for 1d4 without spending your main platform action.',
-        goal: 'You’re surrounded! Tap Judgement Leviathan → Defense Swarm (2 EP) → tap any adjacent Drone.',
+        desc: 'Point-Defense Swarm (2 EP, 0-Action) blasts ALL adjacent enemies at once for 1d4 each without spending your main platform action.',
+        goal: 'You’re surrounded! Tap Judgement Leviathan → Defense Swarm (2 EP) to blast ALL adjacent Drones at once!',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
@@ -9299,7 +9409,7 @@
         p1.energyPool = 3;
         p1.cashedBlueThisTurn = false;
         p1.hero.row = 3; p1.hero.col = 1;
-        p2.energyPool = 0; p2.hp = 10;
+        p2.energyPool = 0; p2.hp = 10; p2.passed = true;
         G.nodes = {}; G.platforms = [];
         const myPlat = ensureTutorialFriendlyPlatform(true);
         myPlat.row = 3; myPlat.col = 1;
@@ -9307,11 +9417,12 @@
         G.platforms.push({
           id: G.nextPlatId++, owner: 2, dockBayId: 'C1', bpId: 'vanguard',
           name: 'Armored Dummy (Circle)', shape: 'circle', stars: 1,
-          hp: 10, maxHp: 10, move: 1, range: 1, atk: 0, atkBonus: 0, def: 1,
+          hp: 12, maxHp: 12, move: 1, range: 1, atk: 0, atkBonus: 0, def: 1,
           ability: 'Sturdy target dummy for EP practice.', row: 2, col: 1,
           actionsUsedThisRound: 0, usedThisRound: false, retaliatedThisRound: false
         });
       } else if (stepId === 'cash_blue_meditate') {
+        p2.passed = false;
         G.tutorialFlags.cashedBlue = false;
         G.tutorialFlags.meditated = false;
         p1.energyPool = 0;
@@ -9709,12 +9820,19 @@
           ? `<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold uppercase tracking-wider">✓ Act ${partNum} Mastery Recorded (${tutSave.completed.length}/4)</div>`
           : '');
 
+      const _pgState = (window.ProgressionGates && window.ProgressionGates.getState) ? window.ProgressionGates.getState() : null;
+      const _rookieCleared = !!(_pgState && (_pgState.flags.rookieWon || _pgState.step >= 3));
+      const _campaignOpen = !!(window.ProgressionGates && window.ProgressionGates.isUnlocked && window.ProgressionGates.isUnlocked('campaign'));
       const nextMeta = {
-        1: { sub: 'You&rsquo;ve mastered the 5 core basics!', desc: 'Put them to work right now in a fast 10-HP Rookie Match vs. Pip &ldquo;Spark&rdquo; Vance (Circles only, KO victory).', btnLabel: 'Start 10-HP Rookie Match vs. Pip Vance &rarr;', btnCls: 'bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.4)]' },
+        1: _rookieCleared
+          ? { sub: 'You&rsquo;ve mastered the 5 core basics!', desc: 'Next up: EP flow, Orbital Meditation, Pilot Leveling, and deploying Square platforms!', btnLabel: 'Continue to Tutorial Part 2 &rarr;', btnCls: 'bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.4)]' }
+          : { sub: 'You&rsquo;ve mastered the 5 core basics!', desc: 'Put them to work right now in a fast 10-HP Rookie Match vs. Pip &ldquo;Spark&rdquo; Vance (Circles only, KO victory).', btnLabel: 'Start 10-HP Rookie Match vs. Pip Vance &rarr;', btnCls: 'bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.4)]' },
         2: { sub: 'You&rsquo;ve mastered EP flow &amp; Square platforms!', desc: 'Next up: Pilot the Judgement Leviathan, fire Defense Swarm &amp; Obliteration Beam!', btnLabel: 'Continue to Tutorial Part 3 &rarr;', btnCls: 'bg-rose-500 hover:bg-rose-400 text-white shadow-[0_0_24px_rgba(244,63,94,0.4)]' },
         3: { sub: 'You&rsquo;ve mastered the Judgement Leviathan!', desc: 'Next up: Contested Duels, Push/Pull/Hold stances, Telepacatch &amp; Telepathrow!', btnLabel: 'Continue to Tutorial Part 4 &rarr;', btnCls: 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white shadow-[0_0_24px_rgba(217,70,239,0.4)]' },
-        4: { sub: 'All 4 Tutorials Complete!', desc: 'Put everything together in a Guided Playthrough with live turn-by-turn coaching!', btnLabel: 'Start Guided Playthrough &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }
-      }[partNum] || { sub: 'You&rsquo;re ready to play!', desc: 'Drop the enemy Hero to 0 HP or collect 8 Red Stones to win.', btnLabel: 'Start Guided Playthrough &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' };
+        4: _campaignOpen
+          ? { sub: 'All 4 Academy Acts Complete!', desc: 'You&rsquo;re fully trained on Circles, Squares, Leviathans, and Contested Telepaduels. Jump into the Campaign Circuit!', btnLabel: 'Enter Campaign Circuit &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }
+          : { sub: 'All 4 Academy Acts Complete!', desc: 'Win 1 Practice Match vs. Easy AI to unlock the 8-Rank Campaign Circuit and full 20-HP competitive play!', btnLabel: 'Start Practice Match vs. Easy AI &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }
+      }[partNum] || { sub: 'You&rsquo;re ready to play!', desc: 'Drop the enemy Hero to 0 HP or collect 8 Red Stones to win.', btnLabel: 'Start Practice Match vs. Easy AI &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' };
 
       showModal(`
         <div class="flex-1 flex flex-col items-center justify-center text-center gap-6 sm:gap-8 max-w-lg mx-auto px-4">
@@ -9758,9 +9876,14 @@
       const _tdNext = document.getElementById('tutNextStageBtn');
       if (_tdNext) _tdNext.onclick = () => exitTo(() => {
         SFX.play('click');
-        if (partNum === 1) startRookieMatch();
+        if (partNum === 1 && !_rookieCleared) startRookieMatch();
         else if (partNum < 4) startTutorial(partNum + 1);
-        else startGuidedMatch();
+        else if (_campaignOpen) showStartMenu('campaign');
+        else {
+          const sm = document.getElementById('startMenuOverlay');
+          if (sm) sm.classList.add('hidden');
+          initGame(true, 'easy');
+        }
       });
       const _tdPlay = document.getElementById('tutDonePlayBtn');
       if (_tdPlay) _tdPlay.onclick = () => exitTo(() => {
@@ -11116,10 +11239,11 @@
         rookie_match: 2,
         practice: 3,
         tutorial_act1: 3,
+        tutorial_advanced: 3,
+        field_manual: 3,
         campaign: 4,
         continue: 4,
         full_hud: 4,
-        tutorial_advanced: 5,
         pvp: 5,
         vault: 6,
         deck: 7,
@@ -11156,20 +11280,20 @@
             { title: 'Knockout Victory', text: 'Drop Pip Vance to 0 HP to unlock the Academy and Practice Skirmishes.' }
           ],
           ctaLabel: 'Start Rookie Match vs. Pip &rarr;', ctaFeature: 'rookie_match',
-          nextTitle: 'Academy Act I & Practice vs. AI',
+          nextTitle: 'Full Academy (Acts I–IV), Field Manual & Practice',
           nextReq: 'Defeat Pip Vance in the 10-HP Rookie Match'
         },
         3: {
           step: 3, badge: 'Gate 3 of 12 Unlocked', icon: '🎓', tone: 'cyan',
-          title: 'Academy Act I & Practice Arena',
+          title: 'Full Academy (Acts I–IV) & Practice Arena',
           unlockedBy: 'Pip Vance defeated in the Rookie Match!',
-          subtitle: 'Two core training pillars are now open on your Command Hub.',
+          subtitle: 'All 4 interactive Academy Acts, the Field Manual, and Practice vs. AI are now open.',
           bullets: [
-            { title: 'Academy Act I: Fundamentals', text: 'Master Hero movement, Platform mounting, Attack/Defend reactions, Meditation, and Pilot Leveling.' },
-            { title: 'Practice vs. AI (Easy)', text: 'Play full skirmishes at your own pace to lock in turn tempo and EP economy.' },
-            { title: 'Road to the Circuit', text: 'Clear Academy Act I AND win 1 Practice match to unlock the 8-Rank Campaign and full 20-HP rules.' }
+            { title: 'Complete Academy (Acts I–IV)', text: 'Learn Fundamentals, Pilot Leveling & Squares, Leviathan Warframes, and Contested Telepaduels at your own pace.' },
+            { title: 'Field Manual & Practice vs. AI', text: 'Check combat rules anytime and test full 20-HP skirmishes against Easy AI.' },
+            { title: 'Road to the Circuit', text: 'Clear Academy Act I AND win 1 Practice match to unlock the 8-Rank Campaign.' }
           ],
-          ctaLabel: 'Open Academy Act I &rarr;', ctaFeature: 'tutorial_act1',
+          ctaLabel: 'Open Academy (Acts I–IV) &rarr;', ctaFeature: 'tutorial_act1',
           nextTitle: 'Campaign Rank 1 & Full 20-HP Rules',
           nextReq: 'Clear Academy Act I and win 1 Practice match'
         },
@@ -11184,20 +11308,20 @@
             { title: 'Resume Match & Telemetry', text: 'Mid-match saves and your live Campaign Rank tracker are now active on the Command Hub.' }
           ],
           ctaLabel: 'Enter Campaign: Rank 1 &rarr;', ctaFeature: 'campaign',
-          nextTitle: 'Academy Acts II–IV, Field Manual & 2P Local',
+          nextTitle: '2P Local (Pass & Play)',
           nextReq: 'Clear Campaign Rank 1 (Defeat Gatekeeper)'
         },
         5: {
           step: 5, badge: 'Gate 5 of 12 Unlocked', icon: '👥', tone: 'fuchsia',
-          title: 'Advanced Academy, Field Manual & 2P Local',
+          title: '2P Local (Pass & Play) Unlocked',
           unlockedBy: 'Campaign Rank 1 (Initiate) conquered!',
-          subtitle: 'Deepen your tactical mastery and challenge friends head-to-head on one screen.',
+          subtitle: 'Challenge a friend head-to-head on the same screen with built-in turn privacy.',
           bullets: [
-            { title: 'Academy Acts II–IV', text: 'Unlock Economy Rescue, Square & Leviathan Warframes, and Contested Telepaduel Stances.' },
-            { title: 'Complete Field Manual', text: 'Inspect full combat formulas, status keywords, and Blueprint rules anytime.' },
-            { title: '2P Local (Pass & Play)', text: 'Duel a human rival on the same device with built-in turn privacy screens.' }
+            { title: '2P Local Pass & Play', text: 'Duel a human rival on one device with privacy handoff screens between turns.' },
+            { title: 'Full 20-HP & Ascension Rules', text: 'Battle using every Circle, Square, Rectangle, and Contested Telepaduel stance.' },
+            { title: 'Next Up: Star Vault', text: 'Clear Campaign Rank 2 (Adept) to unlock the Star Vault and Expansion Arsenals.' }
           ],
-          ctaLabel: 'Explore Advanced Academy &rarr;', ctaFeature: 'tutorial_advanced',
+          ctaLabel: 'Start 2P Local Match &rarr;', ctaFeature: 'pvp',
           nextTitle: 'The Star Vault (Expansion Arsenals)',
           nextReq: 'Clear Campaign Rank 2 (Adept)'
         },
@@ -11539,6 +11663,12 @@
           if (featureKey === 'tutorial_act1' || featureKey === 'tutorial_advanced') { setStartMenuView('tutorial'); return; }
           if (featureKey === 'practice') { setStartMenuView('practice'); return; }
           if (featureKey === 'campaign') { setStartMenuView('campaign'); return; }
+          if (featureKey === 'pvp') {
+            document.getElementById('startMenuOverlay')?.classList.add('hidden');
+            document.getElementById('quitOverlay')?.classList.add('hidden');
+            initGame(false, 'easy');
+            return;
+          }
           if (featureKey === 'tournament') { setStartMenuView('tournament'); return; }
           if (featureKey === 'spectator') { setStartMenuView('spectator'); return; }
           if (featureKey === 'vault') { if (typeof window.tdOpenLabToTab === 'function') window.tdOpenLabToTab('vault'); return; }
@@ -11780,7 +11910,7 @@
                 </div>
                 <div class="min-w-0">
                   <div class="font-extrabold text-base text-emerald-200 tracking-tight">10-HP Rookie Match vs. Pip Vance</div>
-                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Circles only, live coached turns. Defeat Pip to unlock Academy Act I &amp; Practice!</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Circles only, live coached turns. Defeat Pip to unlock the Full Academy (Acts I–IV) &amp; Practice!</div>
                 </div>
                 <div class="td-starter-cta text-emerald-300">Start Rookie Match &rsaquo;</div>
               </button>
@@ -11889,7 +12019,7 @@
           pilotRibbon.classList.toggle('hidden', !(showRibCamp || showRibVault || showRibArsenal || showRibDeck));
         }
 
-        // Academy Sub-Menu gating: hide Acts II-IV & Field Manual until Gate 5
+        // Academy Sub-Menu gating: unlock Acts II-IV & Field Manual at Gate 3 alongside Act I
         ['menuTutorialPart2Btn', 'menuTutorialPart3Btn', 'menuTutorialPart4Btn', 'menuFieldManualBtn'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.classList.toggle('hidden', !isUnl('tutorial_advanced'));
@@ -15336,7 +15466,7 @@
         { id: 'reactive_plating', bpMap: 'dreadnought', req: 'Tournament T3', name: 'Reactive Plating', mod: 2, apex: false, cat: 'defense', desc: 'Reaction (1–3 EP): Roll 3d4 DEF per EP spent (max 9d4).' },
         { id: 'kinetic_siphon', bpMap: 'tectonic_sovereign', req: 'Tournament T3', name: 'Kinetic Siphon', mod: 2, apex: false, cat: 'mobility', desc: 'Active (2 EP): Pull unprotected Red Telepastone within dist 2.' },
         { id: 'obliteration_beam', bpMap: 'leviathan', req: 'Gauntlet Orion', name: 'Obliteration Beam', mod: 2, apex: true, cat: 'apex', flag: 'pierce', desc: 'Active (3 EP, 1/Rd): 8d4 attack bypassing shields.' },
-        { id: 'point_defense', bpMap: 'leviathan', req: 'Gauntlet Erebus', name: 'Point-Defense Swarm', mod: 2, apex: true, cat: 'apex', desc: 'Active (2 EP): 1d4 vs adjacent enemy (3–4 = 1 dmg).' },
+        { id: 'point_defense', bpMap: 'leviathan', req: 'Gauntlet Erebus', name: 'Point-Defense Swarm', mod: 2, apex: true, cat: 'apex', desc: 'Active (2 EP): 1d4 vs ALL adjacent enemies (3–4 = 1 dmg each).' },
         { id: 'retaliatory_judgement', bpMap: 'leviathan', req: 'Gauntlet Celestia', name: 'Retaliatory Judgement', mod: 3, apex: true, cat: 'apex', desc: 'Auto-Reaction (4 EP): 8d4 at any enemy moving adjacent.' },
         // Batch 1 Atomic Abilities (Normal Campaign Unlocks)
         { id: 'ley_anchor', bpMap: 'conduit_wisp', req: 'Unlock Conduit Wisp', name: 'Ley Anchor', mod: 0, apex: false, cat: 'mobility', desc: 'Friendly units summoned adjacent cost 1 less EP (min 1).' },

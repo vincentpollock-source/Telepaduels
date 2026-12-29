@@ -24,7 +24,7 @@
       { id: 'siege_sentinel', name: 'Siege Sentinel (Square)', stars: 6, shape: 'square', hp: 6, move: 2, range: 2, atk: 5, atkBonus: 0, def: 4, explosive: true, abilityIds: ['explosive', 'shrapnel_mortar'], ability: 'Explosive (Passive): Attack rolls of 4 deal 2 damage. | Shrapnel Mortar (3 EP, 1 Turn, No Plat Action): Target a tile at distance 2; on 3–4 (1d4), deals 1 splash damage to enemy units and unmounted Heroes within 1 space.' },
       { id: 'dreadnought', name: 'Dreadnought Bastion (Rectangle)', stars: 6, shape: 'rect', hp: 6, move: 2, range: 3, atk: 6, atkBonus: 0, def: 6, armor: 1, abilityIds: ['heavy_plating', 'reactive_plating'], ability: 'Heavy Plating (Passive): Reduces all incoming damage to this platform by 1 (min 0). | Reactive Plating (1–3 EP, Replaces Defend): Spend up to 3 EP when attacked to roll 3d4 DEF per EP spent (max 9d4).' },
       { id: 'tectonic_sovereign', name: 'Tectonic Sovereign (Rectangle)', stars: 7, shape: 'rect', hp: 7, move: 2, range: 3, atk: 7, atkBonus: 0, def: 7, phase: true, abilityIds: ['spatial_phase', 'kinetic_siphon'], ability: 'Spatial Phase (Passive): Can pass through enemy units when moving. | Kinetic Siphon (2 EP, 1 Turn, No Plat Action): Pull an unprotected Red Telepastone within distance 2 directly into your Orbit.' },
-      { id: 'leviathan', name: 'Judgement Leviathan (Rectangle)', stars: 8, shape: 'rect', hp: 8, move: 2, range: 3, atk: 8, atkBonus: 0, def: 8, pierce: true, abilityIds: ['obliteration_beam', 'point_defense', 'retaliatory_judgement'], ability: 'Obliteration Beam (3 EP, 1 Action, 1/Round): Attack enemy Hero directly (8d4), bypassing platform shields. | Point-Defense Swarm (2 EP, 1 Turn, No Plat Action): Roll 1d4 vs. an adjacent enemy (3–4 = 1 dmg). | Retaliatory Judgement (4 EP, Auto-Reaction, 1/Round): Fires 8d4 at any enemy that moves adjacent.' },
+      { id: 'leviathan', name: 'Judgement Leviathan (Rectangle)', stars: 8, shape: 'rect', hp: 8, move: 2, range: 3, atk: 8, atkBonus: 0, def: 8, pierce: true, abilityIds: ['obliteration_beam', 'point_defense', 'retaliatory_judgement'], ability: 'Obliteration Beam (3 EP, 1 Action, 1/Round): Attack enemy Hero directly (8d4), bypassing platform shields. | Point-Defense Swarm (2 EP, 1 Turn, No Plat Action): Roll 1d4 vs. ALL adjacent enemies (3–4 = 1 dmg each). | Retaliatory Judgement (4 EP, Auto-Reaction, 1/Round): Fires 8d4 at any enemy that moves adjacent.' },
       // --- BATCH 1: NORMAL CAMPAIGN UNLOCKS (8 Cards) ---
       { id: 'conduit_wisp', name: 'Conduit Wisp (Circle)', stars: 1, shape: 'circle', hp: 1, move: 1, range: 1, atk: 1, atkBonus: 0, def: 1, batch: 1, abilityIds: ['ley_anchor'], ability: 'Ley Anchor (Passive): Friendly units summoned adjacent to this platform cost 1 less EP (min 1).' },
       { id: 'prism_weaver', name: 'Prism Weaver (Circle)', stars: 2, shape: 'circle', hp: 2, move: 1, range: 2, atk: 2, atkBonus: 0, def: 1, batch: 1, abilityIds: ['refracted_lance'], ability: 'Refracted Lance (Passive): Deals +1 bonus damage if the target is adjacent to any Telepastone node.' },
@@ -1744,6 +1744,62 @@
     }
 
     // Board & Node Click Handling
+    function executeDefenseSwarm(p, pl) {
+      if (!G || !p || !pl || pl.disabledThisRound || p.energyPool < 2) return false;
+      const opp = G.players[p.id === 1 ? 2 : 1];
+      const adjPlats = G.platforms.filter(ep => ep.owner !== p.id && platDist(pl, ep.row, ep.col) <= 1);
+      const targets = adjPlats.map(ep => ({ kind: 'plat', plat: ep, r: ep.row, c: ep.col, name: ep.name }));
+      if (opp && opp.hero && platDist(pl, opp.hero.row, opp.hero.col) <= 1) {
+        const oppRiding = adjPlats.some(ep => isHeroRiding(opp, ep)) || G.platforms.some(ep => ep.owner === opp.id && isHeroRiding(opp, ep));
+        if (!oppRiding) {
+          targets.push({ kind: 'hero', hero: opp, r: opp.hero.row, c: opp.hero.col, name: opp.name || 'Enemy Hero' });
+        }
+      }
+      if (targets.length === 0) return false;
+      spendEP(p, 2);
+      G.actionMode = null;
+      G.selectedBoardItem = null;
+      G.radialSubmenu = null;
+      if (G.isTutorial && p.id === 1 && G.tutorialFlags) G.tutorialFlags.pdsUsed = true;
+      let totalHits = 0;
+      let totalDmg = 0;
+      const rollParts = [];
+      for (const tgt of targets) {
+        const roll = d(4);
+        const dmg = roll >= 3 ? 1 : 0;
+        if (typeof setLastActionHighlight === 'function') {
+          setLastActionHighlight('attack', { r: pl.row, c: pl.col }, { r: tgt.r, c: tgt.c }, p.id);
+        }
+        if (typeof CombatFX !== 'undefined' && CombatFX.playPds) CombatFX.playPds(p.id, pl, tgt.r, tgt.c);
+        if (dmg > 0) {
+          totalHits++;
+          if (typeof CombatFX !== 'undefined' && CombatFX.playHitImpact) CombatFX.playHitImpact(tgt.r, tgt.c, p.id, false);
+        }
+        let applied = dmg;
+        if (dmg > 0 && tgt.kind === 'plat') {
+          applied = Math.max(0, dmg - (tgt.plat.armor || 0));
+          const minHp = typeof hasTetherWallProtection === 'function' && hasTetherWallProtection(tgt.plat, G) ? 1 : 0;
+          tgt.plat.hp = Math.max(minHp, tgt.plat.hp - applied);
+          if (G.stats && applied > 0) G.stats.dmgToPlat[p.id] = (G.stats.dmgToPlat[p.id] || 0) + applied;
+          if (tgt.plat.hp <= 0) destroyPlatform(tgt.plat, p, G.players[tgt.plat.owner]);
+        } else if (dmg > 0 && tgt.kind === 'hero') {
+          tgt.hero.hp = Math.max(0, tgt.hero.hp - dmg);
+        }
+        totalDmg += applied;
+        if (typeof spawnCombatFloat === 'function') {
+          spawnCombatFloat(tgt.r, tgt.c, applied > 0 ? `-${applied}` : (dmg > 0 ? 'ARMOR' : 'MISS'), applied > 0 ? 'dmg' : 'blk');
+        }
+        if (typeof spawnD4RollChip === 'function') spawnD4RollChip(tgt.r, tgt.c, [roll], 'atk', 'PDS');
+        rollParts.push(`${tgt.name.replace(/\s*\([^)]*\)/, '')}: d4=${roll}${applied > 0 ? ` (-${applied})` : ''}`);
+      }
+      if (typeof SFX !== 'undefined' && SFX.play) SFX.play(totalHits > 0 ? 'hit' : 'miss');
+      if (typeof addLog === 'function') {
+        addLog(`Point-Defense Swarm blasts ALL ${targets.length} adjacent target${targets.length === 1 ? '' : 's'} (${rollParts.join(', ')}) — ${totalDmg} total dmg!`, 'text-rose-300');
+      }
+      endActionTurn();
+      return true;
+    }
+
     function onCellClick(r, c, allowAI = false) {
       const _mbLock = (typeof document !== 'undefined') && document.getElementById('modalBackdrop')?.dataset?.reactionLock === '1';
       if (G.winner || UIState.fxPaused || UIState.introPaused || G.passDevicePending || (!allowAI && _mbLock && !G.pendingReaction)) return;
@@ -2217,30 +2273,7 @@
         const targetPlat = platformAt(r, c);
         const targetHero = heroAt(r, c);
         if ((!targetPlat || targetPlat.owner === p.id) && (!targetHero || targetHero.id === p.id)) return;
-        spendEP(p, 2);
-        if (G.isTutorial && p.id === 1 && G.tutorialFlags) G.tutorialFlags.pdsUsed = true;
-        const roll = d(4);
-        const dmg = roll >= 3 ? 1 : 0;
-        if (typeof setLastActionHighlight === 'function') {
-          setLastActionHighlight('attack', { r: pl.row, c: pl.col }, { r, c }, p.id);
-        }
-        CombatFX.playPds(p.id, pl, r, c);
-        if (dmg > 0) CombatFX.playHitImpact(r, c, p.id, false);
-        SFX.play(dmg > 0 ? 'hit' : 'miss');
-        spawnCombatFloat(r, c, dmg > 0 ? `-${dmg}` : 'MISS', dmg > 0 ? 'dmg' : 'blk');
-        spawnD4RollChip(r, c, [roll], 'atk', 'PDS');
-        addLog(`Point-Defense Swarm (d4=${roll}) deals ${dmg} dmg!`, 'text-rose-300');
-        if (dmg > 0) {
-          if (targetPlat) {
-            const pdmg = Math.max(0, dmg - (targetPlat.armor || 0));
-            targetPlat.hp -= pdmg;
-            if (G.stats && pdmg > 0 && p) G.stats.dmgToPlat[p.id] = (G.stats.dmgToPlat[p.id] || 0) + pdmg;
-            if (targetPlat.hp <= 0) destroyPlatform(targetPlat, p, G.players[targetPlat.owner]);
-          } else if (targetHero) {
-            targetHero.hp = Math.max(0, targetHero.hp - dmg);
-          }
-        }
-        endActionTurn();
+        executeDefenseSwarm(p, pl);
       } else if (mode.type === 'telepathrow_target') {
         const targetPlat = platformAt(r, c);
         const targetHero = heroAt(r, c);
