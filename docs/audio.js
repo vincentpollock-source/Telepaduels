@@ -1699,10 +1699,83 @@
           });
         });
       },
+      playTelepacatchField(profile = null) {
+        if (EngineBridge.headless || !this.enabled) return;
+        const catchNorm = Math.min(1.45, Math.max(0.24, Number(profile && profile.catchNorm) || 0.5));
+        const durSec = Math.min(0.52, Math.max(0.22, ((Number(profile && profile.brakeAddMs) || 260) / 1000) * 0.95));
+        this.runWhenReady(() => {
+          const now = this.ctx.currentTime + 0.01;
+          const out = this.getTelepaOut();
+          const space = this.getSpaceOut();
+
+          // Resonant psychic field hum + velocity-braking filter sweep
+          const hum = this.ctx.createOscillator();
+          const sub = this.ctx.createOscillator();
+          const bp = this.ctx.createBiquadFilter();
+          const g = this.ctx.createGain();
+          hum.type = 'sawtooth';
+          sub.type = 'sine';
+          const startFreq = 420 + catchNorm * 340;
+          const endFreq = 145 + catchNorm * 65;
+          hum.frequency.setValueAtTime(startFreq, now);
+          hum.frequency.exponentialRampToValueAtTime(endFreq, now + durSec);
+          sub.frequency.setValueAtTime(110 + catchNorm * 45, now);
+          sub.frequency.exponentialRampToValueAtTime(62, now + durSec);
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(1350 + catchNorm * 900, now);
+          bp.frequency.exponentialRampToValueAtTime(340 + catchNorm * 140, now + durSec);
+          bp.Q.setValueAtTime(3.2, now);
+          const peak = Math.min(0.18, 0.075 + catchNorm * 0.065);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(peak, now + 0.035);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + durSec + 0.04);
+          hum.connect(bp); sub.connect(bp); bp.connect(g); g.connect(out);
+          if (space) g.connect(space);
+          this.cleanupOnEnd(hum, [hum, sub, bp, g]);
+          hum.start(now); sub.start(now);
+          hum.stop(now + durSec + 0.06); sub.stop(now + durSec + 0.06);
+
+          // Tangential friction hiss as the stone drags through the braking field
+          this.playNoise(now, durSec * 0.9, 1900 + catchNorm * 800, 2.2, Math.min(0.12, 0.045 + catchNorm * 0.045), out);
+        });
+      },
+      playTelepacatchFieldBreak(profile = null) {
+        if (EngineBridge.headless || !this.enabled) return;
+        const catchNorm = Math.min(1.45, Math.max(0.24, Number(profile && profile.catchNorm) || 0.5));
+        this.runWhenReady(() => {
+          const now = this.ctx.currentTime + 0.008;
+          const out = this.getTelepaOut();
+          const space = this.getSpaceOut();
+
+          // Crystalline psychic-field fracture chimes + power-down drop
+          [0, 3, 6].forEach((deg, idx) => {
+            const t = now + idx * 0.022;
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'triangle';
+            const f0 = this.getKeyFreq(deg, 3) * (1.0 + catchNorm * 0.08);
+            o.frequency.setValueAtTime(f0, t);
+            o.frequency.exponentialRampToValueAtTime(f0 * 0.52, t + 0.16);
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.linearRampToValueAtTime(Math.min(0.11, 0.05 + catchNorm * 0.035), t + 0.006);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + 0.18);
+            o.connect(g); g.connect(out);
+            if (space) g.connect(space);
+            this.cleanupOnEnd(o, [o, g]);
+            o.start(t); o.stop(t + 0.2);
+          });
+          this.playNoise(now, 0.16, 3600, 3.0, Math.min(0.11, 0.05 + catchNorm * 0.04), out);
+        });
+      },
       playKineticCatch(profile = null) {
         if (EngineBridge.headless || !this.enabled) return;
-        const isHigh = !!(profile && (profile.isRocket || profile.tier === 'medium'));
-        const isRocket = !!(profile && profile.isRocket);
+        const isCatchActive = !!(profile && profile.catchActive);
+        const eqNorm = isCatchActive
+          ? Math.min(1.5, Math.max(0.22, Number(profile.equationNorm) || 0.5))
+          : 0.45;
+        const isHigh = !!(profile && (profile.isRocket || profile.tier === 'medium' || isCatchActive));
+        const isRocket = !!(profile && (profile.isRocket || (isCatchActive && eqNorm >= 0.72)));
+        const isCataclysmic = !!(isCatchActive && eqNorm >= 1.1);
         if (!isHigh) {
           this.play('red_absorb');
           return;
@@ -1712,53 +1785,54 @@
           const out = this.getTelepaOut();
           const space = this.getSpaceOut();
 
-          // 1. Kinetic arrest thump + tangential spark braking hiss
+          // 1. Kinetic arrest thump + tangential spark braking hiss (scaled with equation force)
           const thump = this.ctx.createOscillator();
           const tg = this.ctx.createGain();
           thump.type = 'sine';
-          thump.frequency.setValueAtTime(isRocket ? 150 : 120, now);
-          thump.frequency.exponentialRampToValueAtTime(44, now + 0.18);
+          thump.frequency.setValueAtTime((isCataclysmic ? 175 : (isRocket ? 150 : 118)) + eqNorm * 18, now);
+          thump.frequency.exponentialRampToValueAtTime(isCataclysmic ? 34 : 44, now + (isCataclysmic ? 0.24 : 0.18));
           tg.gain.setValueAtTime(0.0008, now);
-          tg.gain.linearRampToValueAtTime(isRocket ? 0.22 : 0.15, now + 0.006);
-          tg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          tg.gain.linearRampToValueAtTime(Math.min(0.28, (isRocket ? 0.18 : 0.12) + eqNorm * 0.07), now + 0.006);
+          tg.gain.exponentialRampToValueAtTime(0.001, now + (isCataclysmic ? 0.28 : 0.22));
           thump.connect(tg); tg.connect(out);
           this.cleanupOnEnd(thump, [thump, tg]);
-          thump.start(now); thump.stop(now + 0.24);
-          this.playNoise(now, isRocket ? 0.34 : 0.22, 2400, 1.8, isRocket ? 0.15 : 0.10, out);
+          thump.start(now); thump.stop(now + (isCataclysmic ? 0.30 : 0.24));
+          this.playNoise(now, isCataclysmic ? 0.40 : (isRocket ? 0.32 : 0.22), 2100 + eqNorm * 500, 1.8, Math.min(0.18, 0.08 + eqNorm * 0.06), out);
 
           // 2. Decelerating magneto-vortex braking turbine sweep (matches catch swirl deceleration!)
           const brk = this.ctx.createOscillator();
           const bp = this.ctx.createBiquadFilter();
           const bg = this.ctx.createGain();
           brk.type = 'sawtooth';
-          brk.frequency.setValueAtTime(isRocket ? 1550 : 980, now);
-          brk.frequency.exponentialRampToValueAtTime(220, now + 0.42);
+          brk.frequency.setValueAtTime(860 + eqNorm * 680, now);
+          brk.frequency.exponentialRampToValueAtTime(200, now + 0.42);
           bp.type = 'bandpass';
-          bp.frequency.setValueAtTime(2100, now);
-          bp.frequency.exponentialRampToValueAtTime(420, now + 0.42);
+          bp.frequency.setValueAtTime(1650 + eqNorm * 700, now);
+          bp.frequency.exponentialRampToValueAtTime(400, now + 0.42);
           bp.Q.setValueAtTime(2.6, now);
           bg.gain.setValueAtTime(0.002, now);
-          bg.gain.linearRampToValueAtTime(isRocket ? 0.15 : 0.10, now + 0.03);
-          bg.gain.exponentialRampToValueAtTime(0.0008, now + 0.44);
+          bg.gain.linearRampToValueAtTime(Math.min(0.18, 0.085 + eqNorm * 0.065), now + 0.03);
+          bg.gain.exponentialRampToValueAtTime(0.0008, now + 0.46);
           brk.connect(bp); bp.connect(bg); bg.connect(out);
           if (space) bg.connect(space);
           this.cleanupOnEnd(brk, [brk, bp, bg]);
-          brk.start(now); brk.stop(now + 0.46);
+          brk.start(now); brk.stop(now + 0.48);
 
-          // 3. Orbit lock-in harmonic chime once momentum is captured
-          [0, 4, 7].forEach((deg, i) => {
-            const t = now + 0.22 + i * 0.055;
+          // 3. Orbit lock-in harmonic chime once momentum is captured (richer chord at high equation force)
+          const notes = isCataclysmic ? [0, 4, 7, 11, 14] : (isRocket ? [0, 4, 7, 11] : [0, 4, 7]);
+          notes.forEach((deg, i) => {
+            const t = now + 0.21 + i * 0.05;
             const o = this.ctx.createOscillator();
             const g = this.ctx.createGain();
-            o.type = i === 2 ? 'triangle' : 'sine';
+            o.type = i >= 2 ? 'triangle' : 'sine';
             o.frequency.setValueAtTime(this.getKeyFreq(deg, 2), t);
             g.gain.setValueAtTime(0.001, t);
-            g.gain.linearRampToValueAtTime(0.095, t + 0.015);
-            g.gain.exponentialRampToValueAtTime(0.0008, t + 0.32);
+            g.gain.linearRampToValueAtTime(Math.min(0.125, 0.075 + eqNorm * 0.032), t + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + (isCataclysmic ? 0.42 : 0.32));
             o.connect(g); g.connect(out);
             if (space) g.connect(space);
             this.cleanupOnEnd(o, [o, g]);
-            o.start(t); o.stop(t + 0.34);
+            o.start(t); o.stop(t + (isCataclysmic ? 0.44 : 0.34));
           });
         });
       },

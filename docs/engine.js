@@ -3709,7 +3709,21 @@
           ? CombatFX.nodeXY(opts.srcNode.nr, opts.srcNode.nc)
           : CombatFX.cellXY(attacker.hero.row, attacker.hero.col);
         const tpEndXY = CombatFX.cellXY(tr, tc);
-        const fxOpts = { fromOrbit, sourceMode: 'telepathrow', force, payload, totalForce: force, dmg: netDmg };
+        const catchHeroXY = (defender && defender.hero) ? CombatFX.cellXY(defender.hero.row, defender.hero.col) : null;
+        const fxOpts = {
+          fromOrbit,
+          sourceMode: 'telepathrow',
+          force,
+          payload,
+          totalForce: force,
+          dmg: netDmg,
+          catchAttempted: !!(attemptedCatch && (catchForceEP > 0 || caughtZeroPayload)),
+          catchForceEP,
+          catchTotal,
+          catchCompleted: !!(caughtZeroPayload || caughtWithDice),
+          catchHeroXY,
+          catchOwnerId: defender ? defender.id : 1
+        };
         const runTelepathrowImpact = () => {
         if (caughtZeroPayload || caughtWithDice) {
           const distNote = distPaid > 0 ? ` [paid ${distPaid} dist EP]` : '';
@@ -4160,7 +4174,16 @@
             if (typeof CombatFX !== 'undefined' && CombatFX.stopDuelFX) CombatFX.stopDuelFX(false);
             const startXY = CombatFX.nodeXY(nr, nc);
             const targetXY = CombatFX.cellXY(target.hero.row, target.hero.col);
-            const launchFxOpts = { ...duelFxOpts, dmg };
+            const launchFxOpts = {
+              ...duelFxOpts,
+              dmg,
+              catchAttempted: cEP > 0 || dmg === 0,
+              catchForceEP: cEP,
+              catchTotal: cRoll,
+              catchCompleted: dmg === 0,
+              catchHeroXY: targetXY,
+              catchOwnerId: target.id
+            };
             if (dmg === 0) {
               render();
               CombatFX.playRedStoneSequence(startXY, targetXY, 'catch', target.id, () => {

@@ -82,6 +82,27 @@
         const distPx = Math.max(40, Number(opts.distPx) || 200);
         const reduced = (typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion());
 
+        const catchAttempted = !!opts.catchAttempted;
+        const catchForceEP = Math.max(0, Number(opts.catchForceEP) || 0);
+        const catchTotal = Math.max(0, Number(opts.catchTotal) || 0);
+        const catchCompleted = !!opts.catchCompleted;
+        const catchHeroXY = opts.catchHeroXY || null;
+        const catchOwnerId = opts.catchOwnerId || null;
+        const dmg = Math.max(0, Number(opts.dmg) || 0);
+        const catchActive = catchAttempted && (catchForceEP > 0 || catchTotal > 0 || catchCompleted);
+        const catchStrength = catchActive ? Math.max(catchTotal, catchForceEP * 2.2, catchCompleted ? 2 : 0) : 0;
+        const catchNorm = catchActive ? Math.min(1.45, Math.max(0.24, catchStrength / 12)) : 0;
+        const brakeRatio = catchActive
+          ? (catchCompleted ? 1 : Math.min(0.88, Math.max(0.2, catchTotal / Math.max(1, payload || force || 1))))
+          : 0;
+        const fieldRadius = catchActive ? Math.round(42 + catchNorm * 34) : 0;
+        const brakeAddMs = catchActive
+          ? Math.round((reduced ? 110 : 210) + catchNorm * (reduced ? 110 : 250) * (0.45 + 0.55 * brakeRatio))
+          : 0;
+        const equationForce = Math.max(totalForce, force) + catchTotal;
+        const equationNorm = Math.min(1.5, Math.max(0.22, equationForce / 20));
+        const catchTier = equationForce >= 22 ? 'cataclysmic' : (equationForce >= 14 ? 'heavy' : (equationForce >= 7 ? 'solid' : 'light'));
+
         if (mode === 'absorb' || (force === 0 && mode !== 'duel')) {
           return {
             tier: 'absorb',
@@ -90,12 +111,15 @@
             force,
             payload,
             totalForce,
+            dmg,
             intensity: 0.2,
             energyNorm: 0.25,
             chargeMs: 0,
             travelMs: reduced ? 240 : 460,
             arcFactor: 0.13,
-            spiralCount: 1
+            spiralCount: 1,
+            catchActive, catchForceEP, catchTotal, catchCompleted, catchHeroXY, catchOwnerId,
+            catchNorm, brakeRatio, fieldRadius, brakeAddMs, equationForce, equationNorm, catchTier
           };
         }
 
@@ -131,8 +155,10 @@
         const spiralCount = tier === 'hyper' ? 5 : (tier === 'rocket' ? 4 : (tier === 'medium' ? 3 : 2));
 
         return {
-          tier, isRocket, isHyper, force, payload, totalForce,
-          intensity, energyNorm, chargeMs, travelMs, arcFactor, spiralCount
+          tier, isRocket, isHyper, force, payload, totalForce, dmg,
+          intensity, energyNorm, chargeMs, travelMs, arcFactor, spiralCount,
+          catchActive, catchForceEP, catchTotal, catchCompleted, catchHeroXY, catchOwnerId,
+          catchNorm, brakeRatio, fieldRadius, brakeAddMs, equationForce, equationNorm, catchTier
         };
       },
       _buildSpiralPath(cx, cy, rInner, rOuter, baseAngle, turns = 1.15, segs = 14) {
@@ -831,7 +857,13 @@
             travelMs: Math.max(120, Number(profileOrDuration) || 520), arcFactor: 0.13, spiralCount: 1
           };
 
-        const dur = Math.max(110, profile.travelMs || 460);
+        const baseDur = Math.max(110, profile.travelMs || 460);
+        const catchActive = !!profile.catchActive;
+        const catchNorm = catchActive ? Math.max(0.24, Number(profile.catchNorm) || 0.45) : 0;
+        const brakeRatio = catchActive ? Math.max(0.2, Number(profile.brakeRatio) || 0.5) : 0;
+        const fieldRadius = catchActive ? Math.max(42, Number(profile.fieldRadius) || 56) : 0;
+        const brakeAddMs = catchActive ? Math.max(0, Number(profile.brakeAddMs) || 220) : 0;
+        const dur = baseDur + brakeAddMs;
         const isRocket = !!profile.isRocket;
         const isHyper = !!profile.isHyper;
         const isMedium = profile.tier === 'medium';
@@ -968,11 +1000,113 @@
         });
         projG.appendChild(halo);
         projG.appendChild(stone);
+        // Visible Telepacatch Braking Field emitted by the defending Hero
+        let fieldG = null, fieldDome = null, fieldArc = null, fieldArcGlow = null;
+        const fieldRings = [];
+        const fieldChevrons = [];
+        const fieldColor = (profile.catchOwnerId === 2) ? '#34d399' : '#22d3ee';
+        const fieldBright = (profile.catchOwnerId === 2) ? '#a7f3d0' : '#a5f3fc';
+        const fieldFillRgb = (profile.catchOwnerId === 2) ? '52, 211, 153' : '34, 211, 238';
+        const incomingFaceDeg = ((baseAngle + Math.PI) * 180) / Math.PI;
+        if (catchActive) {
+          fieldG = this.el('g');
+          // If Hero is projecting the Telepacatch field to a separate friendly platform, draw psychic projection tether
+          const hXY = profile.catchHeroXY;
+          if (hXY && Math.hypot(hXY.x - endXY.x, hXY.y - endXY.y) > 22) {
+            const heroEmit = this.el('circle', {
+              cx: hXY.x, cy: hXY.y, r: Math.round(24 + catchNorm * 10),
+              fill: `rgba(${fieldFillRgb}, ${(0.12 + catchNorm * 0.08).toFixed(2)})`,
+              stroke: fieldColor, 'stroke-width': (2 + catchNorm * 1.1).toFixed(1),
+              'stroke-dasharray': '7 5', filter: 'url(#fxGlow)'
+            });
+            const tether = this.el('line', {
+              x1: hXY.x, y1: hXY.y, x2: endXY.x, y2: endXY.y,
+              stroke: fieldBright, 'stroke-width': (2.2 + catchNorm * 1.8).toFixed(1),
+              'stroke-linecap': 'round', 'stroke-dasharray': '10 6',
+              opacity: '0.78', filter: 'url(#fxGlow)'
+            });
+            fieldG.appendChild(heroEmit);
+            fieldG.appendChild(tether);
+          }
+
+          fieldDome = this.el('circle', {
+            cx: endXY.x, cy: endXY.y, r: fieldRadius,
+            fill: `rgba(${fieldFillRgb}, ${(0.10 + catchNorm * 0.11).toFixed(2)})`,
+            stroke: fieldColor, 'stroke-width': (1.8 + catchNorm * 1.4).toFixed(1),
+            opacity: '0.0', filter: catchNorm >= 0.7 ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
+          });
+          fieldG.appendChild(fieldDome);
+
+          const ringCount = (profile.catchForceEP >= 3 || profile.catchTotal >= 10) ? 3 : ((profile.catchForceEP >= 2 || profile.catchTotal >= 5) ? 2 : 1);
+          for (let rIdx = 0; rIdx < ringCount; rIdx++) {
+            const rr = Math.max(22, fieldRadius * (1 - rIdx * 0.24));
+            const ring = this.el('circle', {
+              cx: endXY.x, cy: endXY.y, r: rr.toFixed(1),
+              fill: 'none', stroke: rIdx === 0 ? fieldBright : fieldColor,
+              'stroke-width': (2.4 - rIdx * 0.4 + catchNorm * 0.8).toFixed(1),
+              'stroke-dasharray': rIdx % 2 === 0 ? '12 7' : '6 8',
+              opacity: '0.0', filter: 'url(#fxGlow)'
+            });
+            fieldRings.push({ el: ring, dir: rIdx % 2 === 0 ? 1 : -1, speed: 0.14 + rIdx * 0.08 + catchNorm * 0.06, baseOp: 0.78 - rIdx * 0.14 });
+            fieldG.appendChild(ring);
+          }
+
+          // Directional concave braking barrier arc facing the incoming stone
+          const arcSpan = Math.min(1.25, 0.72 + catchNorm * 0.34);
+          const buildArcPath = (rad, bowPx = 0) => {
+            const a1 = -arcSpan;
+            const a2 = arcSpan;
+            const x1 = Math.cos(a1) * rad;
+            const y1 = Math.sin(a1) * rad;
+            const x2 = Math.cos(a2) * rad;
+            const y2 = Math.sin(a2) * rad;
+            const ctrlX = rad * 1.18 - bowPx;
+            return `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${ctrlX.toFixed(1)} 0 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+          };
+          const arcWrap = this.el('g', {
+            transform: `translate(${endXY.x.toFixed(1)} ${endXY.y.toFixed(1)}) rotate(${incomingFaceDeg.toFixed(1)})`
+          });
+          fieldArcGlow = this.el('path', {
+            d: buildArcPath(fieldRadius, 0), fill: 'none',
+            stroke: fieldColor, 'stroke-width': (6 + catchNorm * 4.5).toFixed(1),
+            'stroke-linecap': 'round', opacity: '0.0', filter: 'url(#fxGlowIntense)'
+          });
+          fieldArc = this.el('path', {
+            d: buildArcPath(fieldRadius, 0), fill: 'none',
+            stroke: '#ffffff', 'stroke-width': (2.2 + catchNorm * 1.5).toFixed(1),
+            'stroke-linecap': 'round', opacity: '0.0', filter: 'url(#fxGlow)'
+          });
+          arcWrap.appendChild(fieldArcGlow);
+          arcWrap.appendChild(fieldArc);
+
+          // Inward-facing braking chevrons showing opposing deceleration force
+          const chevCount = catchNorm >= 0.9 ? 3 : 2;
+          for (let cIdx = 0; cIdx < chevCount; cIdx++) {
+            const cxOff = fieldRadius * (0.34 + cIdx * 0.24);
+            const chH = 10 + catchNorm * 6;
+            const ch = this.el('path', {
+              d: `M ${(cxOff - 7).toFixed(1)} ${(-chH).toFixed(1)} L ${(cxOff + 5).toFixed(1)} 0 L ${(cxOff - 7).toFixed(1)} ${chH.toFixed(1)}`,
+              fill: 'none', stroke: fieldBright, 'stroke-width': (1.8 + catchNorm * 0.7).toFixed(1),
+              'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: '0.0'
+            });
+            fieldChevrons.push({ el: ch, idx: cIdx });
+            arcWrap.appendChild(ch);
+          }
+          fieldG.appendChild(arcWrap);
+          fieldG._buildArcPath = buildArcPath;
+          g.appendChild(fieldG);
+        }
+
         g.appendChild(projG);
         svg.appendChild(g);
 
         const machMarks = isHyper ? [0.2, 0.45, 0.72, 0.9] : (isRocket ? [0.24, 0.56, 0.82] : []);
         const machFired = machMarks.map(() => false);
+        const entryU = catchActive ? Math.max(0.36, Math.min(0.76, 1 - (fieldRadius * 1.05) / dist)) : 1;
+        const tEntry = catchActive ? Math.max(0.28, Math.min(0.68, (baseDur * Math.pow(entryU, 0.82)) / dur)) : 1;
+        const brakeExp = catchActive ? (1.65 + catchNorm * 1.15 + (profile.catchCompleted ? 0.55 : brakeRatio * 0.45)) : 1;
+        let fieldEntered = false;
+        let lastBrakeSparkMs = -999;
 
         const samplePoint = (u) => {
           const om = 1 - u;
@@ -995,6 +1129,11 @@
               n.animate([{ opacity: Number(n.getAttribute('opacity') || 0.8) }, { opacity: 0 }], { duration: lingerMs, easing: 'ease-out', fill: 'forwards' });
             } catch (e) {}
           });
+          if (fieldG) {
+            try {
+              fieldG.animate([{ opacity: 1 }, { opacity: 0 }], { duration: profile.catchCompleted ? 140 : 90, easing: 'ease-out', fill: 'forwards' });
+            } catch (e) {}
+          }
           MatchTimer.after(lingerMs + 30, () => { if (g.parentNode) g.remove(); }, { tag: 'fx' });
           if (onArrive) onArrive();
         };
@@ -1002,10 +1141,20 @@
         this._startRafLoop((elapsedMs) => {
           if (arrived) return false;
           const t = Math.max(0, Math.min(1, elapsedMs / dur));
-          // Force-matched kinetic velocity curve
-          const e = isRocket
-            ? Math.pow(t, 1.32)
-            : (isMedium ? Math.pow(t, 1.12) : (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2));
+          // Force-matched kinetic velocity curve, with real deceleration inside Telepacatch field
+          let e;
+          let inFieldT = 0;
+          if (catchActive && t >= tEntry) {
+            inFieldT = Math.max(0, Math.min(1, (t - tEntry) / Math.max(0.001, 1 - tEntry)));
+            const brakeEase = 1 - Math.pow(1 - inFieldT, brakeExp);
+            e = entryU + (1 - entryU) * brakeEase;
+          } else {
+            const approachT = catchActive ? Math.max(0, Math.min(1, t / Math.max(0.001, tEntry))) : t;
+            const rawCurve = isRocket
+              ? Math.pow(approachT, 1.32)
+              : (isMedium ? Math.pow(approachT, 1.12) : (approachT < 0.5 ? 2 * approachT * approachT : 1 - Math.pow(-2 * approachT + 2, 2) / 2));
+            e = catchActive ? (entryU * rawCurve) : rawCurve;
+          }
 
           const cur = samplePoint(e);
           const prev = samplePoint(Math.max(0, e - 0.03));
@@ -1016,11 +1165,67 @@
           const popScale = isRocket ? (1.05 + Math.sin(t * Math.PI) * 0.22) : (1.0 + Math.sin(t * Math.PI) * 0.28);
           projG.setAttribute('transform', `translate(${cur.x.toFixed(1)} ${cur.y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${popScale.toFixed(2)})`);
 
-          // Dynamic rocket flame flicker
+          // Animate emitted Telepacatch field buildup, barrier compression, and braking friction sparks
+          if (catchActive && fieldG) {
+            const deployP = Math.min(1, t / Math.max(0.18, tEntry * 0.72));
+            const loadP = inFieldT;
+            const stressFlicker = (!profile.catchCompleted && loadP > 0.58)
+              ? (Math.sin(elapsedMs * 0.085) * 0.35 + 0.65)
+              : 1;
+            if (fieldDome) {
+              fieldDome.setAttribute('opacity', ((0.72 + loadP * 0.28) * deployP * stressFlicker).toFixed(2));
+              if (!profile.catchCompleted && loadP > 0.65) {
+                fieldDome.setAttribute('stroke', loadP > 0.82 ? '#fb7185' : '#fde047');
+              }
+            }
+            fieldRings.forEach((fr) => {
+              const rot = (elapsedMs * fr.speed * fr.dir) % 360;
+              fr.el.setAttribute('transform', `rotate(${rot.toFixed(1)} ${endXY.x.toFixed(1)} ${endXY.y.toFixed(1)})`);
+              fr.el.setAttribute('opacity', (fr.baseOp * deployP * (0.85 + loadP * 0.25) * stressFlicker).toFixed(2));
+            });
+            if (fieldArc && fieldArcGlow && fieldG._buildArcPath) {
+              const bowPx = loadP > 0 ? Math.sin(Math.min(1, loadP * 1.15) * Math.PI * 0.7) * (10 + catchNorm * 10) : 0;
+              const dArc = fieldG._buildArcPath(fieldRadius, bowPx);
+              fieldArc.setAttribute('d', dArc);
+              fieldArcGlow.setAttribute('d', dArc);
+              fieldArc.setAttribute('opacity', ((0.45 + loadP * 0.55) * deployP * stressFlicker).toFixed(2));
+              fieldArcGlow.setAttribute('opacity', ((0.35 + loadP * 0.58) * deployP * stressFlicker).toFixed(2));
+            }
+            fieldChevrons.forEach((fc) => {
+              const pulse = 0.32 + 0.68 * Math.max(0, Math.sin(elapsedMs * 0.014 - fc.idx * 1.1));
+              fc.el.setAttribute('opacity', (deployP * pulse * (0.45 + loadP * 0.55)).toFixed(2));
+            });
+
+            if (loadP > 0 && !fieldEntered) {
+              fieldEntered = true;
+              if (typeof SFX !== 'undefined' && typeof SFX.playTelepacatchField === 'function') {
+                SFX.playTelepacatchField(profile);
+              }
+              // Barrier contact flare right where the Telepastone strikes the slowing field
+              const contactG = this.el('g');
+              const flare = this.el('circle', {
+                cx: cur.x.toFixed(1), cy: cur.y.toFixed(1), r: Math.round(18 + catchNorm * 14),
+                fill: `rgba(${fieldFillRgb}, 0.26)`, stroke: '#ffffff',
+                'stroke-width': (2.2 + catchNorm * 1.2).toFixed(1),
+                filter: 'url(#fxGlowIntense)', class: 'fx-anim-origin',
+                style: 'animation: fxRingExpand 280ms ease-out forwards;'
+              });
+              contactG.appendChild(flare);
+              this.spawn(contactG, 320);
+              this.spawnSparks(cur.x, cur.y, fieldBright, Math.round(5 + catchNorm * 6), 28 + catchNorm * 18, 280);
+            }
+            if (loadP > 0.08 && loadP < 0.92 && !reduced && (elapsedMs - lastBrakeSparkMs) >= Math.max(55, 115 - catchNorm * 35)) {
+              lastBrakeSparkMs = elapsedMs;
+              this.spawnSparks(cur.x, cur.y, loadP > 0.65 && !profile.catchCompleted ? '#fde047' : fieldColor, 3, 22 + catchNorm * 12, 210);
+            }
+          }
+
+          // Dynamic rocket flame flicker (visibly dampens when slowed by Telepacatch field!)
           if (exhaustOuter && isRocket) {
-            const flick = 0.85 + Math.sin(elapsedMs * 0.09) * 0.22 + intensity * 0.28;
+            const dragDamp = catchActive && inFieldT > 0 ? Math.max(0.24, 1 - inFieldT * (0.45 + 0.45 * brakeRatio)) : 1;
+            const flick = (0.85 + Math.sin(elapsedMs * 0.09) * 0.22 + intensity * 0.28) * dragDamp;
             const lenOut = (58 + intensity * 38) * flick;
-            const halfW = (11 + intensity * 5) * (0.9 + Math.cos(elapsedMs * 0.11) * 0.12);
+            const halfW = (11 + intensity * 5) * (0.9 + Math.cos(elapsedMs * 0.11) * 0.12) * Math.max(0.55, dragDamp);
             exhaustOuter.setAttribute('points', `0,0 ${(-lenOut * 0.55).toFixed(1)},${(-halfW).toFixed(1)} ${(-lenOut).toFixed(1)},0 ${(-lenOut * 0.55).toFixed(1)},${halfW.toFixed(1)}`);
             if (exhaustInner) {
               const lenIn = lenOut * 0.62;
@@ -1089,68 +1294,277 @@
 
         MatchTimer.after(dur + 90, finishTravel, { tag: 'fx' });
       },
+      playTelepacatchFieldBreak(centerXY, profile = null, flightAngle = null) {
+        const svg = this.getSvg();
+        if (!svg || EngineBridge.headless) return;
+        const catchNorm = Math.min(1.45, Math.max(0.24, Number(profile && profile.catchNorm) || 0.5));
+        const fieldRadius = Math.max(42, Number(profile && profile.fieldRadius) || 56);
+        const isP2 = !!(profile && profile.catchOwnerId === 2);
+        const fieldColor = isP2 ? '#34d399' : '#22d3ee';
+        const fieldBright = isP2 ? '#a7f3d0' : '#a5f3fc';
+        const dur = Math.round(380 + catchNorm * 120);
+        const g = this.el('g');
+
+        if (typeof SFX !== 'undefined' && typeof SFX.playTelepacatchFieldBreak === 'function') {
+          SFX.playTelepacatchFieldBreak(profile);
+        }
+
+        // Fracturing containment ring snapping outward
+        const ring = this.el('circle', {
+          cx: centerXY.x, cy: centerXY.y, r: Math.round(fieldRadius * 0.92),
+          fill: 'none', stroke: fieldBright, 'stroke-width': (2.4 + catchNorm * 1.6).toFixed(1),
+          'stroke-dasharray': '11 9', filter: 'url(#fxGlowIntense)', class: 'fx-anim-origin'
+        });
+        ring.animate([
+          { transform: 'scale(0.95)', opacity: 0.95 },
+          { transform: 'scale(1.32)', opacity: 0 }
+        ], { duration: Math.round(dur * 0.8), easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+        g.appendChild(ring);
+
+        // Energy field shards splintering away from the impact point
+        const shardCount = Math.round(8 + catchNorm * 9);
+        const hasDir = typeof flightAngle === 'number' && !Number.isNaN(flightAngle);
+        for (let i = 0; i < shardCount; i++) {
+          const ang = (hasDir && i % 2 === 0)
+            ? (flightAngle + (Math.random() - 0.5) * 1.45)
+            : ((Math.PI * 2 * i) / shardCount + (Math.random() - 0.5) * 0.32);
+          const startR = fieldRadius * (0.35 + Math.random() * 0.35);
+          const travelR = 34 + catchNorm * 32 + Math.random() * 26;
+          const sx = centerXY.x + Math.cos(ang) * startR;
+          const sy = centerXY.y + Math.sin(ang) * startR;
+          const ex = sx + Math.cos(ang) * travelR;
+          const ey = sy + Math.sin(ang) * travelR;
+          const sz = 5.5 + catchNorm * 3.2 + Math.random() * 3.2;
+          const rot = (Math.random() - 0.5) * 340;
+          const shard = this.el('polygon', {
+            points: `${(-sz).toFixed(1)},0 0,${(-sz * 0.58).toFixed(1)} ${sz.toFixed(1)},0 0,${(sz * 0.58).toFixed(1)}`,
+            fill: i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? fieldBright : fieldColor),
+            stroke: fieldColor, 'stroke-width': '0.9', opacity: '0.92',
+            filter: 'url(#fxGlow)'
+          });
+          shard.animate([
+            { transform: `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) rotate(0deg) scale(1.08)`, opacity: 0.95 },
+            { transform: `translate(${ex.toFixed(1)}px, ${ey.toFixed(1)}px) rotate(${rot.toFixed(0)}deg) scale(0.28)`, opacity: 0 }
+          ], { duration: dur, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+          g.appendChild(shard);
+        }
+        this.spawnSparks(centerXY.x, centerXY.y, fieldColor, Math.round(6 + catchNorm * 6), 38 + catchNorm * 22, dur);
+        this.spawn(g, dur + 40);
+      },
       playRedStoneCatchSwirl(centerXY, ownerId, onDone, profile = null) {
         const svg = this.getSvg();
         if (!svg || EngineBridge.headless) {
           if (onDone) onDone();
           return;
         }
-        const isHighEnergy = !!(profile && (profile.isRocket || profile.tier === 'medium'));
-        const isRocket = !!(profile && profile.isRocket);
-        const dur = isRocket ? 560 : 620;
+        const reduced = (typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion());
+        const isTelepacatch = !!(profile && profile.catchActive && profile.catchCompleted);
+        const eqNorm = isTelepacatch ? Math.min(1.5, Math.max(0.22, Number(profile.equationNorm) || 0.5)) : 0.4;
+        const catchTier = isTelepacatch ? (profile.catchTier || 'solid') : 'light';
+        const isCataclysmic = isTelepacatch && catchTier === 'cataclysmic';
+        const isHeavy = isTelepacatch && (catchTier === 'heavy' || isCataclysmic);
+        const isHighEnergy = !!(profile && (profile.isRocket || profile.tier === 'medium' || (isTelepacatch && eqNorm >= 0.45)));
+        const isRocket = !!(profile && (profile.isRocket || isHeavy));
+        const dur = reduced
+          ? (isTelepacatch ? 320 : 300)
+          : (isTelepacatch ? Math.round(520 + eqNorm * 170) : (isRocket ? 560 : 620));
         const g = this.el('g');
         const catchColor = ownerId === 1 ? '#22d3ee' : '#34d399';
+        const catchBright = ownerId === 1 ? '#a5f3fc' : '#a7f3d0';
+        const catchRgb = ownerId === 1 ? '34, 211, 238' : '52, 211, 153';
 
-        // Kinetic braking shock ring on high-speed rocket catches
-        if (isHighEnergy) {
+        // Beat 1: Kinetic arrest & force-scaled implosion flash
+        if (isHighEnergy || isTelepacatch) {
+          const brakeR = isTelepacatch ? Math.round(44 + eqNorm * 34) : (isRocket ? 54 : 42);
           const brakeRing = this.el('circle', {
-            cx: centerXY.x, cy: centerXY.y, r: isRocket ? 54 : 42,
-            fill: 'rgba(34, 211, 238, 0.22)', stroke: '#ffffff',
-            'stroke-width': isRocket ? '4' : '3', filter: 'url(#fxGlowIntense)',
+            cx: centerXY.x, cy: centerXY.y, r: brakeR,
+            fill: `rgba(${catchRgb}, ${(0.14 + eqNorm * 0.14).toFixed(2)})`,
+            stroke: isHeavy ? '#ffffff' : catchBright,
+            'stroke-width': (2.4 + eqNorm * 2.2).toFixed(1),
+            filter: (isRocket || isHeavy) ? 'url(#fxGlowIntense)' : 'url(#fxGlow)',
             class: 'fx-anim-origin',
-            style: 'animation: fxRingExpand 340ms ease-out forwards;'
+            style: `animation: fxRingExpand ${Math.round(300 + eqNorm * 90)}ms ease-out forwards;`
           });
           g.appendChild(brakeRing);
-          this.spawnSparks(centerXY.x, centerXY.y, catchColor, isRocket ? 14 : 8, isRocket ? 58 : 38, 420);
-          if (isRocket && typeof window.tdShakeForDamage === 'function') window.tdShakeForDamage(3);
+
+          if (isTelepacatch) {
+            // Imploding containment ring snapping kinetic momentum inward
+            const implRing = this.el('circle', {
+              cx: centerXY.x, cy: centerXY.y, r: Math.round(50 + eqNorm * 34),
+              fill: 'none', stroke: isCataclysmic ? '#fef08a' : catchBright,
+              'stroke-width': (2.2 + eqNorm * 2.0).toFixed(1),
+              'stroke-dasharray': isHeavy ? '14 6' : '10 8',
+              filter: 'url(#fxGlowIntense)', class: 'fx-anim-origin'
+            });
+            implRing.animate([
+              { transform: 'scale(1.22) rotate(0deg)', opacity: 0.95 },
+              { transform: 'scale(0.32) rotate(-180deg)', opacity: 0.98 },
+              { transform: 'scale(0.10) rotate(-260deg)', opacity: 0 }
+            ], { duration: Math.round(dur * 0.62), easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+            g.appendChild(implRing);
+
+            const arrestFlash = this.el('circle', {
+              cx: centerXY.x, cy: centerXY.y, r: Math.round(20 + eqNorm * 18),
+              fill: isCataclysmic ? '#fef9c3' : '#ffffff', opacity: '0.9',
+              filter: 'url(#fxGlowIntense)', class: 'fx-anim-origin',
+              style: 'animation: fxFlashPop 240ms ease-out forwards;'
+            });
+            g.appendChild(arrestFlash);
+          }
+
+          const sparkCount = isTelepacatch ? Math.round(8 + eqNorm * 16) : (isRocket ? 14 : 8);
+          const sparkDist = isTelepacatch ? Math.round(36 + eqNorm * 38) : (isRocket ? 58 : 38);
+          this.spawnSparks(centerXY.x, centerXY.y, catchColor, sparkCount, sparkDist, Math.round(340 + eqNorm * 120));
+          if (isHeavy) {
+            this.spawnSparks(centerXY.x, centerXY.y, isCataclysmic ? '#fef08a' : '#ffffff', Math.round(6 + eqNorm * 8), Math.round(48 + eqNorm * 34), 460);
+            this.flashBoard(isCataclysmic ? `rgba(${catchRgb}, 0.36)` : `rgba(${catchRgb}, 0.22)`);
+          }
+          if ((isRocket || isHeavy) && typeof window.tdShakeForDamage === 'function') {
+            window.tdShakeForDamage(isCataclysmic ? 7 : (isHeavy ? 5 : 3));
+          }
+          if (isCataclysmic && typeof window.tdTriggerHitstop === 'function') {
+            window.tdTriggerHitstop(55, true);
+          }
         }
 
-        const aura = this.el('circle', {
-          cx: centerXY.x, cy: centerXY.y, r: isRocket ? 48 : 42,
-          fill: 'rgba(16, 185, 129, 0.16)', stroke: catchColor,
-          'stroke-width': isRocket ? '4' : '3', 'stroke-dasharray': '12 8',
-          filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)',
-          class: 'fx-anim-origin'
-        });
-        aura.animate([
-          { transform: 'scale(1.25) rotate(0deg)', opacity: 0.95 },
-          { transform: 'scale(0.68) rotate(280deg)', opacity: 0.98 },
-          { transform: 'scale(0.15) rotate(420deg)', opacity: 0 }
-        ], { duration: dur, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
-        g.appendChild(aura);
+        // Beat 2: Counter-rotating containment rings + inward siphon spirals scaling with equation force
+        const ringCount = isTelepacatch ? (isCataclysmic ? 3 : (isHeavy ? 2 : 1)) : 1;
+        for (let rIdx = 0; rIdx < ringCount; rIdx++) {
+          const rBase = (isTelepacatch ? (40 + eqNorm * 20) : (isRocket ? 48 : 42)) * (1 + rIdx * 0.24);
+          const aura = this.el('circle', {
+            cx: centerXY.x, cy: centerXY.y, r: rBase.toFixed(1),
+            fill: rIdx === 0 ? `rgba(${catchRgb}, ${(0.12 + eqNorm * 0.08).toFixed(2)})` : 'none',
+            stroke: rIdx === 1 ? catchBright : (rIdx === 2 ? '#fef08a' : catchColor),
+            'stroke-width': (2.6 + eqNorm * 1.4 - rIdx * 0.4).toFixed(1),
+            'stroke-dasharray': rIdx % 2 === 0 ? '12 8' : '7 7',
+            filter: (isRocket || isHeavy) ? 'url(#fxGlowIntense)' : 'url(#fxGlow)',
+            class: 'fx-anim-origin'
+          });
+          const dir = rIdx % 2 === 0 ? 1 : -1;
+          aura.animate([
+            { transform: `scale(${(1.18 + rIdx * 0.08).toFixed(2)}) rotate(0deg)`, opacity: 0.95 },
+            { transform: `scale(0.66) rotate(${dir * (260 + rIdx * 60)}deg)`, opacity: 0.98 },
+            { transform: `scale(0.14) rotate(${dir * (410 + rIdx * 90)}deg)`, opacity: 0 }
+          ], { duration: dur, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+          g.appendChild(aura);
+        }
 
+        if (isTelepacatch && !reduced) {
+          const ribbonCount = Math.min(5, Math.max(2, Math.round(1.5 + eqNorm * 2.4)));
+          const rOuter = 44 + eqNorm * 32;
+          for (let sIdx = 0; sIdx < ribbonCount; sIdx++) {
+            const baseA = (Math.PI * 2 * sIdx) / ribbonCount;
+            const dSpiral = this._buildSpiralPath(centerXY.x, centerXY.y, 8, rOuter, baseA, 0.95 + eqNorm * 0.35, 14);
+            const rib = this.el('path', {
+              d: dSpiral, fill: 'none',
+              stroke: sIdx % 2 === 0 ? catchBright : catchColor,
+              'stroke-width': (1.6 + eqNorm * 1.1).toFixed(1),
+              'stroke-linecap': 'round', opacity: '0.88',
+              filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+            });
+            rib.animate([
+              { transform: 'scale(1.15) rotate(0deg)', opacity: 0.92 },
+              { transform: 'scale(0.45) rotate(220deg)', opacity: 0.85 },
+              { transform: 'scale(0.08) rotate(340deg)', opacity: 0 }
+            ], { duration: Math.round(dur * 0.82), easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)', fill: 'forwards' });
+            g.appendChild(rib);
+          }
+        }
+
+        // Captured Red Stone spiraling into Orbit lock-in
         const stone = this.el('circle', {
-          cx: 0, cy: 0, r: 11, fill: isRocket ? 'url(#fxStoneCoreHot)' : '#e11d48',
-          stroke: '#fecdd3', 'stroke-width': '2.8',
-          filter: isRocket ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
+          cx: 0, cy: 0, r: isHeavy ? 12.5 : 11,
+          fill: (isRocket || isHeavy) ? 'url(#fxStoneCoreHot)' : '#e11d48',
+          stroke: isTelepacatch ? catchBright : '#fecdd3',
+          'stroke-width': isHeavy ? '3.4' : '2.8',
+          filter: (isRocket || isHeavy) ? 'url(#fxGlowIntense)' : 'url(#fxGlow)'
         });
         const frames = [];
         const steps = 24;
-        const turns = isRocket ? 2.4 : 1.7;
+        const turns = isTelepacatch ? (1.6 + eqNorm * 1.15) : (isRocket ? 2.4 : 1.7);
+        const startOrbitR = isTelepacatch ? (44 + eqNorm * 22) : (isRocket ? 52 : 46);
         for (let i = 0; i <= steps; i++) {
           const t = i / steps;
-          // Decelerating kinetic brake curve on rocket catches
-          const brakeT = isRocket ? (1 - Math.pow(1 - t, 2.2)) : t;
+          const brakeT = (isRocket || isTelepacatch) ? (1 - Math.pow(1 - t, 2.2 + (isTelepacatch ? eqNorm * 0.5 : 0))) : t;
           const ang = brakeT * Math.PI * 2 * turns;
-          const rad = (isRocket ? 52 : 46) * (1 - t * 0.88);
+          const rad = startOrbitR * (1 - t * 0.92);
           const px = centerXY.x + Math.cos(ang) * rad;
           const py = centerXY.y + Math.sin(ang) * rad;
-          const sc = (isRocket ? 1.22 : 1.1) - t * 0.7;
-          frames.push({ transform: `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) scale(${sc.toFixed(2)})`, opacity: t > 0.88 ? 0 : 1 });
+          const sc = (isHeavy ? 1.28 : (isRocket ? 1.22 : 1.1)) - t * 0.68;
+          frames.push({ transform: `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) scale(${sc.toFixed(2)})`, opacity: t > 0.9 ? 0 : 1 });
         }
-        stone.animate(frames, { duration: dur, easing: 'ease-out', fill: 'forwards' });
+        stone.animate(frames, { duration: Math.round(dur * 0.86), easing: 'ease-out', fill: 'forwards' });
         g.appendChild(stone);
-        this.spawn(g, dur + 40);
+
+        // Beat 3: Orbit Lock-In Completion Burst (scales with equation force!)
+        if (isTelepacatch) {
+          const lockDelay = Math.round(dur * 0.68);
+          MatchTimer.after(lockDelay, () => {
+            if (!this.getSvg()) return;
+            const lockG = this.el('g');
+            const lockR = Math.round(36 + eqNorm * 34);
+            const lockRing = this.el('circle', {
+              cx: centerXY.x, cy: centerXY.y, r: lockR,
+              fill: `rgba(${catchRgb}, 0.14)`, stroke: '#ffffff',
+              'stroke-width': (2.6 + eqNorm * 1.8).toFixed(1),
+              filter: 'url(#fxGlowIntense)', class: 'fx-anim-origin',
+              style: `animation: fxRingExpand ${Math.round(320 + eqNorm * 110)}ms cubic-bezier(0.16, 1, 0.3, 1) forwards;`
+            });
+            lockG.appendChild(lockRing);
+
+            if (isHeavy) {
+              const outerLock = this.el('circle', {
+                cx: centerXY.x, cy: centerXY.y, r: Math.round(lockR * 1.45),
+                fill: 'none', stroke: isCataclysmic ? '#fef08a' : catchColor,
+                'stroke-width': (2.2 + eqNorm * 1.2).toFixed(1),
+                'stroke-dasharray': '12 7', filter: 'url(#fxGlowIntense)',
+                class: 'fx-anim-origin',
+                style: 'animation: fxRingExpand 420ms 45ms ease-out forwards;'
+              });
+              lockG.appendChild(outerLock);
+            }
+
+            // Sharp 4-point star/diamond completion glint
+            const glR = Math.round(16 + eqNorm * 18);
+            const glW = Math.round(4 + eqNorm * 3.5);
+            const glint = this.el('polygon', {
+              points: `0,${-glR} ${glW},${-glW} ${glR},0 ${glW},${glW} 0,${glR} ${-glW},${glW} ${-glR},0 ${-glW},${-glW}`,
+              fill: '#ffffff', stroke: catchBright, 'stroke-width': '1.2',
+              filter: 'url(#fxGlowIntense)'
+            });
+            glint.animate([
+              { transform: `translate(${centerXY.x}px, ${centerXY.y}px) scale(0.2) rotate(0deg)`, opacity: 1 },
+              { transform: `translate(${centerXY.x}px, ${centerXY.y}px) scale(1.25) rotate(45deg)`, opacity: 0.96 },
+              { transform: `translate(${centerXY.x}px, ${centerXY.y}px) scale(0.1) rotate(90deg)`, opacity: 0 }
+            ], { duration: 300, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+            lockG.appendChild(glint);
+
+            // If Hero caught a throw aimed at a separate friendly platform, zip the captured stone back to the Hero's Orbit
+            const hXY = profile.catchHeroXY;
+            if (hXY && Math.hypot(hXY.x - centerXY.x, hXY.y - centerXY.y) > 22) {
+              const zipLine = this.el('line', {
+                x1: centerXY.x, y1: centerXY.y, x2: hXY.x, y2: hXY.y,
+                stroke: catchBright, 'stroke-width': (2.4 + eqNorm * 1.4).toFixed(1),
+                'stroke-linecap': 'round', filter: 'url(#fxGlow)'
+              });
+              zipLine.animate([{ opacity: 0.95 }, { opacity: 0 }], { duration: 280, easing: 'ease-out', fill: 'forwards' });
+              const zipOrb = this.el('circle', {
+                cx: 0, cy: 0, r: 9, fill: '#f43f5e', stroke: catchBright, 'stroke-width': '2.6',
+                filter: 'url(#fxGlowIntense)'
+              });
+              zipOrb.animate([
+                { transform: `translate(${centerXY.x.toFixed(1)}px, ${centerXY.y.toFixed(1)}px) scale(1.0)`, opacity: 1 },
+                { transform: `translate(${hXY.x.toFixed(1)}px, ${hXY.y.toFixed(1)}px) scale(0.75)`, opacity: 0.9 }
+              ], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+              lockG.appendChild(zipLine);
+              lockG.appendChild(zipOrb);
+            }
+
+            this.spawn(lockG, 480);
+          }, { tag: 'fx' });
+        }
+
+        this.spawn(g, dur + 80);
         MatchTimer.after(dur, () => { if (onDone) onDone(); }, { tag: 'fx' });
       },
       playRedStoneShatter(centerXY, onDone, profile = null, flightAngle = null) {
@@ -1338,8 +1752,24 @@
               }
               this.playRedStoneCatchSwirl(endXY, ownerId, () => finishSeq(240), profile);
             } else if (outcome === 'hit') {
-              this.playRedStoneShatter(endXY, () => finishSeq(profile.isRocket ? 380 : 310), profile, flightAngle);
+              let shatterProfile = profile;
+              if (profile.catchActive) {
+                this.playTelepacatchFieldBreak(endXY, profile, flightAngle);
+                const residualDmg = Math.max(1, Number(profile.dmg) || 1);
+                const redRocket = residualDmg >= 6;
+                const redHyper = residualDmg >= 10;
+                shatterProfile = {
+                  ...profile,
+                  isRocket: redRocket,
+                  isHyper: redHyper,
+                  intensity: Math.min(1.25, Math.max(0.25, residualDmg / 10))
+                };
+              }
+              this.playRedStoneShatter(endXY, () => finishSeq(shatterProfile.isRocket ? 380 : 310), shatterProfile, flightAngle);
             } else if (outcome === 'block') {
+              if (profile.catchActive) {
+                this.playTelepacatchFieldBreak(endXY, profile, flightAngle);
+              }
               const tr = Math.max(0, Math.min(5, Math.floor(endXY.y / 100)));
               const tc = Math.max(0, Math.min(3, Math.floor(endXY.x / 100)));
               this.playShieldBlock(tr, tc, ownerId, profile.isRocket);

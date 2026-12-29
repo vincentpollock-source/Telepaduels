@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <link rel="stylesheet" href="styles.css?v=25" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1526,12 +1526,21 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=24"></script>
-  <script src="audio.js?v=24"></script>
-  <script src="ai.js?v=24"></script>
-  <script src="ui.js?v=24"></script>
+  <script src="engine.js?v=25"></script>
+  <script src="audio.js?v=25"></script>
+  <script src="ai.js?v=25"></script>
+  <script src="ui.js?v=25"></script>
   <script>
     window.TD_CHANGELOG = [
+      {
+        version: "v0.22.0",
+        date: "2026-12-29",
+        tag: "FX",
+        changes: [
+          "Added emitted Telepacatch braking field animations: Heroes now project a force-scaled psychic field that visibly slows down incoming Telepastones, sprays braking sparks, and shatters into energy shards on partial catches that still deal damage.",
+          "Upgraded completed Telepacatch animations with a 3-beat arrest, containment vortex, and orbit lock-in sequence (plus audio) that scales continuously with the total force in the equation."
+        ]
+      },
       {
         version: "v0.21.2",
         date: "2026-12-29",
@@ -1662,7 +1671,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.21.2";
+      window.__TD_VERSION__ = "v0.22.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
