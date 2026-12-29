@@ -4942,7 +4942,13 @@
       return { title: `Summon Stone (${ownerLabel})`, items, emptyMsg: 'Enables summoning on adjacent spaces.' };
     }
 
+    let _multiAtkIntervalId = null;
+
     function stopMultiAttackBarrage() {
+      if (_multiAtkIntervalId !== null) {
+        clearInterval(_multiAtkIntervalId);
+        _multiAtkIntervalId = null;
+      }
       if (typeof G !== 'undefined' && G && G._multiAtkTimer) {
         clearInterval(G._multiAtkTimer);
         G._multiAtkTimer = null;
@@ -5016,7 +5022,9 @@
         stopMultiAttackBarrage();
         return;
       }
-      G._multiAtkTimer = setInterval(() => {
+      const capturedEpoch = typeof MatchTimer !== 'undefined' ? MatchTimer.epoch : 0;
+      const intervalId = setInterval(() => {
+        if (typeof MatchTimer !== 'undefined' && MatchTimer.epoch !== capturedEpoch) { stopMultiAttackBarrage(); return; }
         if (!G || G.winner || !G._multiAtkState) { stopMultiAttackBarrage(); return; }
         if (G.pendingReaction || (typeof UIState !== 'undefined' && UIState.fxPaused)) return;
         const bd = typeof document !== 'undefined' ? document.getElementById('modalBackdrop') : null;
@@ -5034,6 +5042,8 @@
           stopMultiAttackBarrage();
         }
       }, 150);
+      _multiAtkIntervalId = intervalId;
+      G._multiAtkTimer = intervalId;
     }
 
     function getTileContextActions(p, r, c, hasEnemy) {

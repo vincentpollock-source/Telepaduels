@@ -934,6 +934,7 @@
       cancelAI() {
         for (const id of this.aiTimers) clearTimeout(id);
         this.aiTimers.clear();
+        if (typeof SimEngine !== 'undefined' && typeof SimEngine.terminateWorker === 'function') SimEngine.terminateWorker();
       },
       cancelAll() {
         this.epoch++;
@@ -941,6 +942,8 @@
         this.active.clear();
         for (const id of this.aiTimers) clearTimeout(id);
         this.aiTimers.clear();
+        if (typeof SimEngine !== 'undefined' && typeof SimEngine.terminateWorker === 'function') SimEngine.terminateWorker();
+        if (typeof stopMultiAttackBarrage === 'function') stopMultiAttackBarrage();
       }
     };
 
