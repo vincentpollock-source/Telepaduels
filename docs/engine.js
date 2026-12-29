@@ -317,6 +317,9 @@
       if (typeof addLog === 'function' && st === G) {
         addLog(`Refraction Catch (1 EP): ${catcher.name} intercepts ranged hit on ${targetPlat.name} (-2 dmg → ${reduced})!`, 'text-cyan-300 font-bold');
       }
+      if (typeof CombatFX !== 'undefined' && CombatFX.playRefractionCatch && st === G) {
+        CombatFX.playRefractionCatch(catcher, targetPlat.row, targetPlat.col);
+      }
       if (typeof spawnCombatFloat === 'function' && st === G) {
         spawnCombatFloat(targetPlat.row, targetPlat.col, 'REFRACT -2', 'def', 90);
       }
@@ -1430,6 +1433,7 @@
       pl.eventHorizonUsed = true;
       spendEP(p, 4);
       CombatFX.playAbilityCharge(pl, 'EVENT HORIZON', '#a855f7', 960);
+      if (typeof CombatFX.playEventHorizon === 'function') CombatFX.playEventHorizon(pl, targets.slice());
       SFX.play('destroy');
       let hitCount = 0;
       let destroyedCount = 0;
@@ -1960,6 +1964,7 @@
         if (typeof setLastActionHighlight === 'function') setLastActionHighlight('move', { r: oldR, c: oldC }, { r, c }, p.id);
         SFX.play('click');
         CombatFX.playAbilityCharge(pl, 'OVERCHARGE DASH', '#38bdf8', 860);
+        if (typeof CombatFX.playOverchargeDash === 'function') CombatFX.playOverchargeDash(pl, oldR, oldC, r, c);
         addLog(`${pl.name} used Overcharge Dash (2 EP) to (${r + 1},${c + 1})!`, 'text-cyan-300 font-bold');
         triggerRetaliatoryJudgement(p, r, c, pl);
         endActionTurn();
@@ -1975,6 +1980,7 @@
         spendPlatAction(p, pl);
         spendEP(p, 3);
         CombatFX.playAbilityCharge(pl, 'PHASE BARRAGE', '#c084fc', 920);
+        if (typeof CombatFX.playPhaseBarrage === 'function') CombatFX.playPhaseBarrage(pl, r, c);
         resolveCombatAttack(p, pl, r, c, targetPlat, targetHero, null, false, { ignoreArmor: true, phaseBarrage: true });
       } else if (mode.type === 'nanite_mend') {
         const pl = G.platforms.find(x => x.id === mode.platId);
@@ -1990,6 +1996,7 @@
         SFX.play('shield');
         spawnCombatFloat(r, c, `+${healed} HP`, 'def');
         CombatFX.playAbilityCharge(pl, 'NANITE MEND', '#34d399', 840);
+        if (typeof CombatFX.playNaniteMend === 'function') CombatFX.playNaniteMend(pl, r, c);
         addLog(`${pl.name} used Nanite Mend (2 EP) on ${tp.name} (+${healed} HP → ${tp.hp}/${tp.maxHp})!`, 'text-emerald-300 font-bold');
         endActionTurn();
       } else if (mode.type === 'hangar_launch') {
@@ -2006,6 +2013,7 @@
         SFX.play('summon');
         spawnCombatFloat(tp.row, tp.col, 'LAUNCHED!', 'def');
         CombatFX.playAbilityCharge(pl, 'HANGAR LAUNCH', '#38bdf8', 840);
+        if (typeof CombatFX.playHangarLaunch === 'function') CombatFX.playHangarLaunch(pl, tp.row, tp.col);
         addLog(`${pl.name} used Hangar Launch (3 EP) — ${tp.name} must immediately take a 0 EP Move or Attack!`, 'text-cyan-300 font-bold');
         G.actionMode = null;
         G.radialSubmenu = null;
@@ -2019,8 +2027,10 @@
         if (!tp || tp.owner === p.id || platDist(pl, r, c) > 2) return;
         spendPlatAction(p, pl);
         spendEP(p, 2);
+        const origR = tp.row, origC = tp.col;
         CombatFX.playAbilityCharge(pl, 'TRACTOR SURGE', '#a855f7', 860);
         const res = displacePlatform(tp, pl.row, pl.col, 'pull', G);
+        if (typeof CombatFX.playTractorSurge === 'function') CombatFX.playTractorSurge(pl, origR, origC, res.moved ? res.r : origR, res.moved ? res.c : origC, !!res.moved);
         SFX.play(res.moved ? 'move' : 'shield');
         if (res.moved) {
           spawnCombatFloat(res.r, res.c, 'PULLED!', 'dmg');
@@ -2044,6 +2054,7 @@
         SFX.play('summon');
         spawnCombatFloat(tp.row, tp.col, '+1 ACTION', 'def');
         CombatFX.playAbilityCharge(pl, 'CONDUIT BOOST', '#fbbf24', 820);
+        if (typeof CombatFX.playConduitBoost === 'function') CombatFX.playConduitBoost(pl, tp.row, tp.col);
         addLog(`${pl.name} used Conduit Boost (2 EP, 0-Action) — ${tp.name} gains +1 action this round!`, 'text-cyan-300 font-bold');
         G.actionMode = null;
         render();
@@ -2061,6 +2072,7 @@
           en.owner !== p.id && platCells(en).some(([er, ec]) => zoneCells.some(([zr, zc]) => er === zr && ec === zc))
         );
         CombatFX.playAbilityCharge(pl, 'CATACLYSM CORE', '#fb7185', 1080);
+        if (typeof CombatFX.playCataclysmCore === 'function') CombatFX.playCataclysmCore(pl, r, c, hitEnemies.slice());
         addLog(`${pl.name} unleashes Cataclysm Core (4 EP) on 2×2 zone (${r + 1},${c + 1})–(${r + 2},${c + 2}) — Reactions LOCKED this turn!`, 'text-rose-400 font-bold');
         hitEnemies.forEach(en => {
           const minHp = hasTetherWallProtection(en, G) ? 1 : 0;
@@ -2080,7 +2092,8 @@
           const dist = boardDist(pl.row, pl.col, r, c);
           if (dist === 0 || dist > pl.move || !canMovePlatformTo(p, r, c, pl)) return;
           const wasRiding = isHeroRiding(p, pl);
-          const dr = r - pl.row, dc = c - pl.col;
+          const oldR = pl.row, oldC = pl.col;
+          const dr = r - oldR, dc = c - oldC;
           spendPlatAction(p, pl);
           spendEP(p, 2);
           pl.row = r; pl.col = c;
@@ -2088,6 +2101,7 @@
           if (wasRiding) { p.hero.row += dr; p.hero.col += dc; }
           SFX.play('click');
           CombatFX.playAbilityCharge(pl, 'BLITZ MANEUVER', '#fbbf24', 760);
+          if (typeof CombatFX.playBlitzManeuver === 'function') CombatFX.playBlitzManeuver(pl, oldR, oldC, r, c);
           triggerRetaliatoryJudgement(p, r, c, pl);
           if (G.winner || !G.platforms.includes(pl) || pl.hp <= 0) {
             if (!G.winner) endActionTurn();
@@ -2458,7 +2472,6 @@
     function doPivotRectangle(pl, opts = {}) {
       const p = G.players[G.activePlayer];
       const isGyro = !!(opts && opts.gyroSweep) || hasBpAbility(pl, 'gyro_sweep');
-      if (isGyro) CombatFX.playAbilityCharge(pl, 'GYRO SWEEP', '#fb923c', 880);
       const pivotCost = isGyro ? 2 : 1;
       if (!pl || pl.shape !== 'rect' || !canUsePlatAction(p, pl) || p.energyPool < pivotCost) return;
       const oppHome = p.id === 1 ? 0 : 5;
@@ -2486,6 +2499,8 @@
         SFX.play(isGyro ? 'hit' : 'click');
         addLog(`${pl.name} ${isGyro ? 'executed Gyro Sweep (2 EP), pivoting' : 'pivoted 90°'} to (${nr + 1},${nc + 1}).`, 'text-cyan-300');
         if (isGyro) {
+          CombatFX.playAbilityCharge(pl, 'GYRO SWEEP', '#fb923c', 880);
+          if (typeof CombatFX.playGyroSweep === 'function') CombatFX.playGyroSweep(pl, nr, nc);
           const swept = G.platforms.filter(en => en.owner !== p.id && platDist(en, nr, nc) === 1);
           swept.forEach(en => {
             const minHp = hasTetherWallProtection(en, G) ? 1 : 0;

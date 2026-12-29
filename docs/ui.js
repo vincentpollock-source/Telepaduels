@@ -2019,6 +2019,659 @@
           spawnCombatFloat(pl.row, pl.col, label, 'def', 40);
         }
       },
+      // 1. CATACLYSM CORE (4 EP Ultimate) — Orbital strike beam + 2x2 crimson-gold supernova + radial ground cracks
+      playCataclysmCore(pl, zoneR, zoneC, hitTargets = []) {
+        if (!pl) return;
+        this.holdForFX(1180);
+        if (!this.getSvg()) return;
+        const reduced = typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion();
+        const origin = this.platXY(pl);
+        const tl = this.cellXY(zoneR, zoneC);
+        const br = this.cellXY(zoneR + 1, zoneC + 1);
+        const cx = (tl.x + br.x) / 2;
+        const cy = (tl.y + br.y) / 2;
+        const zoneW = Math.abs(br.x - tl.x) + 64;
+        const zoneH = Math.abs(br.y - tl.y) + 64;
+
+        this.flashBoard('rgba(244,63,94,0.44)');
+        if (!reduced && typeof window.tdShakeForDamage === 'function') window.tdShakeForDamage(11);
+
+        const g = this.el('g');
+        // 2x2 crimson lock-on perimeter frame
+        const frame = this.el('rect', {
+          x: (cx - zoneW / 2).toFixed(1), y: (cy - zoneH / 2).toFixed(1),
+          width: zoneW.toFixed(1), height: zoneH.toFixed(1), rx: 12,
+          fill: 'rgba(244,63,94,0.22)', stroke: '#fb7185', 'stroke-width': '3.5',
+          'stroke-dasharray': '14 8', filter: 'url(#fxGlow)'
+        });
+        frame.animate([
+          { opacity: 0 },
+          { opacity: 0.95, offset: 0.18 },
+          { opacity: 0.85, offset: 0.65 },
+          { opacity: 0 }
+        ], { duration: reduced ? 420 : 1020, easing: 'ease-out', fill: 'forwards' });
+        g.appendChild(frame);
+
+        // Searing crimson-gold lance from caster into zone center
+        const beam = this.el('line', {
+          x1: origin.x.toFixed(1), y1: origin.y.toFixed(1),
+          x2: cx.toFixed(1), y2: cy.toFixed(1),
+          stroke: '#fbbf24', 'stroke-width': '7', 'stroke-linecap': 'round', filter: 'url(#fxGlow)'
+        });
+        beam.animate([
+          { opacity: 0.95, strokeWidth: '10px' },
+          { opacity: 0, strokeWidth: '1px' }
+        ], { duration: reduced ? 240 : 420, easing: 'ease-out', fill: 'forwards' });
+        g.appendChild(beam);
+
+        // Multi-ring supernova shockwaves
+        [
+          { r: 88, col: '#fb7185', sw: 5.5, delay: 90, dur: 640 },
+          { r: 108, col: '#fbbf24', sw: 3.5, delay: 170, dur: 680 },
+          { r: 62, col: '#ffffff', sw: 3, delay: 60, dur: 460 }
+        ].forEach(cfg => {
+          const ring = this.el('circle', {
+            cx: cx.toFixed(1), cy: cy.toFixed(1), r: cfg.r,
+            fill: 'none', stroke: cfg.col, 'stroke-width': cfg.sw,
+            filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+          });
+          ring.animate([
+            { transform: 'scale(0.12)', opacity: 0.98 },
+            { transform: 'scale(1.18)', opacity: 0 }
+          ], { duration: reduced ? 260 : cfg.dur, delay: reduced ? 0 : cfg.delay, easing: 'cubic-bezier(0.16,1,0.3,1)', fill: 'forwards' });
+          g.appendChild(ring);
+        });
+
+        // 8 jagged radial ground-fracture energy cracks
+        if (!reduced) {
+          for (let i = 0; i < 8; i++) {
+            const ang = (Math.PI * 2 * i) / 8 + 0.22;
+            const m1x = cx + Math.cos(ang - 0.14) * 34;
+            const m1y = cy + Math.sin(ang - 0.14) * 34;
+            const m2x = cx + Math.cos(ang + 0.12) * 62;
+            const m2y = cy + Math.sin(ang + 0.12) * 62;
+            const ex = cx + Math.cos(ang) * 92;
+            const ey = cy + Math.sin(ang) * 92;
+            const crack = this.el('path', {
+              d: `M ${cx.toFixed(1)} ${cy.toFixed(1)} L ${m1x.toFixed(1)} ${m1y.toFixed(1)} L ${m2x.toFixed(1)} ${m2y.toFixed(1)} L ${ex.toFixed(1)} ${ey.toFixed(1)}`,
+              fill: 'none', stroke: i % 2 === 0 ? '#fde047' : '#fb7185',
+              'stroke-width': i % 2 === 0 ? '2.8' : '2.2', 'stroke-linecap': 'round', filter: 'url(#fxGlow)'
+            });
+            crack.animate([
+              { opacity: 0 },
+              { opacity: 1, offset: 0.16 },
+              { opacity: 0 }
+            ], { duration: 680, delay: 90 + i * 18, easing: 'ease-out', fill: 'forwards' });
+            g.appendChild(crack);
+          }
+          this.spawnSparks(cx, cy, '#fb7185', 16, 86, 560);
+          this.spawnSparks(cx, cy, '#fbbf24', 10, 62, 480);
+          (hitTargets || []).forEach(en => {
+            if (!en) return;
+            const pxy = this.platXY(en);
+            this.spawnSparks(pxy.x, pxy.y, '#ffe4e6', 8, 42, 420);
+          });
+        }
+        this.spawn(g, 1140);
+      },
+
+      // 2. EVENT HORIZON (4 EP Ultimate) — Spinning violet-black singularity vortex + inward gravity tether arcs
+      playEventHorizon(pl, targets = []) {
+        if (!pl) return;
+        this.holdForFX(1080);
+        if (!this.getSvg()) return;
+        const reduced = typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion();
+        const origin = this.platXY(pl);
+        this.flashBoard('rgba(168,85,247,0.38)');
+        if (!reduced && typeof window.tdShakeForDamage === 'function') window.tdShakeForDamage(9);
+
+        const g = this.el('g');
+        // Dark singularity core with luminous violet event-horizon rim
+        const core = this.el('circle', {
+          cx: origin.x.toFixed(1), cy: origin.y.toFixed(1), r: 30,
+          fill: '#090414', stroke: '#c084fc', 'stroke-width': '3.5',
+          filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+        });
+        core.animate([
+          { transform: 'scale(0.1)', opacity: 0.95 },
+          { transform: 'scale(1.15)', opacity: 1, offset: 0.35 },
+          { transform: 'scale(0.05)', opacity: 0 }
+        ], { duration: reduced ? 360 : 940, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'forwards' });
+        g.appendChild(core);
+
+        // Two counter-rotating dashed accretion rings
+        [
+          { r: 58, col: '#a855f7', dash: '18 10', rot: '220deg' },
+          { r: 84, col: '#38bdf8', dash: '10 14', rot: '-180deg' }
+        ].forEach((cfg, idx) => {
+          const ring = this.el('circle', {
+            cx: origin.x.toFixed(1), cy: origin.y.toFixed(1), r: cfg.r,
+            fill: 'none', stroke: cfg.col, 'stroke-width': idx === 0 ? '3.5' : '2.2',
+            'stroke-dasharray': cfg.dash, filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+          });
+          ring.animate([
+            { transform: 'scale(1.25) rotate(0deg)', opacity: 0 },
+            { transform: 'scale(0.85) rotate(80deg)', opacity: 0.92, offset: 0.3 },
+            { transform: `scale(0.15) rotate(${cfg.rot})`, opacity: 0 }
+          ], { duration: reduced ? 320 : 880, delay: idx * 60, easing: 'cubic-bezier(0.4,0,0.2,1)', fill: 'forwards' });
+          g.appendChild(ring);
+        });
+
+        // Curved gravity-tether arcs + implosion crush rings on every affected enemy
+        (targets || []).forEach((en, idx) => {
+          if (!en) return;
+          const txy = this.platXY(en);
+          const mx = (origin.x + txy.x) / 2 + (idx % 2 === 0 ? 22 : -22);
+          const my = (origin.y + txy.y) / 2 - 18;
+          const arc = this.el('path', {
+            d: `M ${txy.x.toFixed(1)} ${txy.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${origin.x.toFixed(1)} ${origin.y.toFixed(1)}`,
+            fill: 'none', stroke: '#c084fc', 'stroke-width': '3.5',
+            'stroke-dasharray': '10 6', filter: 'url(#fxGlow)'
+          });
+          arc.animate([
+            { opacity: 0, strokeDashoffset: '48' },
+            { opacity: 0.95, offset: 0.25 },
+            { opacity: 0, strokeDashoffset: '0' }
+          ], { duration: reduced ? 280 : 760, delay: idx * 45, easing: 'ease-in-out', fill: 'forwards' });
+          g.appendChild(arc);
+
+          const crush = this.el('circle', {
+            cx: txy.x.toFixed(1), cy: txy.y.toFixed(1), r: 34,
+            fill: 'rgba(168,85,247,0.25)', stroke: '#e879f9', 'stroke-width': '3',
+            filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+          });
+          crush.animate([
+            { transform: 'scale(1.25)', opacity: 0.95 },
+            { transform: 'scale(0.18)', opacity: 0 }
+          ], { duration: reduced ? 240 : 620, delay: 110 + idx * 45, easing: 'cubic-bezier(0.4,0,0.2,1)', fill: 'forwards' });
+          g.appendChild(crush);
+          if (!reduced) this.spawnSparks(txy.x, txy.y, '#c084fc', 8, 44, 420);
+        });
+        this.spawn(g, 1040);
+      },
+
+      // 3. TRACTOR SURGE — Dual-strand violet-cyan magnetic tether + contracting pull rings
+      playTractorSurge(pl, fromR, fromC, toR, toC, moved = true) {
+        if (!pl) return;
+        this.holdForFX(780);
+        if (!this.getSvg()) return;
+        const reduced = typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion();
+        const origin = this.platXY(pl);
+        const startXY = this.cellXY(fromR, fromC);
+        const endXY = this.cellXY(toR, toC);
+        const g = this.el('g');
+
+        // Dual magnetic beam strands
+        [
+          { col: '#a855f7', sw: 6.5, op: 0.55 },
+          { col: '#38bdf8', sw: 2.5, op: 0.95 }
+        ].forEach(s => {
+          const line = this.el('line', {
+            x1: origin.x.toFixed(1), y1: origin.y.toFixed(1),
+            x2: startXY.x.toFixed(1), y2: startXY.y.toFixed(1),
+            stroke: s.col, 'stroke-width': s.sw, 'stroke-linecap': 'round', filter: 'url(#fxGlow)'
+          });
+          line.animate([
+            { opacity: s.op },
+            { opacity: 0 }
+          ], { duration: reduced ? 240 : 580, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(line);
+        });
+
+        // 4 contracting magnetic rings traveling from target back toward caster
+        if (!reduced) {
+          for (let i = 0; i < 4; i++) {
+            const ring = this.el('circle', {
+              cx: 0, cy: 0, r: 16 - i * 2,
+              fill: 'none', stroke: i % 2 === 0 ? '#c084fc' : '#67e8f9',
+              'stroke-width': '2.6', opacity: '0', filter: 'url(#fxGlow)'
+            });
+            ring.animate([
+              { transform: `translate(${startXY.x.toFixed(1)}px, ${startXY.y.toFixed(1)}px) scale(1.2)`, opacity: 0.95 },
+              { transform: `translate(${origin.x.toFixed(1)}px, ${origin.y.toFixed(1)}px) scale(0.45)`, opacity: 0 }
+            ], { duration: 480, delay: i * 75, easing: 'cubic-bezier(0.3,0,0.2,1)', fill: 'forwards' });
+            g.appendChild(ring);
+          }
+        }
+
+        if (moved) {
+          const pullStreak = this.el('line', {
+            x1: startXY.x.toFixed(1), y1: startXY.y.toFixed(1),
+            x2: endXY.x.toFixed(1), y2: endXY.y.toFixed(1),
+            stroke: '#e879f9', 'stroke-width': '5', 'stroke-dasharray': '8 6',
+            'stroke-linecap': 'round', filter: 'url(#fxGlow)'
+          });
+          pullStreak.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: reduced ? 220 : 520, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(pullStreak);
+          if (!reduced) this.spawnSparks(endXY.x, endXY.y, '#c084fc', 10, 46, 400);
+        } else {
+          const blk = this.el('circle', {
+            cx: startXY.x.toFixed(1), cy: startXY.y.toFixed(1), r: 28,
+            fill: 'none', stroke: '#fbbf24', 'stroke-width': '4',
+            filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+          });
+          blk.animate([
+            { transform: 'scale(0.6)', opacity: 0.95 },
+            { transform: 'scale(1.25)', opacity: 0 }
+          ], { duration: reduced ? 220 : 460, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(blk);
+        }
+        this.spawn(g, 760);
+      },
+
+      // 4. PHASE BARRAGE — 3 staggered violet/cyan rift portals firing rapid piercing plasma lances
+      playPhaseBarrage(pl, targetR, targetC) {
+        if (!pl) return;
+        this.holdForFX(860);
+        if (!this.getSvg()) return;
+        const reduced = typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion();
+        const origin = this.platXY(pl);
+        const dest = this.cellXY(targetR, targetC);
+        const dx = dest.x - origin.x;
+        const dy = dest.y - origin.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const px = -dy / len;
+        const py = dx / len;
+        const g = this.el('g');
+
+        const offsets = [-24, 0, 24];
+        offsets.forEach((off, idx) => {
+          const sx = origin.x + px * off + (dx / len) * 14;
+          const sy = origin.y + py * off + (dy / len) * 14;
+          const delay = reduced ? 0 : idx * 105;
+
+          // Diamond phase-rift portal
+          const portal = this.el('polygon', {
+            points: `${sx.toFixed(1)},${(sy - 12).toFixed(1)} ${(sx + 9).toFixed(1)},${sy.toFixed(1)} ${sx.toFixed(1)},${(sy + 12).toFixed(1)} ${(sx - 9).toFixed(1)},${sy.toFixed(1)}`,
+            fill: idx === 1 ? '#67e8f9' : '#c084fc', stroke: '#ffffff', 'stroke-width': '1.8',
+            filter: 'url(#fxGlow)'
+          });
+          portal.animate([
+            { opacity: 0 },
+            { opacity: 0.95, offset: 0.25 },
+            { opacity: 0 }
+          ], { duration: reduced ? 240 : 460, delay, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(portal);
+
+          // Piercing plasma lance bolt
+          const lance = this.el('line', {
+            x1: sx.toFixed(1), y1: sy.toFixed(1),
+            x2: dest.x.toFixed(1), y2: dest.y.toFixed(1),
+            stroke: idx === 1 ? '#67e8f9' : '#d8b4fe', 'stroke-width': idx === 1 ? '4.8' : '3.6',
+            'stroke-linecap': 'round', filter: 'url(#fxGlow)'
+          });
+          lance.animate([
+            { opacity: 0 },
+            { opacity: 1, offset: 0.2 },
+            { opacity: 0 }
+          ], { duration: reduced ? 200 : 340, delay: delay + 40, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(lance);
+
+          const hitRing = this.el('circle', {
+            cx: dest.x.toFixed(1), cy: dest.y.toFixed(1), r: 22 + idx * 6,
+            fill: 'none', stroke: idx === 1 ? '#22d3ee' : '#c084fc', 'stroke-width': '2.6',
+            filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+          });
+          hitRing.animate([
+            { transform: 'scale(0.2)', opacity: 0.95 },
+            { transform: 'scale(1.2)', opacity: 0 }
+          ], { duration: reduced ? 200 : 360, delay: delay + 90, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(hitRing);
+        });
+        if (!reduced) {
+          this.spawnSparks(dest.x, dest.y, '#c084fc', 12, 54, 420);
+          this.spawnSparks(dest.x, dest.y, '#67e8f9', 8, 42, 360);
+        }
+        this.spawn(g, 840);
+      },
+
+      // 5. OVERCHARGE DASH — Jagged electric cyan lightning trail + 3 fading afterimage silhouettes
+      playOverchargeDash(pl, oldR, oldC, newR, newC) {
+        if (!pl) return;
+        this.holdForFX(740);
+        if (!this.getSvg()) return;
+        const reduced = typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion();
+        const a = this.cellXY(oldR, oldC);
+        const b = this.cellXY(newR, newC);
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const px = -dy / len;
+        const py = dx / len;
+        const g = this.el('g');
+
+        // 3 fading cyan afterimage silhouettes along the path
+        [0.15, 0.45, 0.72].forEach((frac, idx) => {
+          const gx = a.x + dx * frac;
+          const gy = a.y + dy * frac;
+          const ghost = this.el('circle', {
+            cx: gx.toFixed(1), cy: gy.toFixed(1), r: 19,
+            fill: 'rgba(56,189,248,0.34)', stroke: '#7dd3fc', 'stroke-width': '2.2',
+            filter: 'url(#fxGlow)'
+          });
+          ghost.animate([
+            { opacity: 0.85 },
+            { opacity: 0 }
+          ], { duration: reduced ? 200 : 480, delay: reduced ? 0 : idx * 55, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(ghost);
+        });
+
+        // Jagged electric lightning bolt path
+        const pts = [[a.x, a.y]];
+        for (let s = 1; s <= 4; s++) {
+          const frac = s / 5;
+          const jag = (s % 2 === 0 ? 1 : -1) * 14;
+          pts.push([a.x + dx * frac + px * jag, a.y + dy * frac + py * jag]);
+        }
+        pts.push([b.x, b.y]);
+        const dStr = pts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ');
+        const bolt = this.el('path', {
+          d: dStr, fill: 'none', stroke: '#38bdf8', 'stroke-width': '5.5',
+          'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#fxGlow)'
+        });
+        const boltCore = this.el('path', {
+          d: dStr, fill: 'none', stroke: '#ffffff', 'stroke-width': '2.2',
+          'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        });
+        [bolt, boltCore].forEach(el => {
+          el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: reduced ? 200 : 460, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(el);
+        });
+
+        // Electric arrival surge ring
+        const burst = this.el('circle', {
+          cx: b.x.toFixed(1), cy: b.y.toFixed(1), r: 34,
+          fill: 'none', stroke: '#38bdf8', 'stroke-width': '3.5',
+          filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+        });
+        burst.animate([
+          { transform: 'scale(0.25)', opacity: 0.95 },
+          { transform: 'scale(1.2)', opacity: 0 }
+        ], { duration: reduced ? 220 : 460, delay: reduced ? 0 : 80, easing: 'ease-out', fill: 'forwards' });
+        g.appendChild(burst);
+        if (!reduced) this.spawnSparks(b.x, b.y, '#38bdf8', 12, 52, 400);
+        this.spawn(g, 700);
+      },
+
+      // 6. BLITZ MANEUVER — Golden kinetic thruster streak + 3 directional speed chevrons
+      playBlitzManeuver(pl, oldR, oldC, newR, newC) {
+        if (!pl) return;
+        this.holdForFX(700);
+        if (!this.getSvg()) return;
+        const reduced = typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion();
+        const a = this.cellXY(oldR, oldC);
+        const b = this.cellXY(newR, newC);
+        const angDeg = Math.atan2(b.y - a.y, b.x - a.x) * (180 / Math.PI);
+        const g = this.el('g');
+
+        const streak = this.el('line', {
+          x1: a.x.toFixed(1), y1: a.y.toFixed(1),
+          x2: b.x.toFixed(1), y2: b.y.toFixed(1),
+          stroke: '#fbbf24', 'stroke-width': '8', 'stroke-linecap': 'round', filter: 'url(#fxGlow)'
+        });
+        streak.animate([
+          { opacity: 0.92, strokeWidth: '10px' },
+          { opacity: 0, strokeWidth: '2px' }
+        ], { duration: reduced ? 200 : 460, easing: 'ease-out', fill: 'forwards' });
+        g.appendChild(streak);
+
+        // 3 forward-pointing gold speed chevrons racing along dash vector
+        if (!reduced) {
+          for (let i = 0; i < 3; i++) {
+            const chev = this.el('path', {
+              d: 'M -10 -12 L 6 0 L -10 12',
+              fill: 'none', stroke: i === 1 ? '#ffffff' : '#fde047',
+              'stroke-width': '3.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+              opacity: '0', filter: 'url(#fxGlow)'
+            });
+            chev.animate([
+              { transform: `translate(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px) rotate(${angDeg.toFixed(1)}deg) scale(0.8)`, opacity: 0.95 },
+              { transform: `translate(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px) rotate(${angDeg.toFixed(1)}deg) scale(1.15)`, opacity: 0 }
+            ], { duration: 420, delay: i * 65, easing: 'cubic-bezier(0.2,0.8,0.2,1)', fill: 'forwards' });
+            g.appendChild(chev);
+          }
+          this.spawnSparks(b.x, b.y, '#fbbf24', 10, 48, 380);
+        }
+
+        const ring = this.el('circle', {
+          cx: b.x.toFixed(1), cy: b.y.toFixed(1), r: 32,
+          fill: 'none', stroke: '#fbbf24', 'stroke-width': '3.2',
+          filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+        });
+        ring.animate([
+          { transform: 'scale(0.3)', opacity: 0.95 },
+          { transform: 'scale(1.2)', opacity: 0 }
+        ], { duration: reduced ? 200 : 440, delay: reduced ? 0 : 80, easing: 'ease-out', fill: 'forwards' });
+        g.appendChild(ring);
+        this.spawn(g, 680);
+      },
+
+      // 7. NANITE MEND — Emerald nanite particle stream + rising hexagonal repair field & cross pulse
+      playNaniteMend(pl, targetR, targetC) {
+        if (!pl) return;
+        this.holdForFX(820);
+        if (!this.getSvg()) return;
+        const reduced = typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion();
+        const origin = this.platXY(pl);
+        const dest = this.cellXY(targetR, targetC);
+        const g = this.el('g');
+
+        // Emerald nanite particle stream flowing from medic to ally
+        if (!reduced) {
+          for (let i = 0; i < 12; i++) {
+            const jx = ((i % 3) - 1) * 14;
+            const jy = (((i + 1) % 3) - 1) * 12;
+            const dot = this.el('circle', {
+              cx: 0, cy: 0, r: i % 2 === 0 ? 3.8 : 2.6,
+              fill: i % 3 === 0 ? '#ffffff' : '#34d399', opacity: '0', filter: 'url(#fxGlow)'
+            });
+            dot.animate([
+              { transform: `translate(${(origin.x + jx).toFixed(1)}px, ${(origin.y + jy).toFixed(1)}px) scale(0.7)`, opacity: 0.95 },
+              { transform: `translate(${(dest.x - jx * 0.5).toFixed(1)}px, ${(dest.y - jy * 0.5).toFixed(1)}px) scale(1.2)`, opacity: 0.9, offset: 0.7 },
+              { transform: `translate(${dest.x.toFixed(1)}px, ${(dest.y - 16).toFixed(1)}px) scale(0.2)`, opacity: 0 }
+            ], { duration: 580, delay: i * 26, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'forwards' });
+            g.appendChild(dot);
+          }
+        }
+
+        // Translucent emerald hexagonal repair barrier blooming on healed ally
+        const hexPts = [];
+        for (let k = 0; k < 6; k++) {
+          const a = (Math.PI / 3) * k - Math.PI / 6;
+          hexPts.push(`${(dest.x + Math.cos(a) * 30).toFixed(1)},${(dest.y + Math.sin(a) * 30).toFixed(1)}`);
+        }
+        const hex = this.el('polygon', {
+          points: hexPts.join(' '), fill: 'rgba(52,211,153,0.22)',
+          stroke: '#34d399', 'stroke-width': '3', filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+        });
+        hex.animate([
+          { transform: 'scale(0.45)', opacity: 0 },
+          { transform: 'scale(1.08)', opacity: 0.95, offset: 0.38 },
+          { transform: 'scale(1.22)', opacity: 0 }
+        ], { duration: reduced ? 280 : 720, delay: reduced ? 0 : 120, easing: 'ease-out', fill: 'forwards' });
+        g.appendChild(hex);
+
+        // Luminous emerald '+' cross pulse
+        const cross = this.el('path', {
+          d: `M ${(dest.x - 11).toFixed(1)} ${dest.y.toFixed(1)} H ${(dest.x + 11).toFixed(1)} M ${dest.x.toFixed(1)} ${(dest.y - 11).toFixed(1)} V ${(dest.y + 11).toFixed(1)}`,
+          stroke: '#ecfdf5', 'stroke-width': '4', 'stroke-linecap': 'round', filter: 'url(#fxGlow)'
+        });
+        cross.animate([
+          { opacity: 0, transform: 'translateY(6px)' },
+          { opacity: 1, transform: 'translateY(-4px)', offset: 0.45 },
+          { opacity: 0, transform: 'translateY(-16px)' }
+        ], { duration: reduced ? 260 : 660, delay: reduced ? 0 : 140, easing: 'ease-out', fill: 'forwards' });
+        g.appendChild(cross);
+        this.spawn(g, 800);
+      },
+
+      // 8. HANGAR LAUNCH — Dual cyan catapult launch-rails + thruster boost ring on launched ally
+      playHangarLaunch(pl, targetR, targetC) {
+        if (!pl) return;
+        this.holdForFX(780);
+        if (!this.getSvg()) return;
+        const reduced = typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion();
+        const origin = this.platXY(pl);
+        const dest = this.cellXY(targetR, targetC);
+        const dx = dest.x - origin.x;
+        const dy = dest.y - origin.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const px = -dy / len;
+        const py = dx / len;
+        const g = this.el('g');
+
+        // Parallel cyan catapult rails
+        [-11, 11].forEach(off => {
+          const rail = this.el('line', {
+            x1: (origin.x + px * off).toFixed(1), y1: (origin.y + py * off).toFixed(1),
+            x2: (dest.x + px * off).toFixed(1), y2: (dest.y + py * off).toFixed(1),
+            stroke: '#38bdf8', 'stroke-width': '3', 'stroke-dasharray': '10 6',
+            'stroke-linecap': 'round', filter: 'url(#fxGlow)'
+          });
+          rail.animate([
+            { opacity: 0.95, strokeDashoffset: '32' },
+            { opacity: 0, strokeDashoffset: '0' }
+          ], { duration: reduced ? 240 : 620, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(rail);
+        });
+
+        // Expanding thruster launch rings around target ally
+        [0, 120].forEach((delay, idx) => {
+          const ring = this.el('circle', {
+            cx: dest.x.toFixed(1), cy: dest.y.toFixed(1), r: 34 - idx * 8,
+            fill: 'none', stroke: idx === 0 ? '#38bdf8' : '#ffffff',
+            'stroke-width': idx === 0 ? '3.5' : '2.2', filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+          });
+          ring.animate([
+            { transform: 'scale(0.35)', opacity: 0.95 },
+            { transform: 'scale(1.25)', opacity: 0 }
+          ], { duration: reduced ? 240 : 540, delay: reduced ? 0 : delay, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(ring);
+        });
+        if (!reduced) this.spawnSparks(dest.x, dest.y, '#38bdf8', 12, 50, 420);
+        this.spawn(g, 760);
+      },
+
+      // 9. CONDUIT BOOST — Arcing golden power conduit beam + spinning overdrive halo
+      playConduitBoost(pl, targetR, targetC) {
+        if (!pl) return;
+        this.holdForFX(780);
+        if (!this.getSvg()) return;
+        const reduced = typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion();
+        const origin = this.platXY(pl);
+        const dest = this.cellXY(targetR, targetC);
+        const mx = (origin.x + dest.x) / 2;
+        const my = (origin.y + dest.y) / 2 - 24;
+        const g = this.el('g');
+
+        const arc = this.el('path', {
+          d: `M ${origin.x.toFixed(1)} ${origin.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${dest.x.toFixed(1)} ${dest.y.toFixed(1)}`,
+          fill: 'none', stroke: '#fbbf24', 'stroke-width': '5',
+          'stroke-linecap': 'round', filter: 'url(#fxGlow)'
+        });
+        arc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: reduced ? 240 : 580, easing: 'ease-out', fill: 'forwards' });
+        g.appendChild(arc);
+
+        // Spinning golden overdrive halo around boosted ally
+        const halo = this.el('circle', {
+          cx: dest.x.toFixed(1), cy: dest.y.toFixed(1), r: 32,
+          fill: 'rgba(251,191,36,0.16)', stroke: '#fde047', 'stroke-width': '3.5',
+          'stroke-dasharray': '14 8', filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+        });
+        halo.animate([
+          { transform: 'scale(0.4) rotate(0deg)', opacity: 0.95 },
+          { transform: 'scale(1.12) rotate(180deg)', opacity: 0.9, offset: 0.55 },
+          { transform: 'scale(1.26) rotate(260deg)', opacity: 0 }
+        ], { duration: reduced ? 260 : 720, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'forwards' });
+        g.appendChild(halo);
+        if (!reduced) this.spawnSparks(dest.x, dest.y, '#fbbf24', 12, 48, 440);
+        this.spawn(g, 760);
+      },
+
+      // 10. REFRACTION CATCH (Reaction) — Prismatic cyan deflection barrier + twin ricochet beams
+      playRefractionCatch(catcherPl, targetR, targetC) {
+        if (!catcherPl) return;
+        this.holdForFX(620);
+        if (!this.getSvg()) return;
+        const reduced = typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion();
+        const origin = this.platXY(catcherPl);
+        const dest = this.cellXY(targetR, targetC);
+        const g = this.el('g');
+
+        // Prism link beam from interceptor to protected ally
+        const link = this.el('line', {
+          x1: origin.x.toFixed(1), y1: origin.y.toFixed(1),
+          x2: dest.x.toFixed(1), y2: dest.y.toFixed(1),
+          stroke: '#22d3ee', 'stroke-width': '3.2', 'stroke-dasharray': '6 5', filter: 'url(#fxGlow)'
+        });
+        link.animate([{ opacity: 0.95 }, { opacity: 0 }], { duration: reduced ? 200 : 480, easing: 'ease-out', fill: 'forwards' });
+        g.appendChild(link);
+
+        // Diamond prism shield over protected ally
+        const prism = this.el('polygon', {
+          points: `${dest.x.toFixed(1)},${(dest.y - 30).toFixed(1)} ${(dest.x + 26).toFixed(1)},${dest.y.toFixed(1)} ${dest.x.toFixed(1)},${(dest.y + 30).toFixed(1)} ${(dest.x - 26).toFixed(1)},${dest.y.toFixed(1)}`,
+          fill: 'rgba(34,211,238,0.24)', stroke: '#e0f2fe', 'stroke-width': '3',
+          filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+        });
+        prism.animate([
+          { transform: 'scale(0.5)', opacity: 0.98 },
+          { transform: 'scale(1.15)', opacity: 0 }
+        ], { duration: reduced ? 220 : 540, easing: 'ease-out', fill: 'forwards' });
+        g.appendChild(prism);
+
+        // Twin deflected laser ricochet rays
+        if (!reduced) {
+          [-0.65, 0.65].forEach(rad => {
+            const rx = dest.x + Math.cos(rad - Math.PI / 2) * 58;
+            const ry = dest.y + Math.sin(rad - Math.PI / 2) * 58;
+            const ray = this.el('line', {
+              x1: dest.x.toFixed(1), y1: dest.y.toFixed(1),
+              x2: rx.toFixed(1), y2: ry.toFixed(1),
+              stroke: '#67e8f9', 'stroke-width': '3', 'stroke-linecap': 'round', filter: 'url(#fxGlow)'
+            });
+            ray.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, delay: 40, easing: 'ease-out', fill: 'forwards' });
+            g.appendChild(ray);
+          });
+          this.spawnSparks(dest.x, dest.y, '#67e8f9', 10, 48, 360);
+        }
+        this.spawn(g, 600);
+      },
+
+      // 11. GYRO SWEEP (Pivot Special) — 360° fiery amber-orange dual plasma blade sweep
+      playGyroSweep(pl, sweepR, sweepC) {
+        if (!pl) return;
+        this.holdForFX(820);
+        if (!this.getSvg()) return;
+        const reduced = typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion();
+        const cxy = (sweepR !== undefined && sweepC !== undefined) ? this.cellXY(sweepR, sweepC) : this.platXY(pl);
+        if (!reduced && typeof window.tdShakeForDamage === 'function') window.tdShakeForDamage(5);
+        const g = this.el('g');
+
+        // Dual spinning fiery sweep arcs
+        [
+          { r: 54, col: '#fb923c', sw: 7, dash: '95 250', rot: '360deg' },
+          { r: 40, col: '#fde047', sw: 4, dash: '70 200', rot: '420deg' }
+        ].forEach((cfg, idx) => {
+          const arc = this.el('circle', {
+            cx: cxy.x.toFixed(1), cy: cxy.y.toFixed(1), r: cfg.r,
+            fill: 'none', stroke: cfg.col, 'stroke-width': cfg.sw,
+            'stroke-dasharray': cfg.dash, 'stroke-linecap': 'round',
+            filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+          });
+          arc.animate([
+            { transform: 'rotate(0deg) scale(0.75)', opacity: 0.98 },
+            { transform: `rotate(${cfg.rot}) scale(1.12)`, opacity: 0 }
+          ], { duration: reduced ? 240 : 620, delay: idx * 45, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'forwards' });
+          g.appendChild(arc);
+        });
+
+        if (!reduced) {
+          this.spawnSparks(cxy.x, cxy.y, '#fb923c', 14, 62, 460);
+          this.spawnSparks(cxy.x, cxy.y, '#fde047', 8, 46, 380);
+        }
+        this.spawn(g, 760);
+      },
+
       // Full-platform multi-stage destruction explosion with hull debris, shockwaves & smoke bloom
       playPlatformDestroy(plat, attackerId = 1) {
         if (!plat) return;
