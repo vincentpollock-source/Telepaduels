@@ -2233,7 +2233,7 @@
       const isMobPop = document.body.classList.contains('mobile-mode');
       const safeBot = isMobPop ? 72 : 10;
       const maxY = window.innerHeight - safeBot;
-      const left = Math.min(window.innerWidth - mw - 10, Math.max(10, rect.left - mw / 2 + rect.width / 2));
+      const left = Math.max(10, Math.min(window.innerWidth - mw - 10, rect.left - mw / 2 + rect.width / 2));
       const top = (rect.bottom + mh + 8 <= maxY)
         ? rect.bottom + 6
         : Math.max(10, Math.min(maxY - mh, rect.top - mh - 6));
@@ -3838,6 +3838,20 @@
       const curId = G.activePlayer || 1;
       const curP = G.players[curId] || G.players[1];
 
+      const bindMobResBtns = () => {
+        p1El.querySelectorAll('.mob-res-btn').forEach(btn => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            const pid = Number(btn.dataset.pid);
+            const pl = G.players[pid];
+            if (pl && curId === pid && !pl.isAI && !G.winner) {
+              if (typeof SFX !== 'undefined') SFX.play('click');
+              openResourceSmartMenu(btn, pid, btn.dataset.kind);
+            }
+          };
+        });
+      };
+
       // Ultra-slim single-row mobile HUD for Stage 0 (Micro-Duel) & Stage 1 (Rookie Match)
       if (hudTier <= 1) {
         const p1 = G.players[1];
@@ -3889,6 +3903,7 @@
             }
           };
         }
+        bindMobResBtns();
         HudFX.applyMobileDeltas(curP);
         return;
       }
@@ -4042,14 +4057,7 @@
           if (typeof renderMobileArenaHud === 'function') renderMobileArenaHud();
         };
       });
-      p1El.querySelectorAll('.mob-res-btn').forEach(btn => {
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          const pid = Number(btn.dataset.pid);
-          const pl = G.players[pid];
-          if (pl && curId === pid && !pl.isAI && !G.winner) openResourceSmartMenu(btn, pid, btn.dataset.kind);
-        };
-      });
+      bindMobResBtns();
     }
 
     function renderDashboards() { /* Replaced by p1Resources & p2Resources */ }
@@ -8261,6 +8269,8 @@
             } catch (e) {}
             const smNow = document.getElementById('startMenuOverlay');
             if (smNow) smNow.classList.add('hidden');
+            const tvNow = document.getElementById('startTitleView');
+            if (tvNow) tvNow.classList.add('hidden');
             if (typeof SFX !== 'undefined') SFX.play('stone');
             closeModal();
             startMicroDuel();
@@ -8299,6 +8309,8 @@
       }
       const sm = document.getElementById('startMenuOverlay');
       if (sm) sm.classList.add('hidden');
+      const tv = document.getElementById('startTitleView');
+      if (tv) tv.classList.add('hidden');
       const qo = document.getElementById('quitOverlay');
       if (qo) qo.classList.add('hidden');
 
@@ -12564,7 +12576,7 @@
         }
         if (G && !G.winner && !G.pendingReaction && !isPendingHangarLaunch(G.activePlayer)) {
           const hasOpen = !!(G.selectedBoardItem || G.radialSubmenu || G.actionMode);
-          if (hasOpen && !e.target.closest('#modalBackdrop') && !e.target.closest('#radialMenu') && !e.target.closest('.smart-menu-card') && !e.target.closest('#gridBoard') && !e.target.closest('#heroLayer') && !e.target.closest('#resourceSmartMenu') && !e.target.closest('.sb-sum-btn') && !e.target.closest('.sb-eq-btn') && !e.target.closest('#stepBackBtn')) {
+          if (hasOpen && !e.target.closest('#modalBackdrop') && !e.target.closest('#radialMenu') && !e.target.closest('.smart-menu-card') && !e.target.closest('#gridBoard') && !e.target.closest('#heroLayer') && !e.target.closest('#resourceSmartMenu') && !e.target.closest('.mob-res-btn') && !e.target.closest('.res-smart-btn') && !e.target.closest('.end-turn-smart-btn') && !e.target.closest('.sb-sum-btn') && !e.target.closest('.sb-eq-btn') && !e.target.closest('#stepBackBtn')) {
             if (G.actionMode && G.actionMode.type === 'blitz' && G.actionMode.moved) return;
             G.selectedBoardItem = null;
             G.selectedPlatformId = null;
