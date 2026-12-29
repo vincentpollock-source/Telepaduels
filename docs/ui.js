@@ -42,7 +42,7 @@
           rafId = 0;
           let keepGoing = false;
           try {
-            keepGoing = tickFn(now - startTs, now) !== false;
+            keepGoing = tickFn(Math.max(0, now - startTs), now) !== false;
           } catch (e) {
             keepGoing = false;
           }
@@ -1001,7 +1001,7 @@
 
         this._startRafLoop((elapsedMs) => {
           if (arrived) return false;
-          const t = Math.min(1, elapsedMs / dur);
+          const t = Math.max(0, Math.min(1, elapsedMs / dur));
           // Force-matched kinetic velocity curve
           const e = isRocket
             ? Math.pow(t, 1.32)

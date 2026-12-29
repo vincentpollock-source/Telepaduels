@@ -64,7 +64,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body class="p-2 sm:p-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
   <!-- Start Menu Overlay -->
@@ -1171,7 +1171,7 @@
                   <option value="name">Name (A→Z)</option>
                 </select>
               </label>
-              <label style="color:#94a3b8;font-weight:700;margin-left:auto;">2P Local P2 Deck:
+              <label style="color:#94a3b8;font-weight:700;margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:100%;min-width:0;">2P Local P2 Deck:
                 <select id="tdP2DeckSelect" class="aaa-deck-select"></select>
               </label>
             </div>
@@ -1202,10 +1202,10 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=7"></script>
-  <script src="audio.js?v=7"></script>
-  <script src="ai.js?v=7"></script>
-  <script src="ui.js?v=7"></script>
+  <script src="engine.js?v=8"></script>
+  <script src="audio.js?v=8"></script>
+  <script src="ai.js?v=8"></script>
+  <script src="ui.js?v=8"></script>
   <script>
     (function () {
       window.__TD_VERSION__ = "__TD_BUILD_VER__";
