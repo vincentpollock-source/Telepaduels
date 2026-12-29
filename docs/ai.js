@@ -770,10 +770,7 @@
         if (ai.hp <= 12 && (enemyInMyHalf || oppPlats.length > myPlats.length)) {
           return 'DEFEND';
         }
-        // Opening script strictly for Rounds 1–2
-        if (round <= 2 && curState === 'OPENING') {
-          return 'OPENING';
-        }
+        // No hard-scripted opening book: evaluate from live board state starting Round 1
         // Switch to Attack once we have at least 1 unit on board or center Red spawns
         if (myPlats.length >= 2 || (round >= 3 && G.nodes['3,2'] && G.nodes['3,2'].type === 'red') || enemyInMyHalf) {
           return 'ATTACK';
@@ -1029,7 +1026,7 @@
         if (!G.aiFSM) G.aiFSM = {};
         if (!G.aiFSM[pid]) {
           G.aiFSM[pid] = {
-            state: 'OPENING',
+            state: 'SETUP',
             patternStep: 0,
             turnsInState: 0,
             lastTransitionRound: G.round
@@ -1184,7 +1181,7 @@
               const k = `${nr},${nc}`;
               if (G.nodes[k] || (nr === 3 && nc === 2)) continue;
               const cost = 1 + getEffectiveNodeDist(ai, nr, nc);
-              if (ai.energyPool >= cost + reserve || (fsm.state === 'OPENING' && ai.energyPool >= cost)) {
+              if (ai.energyPool >= cost + reserve) {
                 spendEP(ai, cost);
                 if (hasPool) ai.stonePool--;
                 else ai.orbit.splice(ai.orbit.indexOf('grey'), 1);
@@ -1452,12 +1449,12 @@
           fsm.turnsInState++;
         }
 
-        // Ranks 4–6: keep OPENING and SETUP scripted, hand off to search once in ATTACK/DEFEND/DESPERATION
+        // Never execute openingOnly wrapper scripts; hand off immediately to live evaluation
+        if (profile.openingOnly) return false;
+        // Hybrid profiles hand off to search once in ATTACK/DEFEND/DESPERATION
         if (profile.hybridSetup && fsm.state !== 'OPENING' && fsm.state !== 'SETUP') {
           return false;
         }
-        // Fallback for pure openingOnly profiles
-        if (profile.openingOnly && !profile.hybridSetup && G.round > 2) return false;
 
         const pattern = (profile.patterns && profile.patterns[fsm.state]) || [];
         if (pattern.length === 0) return false;
@@ -1680,7 +1677,7 @@
       }
       const _fsmProf = activePers && (activePers.fsmProfile || (activePers.fsmProfileId && FSM_PROFILES[activePers.fsmProfileId]));
       if (_fsmProf) {
-        if (lvl === 'extreme' || lvl === 'master' || lvl === 'masochist' || lvl === 'grandmaster' || lvl === 'final_boss') {
+        if (lvl === 'very_hard' || lvl === 'extreme' || lvl === 'master' || lvl === 'masochist' || lvl === 'grandmaster' || lvl === 'final_boss') {
           RetroFSMEngine.syncPhaseOnly(_fsmProf);
         } else if (RetroFSMEngine.takeTurn(_fsmProf)) {
           return;
@@ -4184,56 +4181,21 @@ if (chosen.type === 'atk_plat') {
       };
 
       let activeWorker = null;
-      let activeCancel = null;
       const runISMCTSAsync = (cfg, onDone, onError) => {
-        if (activeCancel) {
-          const prevCancel = activeCancel;
-          activeCancel = null;
-          prevCancel(false);
-        }
-        const getEpoch = () => (typeof MatchTimer !== 'undefined' ? MatchTimer.epoch : 0);
-        const makeTurnToken = () => (G ? `${getEpoch()}|${G.round}|${G.activePlayer}` : '');
-        const turnToken = makeTurnToken();
+        const turnToken = `${G.round}|${G.activePlayer}`;
         let settled = false;
         let watchdogId = null;
-        let fallbackTimerId = null;
-        let activeUrl = null;
-        let workerRef = null;
         const clearThinking = () => {
           try { EngineBridge.setThinkingStatus(''); } catch (_) {}
         };
-        const cleanup = () => {
-          if (watchdogId !== null) { clearTimeout(watchdogId); watchdogId = null; }
-          if (fallbackTimerId !== null) { clearTimeout(fallbackTimerId); fallbackTimerId = null; }
-          if (workerRef) {
-            const w = workerRef;
-            workerRef = null;
-            try { w.terminate(); } catch (_) {}
-            if (activeWorker === w) activeWorker = null;
-          }
-          if (activeUrl) {
-            const u = activeUrl;
-            activeUrl = null;
-            try { URL.revokeObjectURL(u); } catch (_) {}
-          }
-        };
-        const cancelRun = (shouldClearThinking = true) => {
-          settled = true;
-          cleanup();
-          if (activeCancel === cancelRun) activeCancel = null;
-          if (shouldClearThinking) clearThinking();
-        };
-        activeCancel = cancelRun;
         const runSyncFallback = () => {
           if (settled) return;
-          fallbackTimerId = setTimeout(() => {
-            fallbackTimerId = null;
+          setTimeout(() => {
             if (settled) return;
             settled = true;
-            if (activeCancel === cancelRun) activeCancel = null;
             try {
               if (!G || G.winner || UIState.menuPaused) { clearThinking(); return; }
-              const curToken = makeTurnToken();
+              const curToken = `${G.round}|${G.activePlayer}`;
               if (curToken !== turnToken) { clearThinking(); return; }
               // Cap synchronous main-thread fallback so UI never freezes on file:// or no-Worker browsers
               const _iterCap = (EngineBridge.headless && Number(EngineBridge.headlessMaxIters) > 0) ? Number(EngineBridge.headlessMaxIters) : 120;
@@ -4261,10 +4223,14 @@ if (chosen.type === 'atk_plat') {
           const src = buildWorkerSource(cfg);
           const blob = new Blob([src], { type: 'application/javascript' });
           const url = URL.createObjectURL(blob);
-          activeUrl = url;
           const w = new Worker(url);
-          workerRef = w;
           activeWorker = w;
+          const cleanup = () => {
+            if (watchdogId !== null) { clearTimeout(watchdogId); watchdogId = null; }
+            try { w.terminate(); } catch (_) {}
+            try { URL.revokeObjectURL(url); } catch (_) {}
+            if (activeWorker === w) activeWorker = null;
+          };
           // Main-thread watchdog prevents indefinite hangs if a Worker stalls or is throttled
           const budget = Math.min(5000, Math.max(100, Number(cfg.timeBudgetMs) || 500));
           watchdogId = setTimeout(() => {
@@ -4275,16 +4241,10 @@ if (chosen.type === 'atk_plat') {
           w.onmessage = (ev) => {
             if (settled) return;
             cleanup();
-            const curToken = makeTurnToken();
-            if (!G || G.winner || UIState.menuPaused || curToken !== turnToken) {
-              settled = true;
-              if (activeCancel === cancelRun) activeCancel = null;
-              clearThinking();
-              return;
-            }
+            const curToken = G ? `${G.round}|${G.activePlayer}` : '';
+            if (!G || G.winner || UIState.menuPaused || curToken !== turnToken) { clearThinking(); return; }
             if (ev.data && ev.data.ok) {
               settled = true;
-              if (activeCancel === cancelRun) activeCancel = null;
               clearThinking();
               onDone(ev.data.bestAct);
             } else {
@@ -4315,22 +4275,14 @@ if (chosen.type === 'atk_plat') {
             modelCenterRedSpawn: !!cfg.modelCenterRedSpawn
           });
         } catch (err) {
-          cleanup();
           runSyncFallback();
         }
       };
 
       const terminateWorker = () => {
-        if (activeCancel) {
-          const fn = activeCancel;
-          activeCancel = null;
-          fn(true);
-        } else {
-          if (activeWorker) {
-            try { activeWorker.terminate(); } catch (_) {}
-            activeWorker = null;
-          }
-          try { EngineBridge.setThinkingStatus(''); } catch (_) {}
+        if (activeWorker) {
+          try { activeWorker.terminate(); } catch (_) {}
+          activeWorker = null;
         }
       };
 
@@ -4454,8 +4406,11 @@ if (chosen.type === 'atk_plat') {
             if (tgt) acts.push({ type: 'mortar', platId: pl.id, r: tgt.row, c: tgt.col, cost: 3 });
           }
           if (hasBpAbility(pl, 'point_defense') && p.energyPool >= 2) {
-            const tgt = st.platforms.find(x => x.owner !== pid && Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
-            if (tgt) acts.push({ type: 'pds', platId: pl.id, targetId: tgt.id, cost: 2 });
+            const _cells = simPlatCells(pl);
+            const _adjP = st.platforms.find(x => x.owner !== pid && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
+            const _opM = st.platforms.some(x => x.owner !== pid && simRiding(op, x));
+            const _adjH = !_opM && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= 1;
+            if (_adjP || _adjH) acts.push({ type: 'pds', platId: pl.id, targetId: _adjP ? _adjP.id : null, cost: 2 });
           }
           if (hasBpAbility(pl, 'kinetic_siphon') && p.energyPool >= 2 && p.orbit.length < 8) {
             for (const [k, v] of Object.entries(st.nodes)) {
@@ -4653,8 +4608,15 @@ if (chosen.type === 'atk_plat') {
           st.platforms = st.platforms.filter(x => x.hp > 0);
         } else if (act.type === 'pds') {
           p.energyPool -= act.cost;
-          const tp = st.platforms.find(x => x.id === act.targetId);
-          if (tp) { tp.hp -= 0.5; if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
+          const _srcP = st.platforms.find(x => x.id === act.platId);
+          if (_srcP) {
+            const _cells = simPlatCells(_srcP);
+            const _adjPs = st.platforms.filter(x => x.owner !== pid && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
+            for (const _tp of _adjPs) { _tp.hp -= 0.5; }
+            st.platforms = st.platforms.filter(x => x.hp > 0);
+            const _opM = st.platforms.some(x => x.owner !== pid && simRiding(op, x));
+            if (!_opM && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= 1) simApplyHeroDmg(st, op, 0.5);
+          }
         } else if (act.type === 'siphon') {
           p.energyPool -= act.cost; delete st.nodes[act.key]; p.orbit.push('red');
         } else if (act.type === 'pass') {
@@ -5013,11 +4975,22 @@ if (chosen.type === 'atk_plat') {
         }
       } else if (act.type === 'pds') {
         p.energyPool -= act.cost;
-        if (!stochastic || d(4) >= 3) {
-          const mult = stochastic ? 1 : 0.5;
-          const tp = act.targetId ? st.platforms.find(x => x.id === act.targetId) : null;
-          if (tp) { tp.hp -= Math.max(0, mult - getEffectiveArmor(tp, st) * mult); if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
-          else simApplyHeroDmg(st, op, mult);
+        const _srcP = st.platforms.find(x => x.id === act.platId);
+        if (_srcP) {
+          const _cells = simPlatCells(_srcP);
+          const _adjPs = st.platforms.filter(x => x.owner !== pid && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
+          for (const _tp of _adjPs) {
+            const _hit = !stochastic || d(4) >= 3;
+            if (_hit) {
+              const _mult = stochastic ? 1 : 0.5;
+              _tp.hp -= Math.max(0, _mult - getEffectiveArmor(_tp, st) * _mult);
+            }
+          }
+          st.platforms = st.platforms.filter(x => x.hp > 0);
+          const _opM = st.platforms.some(x => x.owner !== pid && simRiding(op, x));
+          if (!_opM && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= 1) {
+            if (!stochastic || d(4) >= 3) simApplyHeroDmg(st, op, stochastic ? 1 : 0.5);
+          }
         }
       } else if (act.type === 'siphon') {
         p.energyPool -= act.cost;
@@ -5269,8 +5242,11 @@ if (chosen.type === 'atk_plat') {
               if (tgt) acts.push({ type: 'mortar', platId: pl.id, r: tgt.row, c: tgt.col, cost: 3 });
             }
             if (hasBpAbility(pl, 'point_defense') && p.energyPool >= 2) {
-              const tgt = st.platforms.find(x => x.owner !== pid && Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
-              if (tgt) acts.push({ type: 'pds', platId: pl.id, targetId: tgt.id, cost: 2 });
+              const _cells = simPlatCells(pl);
+              const _adjP = st.platforms.find(x => x.owner !== pid && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
+              const _opM = st.platforms.some(x => x.owner !== pid && simRiding(op, x));
+              const _adjH = !_opM && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= 1;
+              if (_adjP || _adjH) acts.push({ type: 'pds', platId: pl.id, targetId: _adjP ? _adjP.id : null, cost: 2 });
             }
             if (hasBpAbility(pl, 'kinetic_siphon') && p.energyPool >= 2 && p.orbit.length < 8) {
               for (const [k, v] of Object.entries(st.nodes)) {
@@ -5488,8 +5464,15 @@ if (chosen.type === 'atk_plat') {
             st.platforms = st.platforms.filter(x => x.hp > 0);
           } else if (act.type === 'pds') {
             p.energyPool -= act.cost;
-            const tp = st.platforms.find(x => x.id === act.targetId);
-            if (tp) { tp.hp -= 0.5; if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
+            const _srcP = st.platforms.find(x => x.id === act.platId);
+            if (_srcP) {
+              const _cells = simPlatCells(_srcP);
+              const _adjPs = st.platforms.filter(x => x.owner !== pid && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
+              for (const _tp of _adjPs) { _tp.hp -= 0.5; }
+              st.platforms = st.platforms.filter(x => x.hp > 0);
+              const _opM = st.platforms.some(x => x.owner !== pid && simRiding(op, x));
+              if (!_opM && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= 1) simApplyHeroDmg(st, op, 0.5);
+            }
           } else if (act.type === 'siphon') {
             p.energyPool -= act.cost; delete st.nodes[act.key]; p.orbit.push('red');
           } else if (act.type === 'pass') {
@@ -5501,7 +5484,7 @@ if (chosen.type === 'atk_plat') {
         const tStart = performance.now();
         const _mLvl = getPlayerAILevel(aiId);
         const TIME_BUDGET_MS = _mLvl === 'extreme' ? 85 : 105;
-        const turnToken = `${typeof MatchTimer !== 'undefined' ? MatchTimer.epoch : 0}|${G.round}|${G.activePlayer}`;
+        const turnToken = `${G.round}|${G.activePlayer}`;
         let timedOut = false;
 
         const simAdvanceRoundV2 = (st) => {
@@ -5579,7 +5562,7 @@ if (chosen.type === 'atk_plat') {
         const finishMasterTurn = () => {
           try { EngineBridge.setThinkingStatus(''); } catch (_) {}
           if (!G || G.winner || UIState.menuPaused || ai.passed || !ai.isAI) return;
-          if (`${typeof MatchTimer !== 'undefined' ? MatchTimer.epoch : 0}|${G.round}|${G.activePlayer}` !== turnToken) return;
+          if (`${G.round}|${G.activePlayer}` !== turnToken) return;
           if (typeof BGM !== 'undefined' && BGM.playing) BGM.scheduleAhead(2.0);
           const chosen = bestAct || { type: 'pass' };
         if (chosen.type === 'atk_plat') {
@@ -5743,7 +5726,7 @@ if (chosen.type === 'atk_plat') {
         const runMasterChunk = () => {
           try {
             if (!G || G.winner || UIState.menuPaused || ai.passed || !ai.isAI) return;
-            if (`${typeof MatchTimer !== 'undefined' ? MatchTimer.epoch : 0}|${G.round}|${G.activePlayer}` !== turnToken) return;
+            if (`${G.round}|${G.activePlayer}` !== turnToken) return;
             const chunkStart = performance.now();
             while (curDepth <= 3 && !timedOut && (performance.now() - tStart) < TIME_BUDGET_MS) {
               if (actIdx < rootActs.length) {
@@ -5893,7 +5876,7 @@ if (chosen.type === 'atk_plat') {
             if (p.energyPool >= 3 && !p.passed) sc += 8;
           }
           if (p.regen <= 3 && p.passed) sc -= (6 - p.regen) * 5.5;
-          if (p.passed && st.round <= 4 && p.energyPool >= 4 && p.orbit.length < 8 && (p.stonePool > 0 || p.energyBank > 0)) sc -= 8;
+          if (p.passed && p.energyPool >= 4 && p.orbit.length < 8 && (p.stonePool > 0 || p.energyBank > 0)) sc -= 8;
           if (p.passed && p.energyPool >= 6) sc -= (p.energyPool - 5) * 0.9;
           if (countOrbit(op, 'red') > 0 && op.energyPool >= 4 && p.energyPool < 2) sc -= 12;
           if (countOrbit(p, 'red') >= 6) sc += countOrbit(p, 'red') * 12;
@@ -5921,7 +5904,8 @@ if (chosen.type === 'atk_plat') {
             for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).flatMap(([pr, pc]) => simPlatCells(x).map(([tr, tc]) => boardDist(pr, pc, tr, tc)))) <= getEffectiveRange(pl, st))) {
               const expBlk = op.energyPool >= SHAPE_COST[tp.shape] ? tp.def * 0.25 : 0;
               const expNet = Math.max(0, expRaw - expBlk - getEffectiveArmor(tp, st));
-              const platPri = expNet < 0.7 ? 25 : (110 + expNet * 10 + (expNet >= tp.hp ? 45 : 0) + (simRiding(op, tp) ? 15 : 0));
+              const _opPassAtkBonus = op.passed ? 18 : 0;
+              const platPri = expNet < 0.7 ? (op.passed ? 42 : 25) : (110 + _opPassAtkBonus + expNet * 10 + (expNet >= tp.hp ? 45 : 0) + (simRiding(op, tp) ? 15 : 0));
               acts.push({ type: 'atk_plat', platId: pl.id, targetId: tp.id, cost, pri: platPri });
             }
             if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= getEffectiveRange(pl, st)) {
@@ -5930,7 +5914,7 @@ if (chosen.type === 'atk_plat') {
               if (hasBpAbility(pl, 'obliteration_beam') && !pl.obliteratedThisRound) {
                 acts.push({ type: 'obliteration', platId: pl.id, cost, pri: (pl.atk * 0.5 >= op.hp) ? 200 : 128 });
               }
-              acts.push({ type: 'atk_hero', platId: pl.id, cost, pri: isLethal ? 200 : (opMounted ? 95 : 120 + pl.atk * 3) });
+              acts.push({ type: 'atk_hero', platId: pl.id, cost, pri: isLethal ? 200 : ((opMounted ? 95 : 120 + pl.atk * 3) + (op.passed ? 22 : 0)) });
             }
           }
           p.dock.forEach((bay) => {
@@ -5954,8 +5938,7 @@ if (chosen.type === 'atk_plat') {
           const myPlats = st.platforms.filter(x => x.owner === pid).length;
           p.hand.forEach((bp, idx) => {
             if (p.energyPool >= bp.stars && p.dock.some(b => b.shape === bp.shape && b.status === 'empty')) {
-              const skipWeakCircle = st.round <= 4 && bp.stars === 1 && p.deckCount > 0 && opPlats === 0 && myPlats === 0 && p.hand.some(x => x.stars >= 3);
-              if (!skipWeakCircle) acts.push({ type: 'research', idx, cost: bp.stars, pri: 92 + bp.stars * 6 });
+              acts.push({ type: 'research', idx, cost: bp.stars, pri: 92 + bp.stars * 6 });
             }
           });
           if (p.orbit.length < 8 && p.energyPool >= 2) {
@@ -6046,7 +6029,11 @@ if (chosen.type === 'atk_plat') {
             if (pmEP >= 2) acts.push({ type: 'pow_med', ep: pmEP, pri: p.regen <= 3 ? 94 : 45 });
           }
           if (p.orbit.length < 8 && p.energyPool >= 1 && (p.stonePool > 0 || p.energyBank > 0)) {
-            acts.push({ type: 'orb_med', pri: (st.round <= 4 && p.energyPool === 1) ? 130 : (p.regen < 6 && p.energyPool === 1 ? 102 : 48) });
+            const _needsSq = (p.hand.some(b => b.shape === 'square') || p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'square')) && p.orbit.length < 3;
+            const _needsRect = (p.hand.some(b => b.shape === 'rect') || p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'rect')) && p.orbit.length < 6;
+            const _lvUpSoon = (_needsSq && p.orbit.length >= 2) || (_needsRect && p.orbit.length >= 5);
+            const _orbPri = _lvUpSoon ? 126 : ((_needsSq || _needsRect) && p.energyPool <= 2 ? 106 : (p.regen < 6 && p.energyPool === 1 ? 102 : 52));
+            acts.push({ type: 'orb_med', pri: _orbPri });
           }
           // Special Abilities: Blitz, Shrapnel Mortar, Point-Defense Swarm, Kinetic Siphon, Split Focus, Pivot 90
           for (const pl of st.platforms.filter(x => x.owner === pid)) {
@@ -6080,10 +6067,17 @@ if (chosen.type === 'atk_plat') {
               if (bestM) acts.push({ type: 'mortar', platId: pl.id, r: bestM.r, c: bestM.c, cost: 3, pri: 96 + bestM.mScore * 10 });
             }
             if (hasBpAbility(pl, 'point_defense') && p.energyPool >= 2) {
-              const tgt = st.platforms.find(x => x.owner !== pid && Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
-              if (tgt) acts.push({ type: 'pds', platId: pl.id, targetId: tgt.id, cost: 2, pri: 102 + (tgt.hp <= 1 ? 25 : 0) });
-              else if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= 1) {
-                acts.push({ type: 'pds', platId: pl.id, targetId: null, cost: 2, pri: op.hp <= 2 ? 135 : 95 });
+              const _plCells = simPlatCells(pl);
+              const _adjPlats = st.platforms.filter(x => x.owner !== pid && Math.min(..._plCells.map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
+              const _opMountedOnPlat = st.platforms.some(x => x.owner !== pid && simRiding(op, x));
+              const _adjHero = !_opMountedOnPlat && Math.min(..._plCells.map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= 1;
+              const _tCount = _adjPlats.length + (_adjHero ? 1 : 0);
+              if (_tCount > 0) {
+                const _killBonus = _adjPlats.filter(x => x.hp <= 1).length * 22;
+                const _heroBonus = _adjHero ? (op.hp <= 2 ? 38 : 16) : 0;
+                const _aoeBonus = (_tCount - 1) * 28;
+                const _firstTgt = _adjPlats[0] || null;
+                acts.push({ type: 'pds', platId: pl.id, targetId: _firstTgt ? _firstTgt.id : null, cost: 2, pri: 98 + _aoeBonus + _killBonus + _heroBonus });
               }
             }
             if (hasBpAbility(pl, 'kinetic_siphon') && p.energyPool >= 2 && p.orbit.length < 8) {
@@ -6293,7 +6287,7 @@ if (chosen.type === 'atk_plat') {
             if (p.energyPool >= 3 && !p.passed) sc += 8;
           }
           if (p.regen <= 3 && p.passed) sc -= (6 - p.regen) * 5.8;
-          if (p.passed && st.round <= 4 && p.energyPool >= 4 && p.orbit.length < 8 && (p.stonePool > 0 || p.energyBank > 0)) sc -= 8;
+          if (p.passed && p.energyPool >= 4 && p.orbit.length < 8 && (p.stonePool > 0 || p.energyBank > 0)) sc -= 8;
           if (p.passed && p.energyPool >= 6) sc -= (p.energyPool - 5) * 1.0;
           if (countOrbit(op, 'red') > 0 && op.energyPool >= 4 && p.energyPool < 2) sc -= 14;
           if (countOrbit(p, 'red') >= 6) sc += countOrbit(p, 'red') * 14;
@@ -6319,7 +6313,8 @@ if (chosen.type === 'atk_plat') {
             for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).flatMap(([pr, pc]) => simPlatCells(x).map(([tr, tc]) => boardDist(pr, pc, tr, tc)))) <= getEffectiveRange(pl, st))) {
               const expBlk = op.energyPool >= SHAPE_COST[tp.shape] ? tp.def * 0.25 : 0;
               const expNet = Math.max(0, expRaw - expBlk - getEffectiveArmor(tp, st));
-              const platPri = expNet < 0.7 ? 25 : (114 + expNet * 11 + (expNet >= tp.hp ? 48 : 0) + (simRiding(op, tp) ? 18 : 0));
+              const _opPassAtkBonus = op.passed ? 18 : 0;
+              const platPri = expNet < 0.7 ? (op.passed ? 42 : 25) : (114 + _opPassAtkBonus + expNet * 11 + (expNet >= tp.hp ? 48 : 0) + (simRiding(op, tp) ? 18 : 0));
               acts.push({ type: 'atk_plat', platId: pl.id, targetId: tp.id, cost, pri: platPri });
             }
             if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= getEffectiveRange(pl, st)) {
@@ -6328,7 +6323,7 @@ if (chosen.type === 'atk_plat') {
               if (hasBpAbility(pl, 'obliteration_beam') && !pl.obliteratedThisRound) {
                 acts.push({ type: 'obliteration', platId: pl.id, cost, pri: (pl.atk * 0.5 >= op.hp) ? 210 : 134 });
               }
-              acts.push({ type: 'atk_hero', platId: pl.id, cost, pri: isLethal ? 210 : (opMounted ? 98 : 124 + pl.atk * 3.2) });
+              acts.push({ type: 'atk_hero', platId: pl.id, cost, pri: isLethal ? 210 : ((opMounted ? 98 : 124 + pl.atk * 3.2) + (op.passed ? 22 : 0)) });
             }
           }
           p.dock.forEach((bay) => {
@@ -6352,8 +6347,7 @@ if (chosen.type === 'atk_plat') {
           const myPlats = st.platforms.filter(x => x.owner === pid).length;
           p.hand.forEach((bp, idx) => {
             if (p.energyPool >= bp.stars && p.dock.some(b => b.shape === bp.shape && b.status === 'empty')) {
-              const skipWeakCircle = st.round <= 4 && bp.stars === 1 && p.deckCount > 0 && opPlats === 0 && myPlats === 0 && p.hand.some(x => x.stars >= 3);
-              if (!skipWeakCircle) acts.push({ type: 'research', idx, cost: bp.stars, pri: 95 + bp.stars * 6.2 });
+              acts.push({ type: 'research', idx, cost: bp.stars, pri: 95 + bp.stars * 6.2 });
             }
           });
           if (p.orbit.length < 8 && p.energyPool >= 2) {
@@ -6442,7 +6436,11 @@ if (chosen.type === 'atk_plat') {
             if (pmEP >= 2) acts.push({ type: 'pow_med', ep: pmEP, pri: p.regen <= 3 ? 96 : 46 });
           }
           if (p.orbit.length < 8 && p.energyPool >= 1 && (p.stonePool > 0 || p.energyBank > 0)) {
-            acts.push({ type: 'orb_med', pri: (st.round <= 4 && p.energyPool === 1) ? 132 : (p.regen < 6 && p.energyPool === 1 ? 104 : 50) });
+            const _needsSq = (p.hand.some(b => b.shape === 'square') || p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'square')) && p.orbit.length < 3;
+            const _needsRect = (p.hand.some(b => b.shape === 'rect') || p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'rect')) && p.orbit.length < 6;
+            const _lvUpSoon = (_needsSq && p.orbit.length >= 2) || (_needsRect && p.orbit.length >= 5);
+            const _orbPri = _lvUpSoon ? 128 : ((_needsSq || _needsRect) && p.energyPool <= 2 ? 108 : (p.regen < 6 && p.energyPool === 1 ? 104 : 54));
+            acts.push({ type: 'orb_med', pri: _orbPri });
           }
           for (const pl of st.platforms.filter(x => x.owner === pid)) {
             const canAct = (x => (x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x))(pl);
@@ -6475,10 +6473,17 @@ if (chosen.type === 'atk_plat') {
               if (bestM) acts.push({ type: 'mortar', platId: pl.id, r: bestM.r, c: bestM.c, cost: 3, pri: 98 + bestM.mScore * 10 });
             }
             if (hasBpAbility(pl, 'point_defense') && p.energyPool >= 2) {
-              const tgt = st.platforms.find(x => x.owner !== pid && Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
-              if (tgt) acts.push({ type: 'pds', platId: pl.id, targetId: tgt.id, cost: 2, pri: 105 + (tgt.hp <= 1 ? 25 : 0) });
-              else if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= 1) {
-                acts.push({ type: 'pds', platId: pl.id, targetId: null, cost: 2, pri: op.hp <= 2 ? 140 : 98 });
+              const _plCells = simPlatCells(pl);
+              const _adjPlats = st.platforms.filter(x => x.owner !== pid && Math.min(..._plCells.map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
+              const _opMountedOnPlat = st.platforms.some(x => x.owner !== pid && simRiding(op, x));
+              const _adjHero = !_opMountedOnPlat && Math.min(..._plCells.map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= 1;
+              const _tCount = _adjPlats.length + (_adjHero ? 1 : 0);
+              if (_tCount > 0) {
+                const _killBonus = _adjPlats.filter(x => x.hp <= 1).length * 22;
+                const _heroBonus = _adjHero ? (op.hp <= 2 ? 38 : 16) : 0;
+                const _aoeBonus = (_tCount - 1) * 28;
+                const _firstTgt = _adjPlats[0] || null;
+                acts.push({ type: 'pds', platId: pl.id, targetId: _firstTgt ? _firstTgt.id : null, cost: 2, pri: 102 + _aoeBonus + _killBonus + _heroBonus });
               }
             }
             if (hasBpAbility(pl, 'kinetic_siphon') && p.energyPool >= 2 && p.orbit.length < 8) {
@@ -6675,7 +6680,7 @@ if (chosen.type === 'atk_plat') {
             if (p.energyPool >= 3 && !p.passed) sc += 8;
           }
           if (p.regen <= 3 && p.passed) sc -= (6 - p.regen) * 5.8;
-          if (p.passed && st.round <= 4 && p.energyPool >= 4 && p.orbit.length < 8 && (p.stonePool > 0 || p.energyBank > 0)) sc -= 8;
+          if (p.passed && p.energyPool >= 4 && p.orbit.length < 8 && (p.stonePool > 0 || p.energyBank > 0)) sc -= 8;
           if (p.passed && p.energyPool >= 6) sc -= (p.energyPool - 5) * 1.0;
           if (countOrbit(op, 'red') > 0 && op.energyPool >= 4 && p.energyPool < 2) sc -= 14;
           if (countOrbit(p, 'red') >= 6) sc += countOrbit(p, 'red') * 14;
@@ -6701,7 +6706,8 @@ if (chosen.type === 'atk_plat') {
             for (const tp of st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(pl).flatMap(([pr, pc]) => simPlatCells(x).map(([tr, tc]) => boardDist(pr, pc, tr, tc)))) <= getEffectiveRange(pl, st))) {
               const expBlk = op.energyPool >= SHAPE_COST[tp.shape] ? tp.def * 0.25 : 0;
               const expNet = Math.max(0, expRaw - expBlk - getEffectiveArmor(tp, st));
-              const platPri = expNet < 0.7 ? 25 : (114 + expNet * 11 + (expNet >= tp.hp ? 48 : 0) + (simRiding(op, tp) ? 18 : 0));
+              const _opPassAtkBonus = op.passed ? 18 : 0;
+              const platPri = expNet < 0.7 ? (op.passed ? 42 : 25) : (114 + _opPassAtkBonus + expNet * 11 + (expNet >= tp.hp ? 48 : 0) + (simRiding(op, tp) ? 18 : 0));
               acts.push({ type: 'atk_plat', platId: pl.id, targetId: tp.id, cost, pri: platPri });
             }
             if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= getEffectiveRange(pl, st)) {
@@ -6710,7 +6716,7 @@ if (chosen.type === 'atk_plat') {
               if (hasBpAbility(pl, 'obliteration_beam') && !pl.obliteratedThisRound) {
                 acts.push({ type: 'obliteration', platId: pl.id, cost, pri: (pl.atk * 0.5 >= op.hp) ? 210 : 134 });
               }
-              acts.push({ type: 'atk_hero', platId: pl.id, cost, pri: isLethal ? 210 : (opMounted ? 98 : 124 + pl.atk * 3.2) });
+              acts.push({ type: 'atk_hero', platId: pl.id, cost, pri: isLethal ? 210 : ((opMounted ? 98 : 124 + pl.atk * 3.2) + (op.passed ? 22 : 0)) });
             }
           }
           p.dock.forEach((bay) => {
@@ -6734,8 +6740,7 @@ if (chosen.type === 'atk_plat') {
           const myPlats = st.platforms.filter(x => x.owner === pid).length;
           p.hand.forEach((bp, idx) => {
             if (p.energyPool >= bp.stars && p.dock.some(b => b.shape === bp.shape && b.status === 'empty')) {
-              const skipWeakCircle = st.round <= 4 && bp.stars === 1 && p.deckCount > 0 && opPlats === 0 && myPlats === 0 && p.hand.some(x => x.stars >= 3);
-              if (!skipWeakCircle) acts.push({ type: 'research', idx, cost: bp.stars, pri: 95 + bp.stars * 6.2 });
+              acts.push({ type: 'research', idx, cost: bp.stars, pri: 95 + bp.stars * 6.2 });
             }
           });
           if (p.orbit.length < 8 && p.energyPool >= 2) {
@@ -6828,7 +6833,11 @@ if (chosen.type === 'atk_plat') {
             if (pmEP >= 2) acts.push({ type: 'pow_med', ep: pmEP, pri: p.regen <= 3 ? 96 : 46 });
           }
           if (p.orbit.length < 8 && p.energyPool >= 1 && (p.stonePool > 0 || p.energyBank > 0)) {
-            acts.push({ type: 'orb_med', pri: (st.round <= 4 && p.energyPool === 1) ? 132 : (p.regen < 6 && p.energyPool === 1 ? 104 : 50) });
+            const _needsSq = (p.hand.some(b => b.shape === 'square') || p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'square')) && p.orbit.length < 3;
+            const _needsRect = (p.hand.some(b => b.shape === 'rect') || p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'rect')) && p.orbit.length < 6;
+            const _lvUpSoon = (_needsSq && p.orbit.length >= 2) || (_needsRect && p.orbit.length >= 5);
+            const _orbPri = _lvUpSoon ? 128 : ((_needsSq || _needsRect) && p.energyPool <= 2 ? 108 : (p.regen < 6 && p.energyPool === 1 ? 104 : 54));
+            acts.push({ type: 'orb_med', pri: _orbPri });
           }
           for (const pl of st.platforms.filter(x => x.owner === pid)) {
             const canAct = (x => (x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x))(pl);
@@ -6861,10 +6870,17 @@ if (chosen.type === 'atk_plat') {
               if (bestM) acts.push({ type: 'mortar', platId: pl.id, r: bestM.r, c: bestM.c, cost: 3, pri: 98 + bestM.mScore * 10 });
             }
             if (hasBpAbility(pl, 'point_defense') && p.energyPool >= 2) {
-              const tgt = st.platforms.find(x => x.owner !== pid && Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
-              if (tgt) acts.push({ type: 'pds', platId: pl.id, targetId: tgt.id, cost: 2, pri: 105 + (tgt.hp <= 1 ? 25 : 0) });
-              else if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= 1) {
-                acts.push({ type: 'pds', platId: pl.id, targetId: null, cost: 2, pri: op.hp <= 2 ? 140 : 98 });
+              const _plCells = simPlatCells(pl);
+              const _adjPlats = st.platforms.filter(x => x.owner !== pid && Math.min(..._plCells.map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
+              const _opMountedOnPlat = st.platforms.some(x => x.owner !== pid && simRiding(op, x));
+              const _adjHero = !_opMountedOnPlat && Math.min(..._plCells.map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= 1;
+              const _tCount = _adjPlats.length + (_adjHero ? 1 : 0);
+              if (_tCount > 0) {
+                const _killBonus = _adjPlats.filter(x => x.hp <= 1).length * 22;
+                const _heroBonus = _adjHero ? (op.hp <= 2 ? 38 : 16) : 0;
+                const _aoeBonus = (_tCount - 1) * 28;
+                const _firstTgt = _adjPlats[0] || null;
+                acts.push({ type: 'pds', platId: pl.id, targetId: _firstTgt ? _firstTgt.id : null, cost: 2, pri: 102 + _aoeBonus + _killBonus + _heroBonus });
               }
             }
             if (hasBpAbility(pl, 'kinetic_siphon') && p.energyPool >= 2 && p.orbit.length < 8) {
