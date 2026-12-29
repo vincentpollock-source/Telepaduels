@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=24" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1225,7 +1225,6 @@
             <div id="combatFloatLayer" class="combat-float-layer"></div>
           </div>
         </div>
-        <div id="boardActionDock" class="hidden mt-1.5 w-full max-w-[390px] z-20"></div>
         <div id="rectOrientBar" class="hidden mt-2 w-full max-w-[390px] bg-slate-900/95 border border-cyan-400/60 rounded-xl px-3 py-2 flex items-center justify-between gap-2 shadow-lg text-xs">
           <div class="min-w-0">
             <div class="font-extrabold text-cyan-300 text-[11px]">Rectangle Orientation</div>
@@ -1527,12 +1526,20 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=23"></script>
-  <script src="audio.js?v=23"></script>
-  <script src="ai.js?v=23"></script>
-  <script src="ui.js?v=23"></script>
+  <script src="engine.js?v=24"></script>
+  <script src="audio.js?v=24"></script>
+  <script src="ai.js?v=24"></script>
+  <script src="ui.js?v=24"></script>
   <script>
     window.TD_CHANGELOG = [
+      {
+        version: "v0.21.2",
+        date: "2026-12-29",
+        tag: "UX",
+        changes: [
+          "Restored floating on-board smart menu (#radialMenu) so actions appear right next to tapped units/nodes with zero scrolling."
+        ]
+      },
       {
         version: "v0.21.1",
         date: "2026-12-29",
@@ -1655,7 +1662,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.21.1";
+      window.__TD_VERSION__ = "v0.21.2";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
