@@ -8088,6 +8088,7 @@
 
     function showWinModal(isReopen = false) {
       hideReturnToResultsBar();
+      if (!G || !G.winner) return;
       const __winKey = G ? `${G.matchId || G.startTime || ''}_${G.round || 0}_${G.winner ? G.winner.pid : ''}_${G.winner ? G.winner.reason : ''}` : '';
       const __alreadyRecorded = isReopen || (window.__tdLastWinRecordedKey && window.__tdLastWinRecordedKey === __winKey);
       if (!__alreadyRecorded && __winKey) window.__tdLastWinRecordedKey = __winKey;
@@ -8452,51 +8453,40 @@
     const TUTORIAL_MICRO_STEPS = [
       {
         id: 'micro_move',
-        title: 'Beat 1 of 3 • Move Your Hero',
-        desc: 'Tap your Hero or any adjacent tile to open the Smart Menu.',
+        title: '1/3 • Move Hero',
+        tag: 'TAP HERO',
+        desc: 'Moving 1 square costs 1 EP.',
         goal: () => {
-          if (G && G.actionMode && G.actionMode.type === 'move_hero') {
-            return 'Now tap any glowing square to move your Hero.';
-          }
-          if (G && G.selectedBoardItem && (G.selectedBoardItem.type === 'hero' || G.selectedBoardItem.type === 'cell')) {
-            return 'Tap Move Hero in the Smart Menu.';
-          }
-          return 'Tap your pulsing Hero (or an adjacent square) → Move Hero.';
+          if (G && G.actionMode && G.actionMode.type === 'move_hero') return 'Tap a glowing tile to move.';
+          if (G && G.selectedBoardItem && (G.selectedBoardItem.type === 'hero' || G.selectedBoardItem.type === 'cell')) return 'Tap Move Hero.';
+          return 'Tap Hero → Move Hero.';
         },
         focus: [],
         mobileTab: 'board'
       },
       {
         id: 'micro_summon',
-        title: 'Beat 2 of 3 • Summon a Platform',
-        desc: 'Use the Smart Menu to deploy a Circle platform next to your Grey Stone.',
+        title: '2/3 • Summon Circle',
+        tag: 'SUMMON',
+        desc: 'Circles deploy next to your Grey Stone.',
         goal: () => {
-          if (G && G.actionMode && G.actionMode.type === 'summon') {
-            return 'Tap any glowing square next to your Grey Stone to deploy.';
-          }
-          if (G && G.radialSubmenu === 'hero_summon') {
-            return 'Pick your equipped Circle blueprint from the Smart Menu.';
-          }
-          if (G && G.selectedBoardItem && (G.selectedBoardItem.type === 'hero' || G.selectedBoardItem.type === 'cell')) {
-            return 'Tap Summon in the Smart Menu.';
-          }
-          return 'Tap your pulsing Hero (or an empty tile by your Grey Stone) → Summon.';
+          if (G && G.actionMode && G.actionMode.type === 'summon') return 'Tap a glowing tile to deploy.';
+          if (G && G.radialSubmenu === 'hero_summon') return 'Pick your Circle blueprint.';
+          if (G && G.selectedBoardItem && (G.selectedBoardItem.type === 'hero' || G.selectedBoardItem.type === 'cell')) return 'Tap Summon.';
+          return 'Tap Hero → Summon Circle.';
         },
         focus: [],
         mobileTab: 'board'
       },
       {
         id: 'micro_attack',
-        title: 'Beat 3 of 3 • Strike & Score the KO',
-        desc: 'Open the Smart Menu on your Circle or the Weakened Drone to fire!',
+        title: '3/3 • Score the KO',
+        tag: 'ATTACK',
+        desc: 'Platforms roll d4 attack dice (3–4 = 1 hit).',
         goal: () => {
-          if (G && G.actionMode && G.actionMode.type === 'attack') {
-            return 'Tap the highlighted Weakened Drone to fire and score the KO!';
-          }
-          if (G && G.selectedBoardItem && G.selectedBoardItem.type === 'platform') {
-            return 'Tap Attack in the Smart Menu.';
-          }
-          return 'Tap your Circle (or the Weakened Drone) → Attack.';
+          if (G && G.actionMode && G.actionMode.type === 'attack') return 'Tap the glowing Drone to fire!';
+          if (G && G.selectedBoardItem && G.selectedBoardItem.type === 'platform') return 'Tap Attack.';
+          return 'Tap your Circle → Attack Drone.';
         },
         focus: [],
         mobileTab: 'board'
@@ -8506,67 +8496,81 @@
     const TUTORIAL_STEPS = [
       {
         id: 'move_hero',
-        title: '1. Move Your Hero',
-        desc: 'Your Hero (H1) is you on the board. Moving 1 square costs 1 EP.',
-        goal: 'Tap Hero (H1) → Move Hero → tap any glowing square.',
+        title: '1. Move Hero',
+        tag: 'MOVE HERO',
+        desc: 'Your Hero (H1) moves 1 square for 1 EP.',
+        goal: () => (G && G.actionMode && G.actionMode.type === 'move_hero')
+          ? 'Tap a glowing tile.'
+          : 'Tap Hero → Move Hero.',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
       {
         id: 'summon_platform',
-        title: '2. Summon a Circle',
-        desc: 'Deploy a Circle platform from your Dock onto a square next to your Grey Stone.',
+        title: '2. Summon Circle',
+        tag: 'SUMMON',
+        desc: 'Circles deploy adjacent to your Grey Stone.',
         goal: () => (G && G.actionMode && G.actionMode.type === 'summon')
-          ? 'Tap any glowing square on the board to deploy Vanguard Bolt.'
-          : 'Tap Summon on Vanguard Bolt in your Dock (or tap a glowing square).',
+          ? 'Tap a glowing tile to deploy.'
+          : 'Tap Summon on Vanguard Bolt.',
         focus: ['#p1Sidebar', '#mobTabP1'],
         mobileTab: 'p1'
       },
       {
         id: 'mount_platform',
-        title: '3. Pilot Your Platform',
-        desc: 'Ride a friendly platform to shield your Hero from damage and operate it at full strength.',
-        goal: 'Tap Vanguard Bolt → Mount Platform (or move H1 onto it).',
+        title: '3. Pilot Platform',
+        tag: 'MOUNT',
+        desc: 'Riding a platform shields your Hero and unlocks full strength.',
+        goal: 'Tap Vanguard Bolt → Mount.',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
       {
         id: 'move_platform',
-        title: '4. Move Your Platform',
-        desc: 'Piloted platforms carry your Hero across the grid so you can claim range and angles.',
-        goal: 'Tap Vanguard Bolt → Move Platform → tap any glowing square.',
+        title: '4. Move Platform',
+        tag: 'MOVE UNIT',
+        desc: 'Piloted platforms carry your Hero across the grid.',
+        goal: () => (G && G.actionMode && G.actionMode.type === 'move_plat')
+          ? 'Tap a glowing tile.'
+          : 'Tap Vanguard Bolt → Move.',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
       {
         id: 'attack',
-        title: '5. Attack an Enemy',
-        desc: 'Platforms roll attack dice (d4). Each roll of 3 or 4 scores 1 hit.',
-        goal: 'Tap Vanguard Bolt → Attack → tap the Training Drone.',
+        title: '5. Attack Enemy',
+        tag: 'ATTACK',
+        desc: 'Attack dice (d4) score 1 hit on rolls of 3 or 4.',
+        goal: () => (G && G.actionMode && G.actionMode.type === 'attack')
+          ? 'Tap Training Drone to fire!'
+          : 'Tap Vanguard Bolt → Attack.',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
       {
         id: 'defend',
-        title: '6. Defend an Attack',
-        desc: 'When an enemy strikes your piloted platform, spend EP to roll Defense dice and block incoming hits.',
-        goal: 'Tap Defend in the incoming attack prompt to block the Training Striker.',
+        title: '6. Defend Attack',
+        tag: 'DEFEND',
+        desc: 'Spend EP to roll Defense dice and block incoming hits.',
+        goal: 'Tap Defend in the popup.',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
       {
         id: 'meditate',
-        title: '7. Pass & Refill (Meditate)',
-        desc: 'Meditating ends your turn, refills Energy next round, and pulls stones into Orbit.',
-        goal: 'Tap End Turn ▾ → choose Orbital Meditate or Power Meditate.',
+        title: '7. Meditate',
+        tag: 'MEDITATE',
+        desc: 'Ends your turn, refills EP next round, and adds Orbit stones.',
+        goal: 'End Turn ▾ → Meditate.',
         focus: ['#passTurnBtn', '#p1Sidebar'],
         mobileTab: 'board'
       },
       {
         id: 'level_up',
-        title: '8. Absorb Red Stone & Level Up',
-        desc: 'Holding 3 stones in Orbit promotes your Hero to Pilot Lv 2, unlocking Square platforms.',
-        goal: 'Tap the glowing Red Stone → Absorb Stone to reach Pilot Lv 2!',
+        title: '8. Level Up (Lv 2)',
+        tag: 'ABSORB',
+        desc: '3 stones in Orbit promote your Hero to Lv 2 (unlocks Squares).',
+        goal: 'Tap Red Stone → Absorb.',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       }
@@ -8575,60 +8579,62 @@
     const TUTORIAL_PART2_STEPS = [
       {
         id: 'exhaust_ep',
-        title: 'Attack Until 0 EP (or Multi-Attack!)',
-        desc: 'The opponent has passed! Spend all your EP attacking the Armored Dummy—either tap Attack one at a time, or use Multi-Attack (All-In) to fire all strikes in one barrage.',
+        title: '1. Multi-Attack to 0 EP',
+        tag: 'ALL-IN',
+        desc: 'When the foe passes, fire Multi-Attack to dump all EP in one barrage.',
         goal: () => {
           const ep = G && G.players && G.players[1] ? G.players[1].energyPool : 0;
           return ep >= 2
-            ? `Tap Armored Dummy → All-In ×${ep} (or tap Vanguard Bolt → Multi-Attack / Attack) until you hit 0 EP (${ep} EP left).`
-            : `Tap Vanguard Bolt → Attack the Armored Dummy to spend your last ${ep} EP.`;
+            ? `Tap Dummy → All-In ×${ep} (${ep} EP left).`
+            : `Attack Dummy (1 EP left).`;
         },
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
       {
         id: 'cash_blue_meditate',
-        title: '0 EP Rescue: Blue Orb + Meditate',
-        desc: 'At 0 EP you can’t Meditate—cash a Blue Orbit stone for +1 free EP, then Orbital Meditate to end your turn.',
+        title: '2. 0 EP Blue Rescue',
+        tag: 'BLUE ORB',
+        desc: 'At 0 EP, cash a Blue Orbit stone for +1 free EP, then Orbital Meditate.',
         goal: () => {
           const p1 = G && G.players ? G.players[1] : null;
           if (p1 && !p1.cashedBlueThisTurn && p1.energyPool === 0) {
-            return 'Step A: Tap your glowing Blue Orbit stone (or Hero → Cash Blue Orb) for +1 EP.';
+            return 'Tap glowing Blue Orb (+1 EP).';
           }
-          return 'Step B: Now tap End Turn ▾ → Orbital Meditate (1 EP) to recharge!';
+          return 'End Turn ▾ → Orbital Meditate.';
         },
         focus: ['#p1Resources', '#passTurnBtn', '#mobTabP1'],
         mobileTab: 'board'
       },
       {
         id: 'place_stones_square',
-        title: 'Place Stones & Summon a Square',
-        desc: 'Square platforms need Pilot Lv 2 and 2 Summoning Stones touching the same square.',
+        title: '3. Summon a Square',
+        tag: 'PLACE STONE',
+        desc: 'Squares require Pilot Lv 2 and 2 Grey Stones touching one square.',
         goal: () => {
           const p1 = G && G.players ? G.players[1] : null;
           if (p1 && hasTutorialSquareSummonSpot(p1)) {
-            if (G.actionMode && G.actionMode.type === 'summon') {
-              return 'Tap any glowing square to deploy Siege Sentinel!';
-            }
-            return '2 stones ready! Tap Summon on Siege Sentinel (S1) in your Dock.';
+            if (G.actionMode && G.actionMode.type === 'summon') return 'Tap glowing square to deploy!';
+            return 'Tap Summon on Siege Sentinel.';
           }
           const cnt = G ? Object.values(G.nodes).filter(n => n.type === 'grey' && n.owner === 1).length : 0;
-          return `Place 2 Grey Stones on corners of the same square (${Math.min(2, cnt)}/2). Tap a glowing corner dot → Place Stone.`;
+          return `Place 2 Stones on one square (${Math.min(2, cnt)}/2).`;
         },
         focus: ['#gridBoard', '#p1Sidebar', '#mobTabP1'],
         mobileTab: 'board'
       },
       {
         id: 'finish_with_square',
-        title: 'Finish Off the Opponent',
-        desc: 'Siege Sentinel attacks from Range 2 with 5 explosive dice. Knock out the enemy Hero (H2) to win!',
+        title: '4. Square Finisher',
+        tag: 'KO STRIKE',
+        desc: 'Siege Sentinel fires 5 explosive dice at Range 2.',
         goal: () => {
           const sq = G && G.platforms ? G.platforms.find(pl => pl.owner === 1 && pl.shape === 'square') : null;
           const p2 = G && G.players ? G.players[2] : null;
           if (sq && p2 && platDist(sq, p2.hero.row, p2.hero.col) > sq.range) {
-            return 'Move Siege Sentinel closer to H2, then Attack to finish them off!';
+            return 'Move Sentinel closer, then Attack H2!';
           }
-          return 'Tap Siege Sentinel → Attack → tap enemy Hero (H2) for the knockout!';
+          return 'Tap Sentinel → Attack H2 for KO!';
         },
         focus: ['#gridBoard'],
         mobileTab: 'board'
@@ -8638,25 +8644,28 @@
     const TUTORIAL_PART3_STEPS = [
       {
         id: 'pilot_leviathan',
-        title: 'Pilot the Judgement Leviathan',
-        desc: 'Judgement Leviathan is a massive 1×2 Rectangle (Pilot Lv 3) with 8 HP, 8 ATK/DEF, and 3 signature abilities.',
-        goal: 'Tap Judgement Leviathan → Mount Platform (or move H1 onto it) to pilot it!',
+        title: '1. Pilot Leviathan',
+        tag: 'MOUNT',
+        desc: 'Judgement Leviathan is a Lv 3 1×2 Rectangle with 8 HP and 3 abilities.',
+        goal: 'Tap Leviathan → Mount.',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
       {
         id: 'swarm_defense',
-        title: 'Defense Swarm While Surrounded',
-        desc: 'Point-Defense Swarm (2 EP, 0-Action) blasts ALL adjacent enemies at once for 1d4 each without spending your main platform action.',
-        goal: 'You’re surrounded! Tap Judgement Leviathan → Defense Swarm (2 EP) to blast ALL adjacent Drones at once!',
+        title: '2. Defense Swarm (AoE)',
+        tag: 'SWARM',
+        desc: '0-Action ability (2 EP): blasts ALL adjacent enemies simultaneously.',
+        goal: 'Tap Leviathan → Defense Swarm (2 EP).',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
       {
         id: 'obliteration_beam',
-        title: 'Fire Obliteration Beam',
-        desc: 'Obliteration Beam (3 EP, 1/Round) fires 8d4 straight at the enemy Hero—completely bypassing their platform shield!',
-        goal: 'Tap Judgement Leviathan → Obliteration Beam (3 EP) → tap the shielded enemy Hero (H2)!',
+        title: '3. Obliteration Beam',
+        tag: 'BEAM',
+        desc: 'Fires 8d4 directly at the enemy Hero, bypassing their platform shield.',
+        goal: 'Tap Leviathan → Obliteration Beam → H2.',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       }
@@ -8665,33 +8674,37 @@
     const TUTORIAL_PART4_STEPS = [
       {
         id: 'duel_contest',
-        title: 'Contest a Red Stone',
-        desc: 'When you try to absorb a Red Stone and the opponent has EP, they can Contest it—starting a Telepastone Duel!',
-        goal: 'Tap the glowing Red Stone → Absorb Stone to trigger a Contested Duel!',
+        title: '1. Contested Duel',
+        tag: 'ABSORB',
+        desc: 'Absorbing a Red Stone while the foe has EP triggers a Telepastone Duel.',
+        goal: 'Tap Red Stone → Absorb.',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
       {
         id: 'duel_stances',
-        title: 'Low-EP Duel Mind-Game',
-        desc: 'Both Heroes are low on EP and H2 is at 2 HP! Choose Push (blast for KO), Pull (steal to Orbit), or Hold (0 EP trap).',
-        goal: 'Tap the contested Red Stone at (2,1) → Absorb Stone and win the low-EP stance showdown!',
+        title: '2. Low-EP Stance Duel',
+        tag: 'DUEL',
+        desc: 'Push blasts for KO, Pull steals to Orbit, Hold bluffs for 0 EP.',
+        goal: 'Tap Red Stone → Absorb → Pick Stance.',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
       {
         id: 'telepacatch',
-        title: 'Telepacatch an Incoming Throw',
-        desc: 'When an enemy throws a Red Stone at you, spend EP to Telepacatch—reducing damage or catching it into your Orbit!',
-        goal: 'Tap Telepacatch in the incoming throw popup to intercept the Red Stone!',
+        title: '3. Telepacatch',
+        tag: 'CATCH',
+        desc: 'Spend EP when hit by a Telepathrow to block damage or catch the stone.',
+        goal: 'Tap Telepacatch in the popup.',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
       {
         id: 'telepathrow',
-        title: 'Telepathrow a Red Stone',
-        desc: 'Hurl a Red Stone from your Orbit at an enemy! Force dice minus distance equals payload damage.',
-        goal: 'Tap Hero (H1) → Telepathrow (or tap Target Beacon → Telepathrow) to launch your stone!',
+        title: '4. Telepathrow',
+        tag: 'THROW',
+        desc: 'Hurl an Orbit Red Stone (Force dice minus distance = damage).',
+        goal: 'Tap Hero → Telepathrow → Target.',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       }
@@ -8845,6 +8858,25 @@
           <line x1="${sx}" y1="${sy}" x2="${ex - Math.cos(ang) * 11}" y2="${ey - Math.sin(ang) * 11}" stroke="#facc15" stroke-width="4.5" stroke-linecap="round" />
           <polygon points="${ex},${ey} ${lx},${ly} ${rx},${ry}" fill="#facc15" stroke="#fffbeb" stroke-width="1" />
         </g>
+        ${(() => {
+          let tagTxt = step.tag || 'TAP';
+          if (rmOpen) tagTxt = 'TAP HERE';
+          else if (G && G.actionMode) {
+            if (G.actionMode.type === 'move_hero' || G.actionMode.type === 'move_plat') tagTxt = 'MOVE HERE';
+            else if (G.actionMode.type === 'summon') tagTxt = 'DEPLOY HERE';
+            else if (G.actionMode.type === 'attack' || G.actionMode.type === 'obliteration') tagTxt = 'FIRE!';
+            else if (G.actionMode.type === 'throw') tagTxt = 'THROW HERE';
+          }
+          const pillW = Math.max(66, tagTxt.length * 8 + 20);
+          const pillH = 24;
+          const px = Math.max(8, Math.min(vw - pillW - 8, sx - pillW / 2));
+          const py = Math.max(8, Math.min(vh - pillH - 8, sy < ey ? sy - pillH - 4 : (sy > ey ? sy + 4 : sy - pillH / 2)));
+          return `
+            <g>
+              <rect x="${px}" y="${py}" width="${pillW}" height="${pillH}" rx="12" fill="rgba(2,6,23,0.94)" stroke="#facc15" stroke-width="1.8" />
+              <text x="${px + pillW / 2}" y="${py + 16}" text-anchor="middle" fill="#fef08a" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11" font-weight="900" letter-spacing="0.06em">${tagTxt}</text>
+            </g>`;
+        })()}
       `;
       document.body.appendChild(svg);
     }
@@ -9455,6 +9487,7 @@
       G.tutorialStep = Math.max(0, Math.min(steps.length - 1, stepIdx));
       G.tutorialStepComplete = false;
       G.tutorialAdvancing = false;
+      G.tutorialShowWhy = false;
       if (typeof UIState !== 'undefined') UIState.fxPaused = false;
       G.activeDuelNode = null;
       G.actionMode = null;
@@ -9729,9 +9762,9 @@
         G.tutorialFlags.duelDone = false;
         G.tutorialFlags.duelStanceDone = false;
         p1.hero.row = 3; p1.hero.col = 1;
-        p1.energyPool = 4; p1.hp = 10;
+        p1.energyPool = 5; p1.hp = 10;
         p2.hero.row = 2; p2.hero.col = 2;
-        p2.energyPool = 2; p2.hp = 2;
+        p2.energyPool = 4; p2.hp = 2;
         G.platforms = [];
         G.nodes = { '2,1': { type: 'red', owner: 0 } };
       } else if (stepId === 'telepacatch') {
@@ -9821,7 +9854,21 @@
       }
 
       document.getElementById('tutTitle').textContent = step.title;
-      document.getElementById('tutDesc').textContent = step.desc;
+      const descEl = document.getElementById('tutDesc');
+      if (descEl) {
+        descEl.textContent = step.desc;
+        descEl.classList.toggle('hidden', !G.tutorialShowWhy);
+      }
+      const whyBtn = document.getElementById('tutWhyBtn');
+      if (whyBtn) {
+        whyBtn.textContent = G.tutorialShowWhy ? 'Hide' : 'Why?';
+        whyBtn.setAttribute('aria-expanded', G.tutorialShowWhy ? 'true' : 'false');
+        whyBtn.onclick = () => {
+          if (typeof SFX !== 'undefined') SFX.play('click');
+          G.tutorialShowWhy = !G.tutorialShowWhy;
+          renderTutorialBanner();
+        };
+      }
 
       const goalEl = document.getElementById('tutGoal');
       if (isDone) {
@@ -9960,11 +10007,15 @@
         G.tutorialCompletedSteps[step] = true;
         G.tutorialAdvancing = true;
         G.tutorialStepComplete = true;
-        if (stepId === 'level_up' && typeof spawnCombatFloat === 'function') {
-          spawnCombatFloat(p1.hero.row, p1.hero.col, 'LEVEL UP! LV 2', 'heal', 120);
-        }
-        if (stepId === 'finish_with_square' && typeof spawnCombatFloat === 'function') {
-          spawnCombatFloat(p2.hero.row, p2.hero.col, 'KO! VICTORY', 'destroy', 120);
+        if (typeof spawnCombatFloat === 'function') {
+          if (stepId === 'mount_platform') spawnCombatFloat(p1.hero.row, p1.hero.col, 'HERO SHIELDED!', 'heal', 100);
+          else if (stepId === 'defend') spawnCombatFloat(p1.hero.row, p1.hero.col, 'BLOCKED!', 'heal', 100);
+          else if (stepId === 'meditate') spawnCombatFloat(p1.hero.row, p1.hero.col, 'EP REFILLED!', 'heal', 100);
+          else if (stepId === 'level_up') spawnCombatFloat(p1.hero.row, p1.hero.col, 'LEVEL UP! LV 2', 'heal', 120);
+          else if (stepId === 'cash_blue_meditate') spawnCombatFloat(p1.hero.row, p1.hero.col, '+1 EP RESCUE!', 'heal', 100);
+          else if (stepId === 'swarm_defense') spawnCombatFloat(p1.hero.row, p1.hero.col, 'AoE SWARM!', 'destroy', 100);
+          else if (stepId === 'obliteration_beam') spawnCombatFloat(p2.hero.row, p2.hero.col, 'SHIELD BYPASSED!', 'destroy', 100);
+          else if (stepId === 'finish_with_square') spawnCombatFloat(p2.hero.row, p2.hero.col, 'KO! VICTORY', 'destroy', 120);
         }
         renderTutorialBanner();
         if (G.tutorialAdvanceTimer) clearTimeout(G.tutorialAdvanceTimer);
@@ -11689,96 +11740,45 @@
       const FEATURE_GUIDES = {
         vault: {
           key: 'vault',
-          badge: 'Star Vault Guide • Gate 4',
+          badge: 'Star Vault • Gate 4',
           tone: 'amber',
-          steps: [
-            {
-              title: 'Welcome to the Star Vault',
-              lead: 'Every Campaign win, mission bonus, and Gatekeeper clear banks Stars into your Star Bank.',
-              cards: [
-                { num: '01', head: 'Banked Stars', desc: 'Your gold Star counter in the top bar shows how many Stars you have ready to spend right now.' },
-                { num: '02', head: 'Permanent Unlocks', desc: 'Every Blueprint you unlock here is permanently added to your profile collection.' }
-              ]
-            },
-            {
-              title: 'Expansion Arsenals (Batches 1–3)',
-              lead: 'New Blueprints are organized into three tactical expansion batches.',
-              cards: [
-                { num: '01', head: 'New Combat Roles', desc: 'Unlock energy-siphoning Circles, displacement Squares, and artillery Rectangles beyond the Starter set.' },
-                { num: '02', head: 'Prepare for Gate 5', desc: 'Every Blueprint you claim now will be ready to slot when the 99★ Deck Builder unlocks at Gate 5.' }
-              ]
-            },
-            {
-              title: 'Claim Your First Blueprint',
-              lead: 'Tap any affordable Blueprint card in the Vault to unlock it immediately.',
-              cards: [
-                { num: '01', head: 'Check the Star Cost', desc: 'Affordable units glow with an active Unlock button; replay Campaign ranks or clear Rank 2 to earn more Stars.' },
-                { num: '02', head: 'Replay This Guide Anytime', desc: 'Tap the "? Guide" button in the top-right bar whenever you want a quick refresher.' }
-              ]
-            }
-          ]
+          steps: [{
+            title: 'Star Vault Quick Guide',
+            lead: 'Spend banked Stars to permanently unlock Expansion Blueprints.',
+            cards: [
+              { num: '★', head: 'Earn Stars', desc: 'Campaign wins & Academy Graduation fill your Star Bank.' },
+              { num: '◆', head: 'Permanent Unlocks', desc: 'Tap any glowing Blueprint card to add it to your collection.' },
+              { num: '?', head: 'Need a Refresher?', desc: 'Tap "? Guide" in the top bar anytime.' }
+            ]
+          }]
         },
         deck: {
           key: 'deck',
-          badge: '99★ Deck Builder Guide • Gate 5',
+          badge: '99★ Deck Builder • Gate 5',
           tone: 'cyan',
-          steps: [
-            {
-              title: 'Welcome to the 99★ Deck Builder',
-              lead: 'You can now replace the Starter loadout with custom-built combat decks.',
-              cards: [
-                { num: '01', head: 'Exact 99★ & 3/2/1 Cap', desc: 'Every legal deck totals exactly 99★ with max 3× Circle, 2× Square, and 1× Rectangle copies per Blueprint.' },
-                { num: '02', head: 'Collection Synced', desc: 'Add copies from both Starter Blueprints and the Expansion units you unlocked in the Star Vault.' }
-              ]
-            },
-            {
-              title: 'Balancing Shapes & Tempo',
-              lead: 'Great decks balance early board speed with late-game finishers.',
-              cards: [
-                { num: '01', head: 'Circles (Early Tempo)', desc: 'Low-cost Circles (1★–4★) only need 1 Grey Stone and establish immediate map control.' },
-                { num: '02', head: 'Squares & Rectangles', desc: 'Pair mid-game Squares with 1–2 powerhouse Rectangles so you can close out 20-HP or 8-Red-Stone games.' }
-              ]
-            },
-            {
-              title: 'Save, Equip & Test',
-              lead: 'Make your custom deck live in three quick clicks.',
-              cards: [
-                { num: '01', head: 'Save & Set Active', desc: 'Once your counter hits 99/99★, save the deck and set it as your Active Deck for Campaign and Tournaments.' },
-                { num: '02', head: 'Instant Test Deck', desc: 'Use "Test Deck vs. AI" right inside the builder to stress-test your new list immediately.' }
-              ]
-            }
-          ]
+          steps: [{
+            title: '99★ Deck Builder Quick Guide',
+            lead: 'Build custom combat decks totaling exactly 99★.',
+            cards: [
+              { num: '99', head: 'Exact 99★ Cap', desc: 'Max 3× Circle, 2× Square, and 1× Rectangle per Blueprint.' },
+              { num: '⚡', head: 'Save & Equip', desc: 'Hit 99/99★, Save, and Set Active for Campaign & Ranked.' },
+              { num: '▶', head: 'Instant Test', desc: 'Use "Test Deck vs. AI" right inside the builder.' }
+            ]
+          }]
         },
         lab: {
           key: 'lab',
-          badge: 'Card Builder Guide • Gate 7',
+          badge: 'Card Lab • Gate 7',
           tone: 'fuchsia',
-          steps: [
-            {
-              title: 'Welcome to the Card Builder (Design Lab)',
-              lead: 'You have conquered Rank 4 Tactician—now forge completely original Blueprints.',
-              cards: [
-                { num: '01', head: 'Standard & Apex Blanks', desc: 'Forging consumes 1 Blank Card (shown in the top bar). Apex Blanks unlock higher-tier frames and abilities.' },
-                { num: '02', head: 'Live Token Preview', desc: 'Watch your custom unit silhouette, stats, and Star cost update in real time as you build.' }
-              ]
-            },
-            {
-              title: 'Chassis, Stats & Abilities',
-              lead: 'Every stat point and ability contributes to your Blueprint’s Star cost.',
-              cards: [
-                { num: '01', head: 'Pick Your Chassis', desc: 'Choose Circle (1★–5★), Square (3★–7★), or Rectangle (5★–9★) to set your deployment footprint and Pilot Level floor.' },
-                { num: '02', head: 'Pair Signature Abilities', desc: 'Combine stat blocks with tactical passives or active EP abilities to fill gaps in your 99★ decks.' }
-              ]
-            },
-            {
-              title: 'Forge & Deploy to Your Decks',
-              lead: 'Your custom creations are first-class arena units.',
-              cards: [
-                { num: '01', head: 'Instant Collection Entry', desc: 'Once forged, your custom Blueprint is saved straight to your Arsenal and can be slotted in the 99★ Deck Builder.' },
-                { num: '02', head: 'Campaign & Ranked Legal', desc: 'Bring your balanced custom units into Campaign, Tournaments, and Ranked Ladder matches.' }
-              ]
-            }
-          ]
+          steps: [{
+            title: 'Card Lab Quick Guide',
+            lead: 'Forge original Blueprints from Blank Cards.',
+            cards: [
+              { num: '01', head: 'Pick Chassis', desc: 'Choose Circle, Square, or Rectangle — costs 1 Blank Card.' },
+              { num: '02', head: 'Tune Stats & Ability', desc: 'Watch Star cost and live token preview update instantly.' },
+              { num: '03', head: 'Slot & Battle', desc: 'Forged units enter your Arsenal ready for 99★ decks.' }
+            ]
+          }]
         }
       };
 
@@ -12019,28 +12019,20 @@
           if (typeof SFX !== 'undefined' && SFX.play) {
             try { SFX.play(nextGate >= 4 ? 'promote' : 'levelup'); } catch (e) {}
           }
-          const cardsHtml = def.bullets.map((b, idx) => `
-            <div class="flex items-start gap-3.5 bg-slate-900/95 border border-slate-700/80 rounded-2xl p-4 sm:p-5 text-left">
-              <span class="shrink-0 w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-sm flex items-center justify-center">0${idx + 1}</span>
-              <div class="text-[15px] sm:text-base text-slate-100 leading-relaxed"><strong class="text-white">${b.title}:</strong> ${b.text}</div>
-            </div>
-          `).join('');
-
           const shown = showModal(`
-            <div class="td-instruction-shell flex-1 flex flex-col items-center justify-center w-full max-w-2xl mx-auto px-1 sm:px-5 py-3 gap-6 text-center">
+            <div class="td-instruction-shell flex-1 flex flex-col items-center justify-center w-full mx-auto px-2 sm:px-5 py-3 gap-6 text-center" style="max-width:520px;">
               <div class="flex flex-col items-center gap-3.5">
-                <span class="inline-block mono text-xs sm:text-sm font-extrabold tracking-widest uppercase px-4 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/55 text-cyan-200">${def.badge}</span>
+                <span class="inline-block mono text-xs font-extrabold tracking-widest uppercase px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/55 text-cyan-200">${def.badge}</span>
                 <div class="td-gate-emblem is-${def.tone || 'cyan'}" aria-hidden="true">${def.icon}</div>
-                <div class="space-y-2">
-                  <div class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-emerald-300">${def.unlockedBy}</div>
-                  <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">${def.title}</h2>
-                  <p class="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl mx-auto">${def.subtitle}</p>
+                <div class="space-y-1.5">
+                  <div class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-300">${def.unlockedBy}</div>
+                  <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">${def.title}</h2>
+                  <p class="text-sm sm:text-base text-slate-200 leading-snug mx-auto">${def.subtitle}</p>
                 </div>
               </div>
-              <div class="w-full space-y-3">${cardsHtml}</div>
-              <div class="w-full flex flex-col gap-3 pt-2">
-                <button id="gateUnlockPrimaryBtn" type="button" class="w-full min-h-[58px] px-6 py-4 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">${def.ctaLabel}</button>
-                <button id="gateUnlockHubBtn" type="button" class="w-full min-h-[52px] px-5 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-100 text-sm sm:text-base font-bold border border-slate-700 transition">Continue to Command Hub</button>
+              <div class="w-full flex flex-col gap-2.5 pt-1">
+                <button id="gateUnlockPrimaryBtn" type="button" class="w-full min-h-[54px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base font-extrabold text-slate-950 shadow-lg transition">${def.ctaLabel}</button>
+                <button id="gateUnlockHubBtn" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-sm font-bold border border-slate-700 transition">Command Hub</button>
               </div>
             </div>
           `, {

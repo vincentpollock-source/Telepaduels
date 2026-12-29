@@ -22,8 +22,19 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
   <style>
+    body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
+    #tutorialBanner #tutDesc.hidden {
+      display: none !important;
+    }
+    body.mobile-mode #tutorialBanner.td-docked-coach #tutWhyBtn {
+      min-height: 24px !important;
+      height: 24px !important;
+      padding: 2px 8px !important;
+      font-size: 10.5px !important;
+      line-height: 1.2 !important;
+    }
     #titleChangelogBtn {
       display: inline-flex;
       align-items: center;
@@ -910,9 +921,9 @@
         <!-- Session & Exit -->
         <div class="aaa-opt-group space-y-2">
           <div class="aaa-opt-group-label"><span>Session</span></div>
-          <button id="startOptSaveQuitBtn" type="button" data-save-quit="1" class="aaa-save-quit-btn">
-            <span>Save &amp; Quit</span>
-            <span class="text-[11px] text-emerald-200/85">Save Progress &amp; End Session</span>
+          <button id="startOptSaveQuitBtn" type="button" data-save-quit="1" class="aaa-save-quit-btn gap-2">
+            <span class="shrink-0">Save &amp; Quit</span>
+            <span class="text-[11px] text-emerald-200/85 text-right">Save &amp; Exit</span>
           </button>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button id="startOptResetHintsBtn" type="button" class="aaa-opt-tile text-amber-200 justify-center">
@@ -1031,15 +1042,16 @@
         <span class="aaa-tut-act-pill">Act III</span>
         <span class="aaa-tut-act-pill">Act IV</span>
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0 flex-1">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-2 min-w-0">
           <span id="tutStepBadge" class="mono px-2 py-0.5 rounded-md bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 text-[11px] font-extrabold shrink-0">STEP 1/5</span>
-          <h3 id="tutTitle" class="text-sm sm:text-[15px] font-extrabold text-white tracking-tight">Control Your Hero</h3>
+          <h3 id="tutTitle" class="text-sm sm:text-[15px] font-extrabold text-white tracking-tight truncate">Control Your Hero</h3>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="tutPrevBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-600 disabled:opacity-40">&larr; Back</button>
-          <button id="tutNextBtn" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-slate-200 border border-slate-600">Skip &rarr;</button>
-          <button id="tutExitBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/40 text-xs font-bold text-slate-300 hover:text-white border border-slate-600">Exit</button>
+        <div class="flex items-center justify-end gap-1.5 shrink-0">
+          <button id="tutWhyBtn" type="button" aria-expanded="false" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] font-bold text-cyan-300 border border-slate-600 whitespace-nowrap">Why?</button>
+          <button id="tutPrevBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-600 disabled:opacity-40 whitespace-nowrap">&larr;</button>
+          <button id="tutNextBtn" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-slate-200 border border-slate-600 whitespace-nowrap">Skip &rarr;</button>
+          <button id="tutExitBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/40 text-xs font-bold text-slate-300 hover:text-white border border-slate-600 whitespace-nowrap">Exit</button>
         </div>
       </div>
       <div class="flex items-center gap-2.5 my-1.5">
@@ -1048,9 +1060,9 @@
         </div>
         <div id="tutStepPips" class="hidden sm:flex items-center gap-1.5 shrink-0"></div>
       </div>
-      <div class="td-coach-copy flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
-        <p id="tutDesc" class="text-xs sm:text-[13px] text-slate-200 leading-snug sm:flex-1"></p>
-        <p id="tutGoal" class="text-xs sm:text-[13px] font-extrabold text-amber-100 bg-amber-500/15 border border-amber-400/45 rounded-lg px-2.5 py-1.5 sm:shrink-0"></p>
+      <div class="td-coach-copy flex flex-col gap-1.5">
+        <p id="tutGoal" class="text-xs sm:text-[13px] font-extrabold text-amber-100 bg-amber-500/15 border border-amber-400/45 rounded-lg px-2.5 py-1.5"></p>
+        <p id="tutDesc" class="hidden text-xs text-slate-300 bg-slate-950/80 border border-slate-700/80 rounded-lg px-2.5 py-1.5 leading-snug"></p>
       </div>
       <div id="tutExtraAction" class="hidden mt-1.5"></div>
     </div>
@@ -1413,7 +1425,7 @@
         <span class="td-cl-eyebrow">TelepaDUELS // Release Log</span>
         <h2 id="tdChangelogTitle" class="td-cl-title">
           <span>Changelog</span>
-          <span id="tdChangelogCurrentPill" class="td-cl-current-pill">v0.19.0</span>
+          <span id="tdChangelogCurrentPill" class="td-cl-current-pill">v0.20.0</span>
         </h2>
       </div>
       <button id="tdChangelogCloseBtn" type="button" aria-label="Close changelog" title="Close (Esc)">&times;</button>
@@ -1428,12 +1440,22 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=20"></script>
-  <script src="audio.js?v=20"></script>
-  <script src="ai.js?v=20"></script>
-  <script src="ui.js?v=20"></script>
+  <script src="engine.js?v=21"></script>
+  <script src="audio.js?v=21"></script>
+  <script src="ai.js?v=21"></script>
+  <script src="ui.js?v=21"></script>
   <script>
     window.TD_CHANGELOG = [
+      {
+        version: "v0.20.0",
+        date: "2026-12-29",
+        tag: "UX",
+        changes: [
+          "Visual-first low-text tutorials with gold on-board spotlight tag pills, post-action reward floats, and a collapsed optional Why? drawer (#tutWhyBtn / #tutDesc).",
+          "Fixed Act IV Step 2 (duel_stances) low-EP contested Duel EP threshold (p1 = 5 EP, p2 = 4 EP) so AI reliably contests Red Stone absorption.",
+          "Streamlined Gate Unlock & Vault/Deck/Lab Feature Guide cards to compact 1-screen layouts; added showWinModal() null guard and 390px Options Save & Quit polish."
+        ]
+      },
       {
         version: "v0.19.0",
         date: "2026-12-29",
@@ -1527,7 +1549,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.19.0";
+      window.__TD_VERSION__ = "v0.20.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
