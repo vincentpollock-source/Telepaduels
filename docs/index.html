@@ -22,7 +22,251 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=18" />
+  <style>
+    #titleChangelogBtn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(34, 211, 238, 0.48);
+      color: #a5f3fc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 1.5;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.12);
+    }
+    #titleChangelogBtn:hover {
+      background: rgba(30, 41, 59, 0.96);
+      border-color: rgba(34, 211, 238, 0.85);
+      color: #ecfeff;
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.28);
+    }
+    #titleChangelogBtn:focus-visible {
+      outline: 2px solid #22d3ee;
+      outline-offset: 2px;
+    }
+    #tdChangelogModal {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+    #tdChangelogModal.hidden {
+      display: none !important;
+    }
+    .td-cl-dialog {
+      width: 100%;
+      max-width: 580px;
+      max-height: min(86vh, 720px);
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(7, 11, 20, 0.99) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(15, 23, 42, 0.9), 0 0 32px rgba(34, 211, 238, 0.12);
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    .td-cl-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.75);
+      background: rgba(2, 6, 23, 0.45);
+      flex-shrink: 0;
+    }
+    .td-cl-title-wrap {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .td-cl-eyebrow {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(34, 211, 238, 0.85);
+    }
+    .td-cl-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .td-cl-current-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.16);
+      border: 1px solid rgba(34, 211, 238, 0.48);
+      color: #67e8f9;
+      letter-spacing: 0.04em;
+    }
+    #tdChangelogCloseBtn {
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid rgba(71, 85, 105, 0.85);
+      background: rgba(15, 23, 42, 0.9);
+      color: #cbd5e1;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    #tdChangelogCloseBtn:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: rgba(148, 163, 184, 0.9);
+      color: #ffffff;
+    }
+    #tdChangelogCloseBtn:focus-visible {
+      outline: 2px solid #22d3ee;
+      outline-offset: 2px;
+    }
+    #tdChangelogBody {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 14px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      box-sizing: border-box;
+    }
+    .td-cl-entry {
+      padding: 12px 13px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(51, 65, 85, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    .td-cl-entry.is-latest {
+      background: linear-gradient(180deg, rgba(8, 47, 73, 0.42) 0%, rgba(15, 23, 42, 0.85) 100%);
+      border-color: rgba(34, 211, 238, 0.48);
+    }
+    .td-cl-entry-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .td-cl-entry-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .td-cl-ver {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: 0.02em;
+    }
+    .td-cl-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(30, 41, 59, 0.9);
+      color: #cbd5e1;
+    }
+    .td-cl-tag[data-tag="feature"] { background: rgba(34, 211, 238, 0.14); border-color: rgba(34, 211, 238, 0.5); color: #67e8f9; }
+    .td-cl-tag[data-tag="fix"] { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.5); color: #fda4af; }
+    .td-cl-tag[data-tag="ai"] { background: rgba(168, 85, 247, 0.16); border-color: rgba(192, 132, 252, 0.5); color: #d8b4fe; }
+    .td-cl-tag[data-tag="ux"] { background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.48); color: #6ee7b7; }
+    .td-cl-tag[data-tag="balance"] { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.48); color: #fde68a; }
+    .td-cl-tag[data-tag="audio"] { background: rgba(96, 165, 250, 0.15); border-color: rgba(96, 165, 250, 0.5); color: #93c5fd; }
+    .td-cl-date {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      color: #94a3b8;
+      letter-spacing: 0.03em;
+    }
+    .td-cl-list {
+      margin: 0;
+      padding-left: 18px;
+      list-style-type: disc;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      line-height: 1.48;
+      color: #cbd5e1;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .td-cl-footer {
+      padding: 10px 16px;
+      border-top: 1px solid rgba(51, 65, 85, 0.65);
+      background: rgba(2, 6, 23, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+    .td-cl-footer-hint {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      color: #64748b;
+    }
+    @media (max-width: 480px) {
+      .td-cl-dialog {
+        max-height: 88vh;
+        border-radius: 15px;
+      }
+      .td-cl-header, .td-cl-footer { padding: 12px 13px; }
+      #tdChangelogBody { padding: 12px 13px 16px; }
+      .td-cl-title { font-size: 15px; }
+      .td-cl-list { font-size: 11.5px; }
+    }
+  </style>
 </head>
 <body class="p-2 sm:p-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
   <!-- Start Menu Overlay -->
@@ -106,6 +350,7 @@
             </button>
             <div id="titleVersionRow" class="flex flex-wrap items-center justify-center gap-2">
               <button id="titleBuildBadge" type="button" title="Tap to check for updates" class="hidden mono px-2 py-0.5 rounded-full bg-slate-900/85 hover:bg-slate-800 border border-slate-600/80 text-[10px] font-bold text-slate-300 tracking-wider transition cursor-pointer"></button>
+              <button id="titleChangelogBtn" type="button" title="View release notes and version history" aria-haspopup="dialog" aria-controls="tdChangelogModal">Changelog</button>
               <span id="titleUpdatedBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/70 text-[10px] font-extrabold uppercase tracking-wider text-emerald-200 shadow-[0_0_14px_rgba(52,211,153,0.35)]">✓ Updated</span>
             </div>
           </div>
@@ -1158,15 +1403,102 @@
 
 <div id="tdLiveAnnouncer" class="td-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
+<div id="tdChangelogModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tdChangelogTitle">
+  <div class="td-cl-dialog" role="document">
+    <div class="td-cl-header">
+      <div class="td-cl-title-wrap">
+        <span class="td-cl-eyebrow">TelepaDUELS // Release Log</span>
+        <h2 id="tdChangelogTitle" class="td-cl-title">
+          <span>Changelog</span>
+          <span id="tdChangelogCurrentPill" class="td-cl-current-pill">v0.18.0</span>
+        </h2>
+      </div>
+      <button id="tdChangelogCloseBtn" type="button" aria-label="Close changelog" title="Close (Esc)">&times;</button>
+    </div>
+    <div id="tdChangelogBody" class="scrollbar-thin" tabindex="0"></div>
+    <div class="td-cl-footer">
+      <span id="tdChangelogCount"></span>
+      <span class="td-cl-footer-hint">Press Esc or tap outside to close</span>
+    </div>
+  </div>
+</div>
+
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=17"></script>
-  <script src="audio.js?v=17"></script>
-  <script src="ai.js?v=17"></script>
-  <script src="ui.js?v=17"></script>
+  <script src="engine.js?v=18"></script>
+  <script src="audio.js?v=18"></script>
+  <script src="ai.js?v=18"></script>
+  <script src="ui.js?v=18"></script>
   <script>
+    window.TD_CHANGELOG = [
+      {
+        version: "v0.18.0",
+        date: "2026-12-29",
+        tag: "Feature",
+        changes: [
+          "Added Semantic Versioning (v0.18.0) and interactive Title Screen Changelog modal; cleaned up vaporized KO beam fill attribute."
+        ]
+      },
+      {
+        version: "v0.17.0",
+        date: "2026-12-29",
+        tag: "Feature",
+        changes: [
+          "Added weapon- and ability-specific Hero KO animations (Explosion, Vaporized, Zapped, Ventilated, Swarmed, Crushed/Imploded) and custom finisher banners."
+        ]
+      },
+      {
+        version: "v0.16.0",
+        date: "2026-12-29",
+        tag: "Fix",
+        changes: [
+          "Restored MatchTimer.epoch and async Web Worker cancellation guards in ai.js."
+        ]
+      },
+      {
+        version: "v0.15.0",
+        date: "2026-12-29",
+        tag: "AI",
+        changes: [
+          "Removed hard-scripted AI opening books and Round 1–4 crutches; added AoE Point-Defense Swarm, opponent-passed barrage bonuses, and Orbit level-up awareness."
+        ]
+      },
+      {
+        version: "v0.14.0",
+        date: "2026-12-29",
+        tag: "UX",
+        changes: [
+          "Added TelepaCatch dice-roll & final-result reveal overlay plus CTC roll chips for Duel and Telepathrow catches; cleaned up stale academy_adv guard keys."
+        ]
+      },
+      {
+        version: "v0.13.0",
+        date: "2026-12-29",
+        tag: "Feature",
+        changes: [
+          "Upgraded Point-Defense Swarm to AoE (hits all adjacent enemies), unlocked Full Academy at Gate 3, added Coach tips for Level-Ups / Multi-Attack / Action Limits, and added Multi-Attack to Tutorial Act 2."
+        ]
+      },
+      {
+        version: "v0.12.0",
+        date: "2026-12-29",
+        tag: "Balance",
+        changes: [
+          "Enforced 3/2/1 blueprint copy caps (Circle/Square/Rect) and rebalanced all 71 AI decks to 99★ under the cap."
+        ]
+      },
+      {
+        version: "v0.11.0",
+        date: "2026-12-29",
+        tag: "Audio",
+        changes: [
+          "Added 11 custom procedural Web Audio ability sound effects."
+        ]
+      }
+    ];
+
     (function () {
-      window.__TD_VERSION__ = "__TD_BUILD_VER__";
+      window.__TD_VERSION__ = "v0.18.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
@@ -1312,6 +1644,101 @@
         var btn = document.getElementById(id);
         if (btn) btn.addEventListener("click", function () { checkForUpdate(true); });
       });
+
+      // Interactive Title Screen Changelog modal
+      (function initChangelogModal() {
+        var openBtn = document.getElementById("titleChangelogBtn");
+        var modal = document.getElementById("tdChangelogModal");
+        var closeBtn = document.getElementById("tdChangelogCloseBtn");
+        var body = document.getElementById("tdChangelogBody");
+        var countEl = document.getElementById("tdChangelogCount");
+        var curPill = document.getElementById("tdChangelogCurrentPill");
+        if (!openBtn || !modal || !closeBtn || !body) return;
+
+        var rendered = false;
+        function renderEntries() {
+          if (rendered) return;
+          rendered = true;
+          var entries = Array.isArray(window.TD_CHANGELOG) ? window.TD_CHANGELOG : [];
+          body.textContent = "";
+          if (curPill) curPill.textContent = ver;
+          if (countEl) countEl.textContent = entries.length + (entries.length === 1 ? " release" : " releases");
+          entries.forEach(function (entry, idx) {
+            var card = document.createElement("article");
+            card.className = "td-cl-entry" + (idx === 0 ? " is-latest" : "");
+
+            var head = document.createElement("div");
+            head.className = "td-cl-entry-head";
+
+            var left = document.createElement("div");
+            left.className = "td-cl-entry-left";
+
+            var verEl = document.createElement("span");
+            verEl.className = "td-cl-ver";
+            verEl.textContent = entry.version || "";
+            left.appendChild(verEl);
+
+            if (entry.tag) {
+              var tagEl = document.createElement("span");
+              tagEl.className = "td-cl-tag";
+              tagEl.setAttribute("data-tag", String(entry.tag).toLowerCase());
+              tagEl.textContent = entry.tag;
+              left.appendChild(tagEl);
+            }
+
+            var dateEl = document.createElement("span");
+            dateEl.className = "td-cl-date";
+            dateEl.textContent = entry.date || "";
+
+            head.appendChild(left);
+            head.appendChild(dateEl);
+            card.appendChild(head);
+
+            if (Array.isArray(entry.changes) && entry.changes.length) {
+              var ul = document.createElement("ul");
+              ul.className = "td-cl-list";
+              entry.changes.forEach(function (item) {
+                var li = document.createElement("li");
+                li.textContent = item;
+                ul.appendChild(li);
+              });
+              card.appendChild(ul);
+            }
+
+            body.appendChild(card);
+          });
+        }
+
+        function isOpen() {
+          return !modal.classList.contains("hidden");
+        }
+
+        function openModal() {
+          renderEntries();
+          modal.classList.remove("hidden");
+          body.scrollTop = 0;
+          closeBtn.focus();
+        }
+
+        function closeModal() {
+          if (!isOpen()) return;
+          modal.classList.add("hidden");
+          openBtn.focus();
+        }
+
+        openBtn.addEventListener("click", openModal);
+        closeBtn.addEventListener("click", closeModal);
+        modal.addEventListener("click", function (e) {
+          if (e.target === modal) closeModal();
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && isOpen()) {
+            e.preventDefault();
+            e.stopPropagation();
+            closeModal();
+          }
+        });
+      })();
 
       checkForUpdate(false);
       document.addEventListener("visibilitychange", function () {

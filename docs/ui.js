@@ -1532,7 +1532,7 @@
           if (typeof SFX !== 'undefined' && SFX.play) SFX.play('obliteration_beam');
           const pillar = this.el('rect', {
             x: x - 34, y: 0, width: 68, height: Math.max(600, y + 80),
-            fill: 'url(#fxGlow)', opacity: '0.92', filter: 'url(#fxGlow)'
+            opacity: '0.92', filter: 'url(#fxGlow)'
           });
           pillar.setAttribute('fill', '#e879f9');
           pillar.animate([
