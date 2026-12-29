@@ -4181,21 +4181,56 @@ if (chosen.type === 'atk_plat') {
       };
 
       let activeWorker = null;
+      let activeCancel = null;
       const runISMCTSAsync = (cfg, onDone, onError) => {
-        const turnToken = `${G.round}|${G.activePlayer}`;
+        if (activeCancel) {
+          const prevCancel = activeCancel;
+          activeCancel = null;
+          prevCancel(false);
+        }
+        const getEpoch = () => (typeof MatchTimer !== 'undefined' ? MatchTimer.epoch : 0);
+        const makeTurnToken = () => (G ? `${getEpoch()}|${G.round}|${G.activePlayer}` : '');
+        const turnToken = makeTurnToken();
         let settled = false;
         let watchdogId = null;
+        let fallbackTimerId = null;
+        let activeUrl = null;
+        let workerRef = null;
         const clearThinking = () => {
           try { EngineBridge.setThinkingStatus(''); } catch (_) {}
         };
+        const cleanup = () => {
+          if (watchdogId !== null) { clearTimeout(watchdogId); watchdogId = null; }
+          if (fallbackTimerId !== null) { clearTimeout(fallbackTimerId); fallbackTimerId = null; }
+          if (workerRef) {
+            const w = workerRef;
+            workerRef = null;
+            try { w.terminate(); } catch (_) {}
+            if (activeWorker === w) activeWorker = null;
+          }
+          if (activeUrl) {
+            const u = activeUrl;
+            activeUrl = null;
+            try { URL.revokeObjectURL(u); } catch (_) {}
+          }
+        };
+        const cancelRun = (shouldClearThinking = true) => {
+          settled = true;
+          cleanup();
+          if (activeCancel === cancelRun) activeCancel = null;
+          if (shouldClearThinking) clearThinking();
+        };
+        activeCancel = cancelRun;
         const runSyncFallback = () => {
           if (settled) return;
-          setTimeout(() => {
+          fallbackTimerId = setTimeout(() => {
+            fallbackTimerId = null;
             if (settled) return;
             settled = true;
+            if (activeCancel === cancelRun) activeCancel = null;
             try {
               if (!G || G.winner || UIState.menuPaused) { clearThinking(); return; }
-              const curToken = `${G.round}|${G.activePlayer}`;
+              const curToken = makeTurnToken();
               if (curToken !== turnToken) { clearThinking(); return; }
               // Cap synchronous main-thread fallback so UI never freezes on file:// or no-Worker browsers
               const _iterCap = (EngineBridge.headless && Number(EngineBridge.headlessMaxIters) > 0) ? Number(EngineBridge.headlessMaxIters) : 120;
@@ -4223,14 +4258,10 @@ if (chosen.type === 'atk_plat') {
           const src = buildWorkerSource(cfg);
           const blob = new Blob([src], { type: 'application/javascript' });
           const url = URL.createObjectURL(blob);
+          activeUrl = url;
           const w = new Worker(url);
+          workerRef = w;
           activeWorker = w;
-          const cleanup = () => {
-            if (watchdogId !== null) { clearTimeout(watchdogId); watchdogId = null; }
-            try { w.terminate(); } catch (_) {}
-            try { URL.revokeObjectURL(url); } catch (_) {}
-            if (activeWorker === w) activeWorker = null;
-          };
           // Main-thread watchdog prevents indefinite hangs if a Worker stalls or is throttled
           const budget = Math.min(5000, Math.max(100, Number(cfg.timeBudgetMs) || 500));
           watchdogId = setTimeout(() => {
@@ -4241,10 +4272,16 @@ if (chosen.type === 'atk_plat') {
           w.onmessage = (ev) => {
             if (settled) return;
             cleanup();
-            const curToken = G ? `${G.round}|${G.activePlayer}` : '';
-            if (!G || G.winner || UIState.menuPaused || curToken !== turnToken) { clearThinking(); return; }
+            const curToken = makeTurnToken();
+            if (!G || G.winner || UIState.menuPaused || curToken !== turnToken) {
+              settled = true;
+              if (activeCancel === cancelRun) activeCancel = null;
+              clearThinking();
+              return;
+            }
             if (ev.data && ev.data.ok) {
               settled = true;
+              if (activeCancel === cancelRun) activeCancel = null;
               clearThinking();
               onDone(ev.data.bestAct);
             } else {
@@ -4275,14 +4312,22 @@ if (chosen.type === 'atk_plat') {
             modelCenterRedSpawn: !!cfg.modelCenterRedSpawn
           });
         } catch (err) {
+          cleanup();
           runSyncFallback();
         }
       };
 
       const terminateWorker = () => {
-        if (activeWorker) {
-          try { activeWorker.terminate(); } catch (_) {}
-          activeWorker = null;
+        if (activeCancel) {
+          const fn = activeCancel;
+          activeCancel = null;
+          fn(true);
+        } else {
+          if (activeWorker) {
+            try { activeWorker.terminate(); } catch (_) {}
+            activeWorker = null;
+          }
+          try { EngineBridge.setThinkingStatus(''); } catch (_) {}
         }
       };
 
@@ -5484,7 +5529,7 @@ if (chosen.type === 'atk_plat') {
         const tStart = performance.now();
         const _mLvl = getPlayerAILevel(aiId);
         const TIME_BUDGET_MS = _mLvl === 'extreme' ? 85 : 105;
-        const turnToken = `${G.round}|${G.activePlayer}`;
+        const turnToken = `${typeof MatchTimer !== 'undefined' ? MatchTimer.epoch : 0}|${G.round}|${G.activePlayer}`;
         let timedOut = false;
 
         const simAdvanceRoundV2 = (st) => {
@@ -5562,7 +5607,7 @@ if (chosen.type === 'atk_plat') {
         const finishMasterTurn = () => {
           try { EngineBridge.setThinkingStatus(''); } catch (_) {}
           if (!G || G.winner || UIState.menuPaused || ai.passed || !ai.isAI) return;
-          if (`${G.round}|${G.activePlayer}` !== turnToken) return;
+          if (`${typeof MatchTimer !== 'undefined' ? MatchTimer.epoch : 0}|${G.round}|${G.activePlayer}` !== turnToken) return;
           if (typeof BGM !== 'undefined' && BGM.playing) BGM.scheduleAhead(2.0);
           const chosen = bestAct || { type: 'pass' };
         if (chosen.type === 'atk_plat') {
@@ -5726,7 +5771,7 @@ if (chosen.type === 'atk_plat') {
         const runMasterChunk = () => {
           try {
             if (!G || G.winner || UIState.menuPaused || ai.passed || !ai.isAI) return;
-            if (`${G.round}|${G.activePlayer}` !== turnToken) return;
+            if (`${typeof MatchTimer !== 'undefined' ? MatchTimer.epoch : 0}|${G.round}|${G.activePlayer}` !== turnToken) return;
             const chunkStart = performance.now();
             while (curDepth <= 3 && !timedOut && (performance.now() - tStart) < TIME_BUDGET_MS) {
               if (actIdx < rootActs.length) {
