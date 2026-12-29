@@ -3529,13 +3529,15 @@
           : CombatFX.cellXY(attacker.hero.row, attacker.hero.col);
         const tpEndXY = CombatFX.cellXY(tr, tc);
         const fxOpts = { fromOrbit, sourceMode: 'telepathrow', force, payload, totalForce: force, dmg: netDmg };
+        const runTelepathrowImpact = () => {
         if (caughtZeroPayload || caughtWithDice) {
           const distNote = distPaid > 0 ? ` [paid ${distPaid} dist EP]` : '';
-          const catchMsg = `${defender.name} TELEPACATCH! (${catchTotal} >= ${payload}${distNote})`;
+          const diceNote = catchRolls.length > 0 ? `${catchRolls.join('+')}=${catchTotal}` : `${catchTotal}`;
+          const catchMsg = `${defender.name} TELEPACATCH! (${diceNote} >= ${payload}${distNote})`;
           render();
           CombatFX.playRedStoneSequence(tpStartXY, tpEndXY, 'catch', defender.id, () => {
             CombatFX.clearDuelTracer('telepathrow');
-            spawnCombatFloat(tr, tc, 'CAUGHT!', 'heal');
+            spawnCombatFloat(tr, tc, catchForceEP > 0 ? `CAUGHT! (${catchTotal})` : 'CAUGHT!', 'heal');
             spawnD4RollChip(tr, tc, rolls, 'atk', 'THR');
             if (catchRolls.length > 0) spawnD4RollChip(tr, tc, catchRolls, 'def', 'CTC', 120);
             SFX.play('stone');
@@ -3630,6 +3632,24 @@
             );
           }
           return;
+        }
+        };
+        if (attemptedCatch && catchForceEP > 0 && typeof window.tdShowCatchReveal === 'function' && !(typeof EngineBridge !== 'undefined' && EngineBridge.headless)) {
+          let _tpCatchDone = false;
+          const _finishTpCatch = () => {
+            if (_tpCatchDone) return;
+            _tpCatchDone = true;
+            runTelepathrowImpact();
+          };
+          window.tdShowCatchReveal(defender, payload, catchForceEP, catchRolls, catchTotal, netDmg, _finishTpCatch, {
+            source: 'telepathrow',
+            force,
+            dist,
+            distPaid,
+            targetRow: tr
+          });
+        } else {
+          runTelepathrowImpact();
         }
       };
 
@@ -3937,55 +3957,110 @@
         }
         delete G.nodes[key];
 
-        const finalizeCatchOrDamage = (cEP, cRoll) => {
+        const finalizeCatchOrDamage = (cEP, cRoll, cRolls = []) => {
           const dmg = Math.max(0, payload - cRoll);
-          G.activeDuelNode = null;
-          if (typeof CombatFX !== 'undefined' && CombatFX.stopDuelFX) CombatFX.stopDuelFX(false);
-          const startXY = CombatFX.nodeXY(nr, nc);
-          const targetXY = CombatFX.cellXY(target.hero.row, target.hero.col);
-          const launchFxOpts = { ...duelFxOpts, dmg };
-          if (dmg === 0) {
-            render();
-            CombatFX.playRedStoneSequence(startXY, targetXY, 'catch', target.id, () => {
-              SFX.play('stone');
-              spawnCombatFloat(target.hero.row, target.hero.col, 'CAUGHT!', 'heal');
-              captureRedStoneToOrbit(target, `${target.name} caught the Duel stone!`, () => {
-                markDuelTutDone();
-                render();
-                endActionTurn();
-              });
-            }, null, launchFxOpts);
+          const diceStr = cRolls.length > 0 ? `${cRolls.join('+')}=${cRoll}` : `${cRoll}`;
+          const catchLogMsg = cEP > 0
+            ? `${target.name} TELEPACATCH! (${cEP} EP rolled ${diceStr} >= ${payload} force)`
+            : `${target.name} caught the Duel stone!`;
+          if (dmg > 0) {
+            if (cEP > 0) {
+              addLog(`${target.name} Telepacatch (${cEP} EP) rolled ${diceStr} vs ${payload} force → ${dmg} damage!`, 'text-cyan-300');
+            } else {
+              addLog(`${target.name} spent 0 EP on Telepacatch vs ${payload} force → ${dmg} damage!`, 'text-slate-400');
+            }
+          }
+          const runDuelCatchImpact = () => {
+            G.activeDuelNode = null;
+            if (typeof CombatFX !== 'undefined' && CombatFX.stopDuelFX) CombatFX.stopDuelFX(false);
+            const startXY = CombatFX.nodeXY(nr, nc);
+            const targetXY = CombatFX.cellXY(target.hero.row, target.hero.col);
+            const launchFxOpts = { ...duelFxOpts, dmg };
+            if (dmg === 0) {
+              render();
+              CombatFX.playRedStoneSequence(startXY, targetXY, 'catch', target.id, () => {
+                SFX.play('stone');
+                spawnCombatFloat(target.hero.row, target.hero.col, cEP > 0 ? `CAUGHT! (${cRoll})` : 'CAUGHT!', 'heal');
+                if (cRolls.length > 0) spawnD4RollChip(target.hero.row, target.hero.col, cRolls, 'def', 'CTC', 120);
+                captureRedStoneToOrbit(target, catchLogMsg, () => {
+                  markDuelTutDone();
+                  render();
+                  endActionTurn();
+                });
+              }, null, launchFxOpts);
+            } else {
+              const otherP = G.players[target.id === 1 ? 2 : 1];
+              if (cRolls.length > 0) spawnD4RollChip(target.hero.row, target.hero.col, cRolls, 'def', 'CTC', 120);
+              render();
+              CombatFX.playRedStoneSequence(
+                startXY,
+                targetXY,
+                'hit',
+                target.id,
+                () => {
+                  markDuelTutDone();
+                  render();
+                  endActionTurn();
+                },
+                () => {
+                  applyHeroDamageWithPlatformShield(target, otherP, dmg, 'Duel', { overflow: true });
+                  spawnCombatFloat(target.hero.row, target.hero.col, `-${dmg}`, 'dmg');
+                  render();
+                },
+                launchFxOpts
+              );
+            }
+          };
+          if (cEP > 0 && typeof window.tdShowCatchReveal === 'function' && !(typeof EngineBridge !== 'undefined' && EngineBridge.headless)) {
+            let _duelCatchDone = false;
+            const _finishDuelCatch = () => {
+              if (_duelCatchDone) return;
+              _duelCatchDone = true;
+              runDuelCatchImpact();
+            };
+            window.tdShowCatchReveal(target, payload, cEP, cRolls, cRoll, dmg, _finishDuelCatch, {
+              source: 'duel',
+              mag,
+              dist,
+              targetRow: target.hero ? target.hero.row : 3
+            });
+            if (G && G.aiVsAI) {
+              const specBeat = Math.max(850, Math.min(2400, Math.round((G.aiSpeedMs || 850) * 1.25) + 380));
+              const scheduleSpecCatchAdvance = () => {
+                MatchTimer.after(specBeat, () => {
+                  if (_duelCatchDone || !G || G.winner) return;
+                  if (G.spectatorPaused) {
+                    scheduleSpecCatchAdvance();
+                    return;
+                  }
+                  const ov = typeof document !== 'undefined' ? document.getElementById('duelRevealOverlay') : null;
+                  if (ov && !ov.classList.contains('hidden')) {
+                    ov.click();
+                  } else {
+                    _finishDuelCatch();
+                  }
+                }, { tag: 'fx' });
+              };
+              scheduleSpecCatchAdvance();
+            }
           } else {
-            const otherP = G.players[target.id === 1 ? 2 : 1];
-            render();
-            CombatFX.playRedStoneSequence(
-              startXY,
-              targetXY,
-              'hit',
-              target.id,
-              () => {
-                markDuelTutDone();
-                render();
-                endActionTurn();
-              },
-              () => {
-                applyHeroDamageWithPlatformShield(target, otherP, dmg, 'Duel', { overflow: true });
-                spawnCombatFloat(target.hero.row, target.hero.col, `-${dmg}`, 'dmg');
-                render();
-              },
-              launchFxOpts
-            );
+            runDuelCatchImpact();
           }
         };
 
         if (target.isAI) {
           const catchEP = Math.min(target.energyPool, Math.min(4, Math.ceil(payload / 2)));
           let catchRoll = 0;
+          const catchRolls = [];
           if (catchEP > 0) {
             spendEP(target, catchEP);
-            for (let i = 0; i < catchEP; i++) catchRoll += d(4);
+            for (let i = 0; i < catchEP; i++) {
+              const cr = d(4);
+              catchRolls.push(cr);
+              catchRoll += cr;
+            }
           }
-          finalizeCatchOrDamage(catchEP, catchRoll);
+          finalizeCatchOrDamage(catchEP, catchRoll, catchRolls);
         } else {
           const maxC = Math.min(4, target.energyPool);
           const initC = Math.min(2, maxC);
@@ -4047,8 +4122,16 @@
             CombatFX.stopDuelFX(false);
             closeModal();
             let cRoll = 0;
-            if (cEP > 0) { spendEP(target, cEP); for (let i = 0; i < cEP; i++) cRoll += d(4); }
-            finalizeCatchOrDamage(cEP, cRoll);
+            const cRolls = [];
+            if (cEP > 0) {
+              spendEP(target, cEP);
+              for (let i = 0; i < cEP; i++) {
+                const cr = d(4);
+                cRolls.push(cr);
+                cRoll += cr;
+              }
+            }
+            finalizeCatchOrDamage(cEP, cRoll, cRolls);
           };
         }
         };

@@ -6615,7 +6615,7 @@
               { id: 'atk_plat', label: `Attack ${selPlat.atk}d4`, cost: `${atkCost} EP`, dis: !canPlat || p.energyPool < atkCost, reason }
             ];
             const _allowTutMultiPlat = !!(G.isTutorial && typeof getTutorialStepId === 'function' && getTutorialStepId() === 'exhaust_ep');
-        const _oppPassed = (!G.isTutorial || _allowTutMultiPlat) && G.players[p.id === 1 ? 2 : 1] && G.players[p.id === 1 ? 2 : 1].passed;
+            const _oppPassed = (!G.isTutorial || _allowTutMultiPlat) && G.players[p.id === 1 ? 2 : 1] && G.players[p.id === 1 ? 2 : 1].passed;
             if (_oppPassed && canPlat && !isFreeBonus) {
               const _mEp = Math.floor(p.energyPool / scost);
               const _mActCap = isHeroRiding(p, selPlat) ? 24 : getPlatActionsRemaining(p, selPlat);
@@ -13018,11 +13018,11 @@
       };
       document.getElementById('menuTutorialBtn').onclick = () => startTutorial(1);
       const _tutP2Btn = document.getElementById('menuTutorialPart2Btn');
-      if (_tutP2Btn) _tutP2Btn.onclick = () => { if (window.ProgressionGates && !window.ProgressionGates.guard('academy_adv')) return; startTutorial(2); };
+      if (_tutP2Btn) _tutP2Btn.onclick = () => { if (window.ProgressionGates && !window.ProgressionGates.guard('tutorial_advanced')) return; startTutorial(2); };
       const _tutP3Btn = document.getElementById('menuTutorialPart3Btn');
-      if (_tutP3Btn) _tutP3Btn.onclick = () => { if (window.ProgressionGates && !window.ProgressionGates.guard('academy_adv')) return; startTutorial(3); };
+      if (_tutP3Btn) _tutP3Btn.onclick = () => { if (window.ProgressionGates && !window.ProgressionGates.guard('tutorial_advanced')) return; startTutorial(3); };
       const _tutP4Btn = document.getElementById('menuTutorialPart4Btn');
-      if (_tutP4Btn) _tutP4Btn.onclick = () => { if (window.ProgressionGates && !window.ProgressionGates.guard('academy_adv')) return; startTutorial(4); };
+      if (_tutP4Btn) _tutP4Btn.onclick = () => { if (window.ProgressionGates && !window.ProgressionGates.guard('tutorial_advanced')) return; startTutorial(4); };
       document.getElementById('menuOptionsBtn').onclick = () => {
         SFX.play('click');
         setStartMenuView('options');
@@ -18159,6 +18159,159 @@
     armAutoContinue();
   }
   window.tdShowDuelReveal = showDuelRevealOverlay;
+
+  function showCatchRevealOverlay(defender, payload, catchEP, catchRolls, catchTotal, netDmg, onDone = null, meta = null) {
+    const ov = document.getElementById('duelRevealOverlay');
+    if (!ov || (typeof EngineBridge !== 'undefined' && EngineBridge.headless)) {
+      if (typeof onDone === 'function') onDone();
+      return;
+    }
+    const isSpectator = !!(typeof G !== 'undefined' && G && G.aiVsAI);
+    if (typeof UIState !== 'undefined') UIState.fxPaused = true;
+    if (typeof SFX !== 'undefined' && SFX.play) SFX.play(netDmg === 0 ? 'telepacatch_trigger' : 'duel_reveal');
+    const rolls = Array.isArray(catchRolls) ? catchRolls : [];
+    const safePayload = Math.max(0, Number(payload) || 0);
+    const safeTotal = Math.max(0, Number(catchTotal) || 0);
+    const safeDmg = Math.max(0, Number(netDmg) || 0);
+    const safeEP = Math.max(0, Number(catchEP) || 0);
+    const caught = safeDmg === 0;
+    const isDuel = !!(meta && meta.source === 'duel');
+    const badgeLabel = isDuel ? 'Duel Telepacatch' : 'Telepacatch Reaction';
+    const leftHeader = isDuel ? 'DUEL IMPACT' : 'TELEPATHROW';
+    const subForceLine = (meta && meta.mag !== undefined && meta.dist !== undefined)
+      ? `${meta.mag} net &minus; ${meta.dist} dist`
+      : ((meta && meta.force !== undefined && meta.dist !== undefined) ? `${meta.force} force &minus; ${meta.dist} dist` : 'Incoming Red Stone');
+    const renderCatchDice = () => {
+      if (!rolls.length) return '<span style="font-size:10px;color:#64748b;font-weight:700;letter-spacing:0.08em;">0 EP BRACE</span>';
+      return rolls.map((v, idx) => `<span class="aaa-d4-die pull" style="animation-delay:${80 + idx * 70}ms">${v}</span>`).join('');
+    };
+    const tot = Math.max(1, safePayload + safeTotal);
+    const pctLeft = (safePayload === 0 && safeTotal === 0) ? 50 : Math.max(10, Math.min(90, Math.round((safePayload / tot) * 100)));
+    const pctRight = 100 - pctLeft;
+    const defCls = (defender && defender.id === 1) ? 'p1' : 'p2';
+    const defNameCol = defCls === 'p1' ? '#fcd34d' : '#d8b4fe';
+    const verdictStyle = caught
+      ? 'color:#a7f3d0;background:rgba(6,95,70,0.60);border-color:rgba(52,211,153,0.85);box-shadow:0 0 14px rgba(16,185,129,0.45);'
+      : 'color:#fef3c7;background:linear-gradient(90deg,rgba(217,119,6,0.55),rgba(225,29,72,0.65));border-color:rgba(251,191,36,0.85);box-shadow:0 0 14px rgba(251,146,60,0.45);';
+    const verdictText = caught
+      ? 'TELEPACATCH!'
+      : (safeEP > 0 ? `IMPACT &bull; -${safeDmg} DMG` : `DIRECT HIT &bull; -${safeDmg} DMG`);
+    const stageStyle = caught
+      ? '--clash-glow:0.75;--spiral-dur:0.75s;border-color:rgba(52,211,153,0.78);box-shadow:0 18px 50px rgba(0,0,0,0.9),0 0 36px rgba(16,185,129,0.38),inset 0 1px 0 rgba(167,243,208,0.22);'
+      : '--clash-glow:0.65;--spiral-dur:0.85s;';
+    const rollExpr = rolls.length > 0 ? `${rolls.join(' + ')} = ${safeTotal}` : `${safeTotal}`;
+    const resultSummary = caught
+      ? (safeEP > 0
+        ? `${defender.name} rolled ${rollExpr} vs ${safePayload} force &mdash; CAUGHT TO ORBIT!`
+        : `${defender.name} caught the 0-force stone into Orbit!`)
+      : (safeEP > 0
+        ? `${defender.name} rolled ${rollExpr} vs ${safePayload} force &mdash; ${safeDmg} DAMAGE TAKEN`
+        : `${defender.name} spent 0 EP vs ${safePayload} force &mdash; ${safeDmg} DAMAGE TAKEN`);
+    const resultCol = caught ? '#6ee7b7' : '#fda4af';
+    const footerPrompt = isSpectator
+      ? 'Broadcast Auto-Continue &mdash; Click or press Space'
+      : 'Click or press Space to continue';
+
+    ov.classList.toggle('dock-bottom', !!(meta && meta.targetRow !== undefined && Number(meta.targetRow) <= 1));
+
+    ov.innerHTML = `
+      <div class="aaa-reveal-stage ${caught ? '' : 'tier-med'}" style="${stageStyle}">
+        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid ${caught ? 'rgba(52,211,153,0.32)' : 'rgba(244,63,94,0.25)'};padding-bottom:5px;gap:8px;">
+          <span class="aaa-duel-badge"><span class="aaa-duel-dot"></span>${badgeLabel}</span>
+          <span class="aaa-verdict-pill" style="${verdictStyle}">${verdictText}</span>
+        </div>
+        <div class="aaa-reveal-grid">
+          <div class="aaa-reveal-card">
+            <div style="font-size:9.5px;font-weight:900;color:#fda4af;text-transform:uppercase;letter-spacing:0.08em;">${leftHeader}</div>
+            <div style="font-size:15px;font-weight:900;color:#fb7185;letter-spacing:0.05em;margin-top:1px;">&#9679; PAYLOAD</div>
+            <div class="aaa-d4-tray"><span style="font-family:ui-monospace,monospace;font-size:10px;font-weight:800;color:#fecdd3;">${subForceLine}</span></div>
+            <div style="font-family:ui-monospace,monospace;font-size:12px;font-weight:900;color:#fecdd3;margin-top:3px;">FORCE ${safePayload}</div>
+          </div>
+          <div class="aaa-clash-nexus">
+            <div class="aaa-clash-orb-wrap">
+              <div class="aaa-clash-spiral-ring"></div>
+              <div class="aaa-clash-core ${caught ? '' : 'tier-med'}" style="${caught ? 'background:radial-gradient(circle,#ecfdf5 0%,#34d399 45%,#059669 100%);box-shadow:0 0 18px rgba(52,211,153,0.9);' : ''}"></div>
+            </div>
+            <div style="font-size:9px;font-weight:900;color:${caught ? '#6ee7b7' : '#fda4af'};letter-spacing:0.12em;text-transform:uppercase;">${caught ? 'CAUGHT!' : `-${safeDmg} DMG`}</div>
+          </div>
+          <div class="aaa-reveal-card ${defCls}">
+            <div style="font-size:9.5px;font-weight:900;color:${defNameCol};text-transform:uppercase;letter-spacing:0.08em;">${defender ? defender.name : 'Defender'}</div>
+            <div style="font-size:15px;font-weight:900;color:#22d3ee;letter-spacing:0.05em;margin-top:1px;">&#9678; CATCH (${safeEP} EP)</div>
+            <div class="aaa-d4-tray">${renderCatchDice()}</div>
+            <div style="font-family:ui-monospace,monospace;font-size:12px;font-weight:900;color:${caught ? '#a7f3d0' : '#67e8f9'};margin-top:3px;">CATCH ${safeTotal}</div>
+          </div>
+        </div>
+        <div class="aaa-tug-track" aria-hidden="true">
+          <div class="aaa-tug-p1" style="width:${pctLeft}%;background:linear-gradient(90deg,#9f1239,#f43f5e,#fda4af);"></div>
+          <div class="aaa-tug-p2" style="width:${pctRight}%;background:linear-gradient(270deg,#065f46,#10b981,#67e8f9);"></div>
+          <div class="aaa-tug-spark" style="left:${pctLeft}%"></div>
+        </div>
+        <div style="text-align:center;font-family:ui-monospace,monospace;font-size:10.5px;font-weight:800;color:${resultCol};padding:2px 6px;border-radius:8px;background:rgba(2,6,23,0.68);border:1px solid ${caught ? 'rgba(52,211,153,0.28)' : 'rgba(244,63,94,0.28)'};">${resultSummary}</div>
+        <div style="text-align:center;font-size:9.5px;color:#94a3b8;letter-spacing:0.08em;text-transform:uppercase;margin-top:1px;">${footerPrompt}</div>
+      </div>
+    `;
+    ov.classList.remove('hidden');
+    ov.classList.add('interactive');
+
+    clearTimeout(window.__tdDuelRevealTimer);
+    clearInterval(window.__tdDuelRevealPausePoll);
+    if (window.__tdDuelRevealKeyHandler) {
+      document.removeEventListener('keydown', window.__tdDuelRevealKeyHandler, true);
+      window.__tdDuelRevealKeyHandler = null;
+    }
+    let finished = false;
+    const dismiss = () => {
+      if (finished) return;
+      finished = true;
+      clearDuelRevealOverlay();
+      if (typeof UIState !== 'undefined' && !(typeof CombatFX !== 'undefined' && CombatFX.holdUntil > Date.now())) {
+        UIState.fxPaused = false;
+      }
+      if (typeof onDone === 'function') onDone();
+      if (isSpectator && typeof G !== 'undefined' && G && G.aiVsAI && !G.spectatorPaused && !G.winner) {
+        setTimeout(() => {
+          if (typeof G !== 'undefined' && G && G.aiVsAI && !G.spectatorPaused && !G.winner && !(typeof UIState !== 'undefined' && UIState.fxPaused) && typeof maybeTriggerAI === 'function') {
+            maybeTriggerAI(false);
+          }
+        }, 60);
+      }
+    };
+    ov.onclick = dismiss;
+    window.__tdDuelRevealKeyHandler = (e) => {
+      if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        dismiss();
+      }
+    };
+    document.addEventListener('keydown', window.__tdDuelRevealKeyHandler, true);
+
+    const autoDelayMs = isSpectator
+      ? (tdPrefersReducedMotion() ? 360 : Math.max(520, Math.min(1800, Math.round((Number(G && G.aiSpeedMs) || 1200) * 1.1))))
+      : (tdPrefersReducedMotion() ? 900 : 2250);
+
+    const armAutoContinue = () => {
+      clearTimeout(window.__tdDuelRevealTimer);
+      window.__tdDuelRevealTimer = setTimeout(() => {
+        if (finished) return;
+        if (isSpectator && typeof G !== 'undefined' && G && G.spectatorPaused) {
+          clearInterval(window.__tdDuelRevealPausePoll);
+          window.__tdDuelRevealPausePoll = setInterval(() => {
+            if (finished) { clearInterval(window.__tdDuelRevealPausePoll); return; }
+            if (typeof G === 'undefined' || !G || !G.spectatorPaused) {
+              clearInterval(window.__tdDuelRevealPausePoll);
+              window.__tdDuelRevealPausePoll = null;
+              window.__tdDuelRevealTimer = setTimeout(dismiss, 240);
+            }
+          }, 180);
+          return;
+        }
+        dismiss();
+      }, autoDelayMs);
+    };
+    armAutoContinue();
+  }
+  window.tdShowCatchReveal = showCatchRevealOverlay;
 
   // --- AAA Match Intro VS Splash, Round Transition & Finisher Cinematics ---
   function clearAaaCinematic() {
