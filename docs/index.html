@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=22" />
+  <link rel="stylesheet" href="styles.css?v=23" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1527,12 +1527,21 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=22"></script>
-  <script src="audio.js?v=22"></script>
-  <script src="ai.js?v=22"></script>
-  <script src="ui.js?v=22"></script>
+  <script src="engine.js?v=23"></script>
+  <script src="audio.js?v=23"></script>
+  <script src="ai.js?v=23"></script>
+  <script src="ui.js?v=23"></script>
   <script>
     window.TD_CHANGELOG = [
+      {
+        version: "v0.21.1",
+        date: "2026-12-29",
+        tag: "Fix",
+        changes: [
+          "Fixed Summoning Stone placement: pressing a #boardActionDock button, a corner node, or the Hand & Dock stone strip no longer cancels the selection before the click lands.",
+          "Docked action bar now supports 1-8 keyboard quick-picks, tutorial arrows, and click-out handling."
+        ]
+      },
       {
         version: "v0.21.0",
         date: "2026-12-29",
@@ -1646,7 +1655,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.21.0";
+      window.__TD_VERSION__ = "v0.21.1";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

@@ -8835,7 +8835,9 @@
         return true;
       };
 
-      const rmEl = document.getElementById('radialMenu');
+      const rmRadialEl = document.getElementById('radialMenu');
+      const rmDockEl = document.getElementById('boardActionDock');
+      const rmEl = (rmDockEl && !rmDockEl.classList.contains('hidden')) ? rmDockEl : rmRadialEl;
       const rmOpen = !!(rmEl && !rmEl.classList.contains('hidden'));
       const isVisibleInBand = (el) => {
         if (!isVisible(el)) return false;
@@ -13758,7 +13760,7 @@
         }
         if (G && !G.winner && !G.pendingReaction && !isPendingHangarLaunch(G.activePlayer)) {
           const hasOpen = !!(G.selectedBoardItem || G.radialSubmenu || G.actionMode);
-          if (hasOpen && !e.target.closest('#modalBackdrop') && !e.target.closest('#radialMenu') && !e.target.closest('.smart-menu-card') && !e.target.closest('#gridBoard') && !e.target.closest('#heroLayer') && !e.target.closest('#resourceSmartMenu') && !e.target.closest('.mob-res-btn') && !e.target.closest('.res-smart-btn') && !e.target.closest('.end-turn-smart-btn') && !e.target.closest('.sb-sum-btn') && !e.target.closest('.sb-eq-btn') && !e.target.closest('#stepBackBtn')) {
+          if (hasOpen && !e.target.closest('#modalBackdrop') && !e.target.closest('#radialMenu') && !e.target.closest('.smart-menu-card') && !e.target.closest('#gridBoard') && !e.target.closest('#heroLayer') && !e.target.closest('#resourceSmartMenu') && !e.target.closest('.mob-res-btn') && !e.target.closest('.res-smart-btn') && !e.target.closest('.end-turn-smart-btn') && !e.target.closest('.sb-sum-btn') && !e.target.closest('.sb-eq-btn') && !e.target.closest('#stepBackBtn') && !e.target.closest('#boardActionDock') && !e.target.closest('.td-dock-action-card') && !e.target.closest('#nodeLayer') && !e.target.closest('#rectOrientBar') && !e.target.closest('.td-dock-stone-strip') && !e.target.closest('.sb-place-stone-btn') && !e.target.closest('.sb-cash-blue-btn') && !e.target.closest('#mobileBottomNav')) {
             if (G.actionMode && G.actionMode.type === 'blitz' && G.actionMode.moved) return;
             G.selectedBoardItem = null;
             G.selectedPlatformId = null;
@@ -14380,7 +14382,9 @@
         const idx = Number(key) - 1;
         // Quick-pick inside open smart menu action grid first
         const rm = document.getElementById('radialMenu');
-        const smartGrid = rm && !rm.classList.contains('hidden') ? rm.querySelector('#smartActionGrid') : null;
+        const bDock = document.getElementById('boardActionDock');
+        const smartGrid = (bDock && !bDock.classList.contains('hidden') ? bDock.querySelector('#smartActionGrid') : null)
+          || (rm && !rm.classList.contains('hidden') ? rm.querySelector('#smartActionGrid') : null);
         if (smartGrid) {
           const btns = smartGrid.querySelectorAll('.smart-action-btn');
           const target = btns[idx];
@@ -19861,7 +19865,7 @@
         if (!target || typeof target.closest !== 'function') return;
 
         // Ignore clicks on buttons, inputs, smart menus, sidebars, banners, or tutorial controls
-        if (target.closest('button, a, input, select, textarea, label, #radialMenu, #resourceSmartMenu, #rectOrientBar, #tutorialBanner, #guidedOverlay, #floatingMenuWrap, #p1Sidebar, #p1Resources, #p2Sidebar, #p2Resources, #turnBanner, #lastActionStrip, #modalBackdrop, #tdLabOverlay')) {
+        if (target.closest('button, a, input, select, textarea, label, #radialMenu, #boardActionDock, .td-dock-action-card, #resourceSmartMenu, #rectOrientBar, #tutorialBanner, #guidedOverlay, #floatingMenuWrap, #p1Sidebar, #p1Resources, #p2Sidebar, #p2Resources, #turnBanner, #lastActionStrip, #modalBackdrop, #tdLabOverlay')) {
           return;
         }
 
