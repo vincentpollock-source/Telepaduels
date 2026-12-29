@@ -254,6 +254,243 @@
           const space = this.getSpaceOut();
           const jitter = 1 + (Math.random() - 0.5) * 0.04; // subtle organic micro-variation
 
+          if (type === 'cataclysm_core') {
+            // 1. Orbital charge whine -> massive sub-bass supernova + shockwave roar
+            const chg = this.ctx.createOscillator();
+            const chgG = this.ctx.createGain();
+            chg.type = 'sawtooth';
+            chg.frequency.setValueAtTime(180 * jitter, now);
+            chg.frequency.exponentialRampToValueAtTime(920 * jitter, now + 0.14);
+            chgG.gain.setValueAtTime(0.001, now);
+            chgG.gain.linearRampToValueAtTime(0.08, now + 0.04);
+            chgG.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+            chg.connect(chgG); chgG.connect(out);
+            this.cleanupOnEnd(chg, [chg, chgG]);
+            chg.start(now); chg.stop(now + 0.20);
+
+            const sub = this.ctx.createOscillator();
+            const subG = this.ctx.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(135, now + 0.11);
+            sub.frequency.exponentialRampToValueAtTime(32, now + 0.72);
+            subG.gain.setValueAtTime(0.001, now + 0.11);
+            subG.gain.linearRampToValueAtTime(0.22, now + 0.14);
+            subG.gain.exponentialRampToValueAtTime(0.0008, now + 0.78);
+            sub.connect(subG); subG.connect(out);
+            if (space) subG.connect(space);
+            this.cleanupOnEnd(sub, [sub, subG]);
+            sub.start(now + 0.11); sub.stop(now + 0.82);
+
+            this.playNoise(now + 0.11, 0.52, 950, 0.9, 0.14, out);
+            this.playNoise(now + 0.16, 0.36, 2200, 1.4, 0.07, space || out);
+            return;
+          }
+          if (type === 'event_horizon') {
+            // 2. Gravity-well downward warble + suction vortex + void chime
+            const grav = this.ctx.createOscillator();
+            const flt = this.ctx.createBiquadFilter();
+            const g = this.ctx.createGain();
+            grav.type = 'sawtooth';
+            grav.frequency.setValueAtTime(210 * jitter, now);
+            grav.frequency.exponentialRampToValueAtTime(40, now + 0.68);
+            flt.type = 'lowpass';
+            flt.frequency.setValueAtTime(1200, now);
+            flt.frequency.exponentialRampToValueAtTime(160, now + 0.68);
+            flt.Q.setValueAtTime(4.5, now);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.15, now + 0.08);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.74);
+            grav.connect(flt); flt.connect(g); g.connect(out);
+            if (space) g.connect(space);
+            this.cleanupOnEnd(grav, [grav, flt, g]);
+            grav.start(now); grav.stop(now + 0.78);
+
+            this.playNoise(now + 0.04, 0.44, 520, 2.2, 0.085, space || out);
+            const ping = this.ctx.createOscillator();
+            const pingG = this.ctx.createGain();
+            ping.type = 'sine';
+            ping.frequency.setValueAtTime(this.getKeyFreq(4, 2), now + 0.18);
+            pingG.gain.setValueAtTime(0.0008, now + 0.18);
+            pingG.gain.linearRampToValueAtTime(0.065, now + 0.21);
+            pingG.gain.exponentialRampToValueAtTime(0.0008, now + 0.62);
+            ping.connect(pingG); pingG.connect(space || out);
+            this.cleanupOnEnd(ping, [ping, pingG]);
+            ping.start(now + 0.18); ping.stop(now + 0.66);
+            return;
+          }
+          if (type === 'tractor_surge') {
+            // 3. Dual detuned magnetic tractor tether + 3 contracting pull pulses
+            [0, 0.095, 0.19].forEach((off, idx) => {
+              const t = now + off;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'triangle';
+              o.frequency.setValueAtTime((155 + idx * 45) * jitter, t);
+              o.frequency.exponentialRampToValueAtTime((310 + idx * 65) * jitter, t + 0.11);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.09, t + 0.015);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.16);
+            });
+            this.playNoise(now + 0.18, 0.12, 1100, 2.0, 0.055, out);
+            return;
+          }
+          if (type === 'phase_barrage') {
+            // 4. 3 staggered sci-fi phase-rift plasma lances
+            [0, 0.105, 0.21].forEach((off, idx) => {
+              const t = now + off;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = idx === 1 ? 'sawtooth' : 'triangle';
+              o.frequency.setValueAtTime((1480 + idx * 140) * jitter, t);
+              o.frequency.exponentialRampToValueAtTime(320 * jitter, t + 0.13);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.095, t + 0.008);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.15);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.17);
+              this.playNoise(t, 0.06, 2600 + idx * 240, 2.4, 0.04, out);
+            });
+            return;
+          }
+          if (type === 'overcharge_dash') {
+            // 5. Electric arc crackle + neon volt zip
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(320 * jitter, now);
+            o.frequency.exponentialRampToValueAtTime(1260 * jitter, now + 0.09);
+            o.frequency.exponentialRampToValueAtTime(420 * jitter, now + 0.24);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.095, now + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.27);
+            o.connect(g); g.connect(out);
+            this.cleanupOnEnd(o, [o, g]);
+            o.start(now); o.stop(now + 0.29);
+            this.playNoise(now, 0.16, 3100, 3.0, 0.07, out);
+            return;
+          }
+          if (type === 'blitz_maneuver') {
+            // 6. Kinetic thruster whoosh + ascending golden power stab
+            this.playNoise(now, 0.22, 720, 1.2, 0.09, out);
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(210 * jitter, now);
+            o.frequency.exponentialRampToValueAtTime(460 * jitter, now + 0.18);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.11, now + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.26);
+            o.connect(g); g.connect(out);
+            if (space) g.connect(space);
+            this.cleanupOnEnd(o, [o, g]);
+            o.start(now); o.stop(now + 0.29);
+            return;
+          }
+          if (type === 'nanite_mend') {
+            // 7. Sparkling ascending key-locked emerald repair arpeggio
+            [0, 2, 4, 7].forEach((deg, idx) => {
+              const t = now + idx * 0.068;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'sine';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg, 2), t);
+              g.gain.setValueAtTime(0.0008, t);
+              g.gain.linearRampToValueAtTime(0.075, t + 0.014);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.30);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.33);
+            });
+            this.playNoise(now + 0.04, 0.22, 3400, 3.2, 0.028, space || out);
+            return;
+          }
+          if (type === 'hangar_launch') {
+            // 8. Pneumatic catapult hiss + rising cyan turbine spool
+            this.playNoise(now, 0.20, 1950, 1.8, 0.075, out);
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(175 * jitter, now);
+            o.frequency.exponentialRampToValueAtTime(760 * jitter, now + 0.26);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.10, now + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.32);
+            o.connect(g); g.connect(out);
+            if (space) g.connect(space);
+            this.cleanupOnEnd(o, [o, g]);
+            o.start(now); o.stop(now + 0.35);
+            return;
+          }
+          if (type === 'conduit_boost') {
+            // 9. Golden key-locked overdrive harmonic chord swell
+            [0, 4, 7].forEach((deg, idx) => {
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = idx === 2 ? 'sine' : 'triangle';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg, idx === 2 ? 2 : 1), now + idx * 0.035);
+              g.gain.setValueAtTime(0.0008, now + idx * 0.035);
+              g.gain.linearRampToValueAtTime(0.08, now + idx * 0.035 + 0.03);
+              g.gain.exponentialRampToValueAtTime(0.0008, now + 0.42);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(now + idx * 0.035); o.stop(now + 0.46);
+            });
+            return;
+          }
+          if (type === 'refraction_catch') {
+            // 10. Crystalline prism ping + deflected laser ricochet chirp
+            [1680, 2520].forEach((freq, idx) => {
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'sine';
+              o.frequency.setValueAtTime(freq * jitter, now + idx * 0.02);
+              g.gain.setValueAtTime(0.0008, now + idx * 0.02);
+              g.gain.linearRampToValueAtTime(0.07, now + idx * 0.02 + 0.008);
+              g.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(now + idx * 0.02); o.stop(now + 0.27);
+            });
+            const ric = this.ctx.createOscillator();
+            const ricG = this.ctx.createGain();
+            ric.type = 'triangle';
+            ric.frequency.setValueAtTime(1920 * jitter, now + 0.04);
+            ric.frequency.exponentialRampToValueAtTime(620 * jitter, now + 0.16);
+            ricG.gain.setValueAtTime(0.001, now + 0.04);
+            ricG.gain.linearRampToValueAtTime(0.06, now + 0.05);
+            ricG.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+            ric.connect(ricG); ricG.connect(out);
+            this.cleanupOnEnd(ric, [ric, ricG]);
+            ric.start(now + 0.04); ric.stop(now + 0.20);
+            return;
+          }
+          if (type === 'gyro_sweep') {
+            // 11. Spinning fiery plasma-blade whoosh + metallic cleave
+            this.playNoise(now, 0.30, 1150, 1.3, 0.11, out);
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(310 * jitter, now);
+            o.frequency.exponentialRampToValueAtTime(135 * jitter, now + 0.28);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.11, now + 0.025);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.32);
+            o.connect(g); g.connect(out);
+            if (space) g.connect(space);
+            this.cleanupOnEnd(o, [o, g]);
+            o.start(now); o.stop(now + 0.35);
+            return;
+          }
+
           if (type === 'drumroll') {
             for (let i = 0; i < 8; i++) {
               const t = now + i * 0.052;
