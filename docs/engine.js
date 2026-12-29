@@ -1228,7 +1228,7 @@
         } else {
           addLog(`VICTORY! ${G.players[G.winner.pid].name} wins: ${G.winner.reason}`, 'text-amber-300 font-bold');
         }
-        if (typeof window.tdShowFinisherCinematic === 'function' && !(typeof EngineBridge !== 'undefined' && EngineBridge.headless) && !G.rankedSpectate) {
+        if (typeof window.tdShowFinisherCinematic === 'function' && !(typeof EngineBridge !== 'undefined' && EngineBridge.headless)) {
           window.tdShowFinisherCinematic(G.winner, () => showWinModal());
         } else if (!(typeof EngineBridge !== 'undefined' && EngineBridge.headless) && typeof showWinModal === 'function') {
           showWinModal();
