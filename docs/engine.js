@@ -1121,6 +1121,70 @@
       }
     }
 
+    const HERO_KO_BLUEPRINT_KIND = {
+      siege_sentinel: 'explosion',
+      dreadnought: 'explosion',
+      tectonic_sovereign: 'explosion',
+      bastion_breaker: 'explosion',
+      rampart_carrier: 'explosion',
+      apex: 'vaporized',
+      longshot: 'vaporized',
+      prism_weaver: 'vaporized',
+      prism_intercept: 'vaporized',
+      astral_citadel: 'vaporized',
+      monolith_carrier: 'vaporized',
+      vanguard: 'zapped',
+      shock_vanguard: 'zapped',
+      arc_harrier: 'zapped',
+      volt_skirmisher: 'zapped',
+      conduit_wisp: 'zapped',
+      pulse_relay: 'zapped',
+      relay_beacon: 'zapped',
+      overclock_forge: 'zapped',
+      leviathan: 'zapped',
+      twin_needle: 'ventilated',
+      kinetic_striker: 'ventilated',
+      phalanx: 'ventilated',
+      chrono_skiff: 'ventilated',
+      orbit_shredder: 'ventilated',
+      aegis_battery: 'ventilated',
+      bastion_pylon: 'ventilated',
+      grav_puller: 'crushed',
+      mag_warden: 'crushed',
+      vortex_cruiser: 'crushed',
+      singularity_ark: 'crushed',
+      rift_artillery: 'crushed',
+      null_beacon: 'crushed',
+      siphon_mote: 'crushed'
+    };
+
+    function classifyBlueprintKOKind(pl) {
+      if (!pl) return 'ko';
+      const id = pl.blueprintId || pl.id || '';
+      if (HERO_KO_BLUEPRINT_KIND[id]) return HERO_KO_BLUEPRINT_KIND[id];
+      const nm = String(pl.name || '').toLowerCase();
+      if (/mortar|siege|dreadnought|tectonic|breaker|rampart|bomb/.test(nm)) return 'explosion';
+      if (/apex|obliterat|longshot|prism|astral|monolith|beam|laser/.test(nm)) return 'vaporized';
+      if (/vanguard|arc|volt|conduit|pulse|relay|overclock|shock|static|judgement|leviathan/.test(nm)) return 'zapped';
+      if (/needle|striker|phalanx|skiff|shredder|aegis|pylon|turret/.test(nm)) return 'ventilated';
+      if (/grav|mag|vortex|singularity|rift|null|siphon|telepa|duel/.test(nm)) return 'crushed';
+      return 'ko';
+    }
+
+    function recordHeroHitSource(victim, info) {
+      if (!G || !victim || !victim.id) return;
+      if (!G.lastHeroHit) G.lastHeroHit = {};
+      G.lastHeroHit[victim.id] = {
+        kind: (info && info.kind) || 'ko',
+        weaponName: (info && info.weaponName) || 'Finishing Blow',
+        unitId: (info && info.unitId) || '',
+        unitName: (info && info.unitName) || '',
+        fromR: info && info.fromR !== undefined ? info.fromR : null,
+        fromC: info && info.fromC !== undefined ? info.fromC : null,
+        round: G.round || 1
+      };
+    }
+
     function checkWin() {
       if (G.isTutorial) return false;
       if (G.winner) return true;
@@ -1128,14 +1192,16 @@
       const p2KO = G.players[2].hp <= 0;
       const p1Red = countOrbit(G.players[1], 'red') >= 8;
       const p2Red = countOrbit(G.players[2], 'red') >= 8;
+      const _ko1 = (G.lastHeroHit && G.lastHeroHit[1]) || null;
+      const _ko2 = (G.lastHeroHit && G.lastHeroHit[2]) || null;
       if (p1KO && p2KO) {
-        G.winner = { pid: 0, reason: 'Simultaneous KO — Match ends in a Draw!', winType: 'draw' };
+        G.winner = { pid: 0, reason: 'Simultaneous KO — Match ends in a Draw!', winType: 'draw', koCause: _ko2 || _ko1, koCauses: { 1: _ko1, 2: _ko2 } };
       } else if (p1Red && p2Red) {
         G.winner = { pid: 0, reason: 'Both players reached 8 Red Telepastones — Match ends in a Draw!', winType: 'draw' };
       } else if (p2KO) {
-        G.winner = { pid: 1, reason: 'Reduced enemy Hero to 0 HP!', winType: 'ko' };
+        G.winner = { pid: 1, reason: _ko2 && _ko2.weaponName ? `KO'd enemy Hero with ${_ko2.weaponName}!` : 'Reduced enemy Hero to 0 HP!', winType: 'ko', koCause: _ko2, victimPid: 2 };
       } else if (p1KO) {
-        G.winner = { pid: 2, reason: 'Reduced enemy Hero to 0 HP!', winType: 'ko' };
+        G.winner = { pid: 2, reason: _ko1 && _ko1.weaponName ? `KO'd enemy Hero with ${_ko1.weaponName}!` : 'Reduced enemy Hero to 0 HP!', winType: 'ko', koCause: _ko1, victimPid: 1 };
       } else if (p1Red) {
         G.winner = { pid: 1, reason: 'Filled Hero Orbit with 8 Red Telepastones!', winType: 'ascension' };
       } else if (p2Red) {
@@ -1146,7 +1212,16 @@
           try { SaveManager.deleteMatchSave(SaveManager.getActiveSlot(), SaveManager.getModeKey(G)); } catch (e) {}
         }
         const _isAscWin = G.winner.winType === 'ascension' || /Red Telepastones/i.test(G.winner.reason || '');
-        if (_isAscWin && G.winner.pid > 0) CombatFX.playAscensionBurst(G.winner.pid);
+        if (_isAscWin && G.winner.pid > 0) {
+          CombatFX.playAscensionBurst(G.winner.pid);
+        } else if (typeof CombatFX !== 'undefined' && typeof CombatFX.playHeroKOAnimation === 'function') {
+          if (G.winner.winType === 'ko' && G.winner.victimPid) {
+            CombatFX.playHeroKOAnimation(G.winner.victimPid, G.winner.koCause);
+          } else if (p1KO && p2KO) {
+            CombatFX.playHeroKOAnimation(1, _ko1);
+            CombatFX.playHeroKOAnimation(2, _ko2);
+          }
+        }
         playOutcomeAudio(G.winner);
         if (G.winner.pid === 0) {
           addLog(`DRAW! ${G.winner.reason}`, 'text-amber-300 font-bold');
@@ -1783,6 +1858,7 @@
           if (G.stats && applied > 0) G.stats.dmgToPlat[p.id] = (G.stats.dmgToPlat[p.id] || 0) + applied;
           if (tgt.plat.hp <= 0) destroyPlatform(tgt.plat, p, G.players[tgt.plat.owner]);
         } else if (dmg > 0 && tgt.kind === 'hero') {
+          recordHeroHitSource(tgt.hero, { kind: 'swarm', weaponName: 'Point-Defense Swarm', unitId: pl.blueprintId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
           tgt.hero.hp = Math.max(0, tgt.hero.hp - dmg);
         }
         totalDmg += applied;
@@ -2258,6 +2334,7 @@
           });
           const opp = G.players[p.id === 1 ? 2 : 1];
           if (boardDist(opp.hero.row, opp.hero.col, r, c) <= 1 && !platformAt(opp.hero.row, opp.hero.col)) {
+            recordHeroHitSource(opp, { kind: 'explosion', weaponName: 'Shrapnel Mortar', unitId: pl.blueprintId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
             opp.hp = Math.max(0, opp.hp - 1);
           }
         } else {
@@ -2596,7 +2673,7 @@
         if (movedPlat.hp <= 0) destroyPlatform(movedPlat, opp, mover);
       } else {
         addLog(`Retaliatory Judgement! ${lev.name} (4 EP) strikes for ${hits} dmg!`, 'text-rose-400 font-bold');
-        applyHeroDamageWithPlatformShield(mover, opp, hits, 'Retaliatory Judgement');
+        applyHeroDamageWithPlatformShield(mover, opp, hits, 'Retaliatory Judgement', { koKind: 'zapped', weaponName: 'Retaliatory Judgement', unitId: lev.blueprintId, unitName: lev.name, fromR: lev.row, fromC: lev.col });
       }
     }
 
@@ -2685,7 +2762,10 @@
         }
         SFX.play(hits > 0 ? 'player_hit' : 'miss');
         CombatFX.playAttack(attacker.id, pl, tr, tc, { obliterationBeam: true });
-        if (hits > 0) CombatFX.playHitImpact(tr, tc, attacker.id, false);
+        if (hits > 0) {
+          CombatFX.playHitImpact(tr, tc, attacker.id, false);
+          recordHeroHitSource(targetHero, { kind: 'vaporized', weaponName: 'Obliteration Beam', unitId: pl.blueprintId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
+        }
         targetHero.hp = Math.max(0, targetHero.hp - hits);
         if (G.stats && hits > 0) {
           G.stats.dmgToHero[attacker.id] = (G.stats.dmgToHero[attacker.id] || 0) + hits;
@@ -2864,7 +2944,7 @@
               addLog(`${pl.name} Split Focus [${roleLabel}] (${atkRes.rolls.join(',')}) = ${atkRes.h}${defRolls.length ? ` vs DEF (${defRolls.join(',')}) = ${blocks} blk` : ''} → ${dmg} net dmg to ${tp.name}!`, 'text-rose-300');
               if (tp.hp <= 0) destroyPlatform(tp, attacker, defender);
             } else if (th) {
-              applyHeroDamageWithPlatformShield(th, attacker, dmg, `${pl.name} Split Focus [${roleLabel}] (${atkRes.rolls.join(',')})`);
+              applyHeroDamageWithPlatformShield(th, attacker, dmg, `${pl.name} Split Focus [${roleLabel}] (${atkRes.rolls.join(',')})`, { koKind: 'ventilated', weaponName: `${pl.name} (Split Focus)`, unitId: pl.blueprintId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
             }
             return dmg;
           };
@@ -3129,7 +3209,7 @@
             finishPostPlatHit();
             return;
           } else if (targetHero) {
-            applyHeroDamageWithPlatformShield(targetHero, attacker, dmg, pl.name);
+            applyHeroDamageWithPlatformShield(targetHero, attacker, dmg, pl.name, { koKind: classifyBlueprintKOKind(pl), weaponName: pl.name, unitId: pl.blueprintId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
           }
 
           runKineticRecoil();
@@ -3241,6 +3321,7 @@
           if (opts.overflow) {
             const overflow = Math.max(0, dmg - oldHp);
             if (overflow > 0) {
+              recordHeroHitSource(target, { kind: opts.koKind || 'ko', weaponName: opts.weaponName || sourceLabel, unitId: opts.unitId || '', unitName: opts.unitName || '', fromR: opts.fromR, fromC: opts.fromC });
               target.hp = Math.max(0, target.hp - overflow);
               SFX.play('player_hit');
               addLog(`${target.name}'s Hero took ${overflow} remaining ${sourceLabel} overflow damage!`, 'text-rose-400 font-bold');
@@ -3248,6 +3329,7 @@
           }
         }
       } else {
+        recordHeroHitSource(target, { kind: opts.koKind || 'ko', weaponName: opts.weaponName || sourceLabel, unitId: opts.unitId || '', unitName: opts.unitName || '', fromR: opts.fromR, fromC: opts.fromC });
         target.hp = Math.max(0, target.hp - dmg);
         SFX.play('player_hit');
         addLog(`${target.name} took ${dmg} ${sourceLabel} damage!`, 'text-rose-400');
@@ -3267,6 +3349,7 @@
       }
       addLog(`${defender.name}'s ${plat.name} was destroyed${bay ? ` (${bay.id} cleared, Blueprint discarded)` : ''}!`, 'text-rose-400 font-bold');
       if (isHeroRiding(defender, plat)) {
+        recordHeroHitSource(defender, { kind: 'explosion', weaponName: `${plat.name} Ejection`, unitId: plat.blueprintId, unitName: plat.name, fromR: plat.row, fromC: plat.col });
         defender.hp = Math.max(0, defender.hp - 1);
         addLog(`Ejection! ${defender.name}'s Hero took 1 unblockable damage.`, 'text-rose-400');
       }
@@ -3283,6 +3366,7 @@
           if (adj.hp <= 0) destroyPlatform(adj, defender, attacker);
         });
         if (platDist(plat, enemyPlayer.hero.row, enemyPlayer.hero.col) === 1 && !platformAt(enemyPlayer.hero.row, enemyPlayer.hero.col)) {
+          recordHeroHitSource(enemyPlayer, { kind: 'zapped', weaponName: 'Static Discharge', unitId: plat.blueprintId, unitName: plat.name, fromR: plat.row, fromC: plat.col });
           enemyPlayer.hp = Math.max(0, enemyPlayer.hp - 1);
           addLog(`Static Discharge zaps ${enemyPlayer.name}'s Hero for 1 damage!`, 'text-amber-300');
         }
@@ -3579,6 +3663,7 @@
                   const overflow = Math.max(0, platDmg - oldHp);
                   destroyPlatform(hitPlat, attacker, defender);
                   if (riding && overflow > 0) {
+                    recordHeroHitSource(defender, { kind: 'crushed', weaponName: 'Red Telepathrow', unitId: 'telepathrow', unitName: 'Telepathrow' });
                     defender.hp = Math.max(0, defender.hp - overflow);
                     const ovMsg = `${defender.name}'s Hero took ${overflow} remaining Telepathrow force!`;
                     addLog(ovMsg, 'text-rose-400 font-bold');
@@ -3601,7 +3686,10 @@
                 endActionTurn();
               },
               () => {
-                if (netDmg > 0) SFX.play('player_hit');
+                if (netDmg > 0) {
+                  SFX.play('player_hit');
+                  recordHeroHitSource(targetHero, { kind: 'crushed', weaponName: 'Red Telepathrow', unitId: 'telepathrow', unitName: 'Telepathrow' });
+                }
                 spawnCombatFloat(tr, tc, netDmg > 0 ? `-${netDmg}` : (attemptedCatch ? 'BLOCKED' : 'MISS'), netDmg > 0 ? 'dmg' : (attemptedCatch ? 'blk' : 'miss'));
                 targetHero.hp = Math.max(0, targetHero.hp - netDmg);
                 const heroMsg = `Telepastone shattered on ${targetHero.name} for ${netDmg} damage!`;
@@ -4003,7 +4091,7 @@
                   endActionTurn();
                 },
                 () => {
-                  applyHeroDamageWithPlatformShield(target, otherP, dmg, 'Duel', { overflow: true });
+                  applyHeroDamageWithPlatformShield(target, otherP, dmg, 'Duel', { overflow: true, koKind: 'crushed', weaponName: 'Telepastone Duel', unitId: 'duel', unitName: 'Psychic Duel' });
                   spawnCombatFloat(target.hero.row, target.hero.col, `-${dmg}`, 'dmg');
                   render();
                 },
