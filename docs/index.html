@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -276,6 +276,96 @@
       #tdChangelogBody { padding: 12px 13px 16px; }
       .td-cl-title { font-size: 15px; }
       .td-cl-list { font-size: 11.5px; }
+    }
+  </style>
+  <style id="tdTurnFlowOverhaulStyles">
+    /* Direct-Select Tactile Board Highlights (v0.21.0) */
+    .cell.td-direct-move {
+      box-shadow: inset 0 0 0 2px rgba(34, 211, 238, 0.85), inset 0 0 14px rgba(34, 211, 238, 0.28) !important;
+      cursor: pointer !important;
+    }
+    .cell.td-direct-move:hover {
+      box-shadow: inset 0 0 0 2.5px rgba(103, 232, 249, 1), inset 0 0 18px rgba(34, 211, 238, 0.45) !important;
+    }
+    .cell.td-direct-atk {
+      box-shadow: inset 0 0 0 2px rgba(251, 113, 133, 0.92), inset 0 0 16px rgba(244, 63, 94, 0.34) !important;
+      cursor: crosshair !important;
+    }
+    .cell.td-direct-atk:hover {
+      box-shadow: inset 0 0 0 2.5px rgba(253, 164, 175, 1), inset 0 0 20px rgba(244, 63, 94, 0.5) !important;
+    }
+    .cell.td-direct-atk .cost-badge {
+      background: rgba(159, 18, 57, 0.92) !important;
+      border-color: rgba(251, 113, 133, 0.85) !important;
+      color: #ffe4e6 !important;
+    }
+
+    /* Docked Contextual Action Bar (zero board occlusion) */
+    #boardActionDock .td-dock-action-card {
+      position: static !important;
+      top: auto !important; bottom: auto !important; left: auto !important; right: auto !important;
+      transform: none !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      max-height: 230px;
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      padding: 8px 10px;
+      box-shadow: 0 10px 26px rgba(2, 6, 23, 0.72);
+    }
+    #boardActionDock .td-dock-action-card.glow-p1 {
+      border-color: rgba(251, 191, 36, 0.55);
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.14);
+    }
+    #boardActionDock .td-dock-action-card.glow-p2 {
+      border-color: rgba(192, 132, 252, 0.55);
+      box-shadow: 0 8px 24px rgba(168, 85, 247, 0.16);
+    }
+    #boardActionDock .td-direct-hint {
+      font-size: 9.5px;
+      color: #67e8f9;
+      background: rgba(8, 51, 68, 0.55);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      border-radius: 7px;
+      padding: 3px 7px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .smart-action-btn .td-end-turn-tag {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+      vertical-align: middle;
+    }
+    body.mobile-mode #boardActionDock {
+      max-width: 100%;
+      margin-top: 4px;
+    }
+    body.mobile-mode #boardActionDock .td-dock-action-card {
+      max-height: 30vh;
+      padding: 7px 8px;
+    }
+
+    /* Dock Screen Summoning Stones & Quick-EP Strip */
+    .td-dock-stone-strip {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.85));
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      border-radius: 12px;
+      padding: 8px 9px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
   </style>
 </head>
@@ -865,10 +955,6 @@
               <span>Duel Coach Hints</span>
               <span id="startOptDuelHintState" class="text-emerald-300">Auto (Beginner)</span>
             </button>
-            <button id="startOptRookieHudBtn" type="button" class="aaa-opt-tile">
-              <span>Rookie HUD</span>
-              <span id="startOptRookieHudState" class="text-emerald-300">ON</span>
-            </button>
           </div>
         </div>
 
@@ -1139,6 +1225,7 @@
             <div id="combatFloatLayer" class="combat-float-layer"></div>
           </div>
         </div>
+        <div id="boardActionDock" class="hidden mt-1.5 w-full max-w-[390px] z-20"></div>
         <div id="rectOrientBar" class="hidden mt-2 w-full max-w-[390px] bg-slate-900/95 border border-cyan-400/60 rounded-xl px-3 py-2 flex items-center justify-between gap-2 shadow-lg text-xs">
           <div class="min-w-0">
             <div class="font-extrabold text-cyan-300 text-[11px]">Rectangle Orientation</div>
@@ -1440,12 +1527,22 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=21"></script>
-  <script src="audio.js?v=21"></script>
-  <script src="ai.js?v=21"></script>
-  <script src="ui.js?v=21"></script>
+  <script src="engine.js?v=22"></script>
+  <script src="audio.js?v=22"></script>
+  <script src="ai.js?v=22"></script>
+  <script src="ui.js?v=22"></script>
   <script>
     window.TD_CHANGELOG = [
+      {
+        version: "v0.21.0",
+        date: "2026-12-29",
+        tag: "UX",
+        changes: [
+          "Direct-Select 1-tap turn flow: selecting your Hero or Platform immediately highlights legal Move & Attack tiles for 1-tap execution, with actions docked cleanly below the board (#boardActionDock) and click-out escape from targeting modes.",
+          "Added Summoning Stones & Quick-EP (+1 EP Blue Orb) strip directly to the Hand & Dock screen and removed Rookie HUD / mobile slim-HUD gating so full EP, Bank, Regen, Stones, and Orbit are always visible.",
+          "Fixed Power Meditate empty submenu at Regen 5, Psychic Relay node distance costs across smart menus, Ley Anchor / Forward Bay summon discounts in Dock & tile menus, and stale tutorial timers."
+        ]
+      },
       {
         version: "v0.20.0",
         date: "2026-12-29",
@@ -1549,7 +1646,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.20.0";
+      window.__TD_VERSION__ = "v0.21.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

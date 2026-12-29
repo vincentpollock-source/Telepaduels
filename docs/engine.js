@@ -1,4 +1,4 @@
-    // =========================================================================
+// =========================================================================
     // TELEPADUELS - EP ECONOMY EDITION (COMPLETE RULES ENGINE)
     // =========================================================================
 
@@ -1900,6 +1900,57 @@
             return;
           }
         }
+        // Direct-Select 1-Tap Execution (v0.21.0):
+        // When a friendly Hero or Platform is already selected, tapping a highlighted
+        // Move or Attack tile executes immediately in 1 tap.
+        const _curSel = G.selectedBoardItem;
+        if (!allowAI && _curSel && !G.pendingReaction) {
+          if (_curSel.type === 'hero' && _curSel.pid === p.id) {
+            const _hDist = boardDist(p.hero.row, p.hero.col, r, c);
+            const _occP = platformAt(r, c);
+            const _occH = heroAt(r, c);
+            const _tutMoveOk = !G.isTutorial || (typeof isTutorialActionAllowed !== 'function') || isTutorialActionAllowed('move_hero');
+            if (_tutMoveOk && _hDist === 1 && p.energyPool >= 1 && (!_occP || _occP.owner === p.id) && (!_occH || _occH.id === p.id)) {
+              const _ridingAny = G.platforms.some(x => x.owner === p.id && isHeroRiding(p, x));
+              G.radialSubmenu = null;
+              G.actionMode = { type: 'move_hero', dismount: _ridingAny };
+              return onCellClick(r, c, allowAI);
+            }
+          } else if (_curSel.type === 'platform') {
+            const _selPl = G.platforms.find(x => x.id === _curSel.id && x.owner === p.id);
+            if (_selPl && canUsePlatAction(p, _selPl)) {
+              const _scost = SHAPE_COST[_selPl.shape];
+              const _isFree = !!_selPl.freeBonusAction || (isPendingHangarLaunch(p.id) && G.pendingHangarLaunch && G.pendingHangarLaunch.platId === _selPl.id);
+              const _atkCost = _isFree ? 0 : _scost;
+              const _effRng = typeof getEffectiveRange === 'function' ? getEffectiveRange(_selPl, G) : _selPl.range;
+              const _tgtPl = platformAt(r, c);
+              const _tgtH = heroAt(r, c);
+              const _hasEnemy = !!((_tgtPl && _tgtPl.owner !== p.id) || (_tgtH && _tgtH.id !== p.id));
+              const _pDist = platDist(_selPl, r, c);
+              const _tutAtkOk = !G.isTutorial || (typeof isTutorialActionAllowed !== 'function') || isTutorialActionAllowed('atk_plat');
+              if (_hasEnemy && _tutAtkOk && _pDist >= 1 && _pDist <= _effRng && p.energyPool >= _atkCost) {
+                if (hasBpAbility(_selPl, 'twin_needle')) {
+                  G.radialSubmenu = 'twin_needle_atk';
+                  SFX.play('click');
+                  render();
+                  return;
+                }
+                G.radialSubmenu = null;
+                G.actionMode = { type: 'attack', platId: _selPl.id, splitMode: false };
+                return onCellClick(r, c, allowAI);
+              }
+              const _isSlip = !_isFree && hasBpAbility(_selPl, 'slipstream') && !_selPl.slipstreamUsed && !_tgtPl;
+              const _moveCost = (_isFree || _isSlip) ? 0 : _scost;
+              const _mDist = boardDist(_selPl.row, _selPl.col, r, c);
+              const _tutMoveOk = !G.isTutorial || (typeof isTutorialActionAllowed !== 'function') || isTutorialActionAllowed('move_plat');
+              if (!_hasEnemy && !(_tgtPl && _tgtPl.owner === p.id) && _tutMoveOk && _mDist > 0 && _mDist <= _selPl.move && p.energyPool >= _moveCost && canMovePlatformTo(p, r, c, _selPl)) {
+                G.radialSubmenu = null;
+                G.actionMode = { type: 'move_platform', platId: _selPl.id };
+                return onCellClick(r, c, allowAI);
+              }
+            }
+          }
+        }
         G.radialSubmenu = null;
         const pl = platformAt(r, c);
         const h = heroAt(r, c);
@@ -1934,6 +1985,13 @@
         return;
       }
 
+      const _prevMode = G.actionMode;
+      const _prevEP = p.energyPool;
+      const _prevActive = G.activePlayer;
+      const _prevRx = G.pendingReaction;
+      const _prevHR = p.hero.row, _prevHC = p.hero.col;
+      const _prevPlatCount = G.platforms.length;
+      const _runCellMode = () => {
       if (mode.type === 'move_hero') {
         const dist = boardDist(p.hero.row, p.hero.col, r, c);
         if (dist !== 1 || p.energyPool < 1) return;
@@ -2382,6 +2440,27 @@
           }, 'Telepathrow');
         }
       }
+      };
+      _runCellMode();
+      // Escape/Switch out of actionMode when clicking an invalid/off-target tile (no more traps)
+      if (!allowAI && !G.isTutorial && _prevMode && G.actionMode === _prevMode &&
+          p.energyPool === _prevEP && G.activePlayer === _prevActive &&
+          G.pendingReaction === _prevRx && p.hero.row === _prevHR && p.hero.col === _prevHC &&
+          G.platforms.length === _prevPlatCount &&
+          _prevMode.type !== 'summon_orient' && !isPendingHangarLaunch(p.id) &&
+          !(_prevMode.type === 'blitz' && _prevMode.moved)) {
+        G.actionMode = null;
+        G.radialSubmenu = null;
+        const _clickedPl = platformAt(r, c);
+        const _clickedH = heroAt(r, c);
+        if ((_clickedPl && _clickedPl.owner === p.id) || (_clickedH && _clickedH.id === p.id)) {
+          return onCellClick(r, c, false);
+        }
+        G.selectedPlatformId = null;
+        G.selectedBoardItem = null;
+        SFX.play('click');
+        render();
+      }
     }
 
     function onNodeClick(nr, nc) {
@@ -2403,6 +2482,11 @@
         return;
       }
 
+      const _prevNMode = G.actionMode;
+      const _prevNEP = p.energyPool;
+      const _prevNActive = G.activePlayer;
+      const _prevNCount = Object.keys(G.nodes).length;
+      const _runNodeMode = () => {
       if (mode.type === 'play_stone') {
         if (G.nodes[key] || (nr === 3 && nc === 2)) return;
         const dist = getEffectiveNodeDist(p, nr, nc);
@@ -2465,6 +2549,19 @@
           spawnCombatFloat(pl.row, pl.col, 'ABSORBED', 'heal');
           endActionTurn();
         });
+      }
+      };
+      _runNodeMode();
+      if (!G.isTutorial && _prevNMode && G.actionMode === _prevNMode &&
+          p.energyPool === _prevNEP && G.activePlayer === _prevNActive &&
+          Object.keys(G.nodes).length === _prevNCount &&
+          _prevNMode.type !== 'summon_orient' && !isPendingHangarLaunch(p.id)) {
+        G.actionMode = null;
+        G.radialSubmenu = null;
+        G.selectedPlatformId = null;
+        G.selectedBoardItem = { type: 'node', key, nr, nc };
+        SFX.play('click');
+        render();
       }
     }
 
@@ -6575,4 +6672,3 @@
         recordMatchOutcome
       };
     })();
-

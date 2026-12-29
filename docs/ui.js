@@ -1,4 +1,4 @@
-    // =========================================================================
+// =========================================================================
     // COMBAT, DUELS & TELEPACATCH
     // =========================================================================
 
@@ -3096,7 +3096,7 @@
         let canPlace = false;
         for (let nr = 0; nr <= 6 && !canPlace; nr++) {
           for (let nc = 0; nc <= 4 && !canPlace; nc++) {
-            if (!G.nodes[`${nr},${nc}`] && !(nr === 3 && nc === 2) && p.energyPool >= 1 + spaceToNodeDist(p.hero.row, p.hero.col, nr, nc)) canPlace = true;
+            if (!G.nodes[`${nr},${nc}`] && !(nr === 3 && nc === 2) && p.energyPool >= 1 + (typeof getEffectiveNodeDist === 'function' ? getEffectiveNodeDist(p, nr, nc) : spaceToNodeDist(p.hero.row, p.hero.col, nr, nc))) canPlace = true;
           }
         }
         if (isPool && p.stonePool <= 0) { disabled = true; reason = 'Pool Empty'; }
@@ -3152,7 +3152,7 @@
         const tutMeditateOnly = _tMedStep === 'meditate' || _tMedStep === 'cash_blue_meditate';
         const canAutoCashOrb = _tMedStep !== 'cash_blue_meditate' && p.energyPool === 0 && !p.cashedBlueThisTurn && countOrbit(p, 'blue') > 0;
         const canOrb = p.energyPool >= 1 || canAutoCashOrb;
-        const canPow = _tMedStep !== 'cash_blue_meditate' && p.energyPool >= 2 && p.regen < 6;
+        const canPow = _tMedStep !== 'cash_blue_meditate' && p.energyPool >= 2 && p.regen < 5;
         const canPass = !tutMeditateOnly;
         const orbBtnCls = canAutoCashOrb
           ? 'w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-cyan-600/30 hover:bg-cyan-600/50 border border-cyan-400/60 text-cyan-100 font-bold text-[11px] text-left'
@@ -3176,9 +3176,9 @@
               <span>Power Meditate</span>
               <span class="mono text-[10px] ${canPow ? 'text-amber-300' : 'text-rose-300'}">${p.regen >= 5 ? 'Regen Max' : (p.energyPool < 2 ? 'Need 2 EP' : '2–5 EP')}</span>
             </button>
-            <button id="etPassBtn" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-amber-600/30 hover:bg-amber-600/50 border border-amber-400/50 text-amber-100 font-bold text-[11px] disabled:opacity-40 disabled:cursor-not-allowed" ${canPass ? '' : 'disabled'}>
-              <span>Pass (End Turn)</span>
-              <span class="mono text-[10px] text-amber-300">0 EP</span>
+            <button id="etPassBtn" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-amber-600/25 hover:bg-amber-600/45 border border-amber-400/45 text-amber-100 font-bold text-[11px] text-left disabled:opacity-40 disabled:cursor-not-allowed" ${canPass ? '' : 'disabled'}>
+              <span>Pass (End Round)${p.energyPool >= 1 && canOrb ? '<span class="block text-[9px] font-semibold text-amber-300/90 leading-tight">Ends your actions this round</span>' : ''}</span>
+              <span class="mono text-[10px] text-amber-300 shrink-0">0 EP</span>
             </button>
           </div>
         `;
@@ -3420,7 +3420,7 @@
             let hasSpot = false;
             for (let rr = 0; rr < 6 && !hasSpot; rr++) {
               for (let cc = 0; cc < 4 && !hasSpot; cc++) {
-                if (canSummonAt(p, bp, rr, cc) && p.energyPool >= bp.stars + boardDist(p.hero.row, p.hero.col, rr, cc)) hasSpot = true;
+                if (canSummonAt(p, bp, rr, cc) && p.energyPool >= getSummonCost(p, bp, rr, cc, G)) hasSpot = true;
               }
             }
             const canSum = canAct && (!G.isTutorial || isTutorialActionAllowed('summon_dock')) && !lvLocked && p.energyPool >= bp.stars && hasSpot;
@@ -3504,6 +3504,40 @@
         const canDraw = canAct && (!G.isTutorial || isTutorialActionAllowed('draw_bp')) && p.energyPool >= 1 && p.hand.length < handCap && (p.deck.length > 0 || p.discard.length > 0);
         const eqCount = p.dock.filter(b => b.status === 'equipped').length;
         const actCount = p.dock.filter(b => b.status === 'deployed').length;
+        const greyOrbitCnt = countOrbit(p, 'grey');
+        const blueOrbitCnt = countOrbit(p, 'blue');
+        const totalReadyStones = p.stonePool + greyOrbitCnt;
+        let canPlaceDockStone = false;
+        if (canAct && totalReadyStones > 0 && (!G.isTutorial || isTutorialActionAllowed('play_stone'))) {
+          for (let nr = 0; nr <= 6 && !canPlaceDockStone; nr++) {
+            for (let nc = 0; nc <= 4 && !canPlaceDockStone; nc++) {
+              const nd = typeof getEffectiveNodeDist === 'function' ? getEffectiveNodeDist(p, nr, nc) : spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+              if (!G.nodes[`${nr},${nc}`] && !(nr === 3 && nc === 2) && p.energyPool >= 1 + nd) canPlaceDockStone = true;
+            }
+          }
+        }
+        const canCashDockBlue = canAct && blueOrbitCnt > 0 && !p.cashedBlueThisTurn && p.energyPool < 18 && (!G.isTutorial || isTutorialActionAllowed('cash_blue'));
+        const dockStoneStripHtml = !p.isAI ? `
+          <div class="td-dock-stone-strip space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[10px]">
+              <span class="font-extrabold uppercase tracking-wider text-cyan-200 flex items-center gap-1.5">
+                <span>◆ Summoning Stones</span>
+                <span class="mono px-1.5 py-0.5 rounded bg-slate-950/90 border border-slate-700 text-white font-black">${totalReadyStones}</span>
+              </span>
+              <span class="mono text-[10px] font-bold text-cyan-300">EP ${p.energyPool}/18${greyOrbitCnt > 0 ? ` &bull; Orb ${greyOrbitCnt}G` : ''}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="sb-place-stone-btn flex-1 py-1.5 px-2.5 rounded-lg bg-cyan-600/35 hover:bg-cyan-500/55 border border-cyan-400/65 text-cyan-50 font-extrabold text-[10.5px] disabled:opacity-40 disabled:cursor-not-allowed transition ${(G.isTutorial && isTutorialActionAllowed('play_stone') && canPlaceDockStone) ? 'tutorial-pulse' : ''}" data-pid="${pid}" ${canPlaceDockStone ? '' : 'disabled'}>
+                ${totalReadyStones <= 0 ? 'No Stones Ready' : (canPlaceDockStone ? '◆ Place Stone (1+ EP)' : 'Need EP / Open Node')}
+              </button>
+              ${blueOrbitCnt > 0 ? `
+                <button type="button" class="sb-cash-blue-btn px-2.5 py-1.5 rounded-lg bg-sky-600/35 hover:bg-sky-500/55 border border-sky-400/65 text-sky-100 font-extrabold text-[10.5px] disabled:opacity-40 disabled:cursor-not-allowed transition shrink-0" data-pid="${pid}" ${canCashDockBlue ? '' : 'disabled'} title="Cash 1 Blue Orb from Orbit for +1 EP (0-Action)">
+                  +1 EP (${blueOrbitCnt}B)
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        ` : '';
 
         const aiScoutFooterHtml = (p.isAI && typeof getDeckSummaryForPersonality === 'function') ? (() => {
           const ds = getDeckSummaryForPersonality(p.deckPersonalityId || null);
@@ -3515,6 +3549,7 @@
         })() : '';
 
         el.innerHTML = `
+          ${dockStoneStripHtml}
           <div class="space-y-2">
             <div class="aaa-sb-section-bar">
               <span>Hand <b class="text-white">${p.hand.length}/${handCap}</b></span>
@@ -3569,11 +3604,27 @@
           </div>
         `;
 
-        el.querySelectorAll('.sb-pass-btn').forEach(btn => {
+        el.querySelectorAll('.sb-place-stone-btn').forEach(btn => {
           btn.onclick = (e) => {
             e.stopPropagation();
+            if (G.activePlayer !== pid || p.isAI || G.winner) return;
+            const src = countOrbit(p, 'grey') > 0 ? 'orbit' : 'pool';
+            if (src === 'pool' && p.stonePool <= 0) return;
+            G.radialSubmenu = null;
+            G.selectedPlatformId = null;
+            G.selectedBoardItem = null;
+            G.actionMode = { type: 'play_stone', source: src };
+            if (document.body.classList.contains('mobile-mode') && typeof window.setMobileTab === 'function') {
+              window.setMobileTab('board');
+            }
             SFX.play('click');
-            if (G.activePlayer === pid && !p.isAI && !G.winner) openEndTurnSmartMenu(btn, false);
+            render();
+          };
+        });
+        el.querySelectorAll('.sb-cash-blue-btn').forEach(btn => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            if (G.activePlayer === pid && !p.isAI && !G.winner) doCashBlueOrbit();
           };
         });
         el.querySelectorAll('.sb-draw-btn').forEach(btn => {
@@ -4819,10 +4870,6 @@
       p1El.classList.toggle('hidden', !isMob);
       const hudTier = (() => {
         if (G.isMicroDuel || (G.isTutorial && G.tutorialPart === 0)) return 0;
-        if (G.isRookieMatch) return 1;
-        const stage = typeof window.getOnboardingStage === 'function' ? window.getOnboardingStage() : 3;
-        if (stage <= 1) return 1;
-        if (stage === 2) return 2;
         return 3;
       })();
       const isSinglePlayer = !!(G && G.vsAI && !G.aiVsAI && !G.rankedSpectate);
@@ -5267,6 +5314,45 @@
           if (r === 5) cell.classList.add('home-p1');
 
           let cellCostBadge = '';
+          if (!mode && !p.isAI && !G.winner && !G.passDevicePending && !G.pendingReaction && G.selectedBoardItem) {
+            const _ds = G.selectedBoardItem;
+            if (_ds.type === 'hero' && _ds.pid === p.id && !isPendingHangarLaunch(p.id)) {
+              const _hd = boardDist(p.hero.row, p.hero.col, r, c);
+              const _occP = platformAt(r, c);
+              const _occH = heroAt(r, c);
+              const _tutMoveOk = !G.isTutorial || isTutorialActionAllowed('move_hero');
+              if (_tutMoveOk && _hd === 1 && p.energyPool >= 1 && (!_occP || _occP.owner === p.id) && (!_occH || _occH.id === p.id)) {
+                cell.classList.add('valid-target', 'td-direct-move');
+                cellCostBadge = (_occP && _occP.owner === p.id) ? 'MOUNT 1EP' : '1 EP';
+              }
+            } else if (_ds.type === 'platform') {
+              const _selPl = G.platforms.find(x => x.id === _ds.id && x.owner === p.id);
+              if (_selPl && canUsePlatAction(p, _selPl)) {
+                const _scost = SHAPE_COST[_selPl.shape];
+                const _isFree = !!_selPl.freeBonusAction || (isPendingHangarLaunch(p.id) && G.pendingHangarLaunch && G.pendingHangarLaunch.platId === _selPl.id);
+                const _atkCost = _isFree ? 0 : _scost;
+                const _effRng = typeof getEffectiveRange === 'function' ? getEffectiveRange(_selPl, G) : _selPl.range;
+                const _tgtPl = platformAt(r, c);
+                const _tgtH = heroAt(r, c);
+                const _hasEnemy = !!((_tgtPl && _tgtPl.owner !== p.id) || (_tgtH && _tgtH.id !== p.id));
+                const _pDist = platDist(_selPl, r, c);
+                const _tutAtkOk = !G.isTutorial || isTutorialActionAllowed('atk_plat');
+                const _tutMoveOk = !G.isTutorial || isTutorialActionAllowed('move_plat');
+                if (_hasEnemy && _tutAtkOk && _pDist >= 1 && _pDist <= _effRng && p.energyPool >= _atkCost) {
+                  cell.classList.add('valid-attack', 'td-direct-atk');
+                  cellCostBadge = _atkCost === 0 ? 'ATK 0EP' : `ATK ${_atkCost}EP`;
+                } else {
+                  const _isSlip = !_isFree && hasBpAbility(_selPl, 'slipstream') && !_selPl.slipstreamUsed && !_tgtPl;
+                  const _moveCost = (_isFree || _isSlip) ? 0 : _scost;
+                  const _mDist = boardDist(_selPl.row, _selPl.col, r, c);
+                  if (!_hasEnemy && !(_tgtPl && _tgtPl.owner === p.id) && _tutMoveOk && _mDist > 0 && _mDist <= _selPl.move && p.energyPool >= _moveCost && canMovePlatformTo(p, r, c, _selPl)) {
+                    cell.classList.add('valid-target', 'td-direct-move');
+                    cellCostBadge = `${_moveCost} EP`;
+                  }
+                }
+              }
+            }
+          }
           if (mode && !p.isAI) {
             if (mode.type === 'move_hero') {
               const dist = boardDist(p.hero.row, p.hero.col, r, c);
@@ -5769,7 +5855,7 @@
           let nodeCostLabel = '';
           if (mode && !p.isAI) {
             if (mode.type === 'play_stone' && !node && !(nr === 3 && nc === 2)) {
-              const cost = 1 + spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+              const cost = 1 + (typeof getEffectiveNodeDist === 'function' ? getEffectiveNodeDist(p, nr, nc) : spaceToNodeDist(p.hero.row, p.hero.col, nr, nc));
               if (cost <= p.energyPool) {
                 cls += 'valid-node ';
                 nodeCostLabel = `${cost}EP`;
@@ -5778,7 +5864,7 @@
               const opp = G.players[p.id === 1 ? 2 : 1];
               const oppHomeRow = p.id === 1 ? 0 : 5;
               if (!hasHomeBaseAdvantage(opp) || (nr !== oppHomeRow && nr !== oppHomeRow + 1)) {
-                const dist = spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+                const dist = (mode.type === 'absorb_telepa' && typeof getEffectiveNodeDist === 'function') ? getEffectiveNodeDist(p, nr, nc) : spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
                 const cost = mode.type === 'absorb_telepa' ? (1 + dist) : (dist + mode.forceEP);
                 if (p.energyPool >= cost) {
                   cls += 'valid-node-target ';
@@ -5848,7 +5934,7 @@
       const key = `${nr},${nc}`;
       const node = G.nodes[key];
       const items = [];
-      const dist = spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+      const dist = typeof getEffectiveNodeDist === 'function' ? getEffectiveNodeDist(p, nr, nc) : spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
 
       if (!node) {
         if (nr === 3 && nc === 2) {
@@ -5860,24 +5946,16 @@
         if (G.isTutorial && !isTutorialActionAllowed('play_stone')) {
           return { title: `Empty Node (${nr},${nc})`, items, emptyMsg: 'Follow the tutorial step above.' };
         }
-        if (hasPool) {
+        if (hasPool || hasOrbit) {
+          const autoSrc = hasOrbit ? 'orbit' : 'pool';
           items.push({
-            id: 'node_stone_pool',
-            label: 'Place Stone (Pool)',
+            id: 'node_stone_auto',
+            label: hasOrbit ? 'Place Stone (Orbit)' : 'Place Stone',
+            wide: true,
             cost: `${cost} EP`,
             dis: p.energyPool < cost,
             reason: p.energyPool < cost ? `Need ${cost} EP` : '',
-            run: () => { G.actionMode = { type: 'play_stone', source: 'pool' }; onNodeClick(nr, nc); }
-          });
-        }
-        if (hasOrbit) {
-          items.push({
-            id: 'node_stone_orbit',
-            label: 'Place Stone (Orbit)',
-            cost: `${cost} EP`,
-            dis: p.energyPool < cost,
-            reason: p.energyPool < cost ? `Need ${cost} EP` : '',
-            run: () => { G.actionMode = { type: 'play_stone', source: 'orbit' }; onNodeClick(nr, nc); }
+            run: () => { G.actionMode = { type: 'play_stone', source: autoSrc }; onNodeClick(nr, nc); }
           });
         }
         if (!hasPool && !hasOrbit) {
@@ -6196,7 +6274,7 @@
       if (!G.isTutorial || isTutorialActionAllowed('summon_dock')) for (const bay of getEquippedBays(p)) {
         const bp = bay.blueprint;
         if (canSummonAt(p, bp, r, c)) {
-          const cost = bp.stars + boardDist(p.hero.row, p.hero.col, r, c);
+          const cost = getSummonCost(p, bp, r, c, G);
           items.push({
             id: `tile_summon_${bay.id}`,
             label: `Summon ${shortName(bp.name)}`,
@@ -6267,6 +6345,11 @@
 
     function renderRadialMenu() {
       const rm = document.getElementById('radialMenu');
+      const dockEl = document.getElementById('boardActionDock');
+      if (dockEl) {
+        dockEl.innerHTML = '';
+        dockEl.classList.add('hidden');
+      }
       if (!rm) return;
       rm.innerHTML = '';
       const p = G.players[G.activePlayer];
@@ -6562,10 +6645,18 @@
         return;
       }
 
-      rm.classList.remove('hidden');
+      const useDockBar = !!dockEl;
+      if (useDockBar) {
+        rm.classList.add('hidden');
+        dockEl.classList.remove('hidden');
+      } else {
+        rm.classList.remove('hidden');
+      }
       const card = document.createElement('div');
-      card.className = `smart-menu-card ${p.id === 1 ? 'glow-p1' : 'glow-p2'} space-y-1.5 max-h-[78vh] overflow-y-auto scrollbar-thin`;
-      if (cardStatsHtml || (tileMode === 'enemy' && G.radialSubmenu === 'enemy_telepa')) card.style.width = '248px';
+      card.className = useDockBar
+        ? `td-dock-action-card ${p.id === 1 ? 'glow-p1' : 'glow-p2'} space-y-1.5 scrollbar-thin`
+        : `smart-menu-card ${p.id === 1 ? 'glow-p1' : 'glow-p2'} space-y-1.5 max-h-[78vh] overflow-y-auto scrollbar-thin`;
+      if (!useDockBar && (cardStatsHtml || (tileMode === 'enemy' && G.radialSubmenu === 'enemy_telepa'))) card.style.width = '248px';
       card.onclick = (e) => e.stopPropagation();
 
       // Auto-Flipping Quadrant Positioning:
@@ -6602,7 +6693,7 @@
           <div class="flex items-center gap-1 shrink-0">
             ${launchLock
               ? `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 text-[9.5px] font-extrabold uppercase tracking-wider">Launch • 0 EP</span>`
-              : `${switchBtnHtml}`}
+              : `${switchBtnHtml}${useDockBar ? '<button id="smartCloseDockBtn" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-[10px] font-bold" title="Deselect">&times;</button>' : ''}`}
           </div>
         </div>
       `;
@@ -6691,7 +6782,7 @@
                 reason: 'Need 1 EP'
               },
               { id: 'pow_med', label: 'Power Meditate', cost: '2–5 EP', dis: p.energyPool < 2 || p.regen >= 5, reason: p.regen >= 5 ? 'Regen Max' : 'Need 2 EP' },
-              { id: 'pass_turn', label: 'Pass (End Turn)', cost: '0 EP', dis: false, reason: '' }
+              { id: 'pass_turn', label: 'Pass (End Round)', cost: '0 EP', endsTurn: true, dis: false, reason: '' }
             ];
           } else if (G.radialSubmenu === 'pow_med') {
             subTitle = 'Power Meditate (+Regen):';
@@ -6729,7 +6820,8 @@
             });
             const canAbsorbRed = p.orbit.length < 8 && redNodes.some(([k]) => {
               const [nr, nc] = k.split(',').map(Number);
-              return p.energyPool >= 1 + spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+              const _nd = typeof getEffectiveNodeDist === 'function' ? getEffectiveNodeDist(p, nr, nc) : spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+              return p.energyPool >= 1 + _nd;
             });
             const canThrowRed = p.energyPool >= 2 && (
               countOrbit(p, 'red') > 0 ||
@@ -6741,7 +6833,8 @@
             const canPlaceStone = (p.stonePool > 0 || countOrbit(p, 'grey') > 0) && (() => {
               for (let nr = 0; nr <= 6; nr++) {
                 for (let nc = 0; nc <= 4; nc++) {
-                  if (!G.nodes[`${nr},${nc}`] && !(nr === 3 && nc === 2) && p.energyPool >= 1 + spaceToNodeDist(p.hero.row, p.hero.col, nr, nc)) return true;
+                  const _nd = typeof getEffectiveNodeDist === 'function' ? getEffectiveNodeDist(p, nr, nc) : spaceToNodeDist(p.hero.row, p.hero.col, nr, nc);
+                if (!G.nodes[`${nr},${nc}`] && !(nr === 3 && nc === 2) && p.energyPool >= 1 + _nd) return true;
                 }
               }
               return false;
@@ -6761,7 +6854,7 @@
               { id: 'hero_summon', label: 'Summon', cost: `${summonableBays.length} Ready`, dis: summonableBays.length === 0 },
               { id: 'absorb', label: 'Absorb Stone', cost: '1+ EP', dis: !canAbsorbRed },
               { id: 'throw', label: 'Telepathrow', cost: '2–5 EP', dis: !canThrowRed },
-              { id: 'draw_bp', label: 'Draw Blueprint', cost: '1 EP', dis: p.energyPool < 1 || p.hand.length >= handCap || (p.deck.length === 0 && p.discard.length === 0) },
+              { id: 'draw_bp', label: 'Draw Blueprint', cost: '1 EP', endsTurn: true, dis: p.energyPool < 1 || p.hand.length >= handCap || (p.deck.length === 0 && p.discard.length === 0) },
               { id: 'cash_blue', label: 'Cash Blue Orb', cost: '+1 EP', dis: p.cashedBlueThisTurn || p.energyPool >= 18 || countOrbit(p, 'blue') === 0 },
               { id: 'hero_end_turn', label: 'End Turn', cost: 'Meditate / Pass', dis: false }
             ];
@@ -6886,7 +6979,7 @@
               const hDist = platDist(selPlat, p.hero.row, p.hero.col);
               const mountDis = hDist !== 1 || p.energyPool < 1;
               const mountReason = hDist !== 1 ? 'Hero Not Adj.' : (p.energyPool < 1 ? 'Need 1 EP' : '');
-              items.push({ id: 'mount_plat', label: 'Mount Platform', cost: '1 EP', dis: mountDis, reason: mountReason });
+              items.push({ id: 'mount_plat', label: 'Mount Platform', cost: '1 EP', endsTurn: true, dis: mountDis, reason: mountReason });
             }
             if (selPlat.shape === 'rect') {
               if (hasBpAbility(selPlat, 'gyro_sweep')) {
@@ -7017,10 +7110,17 @@
         const emptyMsgHtml = (tileMode && items.length === 0 && !inEnemyTelepaSub)
           ? `<div class="text-[10px] text-slate-400 py-1 text-center">${tileMode === 'node' ? nodeEmptyMsg : (tileMode === 'enemy' ? 'No friendly units in range to attack.' : 'No moves or summons available here.')}</div>`
           : (tileMode === 'node' || tileMode === 'empty' || tileMode === 'enemy' ? '' : (items.length === 0 ? `<div class="text-[10px] text-slate-400 py-1 text-center">No actions available right now.</div>` : ''));
+        const directHintHtml = (useDockBar && !inEnemyTelepaSub && !subTitle && ((sel.type === 'hero' && sel.pid === p.id) || (sel.type === 'platform' && selPlat && selPlat.owner === p.id)))
+          ? `<div class="td-direct-hint"><span>${sel.type === 'hero' ? 'Tap a glowing tile to Move / Mount in 1 tap' : 'Tap a glowing tile to Move or Attack in 1 tap'}</span><span class="mono text-[9px] text-cyan-300/80">1-TAP</span></div>`
+          : '';
         card.innerHTML = inEnemyTelepaSub
           ? `${headerHtml}${effectiveSubHeader}${enemyTelepaHtml}`
-          : `${headerHtml}${cardStatsHtml}${effectiveSubHeader}${emptyMsgHtml}<div id="smartActionGrid" class="grid grid-cols-2 gap-1.5"></div>`;
-        rm.appendChild(card); clampCardToViewport(card);
+          : `${headerHtml}${directHintHtml}${cardStatsHtml}${effectiveSubHeader}${emptyMsgHtml}<div id="smartActionGrid" class="grid grid-cols-2 gap-1.5"></div>`;
+        if (useDockBar) {
+          dockEl.appendChild(card);
+        } else {
+          rm.appendChild(card); clampCardToViewport(card);
+        }
 
         if (inEnemyTelepaSub) {
           card.querySelectorAll('.et-src-btn').forEach(btn => {
@@ -7075,7 +7175,7 @@
           btn.className = (item.wide ? 'smart-action-btn col-span-2' : 'smart-action-btn') + (_isTutActBtn ? ' tutorial-pulse' : '');
           btn.disabled = item.dis;
           if (item.dis && item.reason) btn.title = item.reason;
-          btn.innerHTML = `<span class="w-full break-words">${item.label}</span><span class="scost">${item.dis && item.reason ? item.reason : item.cost}</span>`;
+          btn.innerHTML = `<span class="w-full break-words">${item.label}${item.endsTurn && !item.dis ? '<span class="td-end-turn-tag">End</span>' : ''}</span><span class="scost">${item.dis && item.reason ? item.reason : item.cost}</span>`;
           btn.onclick = (e) => {
             e.stopPropagation();
             SFX.play('click');
@@ -7108,8 +7208,9 @@
               render();
               return;
             }
-            if (item.id === 'play_stone' && p.stonePool > 0 && countOrbit(p, 'grey') > 0) {
-              G.radialSubmenu = 'play_stone';
+            if (item.id === 'play_stone') {
+              G.radialSubmenu = null;
+              G.actionMode = { type: 'play_stone', source: countOrbit(p, 'grey') > 0 ? 'orbit' : 'pool' };
               render();
               return;
             }
@@ -7181,7 +7282,18 @@
         });
       }
 
-      clampSmartCardInBounds(card, rm);
+      if (!useDockBar) clampSmartCardInBounds(card, rm);
+      const closeDockBtn = card.querySelector('#smartCloseDockBtn');
+      if (closeDockBtn) {
+        closeDockBtn.onclick = (e) => {
+          e.stopPropagation();
+          SFX.play('click');
+          G.radialSubmenu = null;
+          G.selectedPlatformId = null;
+          G.selectedBoardItem = null;
+          render();
+        };
+      }
 
       const inspectEnemyDockBtn = card.querySelector('#smartInspectEnemyDockBtn');
       if (inspectEnemyDockBtn) {
@@ -7263,21 +7375,8 @@
       } else if (id === 'draw_bp') {
         doDrawBlueprint();
       } else if (id === 'play_stone') {
-        if (p.stonePool > 0 && countOrbit(p, 'grey') > 0) {
-          if (sub) sub.classList.remove('hidden');
-          sub.innerHTML = `
-            <div class="text-xs font-semibold text-slate-200">Place Summoning Stone from:</div>
-            <div class="flex gap-2">
-              <button id="srcPoolBtn" class="px-2.5 py-1 rounded bg-slate-800 border border-cyan-400 text-xs font-bold">Pool (${p.stonePool})</button>
-              <button id="srcOrbBtn" class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-xs font-bold">Orbit (${countOrbit(p, 'grey')})</button>
-            </div>
-          `;
-          document.getElementById('srcPoolBtn').onclick = () => { G.actionMode = { type: 'play_stone', source: 'pool' }; render(); };
-          document.getElementById('srcOrbBtn').onclick = () => { G.actionMode = { type: 'play_stone', source: 'orbit' }; render(); };
-        } else {
-          G.actionMode = { type: 'play_stone', source: p.stonePool > 0 ? 'pool' : 'orbit' };
-          render();
-        }
+        G.actionMode = { type: 'play_stone', source: countOrbit(p, 'grey') > 0 ? 'orbit' : 'pool' };
+        render();
       } else if (id === 'absorb') {
         G.actionMode = { type: 'absorb_telepa' };
         render();
@@ -7677,15 +7776,7 @@
     const ROOKIE_HUD_PREF_KEY = 'telepaduells_rookie_hud_v1';
     const rookieDetailsOpen = { 1: false, 2: false };
     function isRookieHudEnabled() {
-      try {
-        const stored = localStorage.getItem(ROOKIE_HUD_PREF_KEY);
-        if (stored === '1') return true;
-        if (stored === '0') return false;
-      } catch (e) {}
-      if (typeof window.__isFreshProfileMenu === 'function') {
-        return !!window.__isFreshProfileMenu();
-      }
-      return true;
+      return false;
     }
     function setRookieHudEnabled(val) {
       const flag = val ? '1' : '0';
@@ -9403,6 +9494,10 @@
     function startTutorial(part = 1) {
       const tutPart = [1, 2, 3, 4].includes(Number(part)) ? Number(part) : 1;
       clearAITimer();
+      if (typeof G !== 'undefined' && G) {
+        if (G.tutorialAdvanceTimer) { clearTimeout(G.tutorialAdvanceTimer); G.tutorialAdvanceTimer = null; }
+        if (G.tutorialDefendTimer) { clearTimeout(G.tutorialDefendTimer); G.tutorialDefendTimer = null; }
+      }
       if (typeof clearMatchFX === 'function') clearMatchFX();
       if (typeof closeModal === 'function') closeModal();
       if (typeof UIState !== 'undefined') {
@@ -10495,10 +10590,6 @@
               <button id="optDuelHintBtn" type="button" class="aaa-opt-tile py-2 text-[11px]">
                 <span>Duel Coach Hints</span>
                 <span id="optDuelHintState" class="text-[10px] ${getDuelCoachHintPref() === 'off' ? 'text-slate-400' : 'text-emerald-300'}">${getDuelCoachHintLabel()}</span>
-              </button>
-              <button id="optRookieHudBtn" type="button" class="aaa-opt-tile py-2 text-[11px]">
-                <span>Rookie HUD</span>
-                <span id="optRookieHudState" class="text-[10px] ${isRookieHudEnabled() ? 'text-emerald-300' : 'text-slate-400'}">${isRookieHudEnabled() ? 'ON' : 'OFF'}</span>
               </button>
             </div>
           </div>
