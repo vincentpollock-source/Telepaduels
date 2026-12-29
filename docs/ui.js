@@ -2240,7 +2240,6 @@
       m.style.left = `${left}px`;
       m.style.top = `${top}px`;
 
-      const _rsmC = document.getElementById('rsmCloseBtn'); if (_rsmC) _rsmC.onclick = closeResourceSmartMenu;
       const actBtn = document.getElementById('rsmActBtn');
       if (actBtn && !disabled && onActivate) actBtn.onclick = onActivate;
     }
@@ -2286,7 +2285,6 @@
             </button>
           </div>
         `;
-        const _rsmC = document.getElementById('rsmCloseBtn'); if (_rsmC) _rsmC.onclick = closeResourceSmartMenu;
         const orbBtn = document.getElementById('etOrbMedBtn');
         if (orbBtn && canOrb) orbBtn.onclick = () => {
           closeResourceSmartMenu();
@@ -5420,17 +5418,6 @@
           addLog(`${p.name} summoned ${m.bp.name} at (${m.r + 1},${m.c + 1}) for ${m.cost} EP.`, 'text-emerald-300');
           endActionTurn();
         };
-        const _socb = card.querySelector('#smartOrientCancelBtn'); if (_socb) _socb.onclick = () => {
-          G.actionMode = { type: 'summon', bp: m.bp, bayId: m.bayId };
-          SFX.play('click');
-          render();
-        };
-        const _socfb = card.querySelector('#smartOrientCancelFullBtn'); if (_socfb) _socfb.onclick = () => {
-          G.actionMode = null;
-          G.selectedBoardItem = null;
-          SFX.play('click');
-          render();
-        };
         return;
       }
 
@@ -6189,16 +6176,6 @@
 
       clampSmartCardInBounds(card, rm);
 
-      const closeBtn = card.querySelector('#smartCloseBtn');
-      if (closeBtn) {
-        closeBtn.onclick = () => {
-          SFX.play('click');
-          G.radialSubmenu = null;
-          G.selectedPlatformId = null;
-          G.selectedBoardItem = null;
-          render();
-        };
-      }
       const inspectEnemyDockBtn = card.querySelector('#smartInspectEnemyDockBtn');
       if (inspectEnemyDockBtn) {
         inspectEnemyDockBtn.onclick = () => {
