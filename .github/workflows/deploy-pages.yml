@@ -25,14 +25,10 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Prepare _site with cache-busting
+      - name: Prepare _site
         run: |
           rm -rf _site
           cp -r docs _site
-          VER="${GITHUB_SHA::7}"
-          sed -i -E "s/(styles\.css|engine\.js|audio\.js|ai\.js|ui\.js)\?v=[0-9a-zA-Z_-]+/\1?v=${VER}/g" _site/index.html
-          sed -i "s/__TD_BUILD_VER__/${VER}/g" _site/index.html
-          printf '{"v":"%s"}\n' "${VER}" > _site/version.json
           touch _site/.nojekyll
 
       - name: Upload artifact
