@@ -8681,8 +8681,7 @@ body.mobile-mode #lastActionStrip {
 #startTutorialView:not(.hidden),
 #startContinueView:not(.hidden),
 #startOptionsView:not(.hidden),
-#startCreateProfileView:not(.hidden),
-#startIntroBriefView:not(.hidden) {
+#startCreateProfileView:not(.hidden) {
   animation: aaaViewSlideIn 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -8881,7 +8880,6 @@ body.mobile-mode #lastActionStrip {
   #startContinueView,
   #startOptionsView,
   #startCreateProfileView,
-  #startIntroBriefView,
   .td-token-pulse,
   .aaa-live-dot {
     animation: none !important;

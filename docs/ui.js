@@ -4936,10 +4936,22 @@
     ];
 
     function getRookieTurn1Cue() {
-      if (!G || !G.isRookieMatch || G.winner || G.activePlayer !== 1 || G.round !== 1) return null;
+      if (!G || !G.isRookieMatch || G.winner || G.activePlayer !== 1 || G.round > 2) return null;
       const p1 = G.players && G.players[1];
+      const p2 = G.players && G.players[2];
       if (!p1) return null;
-      if (G.platforms.some(pl => pl.owner === 1)) return null;
+      const myPlats = G.platforms.filter(pl => pl.owner === 1);
+      if (myPlats.length >= 2) return null;
+      // Never delay an immediate attack if a deployed platform already has an enemy in range
+      if (myPlats.length === 1 && p2) {
+        const pl = myPlats[0];
+        const enemyPlats = G.platforms.filter(ep => ep.owner === 2);
+        const canStrikeNow = canUsePlatAction(p1, pl) && p1.energyPool >= SHAPE_COST[pl.shape] && (
+          enemyPlats.some(ep => platDist(pl, ep.row, ep.col) <= pl.range) ||
+          platDist(pl, p2.hero.row, p2.hero.col) <= pl.range
+        );
+        if (canStrikeNow) return null;
+      }
       const eqBays = getEquippedBays(p1);
       if (eqBays.length === 0) {
         const hasAffCircle = p1.hand.some(bp => bp.shape === 'circle' && p1.energyPool >= bp.stars && p1.dock.some(b => b.shape === 'circle' && b.status === 'empty'));
@@ -9377,6 +9389,7 @@
             ${gauntletResult ? `<button id="winGauntletHubBtn" class="aaa-debrief-cta-secondary">Gauntlet Hub</button>` : ''}
             ${rankedResult ? `<button id="winLadderHubBtn" class="aaa-debrief-cta-secondary">Ladder Hub</button><button id="winLadderQueueBtn" class="aaa-debrief-cta-secondary">Queue Again</button>` : ''}
             ${rankedSpecResult ? `<button id="winLadderLiveBtn" class="aaa-debrief-cta-secondary">Live Matches</button><button id="winLadderHubBtn" class="aaa-debrief-cta-secondary">Ladder Hub</button>` : ''}
+            ${isRookieWin && window.ProgressionGates && !window.ProgressionGates.getState().flags.act1Done ? `<button id="winRookieAct1Btn" class="aaa-debrief-cta-secondary">Academy Act I (Mount, Defend &amp; Meditate)</button>` : ''}
             ${!isRookieMatch && !ladderResult && !gauntletResult && G.vsAI && !G.aiVsAI && !G.isTutorial ? `<button id="winDiffSelectBtn" class="aaa-debrief-cta-secondary">Difficulty Select</button>` : ''}
             ${ladderResult && ladderResult.kind === 'campaign' && ladderResult.playerWonGame ? `<button id="winBackCampBtn" class="aaa-debrief-cta-secondary">Back to Campaign</button>` : ''}
             <button id="winReplayBtn" class="aaa-debrief-cta-primary ${isDefeat ? 'is-defeat' : ''} flex-1 sm:flex-none">${primaryReplayLabel}</button>
@@ -9423,6 +9436,8 @@
           showStartMenu('practice');
         };
       }
+      const winRookieAct1Btn = document.getElementById('winRookieAct1Btn');
+      if (winRookieAct1Btn) winRookieAct1Btn.onclick = () => { closeModal(); SFX.play('stone'); startTutorial(1); };
       const winBackCampBtn = document.getElementById('winBackCampBtn');
       if (winBackCampBtn) winBackCampBtn.onclick = () => { closeModal(); showStartMenu('campaign'); };
       document.getElementById('winMenuBtn').onclick = () => { hideReturnToResultsBar(); closeModal(); showStartMenu(); };
@@ -10389,6 +10404,12 @@
         if (typeof onContinue === 'function') onContinue();
         return false;
       }
+      // If match intro splash is active, defer showing #jitCoachBar until the splash clears
+      if (typeof UIState !== 'undefined' && UIState.introPaused) {
+        window.__tdPendingJitAct = actKey;
+        if (typeof onContinue === 'function') onContinue();
+        return true;
+      }
 
       const badgeEl = document.getElementById('jitCoachBadge');
       const titleEl = document.getElementById('jitCoachTitle');
@@ -10429,6 +10450,8 @@
       }
 
       bar.classList.remove('hidden');
+      // Mark seen on display so ignored tips never nag again in future matches
+      markJitPromptSeen(actKey);
       if (typeof requestAnimationFrame === 'function' && typeof syncBoardViewportFit === 'function') {
         requestAnimationFrame(() => syncBoardViewportFit(true));
       }
@@ -13284,7 +13307,7 @@
           ],
           ctaLabel: 'Challenge Pip Vance &rarr;', ctaFeature: 'rookie_match',
           nextTitle: 'Campaign, Star Vault & 99★ Deck Builder',
-          nextReq: 'Defeat Pip Vance in the 10-HP Rookie Match'
+          nextReq: 'Defeat Pip Vance in the 10-HP Rookie Match (or win a Practice match)'
         },
         3: {
           step: 3, badge: 'Arena Clearance • 3 of 4', icon: '🛡️', tone: 'amber',
@@ -13381,7 +13404,7 @@
           const ranks = new Set(f.clearedRanks || []);
           let next = st.step;
           if (next < 2 && (f.microDuelDone || f.act1Done)) next = 2;
-          if (next >= 2 && next < 3 && f.rookieWon) next = 3;
+          if (next >= 2 && next < 3 && (f.rookieWon || f.practiceWin)) next = 3;
           if (next >= 3 && next < 4 && ranks.size > 0) next = 4;
           st.step = Math.max(1, Math.min(MAX_GATE, Math.max(st.step, next)));
           return st;
@@ -13613,6 +13636,7 @@
               </div>
               <div class="w-full flex flex-col gap-3 pt-1">
                 <button id="gateUnlockPrimaryBtn" type="button" class="w-full min-h-[58px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-lg font-extrabold text-slate-950 shadow-lg transition">${def.ctaLabel}</button>
+                ${nextGate === 3 && !load().flags.act1Done ? `<button id="gateUnlockAct1Btn" type="button" class="w-full min-h-[48px] px-5 py-2.5 rounded-2xl bg-indigo-950/90 hover:bg-indigo-900/90 text-indigo-200 text-sm sm:text-base font-bold border border-indigo-400/50 transition">Academy Act I (2 min) &bull; Mount, Defend &amp; Meditate &rsaquo;</button>` : ''}
                 <button id="gateUnlockHubBtn" type="button" class="w-full min-h-[48px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-base font-bold border border-slate-700 transition">Arena Menu</button>
               </div>
             </div>
@@ -13632,6 +13656,15 @@
             closeModal();
             if (typeof window.__syncProgressiveMainMenu === 'function') window.__syncProgressiveMainMenu();
             routeToFeature(def.ctaFeature);
+          };
+          const act1Btn = document.getElementById('gateUnlockAct1Btn');
+          if (act1Btn) act1Btn.onclick = () => {
+            markCelebrated(nextGate);
+            _celebrationOpen = false;
+            if (typeof SFX !== 'undefined' && SFX.play) SFX.play('stone');
+            closeModal();
+            if (typeof window.__syncProgressiveMainMenu === 'function') window.__syncProgressiveMainMenu();
+            if (typeof startTutorial === 'function') startTutorial(1);
           };
           const hubBtn = document.getElementById('gateUnlockHubBtn');
           if (hubBtn) hubBtn.onclick = () => {
@@ -13832,6 +13865,11 @@
                 </div>
                 <div class="td-starter-cta text-amber-300">Enter Campaign &rsaquo;</div>
               </button>
+              ${!st.flags.act1Done ? `
+              <button id="progStageAct1Btn" type="button" class="w-full px-3.5 py-2.5 rounded-xl bg-indigo-950/75 hover:bg-indigo-900/80 border border-indigo-400/45 text-left flex items-center justify-between gap-2 transition">
+                <span class="text-xs font-bold text-indigo-200">New to 20-HP rules? Play <strong class="text-white">Academy Act I</strong> (Mount, Defend, Meditate &amp; Level Up)</span>
+                <span class="text-xs font-extrabold text-indigo-300 shrink-0">2 min &rsaquo;</span>
+              </button>` : ''}
             </div>`;
         }
 
@@ -13855,6 +13893,8 @@
         if (rookieBtn) rookieBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); startRookieMatch(); };
         const campGateBtn = document.getElementById('progStageCampBtn');
         if (campGateBtn) campGateBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); setStartMenuView('campaign'); };
+        const act1GateBtn = document.getElementById('progStageAct1Btn');
+        if (act1GateBtn) act1GateBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); if (typeof startTutorial === 'function') startTutorial(1); };
       };
 
       const syncProgressiveMainMenu = () => {
@@ -13931,11 +13971,13 @@
           pilotRibbon.classList.toggle('hidden', !(showRibCamp || showRibVault || showRibArsenal || showRibDeck));
         }
 
-        // Academy Sub-Menu gating: unlock Acts II-IV & Field Manual at Gate 3 alongside Act I
-        ['menuTutorialPart2Btn', 'menuTutorialPart3Btn', 'menuTutorialPart4Btn', 'menuFieldManualBtn'].forEach(id => {
+        // Academy Sub-Menu gating: Field Manual opens at Gate 1; Acts II-IV open at Gate 3
+        ['menuTutorialPart2Btn', 'menuTutorialPart3Btn', 'menuTutorialPart4Btn'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.classList.toggle('hidden', !isUnl('tutorial_advanced'));
         });
+        const fieldManualEl = document.getElementById('menuFieldManualBtn');
+        if (fieldManualEl) fieldManualEl.classList.toggle('hidden', !isUnl('field_manual'));
       };
 
       const markGuidedFirstMatchDone = () => {
@@ -14262,14 +14304,11 @@
             if (!isUnlocked) { showToast('Clear the previous rank Gatekeeper first.', 'err'); return; }
             const fid = btn.getAttribute('data-camp-fight-id');
             SFX.play('stone');
-            const launchFight = () => {
-              const res = LadderManager.startCampaignMatch(slotId, cur.idx, fid, activeDiff);
-              if (!res.ok) showToast(res.error || 'Could not start match.', 'err');
-            };
-            if (cur.idx === 1 && typeof window.tdMaybePromptJitTutorial === 'function') {
-              window.tdMaybePromptJitTutorial('act2', launchFight);
-            } else {
-              launchFight();
+            const res = LadderManager.startCampaignMatch(slotId, cur.idx, fid, activeDiff);
+            if (!res.ok) {
+              showToast(res.error || 'Could not start match.', 'err');
+            } else if (cur.idx === 1 && typeof window.tdMaybePromptJitTutorial === 'function') {
+              window.tdMaybePromptJitTutorial('act2');
             }
           };
         });
@@ -14278,14 +14317,11 @@
           startBtn.onclick = () => {
             if (!isUnlocked) { showToast('Clear the previous rank Gatekeeper first.', 'err'); return; }
             SFX.play('stone');
-            const launchNext = () => {
-              const res = LadderManager.startCampaignMatch(slotId, cur.idx, null, activeDiff);
-              if (!res.ok) showToast(res.error || 'Could not start match.', 'err');
-            };
-            if (cur.idx === 1 && typeof window.tdMaybePromptJitTutorial === 'function') {
-              window.tdMaybePromptJitTutorial('act2', launchNext);
-            } else {
-              launchNext();
+            const res = LadderManager.startCampaignMatch(slotId, cur.idx, null, activeDiff);
+            if (!res.ok) {
+              showToast(res.error || 'Could not start match.', 'err');
+            } else if (cur.idx === 1 && typeof window.tdMaybePromptJitTutorial === 'function') {
+              window.tdMaybePromptJitTutorial('act2');
             }
           };
         }
@@ -14612,8 +14648,7 @@
           continue: document.getElementById('startContinueView'),
           tutorial: document.getElementById('startTutorialView'),
           options: document.getElementById('startOptionsView'),
-          createprofile: document.getElementById('startCreateProfileView'),
-          introbrief: document.getElementById('startIntroBriefView')
+          createprofile: document.getElementById('startCreateProfileView')
         };
         let target = views[view] ? view : 'root';
         const hasProf = SaveManager.hasCreatedProfile();
@@ -14767,22 +14802,6 @@
         setStartMenuView('root');
       };
 
-      const introStartTutBtn = document.getElementById('introStartTutorialBtn');
-      if (introStartTutBtn) {
-        introStartTutBtn.onclick = () => {
-          SFX.play('stone');
-          markIntroBriefSeen();
-          startTutorial(1);
-        };
-      }
-      const introSkipBtn = document.getElementById('introSkipToMenuBtn');
-      if (introSkipBtn) {
-        introSkipBtn.onclick = () => {
-          SFX.play('click');
-          markIntroBriefSeen();
-          setStartMenuView('root');
-        };
-      }
 
       const submitCreateProfile = () => {
         const inp = document.getElementById('createProfileNameInput');
@@ -20421,6 +20440,11 @@
       if (typeof maybeTriggerAI === 'function') maybeTriggerAI(false);
     }
     if (typeof window.tdSyncHotkeyBarVisibility === 'function') window.tdSyncHotkeyBarVisibility();
+    if (window.__tdPendingJitAct && typeof window.tdMaybePromptJitTutorial === 'function') {
+      const pendingAct = window.__tdPendingJitAct;
+      window.__tdPendingJitAct = null;
+      window.tdMaybePromptJitTutorial(pendingAct);
+    }
   }
 
   function bindCinematicSkip(ov, onSkip) {

@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=44" />
+  <link rel="stylesheet" href="styles.css?v=45" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -477,45 +477,6 @@
           </div>
           <div class="flex justify-end pt-1">
             <button id="createProfileConfirmBtn" type="button" disabled class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-sm font-extrabold text-slate-950 shadow-lg opacity-45 cursor-not-allowed transition">Enter Arena &rsaquo;</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- First-Start Briefing & Tutorial Prompt -->
-      <div id="startIntroBriefView" class="hidden space-y-4">
-        <div class="aaa-sub-header">
-          <span class="aaa-sub-title-badge text-cyan-300">Arena Briefing</span>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">First-Time Guide</span>
-        </div>
-        <div class="aaa-opt-group space-y-3.5">
-          <div class="space-y-1.5">
-            <h3 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Welcome to the TelepaDUELS Arena</h3>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Spend <span class="text-amber-300 font-bold">EP</span> to summon Platforms, protect your <span class="text-cyan-300 font-bold">Hero</span>, and duel over psychic <span class="text-rose-300 font-bold">Telepastones</span>.
-            </p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left">
-            <div class="p-3 rounded-xl bg-slate-950/75 border border-rose-400/35 space-y-1">
-              <div class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">Path 1 &bull; Ascension</div>
-              <p class="text-xs text-slate-300 leading-snug">Hold <span class="text-white font-bold">8 Red Stones</span> in Orbit for instant victory.</p>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-950/75 border border-cyan-400/35 space-y-1">
-              <div class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">Path 2 &bull; Knockout</div>
-              <p class="text-xs text-slate-300 leading-snug">Drop the rival Hero to <span class="text-white font-bold">0 HP</span> with strikes or <span class="text-white font-bold">Telepathrows</span>.</p>
-            </div>
-          </div>
-          <p class="text-xs text-slate-400 leading-relaxed">
-            Win duels to earn <span class="text-amber-200 font-bold">Stars</span>, unlock Blueprints, and build custom 99&#9733; decks.
-          </p>
-          <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="space-y-0.5">
-              <div class="text-xs font-extrabold text-emerald-200">New to the Arena?</div>
-              <div class="text-[11px] text-slate-300">Play the quick Tutorial to learn EP, summoning, and Telepathrows.</div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button id="introSkipToMenuBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/80 text-xs font-bold text-slate-200 transition cursor-pointer">Skip to Menu</button>
-              <button id="introStartTutorialBtn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-xs font-extrabold text-slate-950 shadow-lg transition cursor-pointer">Start Tutorial &rsaquo;</button>
-            </div>
           </div>
         </div>
       </div>
@@ -1568,12 +1529,17 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=44"></script>
-  <script src="audio.js?v=44"></script>
-  <script src="ai.js?v=44"></script>
-  <script src="ui.js?v=44"></script>
+  <script src="engine.js?v=45"></script>
+  <script src="audio.js?v=45"></script>
+  <script src="ai.js?v=45"></script>
+  <script src="ui.js?v=45"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.29.1", date: "2026-12-30", tag: "UX", changes: [
+        "Fixed Field Manual visibility at Gate 1 and wired Practice wins to advance Gate 2 -> Gate 3.",
+        "Revived Rookie Match Turn 1-2 reinforcement coaching and added 1-tap Academy Act I bridges before Campaign Rank 1.",
+        "Hardened Just-in-Time coach tips (defer past match intro splash, mark seen on display) and pruned legacy intro briefing DOM."
+      ]},
       { version: "v0.29.0", date: "2026-12-30", tag: "UX", changes: [
         "Sealed Reward Unwrapping Ceremony: Match and tutorial rewards stay secret at match end until you hold or tap to break the seal.",
         "Star Vault Sealed Drops Bay: Unopened rewards wait in the Star Vault with live ribbon badges so you can unwrap and spend Stars immediately.",
@@ -1769,7 +1735,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.29.0";
+      window.__TD_VERSION__ = "v0.29.1";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
