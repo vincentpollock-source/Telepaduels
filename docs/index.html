@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=31" />
+  <link rel="stylesheet" href="styles.css?v=32" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -994,7 +994,7 @@
                 <span id="startOptNowPlaying" class="text-cyan-300 font-bold truncate">Auto — Adaptive Soundscape</span>
               </div>
               <select id="startOptTrackSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-200 font-semibold focus:border-cyan-400 outline-none">
-                <option value="">Auto — Screen-Matched Hubs + Adaptive Battle Score</option>
+                <option value="">Auto (Adaptive)</option>
               </select>
             </div>
           </div>
@@ -1320,19 +1320,27 @@
     <div class="td-lab-shell">
       <!-- Header -->
       <div class="td-lab-header">
-        <div>
-          <div class="td-lab-title">TelepaDUELS — Custom Blueprint Lab &amp; 99★ Deck Builder</div>
-          <div class="td-lab-subtitle">Synced directly to active profile (<span id="tdLabProfileName" style="color:#67e8f9;font-weight:700;">Player</span>) &bull; Active Deck: <span id="tdLabActiveDeckName" style="color:#6ee7b7;font-weight:700;">Original Starter 99★</span></div>
+        <div class="td-lab-header-top">
+          <div class="td-lab-header-titles">
+            <div class="td-lab-title">TelepaDUELS — Custom Blueprint Lab &amp; 99★ Deck Builder</div>
+            <div class="td-lab-subtitle">Synced directly to active profile (<span id="tdLabProfileName" style="color:#67e8f9;font-weight:700;">Player</span>) &bull; Active Deck: <span id="tdLabActiveDeckName" style="color:#6ee7b7;font-weight:700;">Original Starter 99★</span></div>
+          </div>
+          <div class="td-lab-header-actions">
+            <button id="tdLabGuideBtn" type="button" class="td-lab-btn" title="Open guide for this section">? Guide</button>
+            <button id="tdLabCloseBtn" type="button" class="td-lab-btn" aria-label="Close Design Lab">Close ✕</button>
+          </div>
         </div>
         <div class="td-lab-nav">
-          <button type="button" class="td-lab-tab td-lab-tab-btn is-active" data-tab="lab">Design Lab</button>
-          <button type="button" class="td-lab-tab td-lab-tab-btn" data-tab="vault">Star Vault</button>
-          <button type="button" class="td-lab-tab td-lab-tab-btn" data-tab="deck">Deck Builder (<span id="tdLabNavDeckStars">99</span>/99★)</button>
-          <span class="td-lab-pill td-lab-pill-gold">★ <span id="tdLabBanked">0</span> Banked</span>
-          <span id="tdLabBlanksPill" class="td-lab-pill">Std:<span id="tdLabStd">1</span> | Apex:<span id="tdLabApex">0</span></span>
-          <button id="tdRestorePrevDeckBtn" type="button" class="td-lab-btn td-lab-btn-emerald-soft" style="display:none;">Restore Prev Deck</button>
-          <button id="tdLabGuideBtn" type="button" class="td-lab-btn" title="Open guide for this section">? Guide</button>
-          <button id="tdLabCloseBtn" type="button" class="td-lab-btn" aria-label="Close Design Lab">Close ✕</button>
+          <div class="td-lab-tabs-group">
+            <button type="button" class="td-lab-tab td-lab-tab-btn is-active" data-tab="lab">Design Lab</button>
+            <button type="button" class="td-lab-tab td-lab-tab-btn" data-tab="vault">Star Vault</button>
+            <button type="button" class="td-lab-tab td-lab-tab-btn" data-tab="deck"><span>Deck Builder (<span id="tdLabNavDeckStars">99</span>/99★)</span></button>
+          </div>
+          <div class="td-lab-meta-group">
+            <span class="td-lab-pill td-lab-pill-gold">★ <span id="tdLabBanked">0</span> Banked</span>
+            <span id="tdLabBlanksPill" class="td-lab-pill">Std:<span id="tdLabStd">1</span> | Apex:<span id="tdLabApex">0</span></span>
+            <button id="tdRestorePrevDeckBtn" type="button" class="td-lab-btn td-lab-btn-emerald-soft" style="display:none;">Restore Prev Deck</button>
+          </div>
         </div>
       </div>
 
@@ -1555,12 +1563,13 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=31"></script>
-  <script src="audio.js?v=31"></script>
-  <script src="ai.js?v=31"></script>
-  <script src="ui.js?v=31"></script>
+  <script src="engine.js?v=32"></script>
+  <script src="audio.js?v=32"></script>
+  <script src="ai.js?v=32"></script>
+  <script src="ui.js?v=32"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.25.0", date: "2026-12-29", tag: "UX", changes: ["Full mobile UI polish across Arena, Armory, and Menus: restored compact brand/options header and pilot status ribbon at the top of the Main Menu, fixed blank turn indicator after AI moves, and moved toasts below the top bar.", "Slimmed the mobile stat strip with readable player names, fixed circular unit token label/stat overlap, added smarter floating smart-menu positioning with a 1-tap close button, widened Hand cards to 1-column with 44px Equip buttons, and unified the bottom dock.", "Upgraded Design Lab, Star Vault, and 99★ Deck Builder with a sticky compact header, 3-column tab bar, horizontal filter strip, 34px deck steppers, sticky Practice launch bar, single-line Title subtitle, and unclipped soundtrack selector."] },
       { version: "v0.24.2", date: "2026-12-29", tag: "UX", changes: ["Polished game-wide onboarding, menu, and tutorial copy to match TelepaDUELS' in-world arena tone (Opening Trial, Arena Clearance Stages 1–4, Arena Menu, and 72-Rival Ranked Ladder).", "Replaced lingering system/dev jargon across lock toasts, Options labels, and trial modals."] },
       { version: "v0.24.1", date: "2026-12-29", tag: "UX", changes: ["Guaranteed first-shot KO in Micro-Duel Beat 3 (no tutorial attack whiff) and updated Star Vault, 99★ Deck Builder, and Card Lab guide badges to Gate 3 / Gate 4.", "Fixed legacy 11-gate save migration for mid-progress profiles without a Rank 1 clear and improved mobile #jitCoachBar title wrapping at 390px."] },
       { version: "v0.24.0", date: "2026-12-29", tag: "UX", changes: ["Overhauled onboarding from 11 hard gates to 4 streamlined gates (Star Vault + 99★ Deck Builder now unlock together after Pip Vance; AI Spectator opens at Gate 2).", "Expanded the 60-Second Micro-Duel to 4 beats with a hands-on Telepathrow finale, zero-friction launch straight to the board, and post-KO Pilot Callsign registration.", "Replaced full-screen mid-match JIT tutorial popups with a non-blocking docked tip bar (#jitCoachBar) above the board."] },
@@ -1706,7 +1715,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.24.2";
+      window.__TD_VERSION__ = "v0.25.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

@@ -577,7 +577,14 @@
         this.emit('thinking', text);
         if (this.headless) return;
         const indEl = document.getElementById('turnIndicator');
-        if (indEl) indEl.textContent = text;
+        if (!indEl) return;
+        if (text) {
+          indEl.textContent = text;
+        } else if (typeof G !== 'undefined' && G && G.players) {
+          indEl.textContent = G.winner
+            ? (G.winner.pid === 0 ? 'Match Draw!' : `${G.players[G.winner.pid].name} Wins!`)
+            : (G.players[G.activePlayer] ? `${G.players[G.activePlayer].name}'s Turn` : '');
+        }
       }
     };
 

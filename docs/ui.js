@@ -4266,11 +4266,14 @@
                   <div class="flex gap-1">${regenPips}</div>
                 </div>
                 <div class="hud-stone-box aaa-res-module relative space-y-1.5">
-                  <div class="flex items-center justify-between text-[10px]">
+                  <div class="flex items-center justify-between gap-1 text-[10px]">
                     <span class="font-extrabold uppercase tracking-wider text-slate-200">${stoneLabel}</span>
-                    <span class="mono font-black text-white">${p.stonePool}</span>
+                    <span class="flex items-center gap-1.5">
+                      ${(p.stonePool > 0 && isActiveHuman && (!G.isTutorial || isTutorialActionAllowed('play_stone'))) ? '<span class="text-[8.5px] font-bold text-cyan-300/90 uppercase tracking-wide">Tap orb</span>' : ''}
+                      <span class="mono font-black text-white">${p.stonePool}</span>
+                    </span>
                   </div>
-                  <div class="flex flex-wrap gap-1 min-h-[16px] items-center">${poolOrbs}</div>
+                  <div class="flex flex-wrap gap-2 min-h-[16px] items-center">${poolOrbs}</div>
                   ${stoneBankInternals}
                 </div>
                 ${orbitBlock}`;
@@ -5172,7 +5175,7 @@
       const p = G.players[G.activePlayer];
       const ind = document.getElementById('turnIndicator');
       ind.textContent = G.winner ? (G.winner.pid === 0 ? 'Match Draw!' : `${G.players[G.winner.pid].name} Wins!`) : `${p.name}'s Turn`;
-      ind.className = p.id === 1 ? 'font-bold text-amber-300' : 'font-bold text-purple-300';
+      ind.className = (p.id === 1 ? 'font-bold text-amber-300' : 'font-bold text-purple-300') + ' truncate whitespace-nowrap min-w-0';
       const p1WingEl = document.getElementById('p1Wing');
       const p2WingEl = document.getElementById('p2Wing');
       if (p1WingEl && p2WingEl) {
@@ -5497,16 +5500,18 @@
         const _curTabNow = document.getElementById('desktopMainGrid') ? document.getElementById('desktopMainGrid').dataset.mobileTab : 'board';
         const enemyOpensDock = isSinglePlayer && !isP1;
         const vitalsOpen = _curTabNow === (enemyOpensDock ? 'p2' : (isP1 ? 'p1-vitals' : 'p2-vitals'));
+        const dispName = pl.name === `Player ${pid}` ? `P${pid}` : pl.name;
+        const pillText = vitalsOpen ? '✕' : (enemyOpensDock ? 'Dock' : 'Vitals');
         return `
           <div class="aaa-mob-card vitals-clickable ${mobCardState} ${vitalsOpen ? 'vitals-open' : ''} ${borderCls} rounded-xl px-2.5 py-1.5 space-y-1 min-w-0" data-vitals-pid="${pid}" role="button" tabindex="0" title="Tap to ${vitalsOpen ? 'return to Arena' : (enemyOpensDock ? 'inspect Enemy Dock' : 'view Core Vitals')}">
-            <div class="flex items-center justify-between gap-1 text-[11px] leading-none">
-              <div class="flex items-center gap-1 min-w-0">
-                <span class="font-extrabold ${nameCls} truncate">${pl.name === `Player ${pid}` ? `P${pid}` : (pl.name.startsWith(`P${pid} `) ? pl.name : `P${pid} ${pl.name}`)}</span>
-                <span class="text-slate-300 font-semibold shrink-0 text-[10px]">Lv${lv}</span>
+            <div class="mob-card-hdr flex items-center justify-between gap-1 text-[11px] leading-none">
+              <div class="flex items-center gap-1 min-w-0 flex-1">
+                <span class="mob-card-name font-extrabold ${nameCls} truncate">${dispName}</span>
+                <span class="mob-card-lv text-slate-300 font-semibold shrink-0 text-[9.5px]">Lv${lv}</span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <span class="mob-vitals-pill">${vitalsOpen ? 'Close ✕' : (enemyOpensDock ? 'Dock' : 'Vitals')}</span>
-                <span class="mono font-bold text-rose-300">${pl.hp}/${maxHpVal}</span>
+                <span class="mob-vitals-pill ${vitalsOpen ? 'is-close' : ''}">${pillText}</span>
+                <span class="mob-card-hp mono font-bold text-rose-300">${pl.hp}/${maxHpVal}</span>
               </div>
             </div>
             <div class="relative w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
@@ -6828,9 +6833,12 @@
         try {
           const rect = cardEl.getBoundingClientRect();
           const pad = 10;
+          const isMobSmart = document.body.classList.contains('mobile-mode') && cardEl.classList.contains('smart-menu-card');
           let dx = 0, dy = 0;
-          if (rect.left < pad) dx = pad - rect.left;
-          else if (rect.right > window.innerWidth - pad) dx = (window.innerWidth - pad) - rect.right;
+          if (!isMobSmart) {
+            if (rect.left < pad) dx = pad - rect.left;
+            else if (rect.right > window.innerWidth - pad) dx = (window.innerWidth - pad) - rect.right;
+          }
           if (rect.top < pad) dy = pad - rect.top;
           else if (rect.bottom > window.innerHeight - pad) dy = (window.innerHeight - pad) - rect.bottom;
           if (dx !== 0 || dy !== 0) {
@@ -7157,9 +7165,20 @@
       card.onclick = (e) => e.stopPropagation();
 
       // Auto-Flipping Quadrant Positioning:
-      // Top half (rows 0-2) opens below; Bottom half (rows 3-5) opens above.
-      // Left cols (0-1) expands right; Right cols (2-3) expands left.
-      if (tileMode === 'node') {
+      // Mobile centers horizontally and places card cleanly away from the selected unit + adjacent rows.
+      const isMobFloat = !useDockBar && document.body.classList.contains('mobile-mode');
+      if (isMobFloat) {
+        if (tileMode === 'node') {
+          if (anchorR >= 4) { card.style.top = '5%'; card.style.bottom = 'auto'; }
+          else if (anchorR <= 2) { card.style.bottom = '5%'; card.style.top = 'auto'; }
+          else { card.style.top = '56%'; card.style.bottom = 'auto'; }
+        } else {
+          if (anchorR >= 4) { card.style.top = '5%'; card.style.bottom = 'auto'; }
+          else if (anchorR <= 1) { card.style.bottom = '5%'; card.style.top = 'auto'; }
+          else if (anchorR === 2) { card.style.top = '55%'; card.style.bottom = 'auto'; }
+          else { card.style.bottom = '55%'; card.style.top = 'auto'; }
+        }
+      } else if (tileMode === 'node') {
         if (anchorR <= 3) {
           card.style.top = `${Math.min(72, (anchorR / 6) * 100 + 2)}%`;
         } else {
@@ -7184,13 +7203,14 @@
       }
 
       const titleColor = p.id === 1 ? 'text-amber-300' : 'text-purple-300';
+      const showCloseBtn = useDockBar || isMobFloat;
       const headerHtml = `
         <div class="flex items-center justify-between gap-1 pb-1 border-b border-slate-700/80">
           <span class="text-[11px] font-extrabold ${titleColor} truncate">${unitTitle}</span>
           <div class="flex items-center gap-1 shrink-0">
             ${launchLock
               ? `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 text-[9.5px] font-extrabold uppercase tracking-wider">Launch • 0 EP</span>`
-              : `${switchBtnHtml}${useDockBar ? '<button id="smartCloseDockBtn" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-[10px] font-bold" title="Deselect">&times;</button>' : ''}`}
+              : `${switchBtnHtml}${showCloseBtn ? '<button id="smartCloseDockBtn" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-[10px] font-bold" title="Deselect">&times;</button>' : ''}`}
           </div>
         </div>
       `;
@@ -7672,7 +7692,7 @@
           btn.className = (item.wide ? 'smart-action-btn col-span-2' : 'smart-action-btn') + (_isTutActBtn ? ' tutorial-pulse' : '');
           btn.disabled = item.dis;
           if (item.dis && item.reason) btn.title = item.reason;
-          btn.innerHTML = `<span class="w-full break-words">${item.label}${item.endsTurn && !item.dis ? '<span class="td-end-turn-tag">End</span>' : ''}</span><span class="scost">${item.dis && item.reason ? item.reason : item.cost}</span>`;
+          btn.innerHTML = `<span class="smart-btn-label w-full break-words">${item.label}</span><span class="smart-btn-meta"><span class="scost">${item.dis && item.reason ? item.reason : item.cost}</span>${item.endsTurn && !item.dis ? '<span class="td-end-turn-tag">End</span>' : ''}</span>`;
           btn.onclick = (e) => {
             e.stopPropagation();
             SFX.play('click');
@@ -9405,24 +9425,53 @@
       const arrowLen = 34;
       const gap = 8;
 
-      let sx, sy, ex, ey;
-      if (r.top >= arrowLen + gap + 12) {
-        sx = cx; ex = cx;
-        ey = r.top - gap;
-        sy = ey - arrowLen;
-      } else if (bottomLimit - r.bottom >= arrowLen + gap + 12) {
-        sx = cx; ex = cx;
-        ey = r.bottom + gap;
-        sy = ey + arrowLen;
-      } else if (r.left >= arrowLen + gap + 12) {
-        sy = cy; ey = cy;
-        ex = r.left - gap;
-        sx = ex - arrowLen;
-      } else {
-        sy = cy; ey = cy;
-        ex = r.right + gap;
-        sx = ex + arrowLen;
+      let tagTxt = step.tag || 'TAP';
+      if (rmOpen) tagTxt = 'TAP HERE';
+      else if (G && G.actionMode) {
+        if (G.actionMode.type === 'move_hero' || G.actionMode.type === 'move_plat') tagTxt = 'MOVE HERE';
+        else if (G.actionMode.type === 'summon') tagTxt = 'DEPLOY HERE';
+        else if (G.actionMode.type === 'attack' || G.actionMode.type === 'obliteration') tagTxt = 'FIRE!';
+        else if (G.actionMode.type === 'throw') tagTxt = 'THROW HERE';
       }
+      const pillW = Math.max(66, tagTxt.length * 8 + 20);
+      const pillH = 24;
+
+      const unitRects = Array.from(document.querySelectorAll('.platform-token, .hero-badge, .rect-unified'))
+        .filter(el => el !== chosenEl && !el.contains(chosenEl) && !chosenEl.contains(el) && isVisible(el))
+        .map(el => el.getBoundingClientRect());
+      const rectsOverlap = (a, b) => !(a.right < b.left - 2 || a.left > b.right + 2 || a.bottom < b.top - 2 || a.top > b.bottom + 2);
+      const topLimit = Math.max(8, bRect.bottom + 4);
+
+      const makeCand = (dir) => {
+        let csx, csy, cex, cey;
+        if (dir === 'top') {
+          if (r.top < arrowLen + gap + 12) return null;
+          csx = cx; cex = cx; cey = r.top - gap; csy = cey - arrowLen;
+        } else if (dir === 'bottom') {
+          if (bottomLimit - r.bottom < arrowLen + gap + 12) return null;
+          csx = cx; cex = cx; cey = r.bottom + gap; csy = cey + arrowLen;
+        } else if (dir === 'left') {
+          if (r.left < arrowLen + gap + 12) return null;
+          csy = cy; cey = cy; cex = r.left - gap; csx = cex - arrowLen;
+        } else {
+          if (vw - r.right < arrowLen + gap + 12) return null;
+          csy = cy; cey = cy; cex = r.right + gap; csx = cex + arrowLen;
+        }
+        const cpx = Math.max(8, Math.min(vw - pillW - 8, dir === 'right' ? csx + 4 : (dir === 'left' ? csx - pillW - 4 : csx - pillW / 2)));
+        const cpy = Math.max(8, Math.min(vh - pillH - 8, csy < cey ? csy - pillH - 4 : (csy > cey ? csy + 4 : csy - pillH / 2)));
+        const pRect = { left: cpx, top: cpy, right: cpx + pillW, bottom: cpy + pillH };
+        const inBand = pRect.top >= topLimit && pRect.bottom <= bottomLimit - 2;
+        const hitsUnit = unitRects.some(ur => rectsOverlap(pRect, ur));
+        return { sx: csx, sy: csy, ex: cex, ey: cey, px: cpx, py: cpy, clear: inBand && !hitsUnit, inBand };
+      };
+
+      const candList = ['top', 'right', 'left', 'bottom'].map(makeCand).filter(Boolean);
+      const chosenCand = candList.find(c => c.clear) || candList.find(c => c.inBand) || candList[0] || {
+        sx: cx, sy: Math.max(8, r.top - gap - arrowLen), ex: cx, ey: r.top - gap,
+        px: Math.max(8, Math.min(vw - pillW - 8, cx - pillW / 2)),
+        py: Math.max(8, r.top - gap - arrowLen - pillH - 4)
+      };
+      const { sx, sy, ex, ey, px, py } = chosenCand;
 
       const ang = Math.atan2(ey - sy, ex - sx);
       const lx = ex - Math.cos(ang - 0.55) * 15;
@@ -9462,25 +9511,10 @@
           <line x1="${sx}" y1="${sy}" x2="${ex - Math.cos(ang) * 11}" y2="${ey - Math.sin(ang) * 11}" stroke="#facc15" stroke-width="4.5" stroke-linecap="round" />
           <polygon points="${ex},${ey} ${lx},${ly} ${rx},${ry}" fill="#facc15" stroke="#fffbeb" stroke-width="1" />
         </g>
-        ${(() => {
-          let tagTxt = step.tag || 'TAP';
-          if (rmOpen) tagTxt = 'TAP HERE';
-          else if (G && G.actionMode) {
-            if (G.actionMode.type === 'move_hero' || G.actionMode.type === 'move_plat') tagTxt = 'MOVE HERE';
-            else if (G.actionMode.type === 'summon') tagTxt = 'DEPLOY HERE';
-            else if (G.actionMode.type === 'attack' || G.actionMode.type === 'obliteration') tagTxt = 'FIRE!';
-            else if (G.actionMode.type === 'throw') tagTxt = 'THROW HERE';
-          }
-          const pillW = Math.max(66, tagTxt.length * 8 + 20);
-          const pillH = 24;
-          const px = Math.max(8, Math.min(vw - pillW - 8, sx - pillW / 2));
-          const py = Math.max(8, Math.min(vh - pillH - 8, sy < ey ? sy - pillH - 4 : (sy > ey ? sy + 4 : sy - pillH / 2)));
-          return `
-            <g>
-              <rect x="${px}" y="${py}" width="${pillW}" height="${pillH}" rx="12" fill="rgba(2,6,23,0.94)" stroke="#facc15" stroke-width="1.8" />
-              <text x="${px + pillW / 2}" y="${py + 16}" text-anchor="middle" fill="#fef08a" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11" font-weight="900" letter-spacing="0.06em">${tagTxt}</text>
-            </g>`;
-        })()}
+        <g>
+          <rect x="${px}" y="${py}" width="${pillW}" height="${pillH}" rx="12" fill="rgba(2,6,23,0.94)" stroke="#facc15" stroke-width="1.8" />
+          <text x="${px + pillW / 2}" y="${py + 16}" text-anchor="middle" fill="#fef08a" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11" font-weight="900" letter-spacing="0.06em">${tagTxt}</text>
+        </g>
       `;
       document.body.appendChild(svg);
     }
@@ -11185,7 +11219,7 @@
                 <span id="optNowPlaying" class="text-cyan-300 font-bold truncate">${BGM.getCurrentTrack().roman}. ${BGM.getCurrentTrack().title} &bull; ${BGM.getCurrentTrack().modeName}</span>
               </div>
               <select id="optTrackSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-200 font-semibold focus:border-cyan-400 outline-none">
-                <option value="" ${!BGM.manualTrackId ? 'selected' : ''}>Auto — Screen-Matched Hubs + Adaptive Battle Score</option>
+                <option value="" ${!BGM.manualTrackId ? 'selected' : ''}>Auto (Adaptive)</option>
                 ${BGM.TRACKS.map((t, i) => `<option value="${t.id}" ${BGM.manualTrackId === t.id ? 'selected' : ''}>${i + 1}. ${t.title} — ${t.modeName} (${t.bpm} BPM • ${t.contextLabel})</option>`).join('')}
               </select>
             </div>
@@ -16938,7 +16972,7 @@
         if (!blocks.some(b => b.id === ui.blockId && (ui.sandboxAll || unlockedBlocks.has(b.id)))) ui.blockId = firstOpenBlk.id;
         document.getElementById('tdLabSlotBlock').innerHTML = blocks.map(b => {
           const locked = !ui.sandboxAll && !unlockedBlocks.has(b.id);
-          return `<button type="button" class="td-blk-opt" data-v="${b.id}" ${locked ? 'disabled' : ''} style="${btnStyle(ui.blockId === b.id, locked)}"><div style="display:flex;justify-content:space-between;font-weight:800;color:#fff;"><span>${b.name}${locked ? ' 🔒' : ''}</span><span style="color:#fcd34d;">+${b.val}★</span></div><div style="font-size:10px;color:#94a3b8;margin-top:2px;">HP:${b.hp} MV:${b.move} RNG:${b.range} ATK:${b.atk}+${b.atkBonus ?? 0} DEF:${b.def}</div></button>`;
+          return `<button type="button" class="td-blk-opt" data-v="${b.id}" ${locked ? 'disabled' : ''} style="${btnStyle(ui.blockId === b.id, locked)}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-weight:800;color:#fff;"><span style="min-width:0;line-height:1.2;">${b.name}${locked ? ' 🔒' : ''}</span><span style="color:#fcd34d;flex-shrink:0;white-space:nowrap;">+${b.val}★</span></div><div style="font-size:10px;color:#94a3b8;margin-top:3px;">HP:${b.hp} MV:${b.move} RNG:${b.range} ATK:${b.atk}+${b.atkBonus ?? 0} DEF:${b.def}</div></button>`;
         }).join('');
 
         const isApex = ui.cardType === 'apex';
@@ -16954,7 +16988,7 @@
           const progLock = !ui.sandboxAll && a.id !== 'none' && a.id !== 'static_discharge' && !unlockedAbils.has(a.name.toLowerCase()) && !unlockedByBp;
           const locked = apexLock || shapeLock || progLock;
           const sub = apexLock ? 'APEX CARD ONLY' : (shapeLock ? 'RECTANGLE ONLY' : (progLock ? `🔒 ${a.req || 'Progression Unlock'}` : a.cat.toUpperCase()));
-          return `<button type="button" class="td-abil-opt" data-v="${a.id}" ${locked ? 'disabled' : ''} style="${btnStyle(ui.abilId === a.id, locked)}"><div style="display:flex;justify-content:space-between;font-weight:700;color:#fff;"><span>${a.name}</span><span style="color:${a.apex ? '#f0abfc' : '#fcd34d'};">+${a.mod}★</span></div><div style="font-size:9px;color:#94a3b8;">${sub}</div></button>`;
+          return `<button type="button" class="td-abil-opt" data-v="${a.id}" ${locked ? 'disabled' : ''} style="${btnStyle(ui.abilId === a.id, locked)}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-weight:700;color:#fff;"><span style="min-width:0;line-height:1.2;">${a.name}</span><span style="color:${a.apex ? '#f0abfc' : '#fcd34d'};flex-shrink:0;white-space:nowrap;">+${a.mod}★</span></div><div style="font-size:9px;color:#94a3b8;margin-top:2px;">${sub}</div></button>`;
         }).join('');
 
         const sh = SHAPES[ui.shape];
@@ -19358,9 +19392,10 @@
     }
 
     if (typeof SFX !== 'undefined' && SFX.play) SFX.play('match_intro');
+    const isMobHint = document.body.classList.contains('mobile-mode') || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     const hintText = G.aiVsAI
-      ? 'Broadcast starting shortly &bull; Click or press Space to skip'
-      : 'Click anywhere or press Space / Enter / Esc to begin';
+      ? (isMobHint ? 'Broadcast starting shortly &bull; Tap to skip' : 'Broadcast starting shortly &bull; Click or press Space to skip')
+      : (isMobHint ? 'Tap anywhere to begin' : 'Click anywhere or press Space / Enter / Esc to begin');
     ov.innerHTML = `
       <div class="aaa-cine-vs">
         <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(148,163,184,0.2);padding-bottom:7px;">
@@ -19382,7 +19417,7 @@
         </div>
         <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:14px;">
           <button type="button" class="aaa-duel-cta" style="max-width:240px;min-height:38px;padding:8px 18px;font-size:12px;">${G.aiVsAI ? 'Watch Broadcast &rsaquo;' : 'Enter Arena &rsaquo;'}</button>
-          <span style="font-family:ui-monospace,monospace;font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#64748b;">${hintText}</span>
+          <span style="font-family:ui-monospace,monospace;font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#64748b;text-align:center;">${hintText}</span>
         </div>
       </div>
     `;
@@ -19923,7 +19958,7 @@
         if (!sel.dataset.tdPopulated) {
           sel.dataset.tdPopulated = '1';
           const escOpt = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-          sel.innerHTML = `<option value="">Auto — Screen-Matched Hubs + Adaptive Battle Score</option>` +
+          sel.innerHTML = `<option value="">Auto (Adaptive)</option>` +
             BGM.TRACKS.map((t, i) => `<option value="${escOpt(t.id)}">${i + 1}. ${escOpt(t.title)} — ${escOpt(t.modeName)} (${t.bpm} BPM • ${escOpt(t.contextLabel)})</option>`).join('');
           sel.addEventListener('change', () => {
             if (typeof BGM.setManualTrack === 'function') BGM.setManualTrack(sel.value || null);
