@@ -436,10 +436,18 @@
         let bonus = 0;
 
         if (archId === 'ace_pilot') {
-          const mounted = myPlats.find(pl => p.hero && p.hero.row >= pl.row && p.hero.row <= pl.row + (pl.shape === 'rect' || pl.shape === 'square' ? 1 : 0) && p.hero.col >= pl.col && p.hero.col <= pl.col + ((pl.shape === 'rect' || pl.shape === 'square') ? 1 : 0));
+          const mounted = p.hero
+            ? myPlats.find(pl =>
+                (p.hero.row === pl.row && p.hero.col === pl.col) ||
+                (pl.shape === 'rect' && pl.backRow !== undefined && pl.backCol !== undefined && p.hero.row === pl.backRow && p.hero.col === pl.backCol)
+              )
+            : null;
           if (mounted) {
-            const hpSafety = mounted.hp <= 1 ? -6 : (mounted.hp === 2 ? 0.5 : 1.0);
-            bonus += (mounted.hp <= 1 ? 4 : 24) + mounted.hp * 1.8 * hpSafety + (mounted.shape === 'rect' ? 14 : (mounted.shape === 'square' ? 8 : 0));
+            const shapeBonus = mounted.shape === 'rect' ? 18 : (mounted.shape === 'square' ? 11 : 4);
+            // Moby Dick commitment: stay mounted down to 1 HP to milk unlimited piloted actions until hull blows
+            bonus += 28 + Math.max(1, mounted.hp || 1) * 1.8 + shapeBonus;
+          } else if (myPlats.length > 0) {
+            bonus -= 10;
           }
           if (myPlats.length === 1 || myPlats.length === 2) bonus += 8;
         } else if (archId === 'shield_wall') {
@@ -610,6 +618,22 @@
             if (act.type === 'overcharge_dash' || act.type === 'tractor_surge' || act.type === 'event_horizon') return 24;
             if ((act.type === 'move_plat' || act.type === 'move_hero' || act.type === 'blitz') && (act.c === 0 || act.c === 3)) return 26;
             return 0;
+          case 'ace_pilot': {
+            if (act.type === 'move_hero' && p.hero) {
+              const myPlats = (st.platforms || []).filter(pl => pl.owner === pid);
+              const cellMatch = (pl, r, c) =>
+                (pl.row === r && pl.col === c) ||
+                (pl.shape === 'rect' && pl.backRow !== undefined && pl.backCol !== undefined && pl.backRow === r && pl.backCol === c);
+              const curMount = myPlats.find(pl => cellMatch(pl, p.hero.row, p.hero.col));
+              const dstMount = myPlats.find(pl => cellMatch(pl, act.r, act.c));
+              if (curMount) {
+                if (!dstMount) return -80;
+                return dstMount.id === curMount.id ? -35 : ((dstMount.stars || 1) > (curMount.stars || 1) ? 24 : -20);
+              }
+              if (dstMount) return 48 + (dstMount.shape === 'rect' ? 16 : (dstMount.shape === 'square' ? 10 : 0));
+            }
+            return 0;
+          }
           default:
             return 0;
         }
@@ -4147,6 +4171,8 @@ if (chosen.type === 'atk_plat') {
           getPilotLevel.toString(),
           getHandCap.toString(),
           countOrbit.toString(),
+          `const MAX_RED_STONES_IN_PLAY = ${MAX_RED_STONES_IN_PLAY};`,
+          countRedStonesInPlay.toString(),
           `const cloneSim = ${cloneSim.toString()};`,
           `const simPlatCells = ${simPlatCells.toString()};`,
           `const simPlatAt = ${simPlatAt.toString()};`,
@@ -4399,6 +4425,40 @@ if (chosen.type === 'atk_plat') {
         let myStones = 0;
         for (const v of Object.values(st.nodes)) if (v.type === 'grey' && v.owner === pid) myStones++;
         sc += myStones * w.stoneCluster;
+        const hasRectBoard = st.platforms.some(x => x.owner === pid && x.shape === 'rect');
+        const lsInDock = p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.id === 'longshot');
+        const lsOnBoard = st.platforms.find(x => x.owner === pid && (x.bpId === 'longshot' || x.id === 'longshot'));
+        if (st.round <= 5 && !hasRectBoard) {
+          if (lsInDock) sc += 14;
+          if (lsOnBoard) {
+            sc += 24;
+            if (simRiding(p, lsOnBoard)) sc += 18;
+          }
+        }
+        if (st.round <= 11 && lsOnBoard && simRiding(p, lsOnBoard)) {
+          const meleeEnemies = st.platforms.filter(en => en.owner !== pid && getEffectiveRange(en, st) === 1);
+          const minMeleeDist = meleeEnemies.length > 0
+            ? Math.min(...meleeEnemies.flatMap(en => simPlatCells(en).map(([er, ec]) => boardDist(lsOnBoard.row, lsOnBoard.col, er, ec))))
+            : 99;
+          const opMounted = st.platforms.some(en => en.owner !== pid && simRiding(op, en));
+          const opHeroDist = boardDist(lsOnBoard.row, lsOnBoard.col, op.hero.row, op.hero.col);
+          if (minMeleeDist === 1) {
+            sc -= 14;
+          } else if (minMeleeDist === 2 || (!opMounted && opHeroDist === 2)) {
+            sc += 16;
+          } else if (meleeEnemies.length === 0 && !opMounted && opHeroDist === 1 && op.hp > 2) {
+            sc -= 9;
+          }
+        }
+        const homeRow = pid === 1 ? 5 : 0;
+        if (p.hero.row !== homeRow) {
+          const homeCheapAnchors = st.platforms.filter(pl => pl.owner === pid && pl.shape === 'circle' && (pl.stars || 1) <= 2 && pl.row === homeRow);
+          if (homeCheapAnchors.length > 0) {
+            const otherHomeUnit = st.platforms.some(pl => pl.owner === pid && !homeCheapAnchors.includes(pl) && simPlatCells(pl).some(([pr]) => pr === homeRow));
+            if (!otherHomeUnit) sc += 14;
+            else if (st.round <= 12) sc += 10;
+          }
+        }
         if (st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype) {
           sc += simEvalBatchAuras(st, pid);
           sc += ArchetypeAI.scoreStateBonus(st, pid, st.aiPersonalities[pid].archetype);
@@ -4423,11 +4483,20 @@ if (chosen.type === 'atk_plat') {
           }
         }
         if (p.energyPool >= 1) {
+          const curMount = st.platforms.find(x => x.owner === pid && simRiding(p, x));
+          const isAcePilot = !!(st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype === 'ace_pilot');
+          const keepMount = curMount && (
+            (isAcePilot && curMount.hp >= 1) ||
+            ((curMount.shape === 'rect' || curMount.shape === 'square') && curMount.hp >= 2)
+          );
           for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
             const nr = p.hero.row + dr, nc = p.hero.col + dc;
             if (nr >= 0 && nr < 6 && nc >= 0 && nc < 4) {
               const occ = simPlatAt(st, nr, nc), eh = simHeroAt(st, nr, nc);
-              if ((!occ || occ.owner === pid) && (!eh || eh.id === pid)) acts.push({ type: 'move_hero', r: nr, c: nc });
+              if ((!occ || occ.owner === pid) && (!eh || eh.id === pid)) {
+                if (keepMount && (!occ || occ.id !== curMount.id) && (isAcePilot ? (!occ || (occ.stars || 1) <= (curMount.stars || 1)) : op.hp > 4)) continue;
+                acts.push({ type: 'move_hero', r: nr, c: nc });
+              }
             }
           }
         }
@@ -4489,6 +4558,10 @@ if (chosen.type === 'atk_plat') {
           const dist = boardDist(p.hero.row, p.hero.col, op.hero.row, op.hero.col);
           if (forceEP * 2.5 - dist >= 2) acts.push({ type: 'throw', forceEP, dist });
         }
+        const homeRowAct = pid === 1 ? 5 : 0;
+        const hasRectBoardAct = st.platforms.some(x => x.owner === pid && x.shape === 'rect');
+        const longshotRushWindow = st.round <= 5 && !hasRectBoardAct;
+        const hasHomePlat = st.platforms.some(x => x.owner === pid && simPlatCells(x).some(([pr]) => pr === homeRowAct));
         p.hand.forEach((bp, idx) => {
           if (p.energyPool >= bp.stars && p.dock.some(b => b.shape === bp.shape && b.status === 'empty')) {
             acts.push({ type: 'research', idx, cost: bp.stars });
@@ -4497,13 +4570,16 @@ if (chosen.type === 'atk_plat') {
         p.dock.forEach((bay) => {
           if (bay.status !== 'equipped' || !bay.blueprint) return;
           const bp = bay.blueprint;
+          const isLongshotRushBp = longshotRushWindow && bp.id === 'longshot';
           let best = null;
           for (let r = 0; r < 6; r++) {
             for (let c = 0; c < 4; c++) {
               const cost = getSummonCost(p, bp, r, c, st);
               const bc = simCanSummon(st, p, bp, r, c);
               if (p.energyPool >= cost && bc) {
-                const sc = (r === p.hero.row && c === p.hero.col ? -10 : 0) + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
+                const heroTileBonus = (r === p.hero.row && c === p.hero.col) ? (isLongshotRushBp ? -18 : -10) : 0;
+                const homeAnchorSpotBonus = (bp.shape === 'circle' && (bp.stars || 1) <= 2 && r === homeRowAct && !hasHomePlat) ? -3.5 : 0;
+                const sc = heroTileBonus + homeAnchorSpotBonus + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
                 if (!best || sc < best.sc) best = { r, c, cost, bc, sc };
               }
             }
@@ -4532,14 +4608,42 @@ if (chosen.type === 'atk_plat') {
         for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
           const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
           if (p.energyPool < cost) continue;
+          const homeRow = pid === 1 ? 5 : 0;
+          const isSoleHomeAnchor = pl.shape === 'circle' && (pl.stars || 1) <= 2 && pl.row === homeRow && p.hero.row !== homeRow
+            && !st.platforms.some(x => x.owner === pid && x.id !== pl.id && simPlatCells(x).some(([pr]) => pr === homeRow));
+          const anchorInKillRange = isSoleHomeAnchor && st.platforms.some(en =>
+            en.owner !== pid && !en.disabledThisRound &&
+            Math.min(...simPlatCells(en).map(([er, ec]) => boardDist(er, ec, pl.row, pl.col))) <= Math.max(1, getEffectiveRange(en, st)) &&
+            (en.atk || 1) >= pl.hp
+          );
+          const protectHomeAnchor = isSoleHomeAnchor && !anchorInKillRange;
+          const isMountedLongshot = st.round <= 11 && (pl.bpId === 'longshot' || pl.id === 'longshot') && simRiding(p, pl);
+          const hasLegalRange2Shot = isMountedLongshot && (
+            st.platforms.some(en => en.owner !== pid && simPlatCells(en).some(([er, ec]) => boardDist(pl.row, pl.col, er, ec) === 2)) ||
+            boardDist(pl.row, pl.col, op.hero.row, op.hero.col) === 2
+          );
+          const meleeEnemies = isMountedLongshot ? st.platforms.filter(en => en.owner !== pid && getEffectiveRange(en, st) === 1) : [];
+          const opMountedNow = isMountedLongshot && st.platforms.some(en => en.owner !== pid && simRiding(op, en));
+          const minMeleeAt = (tr, tc) => {
+            if (meleeEnemies.length > 0) {
+              return Math.min(...meleeEnemies.flatMap(en => simPlatCells(en).map(([er, ec]) => boardDist(tr, tc, er, ec))));
+            }
+            return !opMountedNow ? boardDist(tr, tc, op.hero.row, op.hero.col) : 99;
+          };
+          const curMinMeleeD = isMountedLongshot ? minMeleeAt(pl.row, pl.col) : 99;
           const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
-          let best = null, bestD = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col)));
+          const curD = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col)));
+          let best = null, bestD = isMountedLongshot ? (Math.abs(curD - 2) + (curMinMeleeD <= 1 ? 5 : 0)) : curD;
           for (let r = 0; r < 6; r++) {
             for (let c = 0; c < 4; c++) {
+              if (protectHomeAnchor && r !== homeRow) continue;
               const md = boardDist(pl.row, pl.col, r, c);
               if (md > 0 && md <= pl.move && simCanMovePlat(st, p, r, c, pl)) {
+                const mvMinMelee = isMountedLongshot ? minMeleeAt(r, c) : 99;
+                if (isMountedLongshot && hasLegalRange2Shot && mvMinMelee <= 1) continue;
                 const dt = boardDist(r, c, tgt.row, tgt.col);
-                if (dt < bestD) { bestD = dt; best = [r, c]; }
+                const mvSc = isMountedLongshot ? (Math.abs(dt - 2) + (mvMinMelee <= 1 ? 5 : 0)) : dt;
+                if (mvSc < bestD) { bestD = mvSc; best = [r, c]; }
               }
             }
           }
@@ -4716,7 +4820,7 @@ if (chosen.type === 'atk_plat') {
           if (ai._prevHeroPos && ai._prevHeroPos.round === G.round && act.r === ai._prevHeroPos.row && act.c === ai._prevHeroPos.col) {
             v1 -= 15;
           }
-          const mountsPlat = rootSim.platforms.some(x => x.owner === aiId && x.row === act.r && x.col === act.c);
+          const mountsPlat = rootSim.platforms.some(x => x.owner === aiId && simPlatCells(x).some(([pr, pc]) => pr === act.r && pc === act.c));
           const wasInDanger = rootSim.platforms.some(x => x.owner !== aiId && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, ai.hero.row, ai.hero.col))) <= x.range);
           if (!mountsPlat && !wasInDanger) v1 -= 2.0;
         }
@@ -5238,7 +5342,8 @@ if (chosen.type === 'atk_plat') {
             sc += Math.min(10, p.energyPool) * 2.5;
             sc += p.dock.filter(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'rect').length * 28;
             // Avoid wasting EP on extra Circles while preparing a Rectangle
-            const extraCircles = st.platforms.filter(x => x.owner === pid && x.shape === 'circle').length + p.dock.filter(b => b.shape === 'circle' && b.status === 'equipped').length;
+            const extraCircles = st.platforms.filter(x => x.owner === pid && x.shape === 'circle' && !(st.round <= 5 && (x.bpId === 'longshot' || x.id === 'longshot'))).length
+              + p.dock.filter(b => b.shape === 'circle' && b.status === 'equipped' && !(st.round <= 5 && b.blueprint && b.blueprint.id === 'longshot')).length;
             if (extraCircles > 1) sc -= (extraCircles - 1) * 14;
           }
           if (hasRectBoard) {
@@ -5264,6 +5369,39 @@ if (chosen.type === 'atk_plat') {
           let myStones = 0;
           for (const v of Object.values(st.nodes)) if (v.type === 'grey' && v.owner === pid) myStones++;
           sc += myStones * w.stoneCluster;
+          const lsInDock = p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.id === 'longshot');
+          const lsOnBoard = st.platforms.find(x => x.owner === pid && (x.bpId === 'longshot' || x.id === 'longshot'));
+          if (st.round <= 5 && !hasRectBoard) {
+            if (lsInDock) sc += 14;
+            if (lsOnBoard) {
+              sc += 24;
+              if (simRiding(p, lsOnBoard)) sc += 18;
+            }
+          }
+          if (st.round <= 11 && lsOnBoard && simRiding(p, lsOnBoard)) {
+            const meleeEnemies = st.platforms.filter(en => en.owner !== pid && getEffectiveRange(en, st) === 1);
+            const minMeleeDist = meleeEnemies.length > 0
+              ? Math.min(...meleeEnemies.flatMap(en => simPlatCells(en).map(([er, ec]) => boardDist(lsOnBoard.row, lsOnBoard.col, er, ec))))
+              : 99;
+            const opMounted = st.platforms.some(en => en.owner !== pid && simRiding(op, en));
+            const opHeroDist = boardDist(lsOnBoard.row, lsOnBoard.col, op.hero.row, op.hero.col);
+            if (minMeleeDist === 1) {
+              sc -= 14;
+            } else if (minMeleeDist === 2 || (!opMounted && opHeroDist === 2)) {
+              sc += 16;
+            } else if (meleeEnemies.length === 0 && !opMounted && opHeroDist === 1 && op.hp > 2) {
+              sc -= 9;
+            }
+          }
+          const homeRow = pid === 1 ? 5 : 0;
+          if (p.hero.row !== homeRow) {
+            const homeCheapAnchors = st.platforms.filter(pl => pl.owner === pid && pl.shape === 'circle' && (pl.stars || 1) <= 2 && pl.row === homeRow);
+            if (homeCheapAnchors.length > 0) {
+              const otherHomeUnit = st.platforms.some(pl => pl.owner === pid && !homeCheapAnchors.includes(pl) && simPlatCells(pl).some(([pr]) => pr === homeRow));
+              if (!otherHomeUnit) sc += 14;
+              else if (st.round <= 12) sc += 10;
+            }
+          }
           if (st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype) {
             sc += simEvalBatchAuras(st, pid);
           sc += ArchetypeAI.scoreStateBonus(st, pid, st.aiPersonalities[pid].archetype);
@@ -5289,13 +5427,17 @@ if (chosen.type === 'atk_plat') {
           }
           if (p.energyPool >= 1) {
             const curMount = st.platforms.find(x => x.owner === pid && simRiding(p, x));
-            const keepMount = curMount && (curMount.shape === 'rect' || curMount.shape === 'square') && curMount.hp >= 2;
+            const isAcePilot = !!(st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype === 'ace_pilot');
+            const keepMount = curMount && (
+              (isAcePilot && curMount.hp >= 1) ||
+              ((curMount.shape === 'rect' || curMount.shape === 'square') && curMount.hp >= 2)
+            );
             for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
               const nr = p.hero.row + dr, nc = p.hero.col + dc;
               if (nr >= 0 && nr < 6 && nc >= 0 && nc < 4) {
                 const occ = simPlatAt(st, nr, nc), eh = simHeroAt(st, nr, nc);
                 if ((!occ || occ.owner === pid) && (!eh || eh.id === pid)) {
-                  if (keepMount && (!occ || occ.id !== curMount.id) && op.hp > 4) continue;
+                  if (keepMount && (!occ || occ.id !== curMount.id) && (isAcePilot ? (!occ || (occ.stars || 1) <= (curMount.stars || 1)) : op.hp > 4)) continue;
                   acts.push({ type: 'move_hero', r: nr, c: nc });
                 }
               }
@@ -5365,6 +5507,10 @@ if (chosen.type === 'atk_plat') {
               acts.push({ type: 'throw', forceEP, dist });
             }
           }
+          const homeRowAct = pid === 1 ? 5 : 0;
+          const hasRectBoardAct = st.platforms.some(x => x.owner === pid && x.shape === 'rect');
+          const longshotRushWindow = st.round <= 5 && !hasRectBoardAct;
+          const hasHomePlat = st.platforms.some(x => x.owner === pid && simPlatCells(x).some(([pr]) => pr === homeRowAct));
           p.hand.forEach((bp, idx) => {
             if (p.energyPool >= bp.stars && p.dock.some(b => b.shape === bp.shape && b.status === 'empty')) {
               acts.push({ type: 'research', idx, cost: bp.stars });
@@ -5373,13 +5519,16 @@ if (chosen.type === 'atk_plat') {
           p.dock.forEach((bay) => {
             if (bay.status !== 'equipped' || !bay.blueprint) return;
             const bp = bay.blueprint;
+            const isLongshotRushBp = longshotRushWindow && bp.id === 'longshot';
             const spots = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
                 const cost = getSummonCost(p, bp, r, c, st);
                 const bc = simCanSummon(st, p, bp, r, c);
                 if (p.energyPool >= cost && bc) {
-                  const sc = (r === p.hero.row && c === p.hero.col ? -10 : 0) + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
+                  const heroTileBonus = (r === p.hero.row && c === p.hero.col) ? (isLongshotRushBp ? -18 : -10) : 0;
+                  const homeAnchorSpotBonus = (bp.shape === 'circle' && (bp.stars || 1) <= 2 && r === homeRowAct && !hasHomePlat) ? -3.5 : 0;
+                  const sc = heroTileBonus + homeAnchorSpotBonus + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
                   spots.push({ r, c, cost, bc, sc });
                 }
               }
@@ -5413,18 +5562,51 @@ if (chosen.type === 'atk_plat') {
           for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
             const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
+            const homeRow = pid === 1 ? 5 : 0;
+            const isSoleHomeAnchor = pl.shape === 'circle' && (pl.stars || 1) <= 2 && pl.row === homeRow && p.hero.row !== homeRow
+              && !st.platforms.some(x => x.owner === pid && x.id !== pl.id && simPlatCells(x).some(([pr]) => pr === homeRow));
+            const anchorInKillRange = isSoleHomeAnchor && st.platforms.some(en =>
+              en.owner !== pid && !en.disabledThisRound &&
+              Math.min(...simPlatCells(en).map(([er, ec]) => boardDist(er, ec, pl.row, pl.col))) <= Math.max(1, getEffectiveRange(en, st)) &&
+              (en.atk || 1) >= pl.hp
+            );
+            const protectHomeAnchor = isSoleHomeAnchor && !anchorInKillRange;
+            const isMountedLongshot = st.round <= 11 && (pl.bpId === 'longshot' || pl.id === 'longshot') && simRiding(p, pl);
+            const hasLegalRange2Shot = isMountedLongshot && (
+              st.platforms.some(en => en.owner !== pid && simPlatCells(en).some(([er, ec]) => boardDist(pl.row, pl.col, er, ec) === 2)) ||
+              boardDist(pl.row, pl.col, op.hero.row, op.hero.col) === 2
+            );
+            const meleeEnemies = isMountedLongshot ? st.platforms.filter(en => en.owner !== pid && getEffectiveRange(en, st) === 1) : [];
+            const opMountedNow = isMountedLongshot && st.platforms.some(en => en.owner !== pid && simRiding(op, en));
+            const minMeleeAt = (tr, tc) => {
+              if (meleeEnemies.length > 0) {
+                return Math.min(...meleeEnemies.flatMap(en => simPlatCells(en).map(([er, ec]) => boardDist(tr, tc, er, ec))));
+              }
+              return !opMountedNow ? boardDist(tr, tc, op.hero.row, op.hero.col) : 99;
+            };
             const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
             const moves = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
                 const md = boardDist(pl.row, pl.col, r, c);
                 if (md > 0 && md <= pl.move && simCanMovePlat(st, p, r, c, pl)) {
-                  moves.push({ r, c, dt: boardDist(r, c, tgt.row, tgt.col) });
+                  const mvMinMelee = isMountedLongshot ? minMeleeAt(r, c) : 99;
+                  if (isMountedLongshot && hasLegalRange2Shot && mvMinMelee <= 1) continue;
+                  moves.push({ r, c, dt: boardDist(r, c, tgt.row, tgt.col), mvMinMelee });
                 }
               }
             }
-            moves.sort((a, b) => a.dt - b.dt);
-            for (const mv of moves.slice(0, multiBranch ? 2 : 1)) acts.push({ type: 'move_plat', platId: pl.id, r: mv.r, c: mv.c, cost });
+            if (isMountedLongshot) {
+              moves.sort((a, b) => (Math.abs(a.dt - 2) + (a.mvMinMelee <= 1 ? 5 : 0)) - (Math.abs(b.dt - 2) + (b.mvMinMelee <= 1 ? 5 : 0)));
+            } else if (protectHomeAnchor) {
+              moves.sort((a, b) => (a.dt + (a.r !== homeRow ? 10 : 0)) - (b.dt + (b.r !== homeRow ? 10 : 0)));
+            } else {
+              moves.sort((a, b) => a.dt - b.dt);
+            }
+            for (const mv of moves.slice(0, multiBranch ? 2 : 1)) {
+              if (protectHomeAnchor && mv.r !== homeRow && !multiBranch) continue;
+              acts.push({ type: 'move_plat', platId: pl.id, r: mv.r, c: mv.c, cost, ...(protectHomeAnchor && mv.r !== homeRow ? { pri: 12 } : {}) });
+            }
           }
           simGenBatchAbilities(st, pid, acts, multiBranch);
           if ((p.hand.length + (p.virtualDraws || 0)) < getHandCap(p) && p.energyPool >= 1 && (p.deckCount - (p.virtualDraws || 0)) > 0) acts.push({ type: 'draw' });
@@ -5979,6 +6161,39 @@ if (chosen.type === 'atk_plat') {
           sc += p.dock.filter(b => b.status === 'equipped').length * w.research;
           sc += (p.hand.length + (p.virtualDraws || 0)) * w.handCard;
           if ((p.hand.length + (p.virtualDraws || 0)) < 3) sc -= (3 - (p.hand.length + (p.virtualDraws || 0))) * 3.0;
+          const lsInDock = p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.id === 'longshot');
+          const lsOnBoard = st.platforms.find(x => x.owner === pid && (x.bpId === 'longshot' || x.id === 'longshot'));
+          if (st.round <= 5 && !hasRectBoard) {
+            if (lsInDock) sc += 14;
+            if (lsOnBoard) {
+              sc += 24;
+              if (simRiding(p, lsOnBoard)) sc += 18;
+            }
+          }
+          if (st.round <= 11 && lsOnBoard && simRiding(p, lsOnBoard)) {
+            const meleeEnemies = st.platforms.filter(en => en.owner !== pid && getEffectiveRange(en, st) === 1);
+            const minMeleeDist = meleeEnemies.length > 0
+              ? Math.min(...meleeEnemies.flatMap(en => simPlatCells(en).map(([er, ec]) => boardDist(lsOnBoard.row, lsOnBoard.col, er, ec))))
+              : 99;
+            const opMounted = st.platforms.some(en => en.owner !== pid && simRiding(op, en));
+            const opHeroDist = boardDist(lsOnBoard.row, lsOnBoard.col, op.hero.row, op.hero.col);
+            if (minMeleeDist === 1) {
+              sc -= 14;
+            } else if (minMeleeDist === 2 || (!opMounted && opHeroDist === 2)) {
+              sc += 16;
+            } else if (meleeEnemies.length === 0 && !opMounted && opHeroDist === 1 && op.hp > 2) {
+              sc -= 9;
+            }
+          }
+          const homeRow = pid === 1 ? 5 : 0;
+          if (p.hero.row !== homeRow) {
+            const homeCheapAnchors = st.platforms.filter(pl => pl.owner === pid && pl.shape === 'circle' && (pl.stars || 1) <= 2 && pl.row === homeRow);
+            if (homeCheapAnchors.length > 0) {
+              const otherHomeUnit = st.platforms.some(pl => pl.owner === pid && !homeCheapAnchors.includes(pl) && simPlatCells(pl).some(([pr]) => pr === homeRow));
+              if (!otherHomeUnit) sc += 14;
+              else if (st.round <= 12) sc += 10;
+            }
+          }
           if (st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype && typeof ArchetypeAI !== 'undefined') {
             sc += simEvalBatchAuras(st, pid);
           sc += ArchetypeAI.scoreStateBonus(st, pid, st.aiPersonalities[pid].archetype);
@@ -6009,28 +6224,41 @@ if (chosen.type === 'atk_plat') {
               acts.push({ type: 'atk_hero', platId: pl.id, cost, pri: isLethal ? 200 : ((opMounted ? 95 : 120 + pl.atk * 3) + (op.passed ? 22 : 0)) });
             }
           }
+          const homeRowAct = pid === 1 ? 5 : 0;
+          const hasRectBoardAct = st.platforms.some(x => x.owner === pid && x.shape === 'rect');
+          const longshotRushWindow = st.round <= 5 && !hasRectBoardAct;
+          const hasLsEquippedOrBoard = st.platforms.some(x => x.owner === pid && (x.bpId === 'longshot' || x.id === 'longshot'))
+            || p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.id === 'longshot');
+          const hasHomePlat = st.platforms.some(x => x.owner === pid && simPlatCells(x).some(([pr]) => pr === homeRowAct));
           p.dock.forEach((bay) => {
             if (bay.status !== 'equipped' || !bay.blueprint) return;
             const bp = bay.blueprint;
+            const isLongshotRushBp = longshotRushWindow && bp.id === 'longshot';
             const spots = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
                 const cost = getSummonCost(p, bp, r, c, st);
                 const bc = simCanSummon(st, p, bp, r, c);
                 if (p.energyPool >= cost && bc) {
-                  const sc = (r === p.hero.row && c === p.hero.col ? -10 : 0) + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
+                  const heroTileBonus = (r === p.hero.row && c === p.hero.col) ? (isLongshotRushBp ? -18 : -10) : 0;
+                  const homeAnchorSpotBonus = (bp.shape === 'circle' && (bp.stars || 1) <= 2 && r === homeRowAct && !hasHomePlat) ? -3.5 : 0;
+                  const sc = heroTileBonus + homeAnchorSpotBonus + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
                   spots.push({ r, c, cost, bc, sc });
                 }
               }
             }
             spots.sort((a, b) => a.sc - b.sc);
-            for (const sp of spots.slice(0, isRoot ? 3 : 1)) acts.push({ type: 'summon', bayId: bay.id, ...sp, pri: 105 + bp.stars * 7 + (sp.r === p.hero.row && sp.c === p.hero.col ? 20 : 0) });
+            for (const sp of spots.slice(0, isRoot ? 3 : 1)) {
+              const lsSummonBoost = isLongshotRushBp ? (22 + (sp.r === p.hero.row && sp.c === p.hero.col ? 18 : 0)) : 0;
+              acts.push({ type: 'summon', bayId: bay.id, ...sp, pri: 105 + bp.stars * 7 + (sp.r === p.hero.row && sp.c === p.hero.col ? 20 : 0) + lsSummonBoost });
+            }
           });
           const opPlats = st.platforms.filter(x => x.owner !== pid).length;
           const myPlats = st.platforms.filter(x => x.owner === pid).length;
           p.hand.forEach((bp, idx) => {
             if (p.energyPool >= bp.stars && p.dock.some(b => b.shape === bp.shape && b.status === 'empty')) {
-              acts.push({ type: 'research', idx, cost: bp.stars, pri: 92 + bp.stars * 6 });
+              const lsResBoost = (longshotRushWindow && bp.id === 'longshot' && !hasLsEquippedOrBoard) ? 24 : 0;
+              acts.push({ type: 'research', idx, cost: bp.stars, pri: 92 + bp.stars * 6 + lsResBoost });
             }
           });
           if (p.orbit.length < 8 && p.energyPool >= 2) {
@@ -6087,29 +6315,74 @@ if (chosen.type === 'atk_plat') {
           for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
             const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
+            const homeRow = pid === 1 ? 5 : 0;
+            const isSoleHomeAnchor = pl.shape === 'circle' && (pl.stars || 1) <= 2 && pl.row === homeRow && p.hero.row !== homeRow
+              && !st.platforms.some(x => x.owner === pid && x.id !== pl.id && simPlatCells(x).some(([pr]) => pr === homeRow));
+            const anchorInKillRange = isSoleHomeAnchor && st.platforms.some(en =>
+              en.owner !== pid && !en.disabledThisRound &&
+              Math.min(...simPlatCells(en).map(([er, ec]) => boardDist(er, ec, pl.row, pl.col))) <= Math.max(1, getEffectiveRange(en, st)) &&
+              (en.atk || 1) >= pl.hp
+            );
+            const protectHomeAnchor = isSoleHomeAnchor && !anchorInKillRange;
+            const isMountedLongshot = st.round <= 11 && (pl.bpId === 'longshot' || pl.id === 'longshot') && simRiding(p, pl);
+            const hasLegalRange2Shot = isMountedLongshot && (
+              st.platforms.some(en => en.owner !== pid && simPlatCells(en).some(([er, ec]) => boardDist(pl.row, pl.col, er, ec) === 2)) ||
+              boardDist(pl.row, pl.col, op.hero.row, op.hero.col) === 2
+            );
+            const meleeEnemies = isMountedLongshot ? st.platforms.filter(en => en.owner !== pid && getEffectiveRange(en, st) === 1) : [];
+            const opMountedNow = isMountedLongshot && st.platforms.some(en => en.owner !== pid && simRiding(op, en));
+            const minMeleeAt = (tr, tc) => {
+              if (meleeEnemies.length > 0) {
+                return Math.min(...meleeEnemies.flatMap(en => simPlatCells(en).map(([er, ec]) => boardDist(tr, tc, er, ec))));
+              }
+              return !opMountedNow ? boardDist(tr, tc, op.hero.row, op.hero.col) : 99;
+            };
+            const curMinMeleeD = isMountedLongshot ? minMeleeAt(pl.row, pl.col) : 99;
             const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
             const moves = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
                 const md = boardDist(pl.row, pl.col, r, c);
                 if (md > 0 && md <= pl.move && simCanMovePlat(st, p, r, c, pl)) {
-                  moves.push({ r, c, dt: boardDist(r, c, tgt.row, tgt.col) });
+                  const mvMinMelee = isMountedLongshot ? minMeleeAt(r, c) : 99;
+                  if (isMountedLongshot && hasLegalRange2Shot && mvMinMelee <= 1) continue;
+                  moves.push({ r, c, dt: boardDist(r, c, tgt.row, tgt.col), mvMinMelee });
                 }
               }
             }
-            moves.sort((a, b) => a.dt - b.dt);
+            if (isMountedLongshot) {
+              moves.sort((a, b) => (Math.abs(a.dt - 2) + (a.mvMinMelee <= 1 ? 5 : 0)) - (Math.abs(b.dt - 2) + (b.mvMinMelee <= 1 ? 5 : 0)));
+            } else if (protectHomeAnchor) {
+              moves.sort((a, b) => (a.dt + (a.r !== homeRow ? 10 : 0)) - (b.dt + (b.r !== homeRow ? 10 : 0)));
+            } else {
+              moves.sort((a, b) => a.dt - b.dt);
+            }
             const alreadyInRange = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col))) <= getEffectiveRange(pl, st);
-            for (const mv of moves.slice(0, isRoot ? 2 : 1)) acts.push({ type: 'move_plat', platId: pl.id, r: mv.r, c: mv.c, cost, pri: alreadyInRange ? 32 : 82 });
+            for (const mv of moves.slice(0, isRoot ? 2 : 1)) {
+              let movePri = alreadyInRange ? 32 : 82;
+              if (protectHomeAnchor && mv.r !== homeRow) {
+                movePri = 12;
+              } else if (isMountedLongshot) {
+                if (curMinMeleeD <= 1 && mv.mvMinMelee >= 2 && mv.dt === 2) movePri = 76;
+                else if (hasLegalRange2Shot) movePri = 16;
+                else if (mv.mvMinMelee <= 1) movePri = 14;
+              }
+              acts.push({ type: 'move_plat', platId: pl.id, r: mv.r, c: mv.c, cost, pri: movePri });
+            }
           }
           if (p.energyPool >= 1) {
             const curMount = st.platforms.find(x => x.owner === pid && simRiding(p, x));
-            const keepMount = curMount && (curMount.shape === 'rect' || curMount.shape === 'square') && curMount.hp >= 2;
+            const isAcePilot = !!(st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype === 'ace_pilot');
+            const keepMount = curMount && (
+              (isAcePilot && curMount.hp >= 1) ||
+              ((curMount.shape === 'rect' || curMount.shape === 'square') && curMount.hp >= 2)
+            );
             for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
               const nr = p.hero.row + dr, nc = p.hero.col + dc;
               if (nr >= 0 && nr < 6 && nc >= 0 && nc < 4) {
                 const occ = simPlatAt(st, nr, nc), eh = simHeroAt(st, nr, nc);
                 if ((!occ || occ.owner === pid) && (!eh || eh.id === pid)) {
-                  if (keepMount && (!occ || occ.id !== curMount.id) && op.hp > 4) continue;
+                  if (keepMount && (!occ || occ.id !== curMount.id) && (isAcePilot ? (!occ || (occ.stars || 1) <= (curMount.stars || 1)) : op.hp > 4)) continue;
                   acts.push({ type: 'move_hero', r: nr, c: nc, pri: (occ && occ.owner === pid) ? 96 : 28 });
                 }
               }
@@ -6285,7 +6558,7 @@ if (chosen.type === 'atk_plat') {
           if (op.hp <= 0 || countOrbit(p, 'red') >= 8) return 10000;
           if (p.hp <= 0 || countOrbit(op, 'red') >= 8) return -10000;
 
-          const ck = `${st.round}|${p.hp},${p.energyPool},${p.regen},${p.orbit.join('')},${p.hero.row}${p.hero.col},${p.passed?1:0}|${op.hp},${op.energyPool},${op.regen},${op.orbit.join('')},${op.hero.row}${op.hero.col},${op.passed?1:0}|${st.platforms.map(x => `${x.owner}${x.bpId[0]}${x.hp.toFixed(1)}@${x.row}${x.col}`).join(';')}|${Object.keys(st.nodes).length}`;
+          const ck = `${st.round}|${p.hp},${p.energyPool},${p.regen},${p.orbit.join('')},${p.hero.row}${p.hero.col},${p.passed?1:0}|${op.hp},${op.energyPool},${op.regen},${op.orbit.join('')},${op.hero.row}${op.hero.col},${op.passed?1:0}|${st.platforms.map(x => `${x.owner}${x.bpId[0]}${x.hp.toFixed(1)}@${x.row}${x.col}`).join(';')}|${Object.keys(st.nodes).length}|${p.dock.map(b => (b.status === 'equipped' && b.blueprint ? b.blueprint.id : '')).join(',')}`;
           const hit = bossEvalCache.get(ck);
           if (hit !== undefined) return hit;
 
@@ -6386,6 +6659,39 @@ if (chosen.type === 'atk_plat') {
           if (countOrbit(op, 'red') >= 6) sc -= countOrbit(op, 'red') * 16;
           sc += (p.hand.length + (p.virtualDraws || 0)) * w.handCard;
           if ((p.hand.length + (p.virtualDraws || 0)) < 3) sc -= (3 - (p.hand.length + (p.virtualDraws || 0))) * 3.0;
+          const lsInDock = p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.id === 'longshot');
+          const lsOnBoard = st.platforms.find(x => x.owner === pid && (x.bpId === 'longshot' || x.id === 'longshot'));
+          if (st.round <= 5 && !hasRectBoard) {
+            if (lsInDock) sc += 14;
+            if (lsOnBoard) {
+              sc += 24;
+              if (simRiding(p, lsOnBoard)) sc += 18;
+            }
+          }
+          if (st.round <= 11 && lsOnBoard && simRiding(p, lsOnBoard)) {
+            const meleeEnemies = st.platforms.filter(en => en.owner !== pid && getEffectiveRange(en, st) === 1);
+            const minMeleeDist = meleeEnemies.length > 0
+              ? Math.min(...meleeEnemies.flatMap(en => simPlatCells(en).map(([er, ec]) => boardDist(lsOnBoard.row, lsOnBoard.col, er, ec))))
+              : 99;
+            const opMounted = st.platforms.some(en => en.owner !== pid && simRiding(op, en));
+            const opHeroDist = boardDist(lsOnBoard.row, lsOnBoard.col, op.hero.row, op.hero.col);
+            if (minMeleeDist === 1) {
+              sc -= 14;
+            } else if (minMeleeDist === 2 || (!opMounted && opHeroDist === 2)) {
+              sc += 16;
+            } else if (meleeEnemies.length === 0 && !opMounted && opHeroDist === 1 && op.hp > 2) {
+              sc -= 9;
+            }
+          }
+          const homeRow = pid === 1 ? 5 : 0;
+          if (p.hero.row !== homeRow) {
+            const homeCheapAnchors = st.platforms.filter(pl => pl.owner === pid && pl.shape === 'circle' && (pl.stars || 1) <= 2 && pl.row === homeRow);
+            if (homeCheapAnchors.length > 0) {
+              const otherHomeUnit = st.platforms.some(pl => pl.owner === pid && !homeCheapAnchors.includes(pl) && simPlatCells(pl).some(([pr]) => pr === homeRow));
+              if (!otherHomeUnit) sc += 14;
+              else if (st.round <= 12) sc += 10;
+            }
+          }
 
           if (st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype && typeof ArchetypeAI !== 'undefined') {
             sc += simEvalBatchAuras(st, pid);
@@ -6418,28 +6724,41 @@ if (chosen.type === 'atk_plat') {
               acts.push({ type: 'atk_hero', platId: pl.id, cost, pri: isLethal ? 210 : ((opMounted ? 98 : 124 + pl.atk * 3.2) + (op.passed ? 22 : 0)) });
             }
           }
+          const homeRowAct = pid === 1 ? 5 : 0;
+          const hasRectBoardAct = st.platforms.some(x => x.owner === pid && x.shape === 'rect');
+          const longshotRushWindow = st.round <= 5 && !hasRectBoardAct;
+          const hasLsEquippedOrBoard = st.platforms.some(x => x.owner === pid && (x.bpId === 'longshot' || x.id === 'longshot'))
+            || p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.id === 'longshot');
+          const hasHomePlat = st.platforms.some(x => x.owner === pid && simPlatCells(x).some(([pr]) => pr === homeRowAct));
           p.dock.forEach((bay) => {
             if (bay.status !== 'equipped' || !bay.blueprint) return;
             const bp = bay.blueprint;
+            const isLongshotRushBp = longshotRushWindow && bp.id === 'longshot';
             const spots = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
                 const cost = getSummonCost(p, bp, r, c, st);
                 const bc = simCanSummon(st, p, bp, r, c);
                 if (p.energyPool >= cost && bc) {
-                  const sc = (r === p.hero.row && c === p.hero.col ? -11 : 0) + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
+                  const heroTileBonus = (r === p.hero.row && c === p.hero.col) ? (isLongshotRushBp ? -18 : -11) : 0;
+                  const homeAnchorSpotBonus = (bp.shape === 'circle' && (bp.stars || 1) <= 2 && r === homeRowAct && !hasHomePlat) ? -3.5 : 0;
+                  const sc = heroTileBonus + homeAnchorSpotBonus + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
                   spots.push({ r, c, cost, bc, sc });
                 }
               }
             }
             spots.sort((a, b) => a.sc - b.sc);
-            for (const sp of spots.slice(0, isRoot ? 3 : 1)) acts.push({ type: 'summon', bayId: bay.id, ...sp, pri: 108 + bp.stars * 7.5 + (sp.r === p.hero.row && sp.c === p.hero.col ? 22 : 0) });
+            for (const sp of spots.slice(0, isRoot ? 3 : 1)) {
+              const lsSummonBoost = isLongshotRushBp ? (22 + (sp.r === p.hero.row && sp.c === p.hero.col ? 18 : 0)) : 0;
+              acts.push({ type: 'summon', bayId: bay.id, ...sp, pri: 108 + bp.stars * 7.5 + (sp.r === p.hero.row && sp.c === p.hero.col ? 22 : 0) + lsSummonBoost });
+            }
           });
           const opPlats = st.platforms.filter(x => x.owner !== pid).length;
           const myPlats = st.platforms.filter(x => x.owner === pid).length;
           p.hand.forEach((bp, idx) => {
             if (p.energyPool >= bp.stars && p.dock.some(b => b.shape === bp.shape && b.status === 'empty')) {
-              acts.push({ type: 'research', idx, cost: bp.stars, pri: 95 + bp.stars * 6.2 });
+              const lsResBoost = (longshotRushWindow && bp.id === 'longshot' && !hasLsEquippedOrBoard) ? 24 : 0;
+              acts.push({ type: 'research', idx, cost: bp.stars, pri: 95 + bp.stars * 6.2 + lsResBoost });
             }
           });
           if (p.orbit.length < 8 && p.energyPool >= 2) {
@@ -6494,29 +6813,74 @@ if (chosen.type === 'atk_plat') {
           for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
             const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
+            const homeRow = pid === 1 ? 5 : 0;
+            const isSoleHomeAnchor = pl.shape === 'circle' && (pl.stars || 1) <= 2 && pl.row === homeRow && p.hero.row !== homeRow
+              && !st.platforms.some(x => x.owner === pid && x.id !== pl.id && simPlatCells(x).some(([pr]) => pr === homeRow));
+            const anchorInKillRange = isSoleHomeAnchor && st.platforms.some(en =>
+              en.owner !== pid && !en.disabledThisRound &&
+              Math.min(...simPlatCells(en).map(([er, ec]) => boardDist(er, ec, pl.row, pl.col))) <= Math.max(1, getEffectiveRange(en, st)) &&
+              (en.atk || 1) >= pl.hp
+            );
+            const protectHomeAnchor = isSoleHomeAnchor && !anchorInKillRange;
+            const isMountedLongshot = st.round <= 11 && (pl.bpId === 'longshot' || pl.id === 'longshot') && simRiding(p, pl);
+            const hasLegalRange2Shot = isMountedLongshot && (
+              st.platforms.some(en => en.owner !== pid && simPlatCells(en).some(([er, ec]) => boardDist(pl.row, pl.col, er, ec) === 2)) ||
+              boardDist(pl.row, pl.col, op.hero.row, op.hero.col) === 2
+            );
+            const meleeEnemies = isMountedLongshot ? st.platforms.filter(en => en.owner !== pid && getEffectiveRange(en, st) === 1) : [];
+            const opMountedNow = isMountedLongshot && st.platforms.some(en => en.owner !== pid && simRiding(op, en));
+            const minMeleeAt = (tr, tc) => {
+              if (meleeEnemies.length > 0) {
+                return Math.min(...meleeEnemies.flatMap(en => simPlatCells(en).map(([er, ec]) => boardDist(tr, tc, er, ec))));
+              }
+              return !opMountedNow ? boardDist(tr, tc, op.hero.row, op.hero.col) : 99;
+            };
+            const curMinMeleeD = isMountedLongshot ? minMeleeAt(pl.row, pl.col) : 99;
             const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
             const moves = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
                 const md = boardDist(pl.row, pl.col, r, c);
                 if (md > 0 && md <= pl.move && simCanMovePlat(st, p, r, c, pl)) {
-                  moves.push({ r, c, dt: boardDist(r, c, tgt.row, tgt.col) });
+                  const mvMinMelee = isMountedLongshot ? minMeleeAt(r, c) : 99;
+                  if (isMountedLongshot && hasLegalRange2Shot && mvMinMelee <= 1) continue;
+                  moves.push({ r, c, dt: boardDist(r, c, tgt.row, tgt.col), mvMinMelee });
                 }
               }
             }
-            moves.sort((a, b) => a.dt - b.dt);
+            if (isMountedLongshot) {
+              moves.sort((a, b) => (Math.abs(a.dt - 2) + (a.mvMinMelee <= 1 ? 5 : 0)) - (Math.abs(b.dt - 2) + (b.mvMinMelee <= 1 ? 5 : 0)));
+            } else if (protectHomeAnchor) {
+              moves.sort((a, b) => (a.dt + (a.r !== homeRow ? 10 : 0)) - (b.dt + (b.r !== homeRow ? 10 : 0)));
+            } else {
+              moves.sort((a, b) => a.dt - b.dt);
+            }
             const alreadyInRange = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col))) <= getEffectiveRange(pl, st);
-            for (const mv of moves.slice(0, isRoot ? 2 : 1)) acts.push({ type: 'move_plat', platId: pl.id, r: mv.r, c: mv.c, cost, pri: alreadyInRange ? 32 : 85 });
+            for (const mv of moves.slice(0, isRoot ? 2 : 1)) {
+              let movePri = alreadyInRange ? 32 : 85;
+              if (protectHomeAnchor && mv.r !== homeRow) {
+                movePri = 12;
+              } else if (isMountedLongshot) {
+                if (curMinMeleeD <= 1 && mv.mvMinMelee >= 2 && mv.dt === 2) movePri = 76;
+                else if (hasLegalRange2Shot) movePri = 16;
+                else if (mv.mvMinMelee <= 1) movePri = 14;
+              }
+              acts.push({ type: 'move_plat', platId: pl.id, r: mv.r, c: mv.c, cost, pri: movePri });
+            }
           }
           if (p.energyPool >= 1) {
             const curMount = st.platforms.find(x => x.owner === pid && simRiding(p, x));
-            const keepMount = curMount && (curMount.shape === 'rect' || curMount.shape === 'square') && curMount.hp >= 2;
+            const isAcePilot = !!(st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype === 'ace_pilot');
+            const keepMount = curMount && (
+              (isAcePilot && curMount.hp >= 1) ||
+              ((curMount.shape === 'rect' || curMount.shape === 'square') && curMount.hp >= 2)
+            );
             for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
               const nr = p.hero.row + dr, nc = p.hero.col + dc;
               if (nr >= 0 && nr < 6 && nc >= 0 && nc < 4) {
                 const occ = simPlatAt(st, nr, nc), eh = simHeroAt(st, nr, nc);
                 if ((!occ || occ.owner === pid) && (!eh || eh.id === pid)) {
-                  if (keepMount && (!occ || occ.id !== curMount.id) && op.hp > 4) continue;
+                  if (keepMount && (!occ || occ.id !== curMount.id) && (isAcePilot ? (!occ || (occ.stars || 1) <= (curMount.stars || 1)) : op.hp > 4)) continue;
                   acts.push({ type: 'move_hero', r: nr, c: nc, pri: (occ && occ.owner === pid) ? 99 : 26 });
                 }
               }
@@ -6680,7 +7044,7 @@ if (chosen.type === 'atk_plat') {
           if (op.hp <= 0 || countOrbit(p, 'red') >= 8) return 10000;
           if (p.hp <= 0 || countOrbit(op, 'red') >= 8) return -10000;
 
-          const ck = `${st.round}|${p.hp},${p.energyPool},${p.regen},${p.orbit.join('')},${p.hero.row}${p.hero.col},${p.passed?1:0}|${op.hp},${op.energyPool},${op.regen},${op.orbit.join('')},${op.hero.row}${op.hero.col},${op.passed?1:0}|${st.platforms.map(x => `${x.owner}${x.bpId[0]}${x.hp.toFixed(1)}@${x.row}${x.col}`).join(';')}|${Object.keys(st.nodes).length}`;
+          const ck = `${st.round}|${p.hp},${p.energyPool},${p.regen},${p.orbit.join('')},${p.hero.row}${p.hero.col},${p.passed?1:0}|${op.hp},${op.energyPool},${op.regen},${op.orbit.join('')},${op.hero.row}${op.hero.col},${op.passed?1:0}|${st.platforms.map(x => `${x.owner}${x.bpId[0]}${x.hp.toFixed(1)}@${x.row}${x.col}`).join(';')}|${Object.keys(st.nodes).length}|${p.dock.map(b => (b.status === 'equipped' && b.blueprint ? b.blueprint.id : '')).join(',')}`;
           const hit = bossEvalCache.get(ck);
           if (hit !== undefined) return hit;
 
@@ -6779,6 +7143,39 @@ if (chosen.type === 'atk_plat') {
           if (countOrbit(op, 'red') >= 6) sc -= countOrbit(op, 'red') * 16;
           sc += (p.hand.length + (p.virtualDraws || 0)) * w.handCard;
           if ((p.hand.length + (p.virtualDraws || 0)) < 3) sc -= (3 - (p.hand.length + (p.virtualDraws || 0))) * 3.0;
+          const lsInDock = p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.id === 'longshot');
+          const lsOnBoard = st.platforms.find(x => x.owner === pid && (x.bpId === 'longshot' || x.id === 'longshot'));
+          if (st.round <= 5 && !hasRectBoard) {
+            if (lsInDock) sc += 14;
+            if (lsOnBoard) {
+              sc += 24;
+              if (simRiding(p, lsOnBoard)) sc += 18;
+            }
+          }
+          if (st.round <= 11 && lsOnBoard && simRiding(p, lsOnBoard)) {
+            const meleeEnemies = st.platforms.filter(en => en.owner !== pid && getEffectiveRange(en, st) === 1);
+            const minMeleeDist = meleeEnemies.length > 0
+              ? Math.min(...meleeEnemies.flatMap(en => simPlatCells(en).map(([er, ec]) => boardDist(lsOnBoard.row, lsOnBoard.col, er, ec))))
+              : 99;
+            const opMounted = st.platforms.some(en => en.owner !== pid && simRiding(op, en));
+            const opHeroDist = boardDist(lsOnBoard.row, lsOnBoard.col, op.hero.row, op.hero.col);
+            if (minMeleeDist === 1) {
+              sc -= 14;
+            } else if (minMeleeDist === 2 || (!opMounted && opHeroDist === 2)) {
+              sc += 16;
+            } else if (meleeEnemies.length === 0 && !opMounted && opHeroDist === 1 && op.hp > 2) {
+              sc -= 9;
+            }
+          }
+          const homeRow = pid === 1 ? 5 : 0;
+          if (p.hero.row !== homeRow) {
+            const homeCheapAnchors = st.platforms.filter(pl => pl.owner === pid && pl.shape === 'circle' && (pl.stars || 1) <= 2 && pl.row === homeRow);
+            if (homeCheapAnchors.length > 0) {
+              const otherHomeUnit = st.platforms.some(pl => pl.owner === pid && !homeCheapAnchors.includes(pl) && simPlatCells(pl).some(([pr]) => pr === homeRow));
+              if (!otherHomeUnit) sc += 14;
+              else if (st.round <= 12) sc += 10;
+            }
+          }
 
           if (st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype && typeof ArchetypeAI !== 'undefined') {
             sc += simEvalBatchAuras(st, pid);
@@ -6811,28 +7208,41 @@ if (chosen.type === 'atk_plat') {
               acts.push({ type: 'atk_hero', platId: pl.id, cost, pri: isLethal ? 210 : ((opMounted ? 98 : 124 + pl.atk * 3.2) + (op.passed ? 22 : 0)) });
             }
           }
+          const homeRowAct = pid === 1 ? 5 : 0;
+          const hasRectBoardAct = st.platforms.some(x => x.owner === pid && x.shape === 'rect');
+          const longshotRushWindow = st.round <= 5 && !hasRectBoardAct;
+          const hasLsEquippedOrBoard = st.platforms.some(x => x.owner === pid && (x.bpId === 'longshot' || x.id === 'longshot'))
+            || p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.id === 'longshot');
+          const hasHomePlat = st.platforms.some(x => x.owner === pid && simPlatCells(x).some(([pr]) => pr === homeRowAct));
           p.dock.forEach((bay) => {
             if (bay.status !== 'equipped' || !bay.blueprint) return;
             const bp = bay.blueprint;
+            const isLongshotRushBp = longshotRushWindow && bp.id === 'longshot';
             const spots = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
                 const cost = getSummonCost(p, bp, r, c, st);
                 const bc = simCanSummon(st, p, bp, r, c);
                 if (p.energyPool >= cost && bc) {
-                  const sc = (r === p.hero.row && c === p.hero.col ? -11 : 0) + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
+                  const heroTileBonus = (r === p.hero.row && c === p.hero.col) ? (isLongshotRushBp ? -18 : -11) : 0;
+                  const homeAnchorSpotBonus = (bp.shape === 'circle' && (bp.stars || 1) <= 2 && r === homeRowAct && !hasHomePlat) ? -3.5 : 0;
+                  const sc = heroTileBonus + homeAnchorSpotBonus + boardDist(p.hero.row, p.hero.col, r, c) + Math.abs(r - 2.5) * 0.5;
                   spots.push({ r, c, cost, bc, sc });
                 }
               }
             }
             spots.sort((a, b) => a.sc - b.sc);
-            for (const sp of spots.slice(0, isRoot ? 3 : 1)) acts.push({ type: 'summon', bayId: bay.id, ...sp, pri: 108 + bp.stars * 7.5 + (sp.r === p.hero.row && sp.c === p.hero.col ? 22 : 0) });
+            for (const sp of spots.slice(0, isRoot ? 3 : 1)) {
+              const lsSummonBoost = isLongshotRushBp ? (22 + (sp.r === p.hero.row && sp.c === p.hero.col ? 18 : 0)) : 0;
+              acts.push({ type: 'summon', bayId: bay.id, ...sp, pri: 108 + bp.stars * 7.5 + (sp.r === p.hero.row && sp.c === p.hero.col ? 22 : 0) + lsSummonBoost });
+            }
           });
           const opPlats = st.platforms.filter(x => x.owner !== pid).length;
           const myPlats = st.platforms.filter(x => x.owner === pid).length;
           p.hand.forEach((bp, idx) => {
             if (p.energyPool >= bp.stars && p.dock.some(b => b.shape === bp.shape && b.status === 'empty')) {
-              acts.push({ type: 'research', idx, cost: bp.stars, pri: 95 + bp.stars * 6.2 });
+              const lsResBoost = (longshotRushWindow && bp.id === 'longshot' && !hasLsEquippedOrBoard) ? 24 : 0;
+              acts.push({ type: 'research', idx, cost: bp.stars, pri: 95 + bp.stars * 6.2 + lsResBoost });
             }
           });
           if (p.orbit.length < 8 && p.energyPool >= 2) {
@@ -6891,29 +7301,74 @@ if (chosen.type === 'atk_plat') {
           for (const pl of st.platforms.filter(x => x.owner === pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(p, x)))) {
             const cost = (hasBpAbility(pl, 'slipstream') && !pl.slipstreamUsed) ? 0 : SHAPE_COST[pl.shape];
             if (p.energyPool < cost) continue;
+            const homeRow = pid === 1 ? 5 : 0;
+            const isSoleHomeAnchor = pl.shape === 'circle' && (pl.stars || 1) <= 2 && pl.row === homeRow && p.hero.row !== homeRow
+              && !st.platforms.some(x => x.owner === pid && x.id !== pl.id && simPlatCells(x).some(([pr]) => pr === homeRow));
+            const anchorInKillRange = isSoleHomeAnchor && st.platforms.some(en =>
+              en.owner !== pid && !en.disabledThisRound &&
+              Math.min(...simPlatCells(en).map(([er, ec]) => boardDist(er, ec, pl.row, pl.col))) <= Math.max(1, getEffectiveRange(en, st)) &&
+              (en.atk || 1) >= pl.hp
+            );
+            const protectHomeAnchor = isSoleHomeAnchor && !anchorInKillRange;
+            const isMountedLongshot = st.round <= 11 && (pl.bpId === 'longshot' || pl.id === 'longshot') && simRiding(p, pl);
+            const hasLegalRange2Shot = isMountedLongshot && (
+              st.platforms.some(en => en.owner !== pid && simPlatCells(en).some(([er, ec]) => boardDist(pl.row, pl.col, er, ec) === 2)) ||
+              boardDist(pl.row, pl.col, op.hero.row, op.hero.col) === 2
+            );
+            const meleeEnemies = isMountedLongshot ? st.platforms.filter(en => en.owner !== pid && getEffectiveRange(en, st) === 1) : [];
+            const opMountedNow = isMountedLongshot && st.platforms.some(en => en.owner !== pid && simRiding(op, en));
+            const minMeleeAt = (tr, tc) => {
+              if (meleeEnemies.length > 0) {
+                return Math.min(...meleeEnemies.flatMap(en => simPlatCells(en).map(([er, ec]) => boardDist(tr, tc, er, ec))));
+              }
+              return !opMountedNow ? boardDist(tr, tc, op.hero.row, op.hero.col) : 99;
+            };
+            const curMinMeleeD = isMountedLongshot ? minMeleeAt(pl.row, pl.col) : 99;
             const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
             const moves = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
                 const md = boardDist(pl.row, pl.col, r, c);
                 if (md > 0 && md <= pl.move && simCanMovePlat(st, p, r, c, pl)) {
-                  moves.push({ r, c, dt: boardDist(r, c, tgt.row, tgt.col) });
+                  const mvMinMelee = isMountedLongshot ? minMeleeAt(r, c) : 99;
+                  if (isMountedLongshot && hasLegalRange2Shot && mvMinMelee <= 1) continue;
+                  moves.push({ r, c, dt: boardDist(r, c, tgt.row, tgt.col), mvMinMelee });
                 }
               }
             }
-            moves.sort((a, b) => a.dt - b.dt);
+            if (isMountedLongshot) {
+              moves.sort((a, b) => (Math.abs(a.dt - 2) + (a.mvMinMelee <= 1 ? 5 : 0)) - (Math.abs(b.dt - 2) + (b.mvMinMelee <= 1 ? 5 : 0)));
+            } else if (protectHomeAnchor) {
+              moves.sort((a, b) => (a.dt + (a.r !== homeRow ? 10 : 0)) - (b.dt + (b.r !== homeRow ? 10 : 0)));
+            } else {
+              moves.sort((a, b) => a.dt - b.dt);
+            }
             const alreadyInRange = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col))) <= getEffectiveRange(pl, st);
-            for (const mv of moves.slice(0, isRoot ? 2 : 1)) acts.push({ type: 'move_plat', platId: pl.id, r: mv.r, c: mv.c, cost, pri: alreadyInRange ? 32 : 85 });
+            for (const mv of moves.slice(0, isRoot ? 2 : 1)) {
+              let movePri = alreadyInRange ? 32 : 85;
+              if (protectHomeAnchor && mv.r !== homeRow) {
+                movePri = 12;
+              } else if (isMountedLongshot) {
+                if (curMinMeleeD <= 1 && mv.mvMinMelee >= 2 && mv.dt === 2) movePri = 76;
+                else if (hasLegalRange2Shot) movePri = 16;
+                else if (mv.mvMinMelee <= 1) movePri = 14;
+              }
+              acts.push({ type: 'move_plat', platId: pl.id, r: mv.r, c: mv.c, cost, pri: movePri });
+            }
           }
           if (p.energyPool >= 1) {
             const curMount = st.platforms.find(x => x.owner === pid && simRiding(p, x));
-            const keepMount = curMount && (curMount.shape === 'rect' || curMount.shape === 'square') && curMount.hp >= 2;
+            const isAcePilot = !!(st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].archetype === 'ace_pilot');
+            const keepMount = curMount && (
+              (isAcePilot && curMount.hp >= 1) ||
+              ((curMount.shape === 'rect' || curMount.shape === 'square') && curMount.hp >= 2)
+            );
             for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
               const nr = p.hero.row + dr, nc = p.hero.col + dc;
               if (nr >= 0 && nr < 6 && nc >= 0 && nc < 4) {
                 const occ = simPlatAt(st, nr, nc), eh = simHeroAt(st, nr, nc);
                 if ((!occ || occ.owner === pid) && (!eh || eh.id === pid)) {
-                  if (keepMount && (!occ || occ.id !== curMount.id) && op.hp > 4) continue;
+                  if (keepMount && (!occ || occ.id !== curMount.id) && (isAcePilot ? (!occ || (occ.stars || 1) <= (curMount.stars || 1)) : op.hp > 4)) continue;
                   acts.push({ type: 'move_hero', r: nr, c: nc, pri: (occ && occ.owner === pid) ? 99 : 26 });
                 }
               }

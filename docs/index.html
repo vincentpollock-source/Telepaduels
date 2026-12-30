@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=33" />
+  <link rel="stylesheet" href="styles.css?v=34" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1563,12 +1563,17 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=33"></script>
-  <script src="audio.js?v=33"></script>
-  <script src="ai.js?v=33"></script>
-  <script src="ui.js?v=33"></script>
+  <script src="engine.js?v=34"></script>
+  <script src="audio.js?v=34"></script>
+  <script src="ai.js?v=34"></script>
+  <script src="ui.js?v=34"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.26.0", date: "2026-12-29", tag: "AI", changes: [
+        "Upgraded high-rank Ace Pilot personalities with Moby Dick flagship commitment (staying mounted down to 1 HP to maximize unlimited piloted actions instead of bailing out early).",
+        "Added opportunistic Rounds 1–5 Longshot Rush tactics across Extreme, Master V2, Grandmaster, Masochist, Final Boss, and Alphatron, including Range-2 standoff discipline against melee enemies.",
+        "Added Home-Base Economy Anchor positioning so high-rank AIs park a cheap Circle (≤2★) on their home row to preserve +1 EP/round Home Base Advantage while their Hero advances."
+      ] },
       { version: "v0.25.1", date: "2026-12-29", tag: "AI", changes: ["Upgraded Alphatron and Master AI unmounted-Hero survival evaluation to account for effective range, enemy mounted move+shoot reach, Focal Flare bonus, and sub-linear multi-shot burst danger (1.0x / 1.65x / 2.1x) while skipping disabled platforms."] },
       { version: "v0.25.0", date: "2026-12-29", tag: "UX", changes: ["Full mobile UI polish across Arena, Armory, and Menus: restored compact brand/options header and pilot status ribbon at the top of the Main Menu, fixed blank turn indicator after AI moves, and moved toasts below the top bar.", "Slimmed the mobile stat strip with readable player names, fixed circular unit token label/stat overlap, added smarter floating smart-menu positioning with a 1-tap close button, widened Hand cards to 1-column with 44px Equip buttons, and unified the bottom dock.", "Upgraded Design Lab, Star Vault, and 99★ Deck Builder with a sticky compact header, 3-column tab bar, horizontal filter strip, 34px deck steppers, sticky Practice launch bar, single-line Title subtitle, and unclipped soundtrack selector."] },
       { version: "v0.24.2", date: "2026-12-29", tag: "UX", changes: ["Polished game-wide onboarding, menu, and tutorial copy to match TelepaDUELS' in-world arena tone (Opening Trial, Arena Clearance Stages 1–4, Arena Menu, and 72-Rival Ranked Ladder).", "Replaced lingering system/dev jargon across lock toasts, Options labels, and trial modals."] },
@@ -1716,7 +1721,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.25.1";
+      window.__TD_VERSION__ = "v0.26.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
