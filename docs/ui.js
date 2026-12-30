@@ -11633,7 +11633,7 @@
       });
       // All HUD panels remain visible in fixed bottom HUD
 
-      const modeNames = { easy: 'Easy AI', medium: 'Medium AI', hard: 'Hard AI', extreme: 'Extreme AI', master: 'Master AI', grandmaster: 'Grandmaster AI', masochist: 'Masochist AI', final_boss: 'Final Boss', pvp: '2P Local', aivsai: 'AI vs. AI' };
+      const modeNames = { easy: 'Easy AI', medium: 'Medium AI', hard: 'Hard AI', extreme: 'Extreme AI', master: 'Master AI', grandmaster: 'Grandmaster AI', masochist: 'Masochist AI', final_boss: 'Final Boss', alphatron: 'Alphatron', pvp: '2P Local', aivsai: 'AI vs. AI' };
       const practiceAiCards = document.querySelectorAll('.practice-ai-card');
       const detectInitialUiMode = () => {
         const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
@@ -11733,8 +11733,8 @@
           c.classList.toggle('bg-cyan-500/15', act);
           c.classList.toggle('ring-1', act);
           c.classList.toggle('ring-cyan-400/50', act);
-          c.classList.toggle('border-slate-700', !act && c.id !== 'secretBossCard');
-          c.classList.toggle('bg-slate-800/70', !act && c.dataset.aiLevel !== 'masochist' && c.dataset.aiLevel !== 'grandmaster' && c.id !== 'secretBossCard');
+          c.classList.toggle('border-slate-700', !act && c.id !== 'secretBossCard' && c.id !== 'alphatronCard');
+          c.classList.toggle('bg-slate-800/70', !act && c.dataset.aiLevel !== 'masochist' && c.dataset.aiLevel !== 'grandmaster' && c.id !== 'secretBossCard' && c.id !== 'alphatronCard');
         });
       };
 
@@ -11822,13 +11822,14 @@
       document.getElementById('uiModeDeskBtn').onclick = () => { SFX.play('click'); applyUiMode('desktop'); };
       document.getElementById('uiModeMobBtn').onclick = () => { SFX.play('click'); applyUiMode('mobile'); };
 
-      const VS_COMP_ORDER = ['easy', 'medium', 'hard', 'extreme', 'master', 'masochist', 'grandmaster', 'final_boss'];
+      const VS_COMP_ORDER = ['easy', 'medium', 'hard', 'extreme', 'master', 'masochist', 'grandmaster', 'final_boss', 'alphatron'];
       const getVsCompUnlockedIdx = () => {
         const slotId = SaveManager.getActiveSlot();
         const prog = SaveManager.getSlotProgression(slotId);
         return (prog.vsComputer && Number.isInteger(prog.vsComputer.unlockedIdx)) ? Math.max(0, Math.min(VS_COMP_ORDER.length - 1, prog.vsComputer.unlockedIdx)) : 0;
       };
       const isVsCompUnlocked = (lvl) => {
+        if (lvl === 'alphatron') return true;
         const idx = VS_COMP_ORDER.indexOf(lvl);
         return idx !== -1 && idx <= getVsCompUnlockedIdx();
       };
@@ -11879,7 +11880,7 @@
         const updateCard = (card, lvl) => {
           const idx = VS_COMP_ORDER.indexOf(lvl);
           if (idx === -1) return;
-          const isUnlocked = idx <= unlockedIdx;
+          const isUnlocked = isVsCompUnlocked(lvl);
           const isBeaten = defeated.has(lvl);
           card.disabled = !isUnlocked;
           card.classList.toggle('opacity-45', !isUnlocked);

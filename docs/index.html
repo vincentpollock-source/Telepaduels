@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="stylesheet" href="styles.css?v=27" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -861,6 +861,14 @@
             </div>
             <div id="secretBossDesc" class="text-[11px] text-slate-400 mt-0.5">Hidden Grandmaster Slayer tier. Unseal to challenge the ultimate AI.</div>
           </button>
+          <button type="button" id="alphatronCard" data-ai-level="alphatron" class="practice-ai-card sm:col-span-2 lg:col-span-3 text-left p-3.5 rounded-xl border border-cyan-400/60 bg-gradient-to-r from-slate-950 via-cyan-950/50 to-slate-950 hover:border-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.22)] transition">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[9px] font-extrabold uppercase tracking-widest text-cyan-300">Tier IX &bull; Pinnacle Apex</span>
+              <span class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-[10px] font-extrabold uppercase tracking-wider text-cyan-200">85% Gauntlet</span>
+            </div>
+            <div class="font-extrabold text-sm text-cyan-200 mt-1">Alphatron</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">Self-trained across 324 headless matches with 57 phase-aware weights, a bespoke 99-star deck, and mixed-equilibrium Duels.</div>
+          </button>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800/80">
           <span id="startSelectedLabel" class="text-xs text-slate-300">Selected: <b class="text-cyan-300">Easy AI</b></span>
@@ -893,6 +901,7 @@
                 <option value="masochist">Masochist AI</option>
                 <option value="grandmaster">Grandmaster AI</option>
                 <option value="final_boss">Final Boss (Secret Tier)</option>
+                <option value="alphatron">Alphatron (Tier IX Apex)</option>
               </select>
             </label>
             <label class="flex flex-col gap-1.5 text-purple-300 font-semibold">Player 2 AI
@@ -905,6 +914,7 @@
                 <option value="masochist">Masochist AI</option>
                 <option value="grandmaster" selected>Grandmaster AI</option>
                 <option value="final_boss">Final Boss (Secret Tier)</option>
+                <option value="alphatron">Alphatron (Tier IX Apex)</option>
               </select>
             </label>
           </div>
@@ -1526,12 +1536,13 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=26"></script>
-  <script src="audio.js?v=26"></script>
-  <script src="ai.js?v=26"></script>
-  <script src="ui.js?v=26"></script>
+  <script src="engine.js?v=27"></script>
+  <script src="audio.js?v=27"></script>
+  <script src="ai.js?v=27"></script>
+  <script src="ui.js?v=27"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.23.0", date: "2026-12-29", tag: "AI", changes: ["Added Alphatron (Tier IX Pinnacle Apex AI) with a bespoke 99-star deck (ALPHATRON_DECK_99), 57-weight self-trained phase-aware genome (ALPHATRON_V3_GENOME), reactive defense perks, and apex mixed-equilibrium Duel solver."] },
       { version: "v0.22.1", date: "2026-12-29", tag: "UX", changes: ["10-HP Rookie Coach Match now starts with a piloted Longshot Array at (4, 1) and advance-first coach guidance."] },
       {
         version: "v0.22.0",
@@ -1672,7 +1683,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.22.1";
+      window.__TD_VERSION__ = "v0.23.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

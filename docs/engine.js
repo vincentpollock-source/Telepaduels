@@ -363,9 +363,16 @@
       dreadnought: 1, tectonic_sovereign: 1, leviathan: 1
     };
 
+    const ALPHATRON_DECK_99 = {
+      vanguard: 3, kinetic_striker: 3, prism_intercept: 3, aegis_battery: 3,
+      longshot: 2, phalanx: 2, twin_needle: 1, shock_vanguard: 2, apex: 2,
+      siege_sentinel: 2, orbit_shredder: 1, bastion_pylon: 1, dreadnought: 1, leviathan: 1
+    };
+
     // Canonical signature 99-star decklists for all 64 named AI personalities
     // (32 Campaign AI_PERSONALITIES + 32 ELITE_32_PERSONALITIES). Baseline agents always use STARTER_DECK_99.
     const AI_PERSONALITY_DECKS = {
+      alphatron: ALPHATRON_DECK_99,
       pip_vance: { conduit_wisp: 3, pulse_relay: 2, vanguard: 3, chrono_skiff: 3, kinetic_striker: 3, twin_needle: 3, aegis_battery: 2, arc_harrier: 3, longshot: 2, phalanx: 2, shock_vanguard: 2, apex: 1, volt_skirmisher: 2, orbit_shredder: 1, rampart_carrier: 1, tectonic_sovereign: 1 },
       mira_stone: { prism_weaver: 1, aegis_battery: 3, prism_intercept: 3, longshot: 3, phalanx: 1, pulse_medic: 3, bastion_pylon: 2, shock_vanguard: 2, apex: 2, grav_puller: 1, mag_warden: 2, siege_sentinel: 1, dreadnought: 1 },
       toby_cruz: { conduit_wisp: 2, vanguard: 3, chrono_skiff: 3, kinetic_striker: 3, siphon_mote: 1, twin_needle: 3, arc_harrier: 3, longshot: 1, phalanx: 2, bastion_breaker: 1, shock_vanguard: 2, apex: 2, volt_skirmisher: 2, orbit_shredder: 2, tectonic_sovereign: 1 },
@@ -775,7 +782,7 @@
       return newPlat;
     }
 
-    function createPlayer(id, name, isAI, personality = null) {
+    function createPlayer(id, name, isAI, personality = null, aiLevel = null) {
       const DECK_COPIES = { circle: 3, square: 2, rect: 1 };
       let rawDeck = [];
       let usedCustomDeck = false;
@@ -852,6 +859,19 @@
             usedCustomDeck = true;
             deckPersonalityId = personality.id;
           }
+        }
+      }
+      const _effAiLvl = aiLevel || ((typeof getPlayerAILevel === 'function') ? getPlayerAILevel(id) : null);
+      if (!usedCustomDeck && isAI && _effAiLvl === 'alphatron' && typeof ALPHATRON_DECK_99 !== 'undefined') {
+        const byId = new Map(BLUEPRINTS.map(bp => [bp.id, bp]));
+        for (const [bpid, q] of Object.entries(ALPHATRON_DECK_99)) {
+          const bp = byId.get(bpid);
+          const qty = Math.max(0, Math.floor(Number(q) || 0));
+          if (bp && qty > 0) for (let i = 0; i < qty; i++) rawDeck.push({ ...bp });
+        }
+        if (rawDeck.length > 0) {
+          usedCustomDeck = true;
+          deckPersonalityId = 'alphatron';
         }
       }
       if (!usedCustomDeck) {
@@ -1024,8 +1044,8 @@
         initiative: (() => { let a = d(20), b = d(20); while (a === b) { a = d(20); b = d(20); } return a > b ? 1 : 2; })(),
         activePlayer: 1,
         players: {
-          1: createPlayer(1, p1Name, aiVsAI, pers1),
-          2: createPlayer(2, p2Name, vsAI || aiVsAI, pers2)
+          1: createPlayer(1, p1Name, aiVsAI, pers1, aiVsAI ? aiLevelP1 : aiLevel),
+          2: createPlayer(2, p2Name, vsAI || aiVsAI, pers2, aiVsAI ? aiLevelP2 : aiLevel)
         },
         nodes: {}, // key "nr,nc" -> { type: 'red' | 'grey', owner: 0|1|2 }
         platforms: [], // { id, owner, bpId, name, shape, stars, hp, maxHp, move, range, atk, atkBonus, def, ability, explosive, armor, pierce, row, col, usedThisRound }
@@ -3323,9 +3343,10 @@
       if (targetPlat && (canDreadReact || (!isDread && defender.energyPool >= defCost) || canOverdrive)) {
         if (defender.isAI) {
           const defLvl = getPlayerAILevel(defender.id);
-          const isMaster = defLvl === 'medium' || defLvl === 'hard' || defLvl === 'extreme' || defLvl === 'master' || defLvl === 'grandmaster' || defLvl === 'masochist' || defLvl === 'final_boss';
+          const isMaster = defLvl === 'medium' || defLvl === 'hard' || defLvl === 'extreme' || defLvl === 'master' || defLvl === 'grandmaster' || defLvl === 'masochist' || defLvl === 'final_boss' || defLvl === 'alphatron';
           const threat = pl.atk * 0.5 + (pl.atkBonus || 0) >= targetPlat.hp;
-          const isBossDef = defLvl === 'masochist' || defLvl === 'final_boss';
+          const isBossDef = defLvl === 'masochist' || defLvl === 'final_boss' || defLvl === 'alphatron';
+          const isApexDef = defLvl === 'final_boss' || defLvl === 'alphatron';
           const bossRiding = isBossDef && isHeroRiding(defender, targetPlat);
           let aiOverdrive = false;
           let aiDefend = false;
@@ -3341,7 +3362,7 @@
             if (aiOverdrive) {
               spendEP(defender, 3);
             } else if (isBossDef) {
-              aiDefend = defender.energyPool >= defCost && (threat || (defLvl === 'final_boss' ? (bossRiding && (targetPlat.hp <= 2 || pl.atk >= 4)) : bossRiding) || (targetPlat.stars >= 4 && defender.energyPool >= defCost + (defLvl === 'final_boss' ? 3 : 2)) || defender.energyPool >= defCost + (defLvl === 'final_boss' ? 5 : 4));
+              aiDefend = defender.energyPool >= defCost && (threat || (isApexDef ? (bossRiding && (targetPlat.hp <= 2 || pl.atk >= 4)) : bossRiding) || (targetPlat.stars >= 4 && defender.energyPool >= defCost + (isApexDef ? 3 : 2)) || defender.energyPool >= defCost + (isApexDef ? 5 : 4));
               if (aiDefend) spendEP(defender, defCost);
             } else {
               aiDefend = defender.energyPool >= defCost && (isMaster ? (threat || targetPlat.stars >= 3 || defender.energyPool >= defCost + 3) : (defender.energyPool >= defCost + 1 || targetPlat.hp <= pl.atk));
@@ -4378,7 +4399,7 @@
         const oppRedCount = countOrbit(oppPlayer, 'red');
         const oppCanCatch = oppPlayer.energyPool >= 2;
         const oppOrbitDanger = oppRedCount >= 4 || oppPlayer.orbit.length >= 6;
-        if (lvl === 'masochist' || lvl === 'final_boss') {
+        if (lvl === 'masochist' || lvl === 'final_boss' || lvl === 'alphatron') {
           const oppModel = (G.oppModel && G.oppModel[oppPlayer.id]) || { duelTotal: 0, duelPush: 0, duelPull: 0, dangerPush: 0, dangerTotal: 0 };
           const myModel = (G.oppModel && G.oppModel[aiPlayer.id]) || { duelTotal: 0, duelPush: 0, duelPull: 0, dangerPush: 0, dangerTotal: 0 };
           const pilotingCircle = G.platforms.some(x => x.owner === aiPlayer.id && x.shape === 'circle' && isHeroRiding(aiPlayer, x));
@@ -4486,14 +4507,14 @@
             }
             const _duelArch = (G.aiPersonalities && G.aiPersonalities[aiPlayer.id] && G.aiPersonalities[aiPlayer.id].archetype) || null;
             const _dBias = (typeof ArchetypeAI !== 'undefined' && ArchetypeAI.duelBidBias) ? ArchetypeAI.duelBidBias(bAI, _duelArch, aiPlayer, oppPlayer, isHighStakes) : 0;
-            return { bid: bAI, score: (lvl === 'final_boss' ? 0.56 * expU + 0.44 * worstU : 0.62 * expU + 0.38 * worstU) + _dBias };
+            return { bid: bAI, score: ((lvl === 'final_boss' || lvl === 'alphatron') ? 0.56 * expU + 0.44 * worstU : 0.62 * expU + 0.38 * worstU) + _dBias };
           });
           scored.sort((a, b) => b.score - a.score);
           // True mixed equilibrium sampling over near-optimal bids to deny Grandmaster any exploitable habit
           const topScore = scored[0].score;
           const pool = scored.filter(x => (topScore - x.score) <= 2.2).slice(0, 4);
           if (pool.length > 1) {
-            const tau = lvl === 'final_boss' ? (isHighStakes ? 0.42 : 0.72) : 0.92;
+            const tau = (lvl === 'final_boss' || lvl === 'alphatron') ? (isHighStakes ? 0.42 : 0.72) : 0.92;
             const exps = pool.map(x => Math.exp((x.score - topScore) / tau));
             const sumE = exps.reduce((a, b) => a + b, 0);
             let r = Math.random() * sumE;
@@ -6307,7 +6328,7 @@
         tier3: { id: 'tier3', name: 'Apex Grandmaster Championship', tierLabel: 'Tier 3', pools: ['master', 'masochist', 'grandmaster'], qfBestOf: 1, sfBestOf: 1, finalBestOf: 1, nextTier: null }
       };
 
-      const TIER_POWER = { easy: 1, medium: 2, hard: 3, extreme: 4, master: 5, masochist: 6, grandmaster: 7, final_boss: 8 };
+      const TIER_POWER = { easy: 1, medium: 2, hard: 3, extreme: 4, master: 5, masochist: 6, grandmaster: 7, final_boss: 8, alphatron: 9 };
 
       const shuffleArr = (arr) => {
         const a = [...arr];

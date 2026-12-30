@@ -14,7 +14,7 @@
         SimEngine.terminateWorker();
       }
     }
-    const AI_DISPLAY_NAMES = { easy: 'Easy AI', medium: 'Medium AI', hard: 'Hard AI', extreme: 'Extreme AI', master: 'Master AI', grandmaster: 'Grandmaster AI', masochist: 'Masochist AI', final_boss: 'Final Boss' };
+    const AI_DISPLAY_NAMES = { easy: 'Easy AI', medium: 'Medium AI', hard: 'Hard AI', extreme: 'Extreme AI', master: 'Master AI', grandmaster: 'Grandmaster AI', masochist: 'Masochist AI', final_boss: 'Final Boss', alphatron: 'Alphatron' };
 
     const AI_ARCHETYPES = {
       ace_pilot: { id: 'ace_pilot', name: 'Ace Pilot', badge: 'Flagship Rider', desc: 'Focuses on a single high-value platform piloted by their Hero.' },
@@ -698,7 +698,7 @@
         const bd = typeof document !== 'undefined' ? document.getElementById('modalBackdrop') : null;
         const reactionOpen = !!(bd && bd.dataset && bd.dataset.reactionLock === '1');
         const apLvl = getPlayerAILevel(prevAP);
-        const isAsyncSearchTier = (apLvl === 'extreme' || apLvl === 'master' || apLvl === 'grandmaster' || apLvl === 'masochist' || apLvl === 'final_boss');
+        const isAsyncSearchTier = (apLvl === 'extreme' || apLvl === 'master' || apLvl === 'grandmaster' || apLvl === 'masochist' || apLvl === 'final_boss' || apLvl === 'alphatron');
         if (!isAsyncSearchTier && !G.winner && !UIState.fxPaused && !UIState.menuPaused && !aiTurnTimer && !reactionOpen &&
             G.activePlayer === prevAP && G.round === prevR && (G.log ? G.log.length : 0) === prevLogs &&
             G.players[G.activePlayer]?.isAI && !G.players[G.activePlayer].passed) {
@@ -1677,7 +1677,7 @@
       }
       const _fsmProf = activePers && (activePers.fsmProfile || (activePers.fsmProfileId && FSM_PROFILES[activePers.fsmProfileId]));
       if (_fsmProf) {
-        if (lvl === 'very_hard' || lvl === 'extreme' || lvl === 'master' || lvl === 'masochist' || lvl === 'grandmaster' || lvl === 'final_boss') {
+        if (lvl === 'very_hard' || lvl === 'extreme' || lvl === 'master' || lvl === 'masochist' || lvl === 'grandmaster' || lvl === 'final_boss' || lvl === 'alphatron') {
           RetroFSMEngine.syncPhaseOnly(_fsmProf);
         } else if (RetroFSMEngine.takeTurn(_fsmProf)) {
           return;
@@ -1687,7 +1687,7 @@
         if (ArchetypeAI.trySignatureMove(G, G.activePlayer, activePers.archetype)) return;
       }
       if (typeof BGM !== 'undefined' && BGM.playing) {
-        BGM.prebuffer((lvl === 'final_boss' || lvl === 'masochist' || lvl === 'grandmaster' || lvl === 'master') ? 2.8 : 2.0);
+        BGM.prebuffer((lvl === 'alphatron' || lvl === 'final_boss' || lvl === 'masochist' || lvl === 'grandmaster' || lvl === 'master') ? 2.8 : 2.0);
       }
       if (lvl === 'easy') { runEasyAITurn(); return; }
       if (lvl === 'medium') { runMediumAITurn(); return; }
@@ -1698,6 +1698,7 @@
       if (lvl === 'grandmaster') { runGrandmasterAITurn(); return; }
       if (lvl === 'masochist') { runMasochistAITurn(); return; }
       if (lvl === 'final_boss') { runFinalBossAITurn(); return; }
+      if (lvl === 'alphatron') { runAlphatronAITurn(); return; }
       const ai = G.players[2];
       const opp = G.players[1];
       if (ai.passed || G.activePlayer !== 2) return;
@@ -4907,6 +4908,13 @@ if (chosen.type === 'atk_plat') {
       late:  {"hpDiff": 17.07, "epDiff": 1.24, "epBank": 1.36, "regenDiff": 1.64, "redOrb": 32.81, "blueOrb": 9.96, "greyOrb": 4.05, "pilotLv": 28.09, "homeAdv": 11.18, "platHP": 2.64, "platATK": 6.1, "sqBonus": 14.49, "rectBonus": 13.76, "riding": 4.2, "center": 2.3, "research": 16.07, "handCard": 3.8, "stoneCluster": 1.57, "threatRange": 13.2}
     };
 
+    // Alphatron V3 Apex Genome (57 phase-aware weights, evolved across 324 headless matches to 85% gauntlet win rate)
+    const ALPHATRON_V3_GENOME = {
+      early: { hpDiff: 15.78, epDiff: 0.74, epBank: 0.55, regenDiff: 1.65, redOrb: 19.56, blueOrb: 4.44, greyOrb: 2.4, pilotLv: 24, homeAdv: 11.98, platHP: 6.6, platATK: 5, sqBonus: 21.64, rectBonus: 10.94, riding: 12.5, center: 3.29, research: 7.28, handCard: 3.99, stoneCluster: 1.2, threatRange: 9.5 },
+      mid:   { hpDiff: 14.81, epDiff: 0.95, epBank: 0.92, regenDiff: 1.42, redOrb: 17.39, blueOrb: 9.81, greyOrb: 3.98, pilotLv: 20.29, homeAdv: 9.6, platHP: 5.14, platATK: 4.89, sqBonus: 14.15, rectBonus: 9.81, riding: 14.37, center: 2.34, research: 10.91, handCard: 3.67, stoneCluster: 2.84, threatRange: 8.6 },
+      late:  { hpDiff: 19, epDiff: 1.65, epBank: 1.43, regenDiff: 1.29, redOrb: 39.32, blueOrb: 5.26, greyOrb: 3.6, pilotLv: 20.87, homeAdv: 11.12, platHP: 4.09, platATK: 5.69, sqBonus: 13.74, rectBonus: 12.39, riding: 7.08, center: 4.08, research: 18.58, handCard: 4.25, stoneCluster: 1.94, threatRange: 13.56 }
+    };
+
 
     function runUpperAIPreSearchEconomy(ai, opp, mode) {
       // Shared Blue-Orb economy hook across Master V2, Grandmaster, Masochist, and Final Boss tiers.
@@ -5122,10 +5130,13 @@ if (chosen.type === 'atk_plat') {
       }
     }
 
-    function runMasterV2AITurn() {
+    function runMasterV2AITurn(opts = null) {
+      const _genome = (opts && opts.genome) || MASTER_V2_GENOME;
+      const _statusText = (opts && opts.statusText) || `Master AI is thinking...`;
+      const _errorLabel = (opts && opts.errorLabel) || 'Master AI error:';
       AIActionHelpers.scheduleUpperSearchTurn({
-        statusText: `Master AI is thinking...`,
-        errorLabel: 'Master AI error:',
+        statusText: _statusText,
+        errorLabel: _errorLabel,
         economyMode: 'conservative',
         run: (aiId, oppId, ai, opp) => {
 
@@ -5139,7 +5150,7 @@ if (chosen.type === 'atk_plat') {
           let lethalUrgency = 0;
           if (op.hp <= 4) lethalUrgency += (5 - op.hp) * 18;
           if (p.hp <= 4) lethalUrgency -= (5 - p.hp) * 18;
-          const w = st.round <= 5 ? MASTER_V2_GENOME.early : (st.round <= 11 ? MASTER_V2_GENOME.mid : MASTER_V2_GENOME.late);
+          const w = st.round <= 5 ? _genome.early : (st.round <= 11 ? _genome.mid : _genome.late);
           let sc = lethalUrgency + (p.hp - op.hp) * w.hpDiff + (p.energyPool - op.energyPool) * w.epDiff + ((p.energyBank || 0) - (op.energyBank || 0)) * (w.epBank || 0) + (p.regen - op.regen) * w.regenDiff;
           sc += (countOrbit(p, 'red') - countOrbit(op, 'red')) * w.redOrb + (countOrbit(p, 'blue') - countOrbit(op, 'blue')) * w.blueOrb + (countOrbit(p, 'grey') - countOrbit(op, 'grey')) * w.greyOrb;
           sc += (getPilotLevel(p) - getPilotLevel(op)) * w.pilotLv;
@@ -5528,7 +5539,8 @@ if (chosen.type === 'atk_plat') {
         // Time-budgeted Iterative-Deepening Alpha-Beta Search (max 450ms, async-chunked)
         const tStart = performance.now();
         const _mLvl = getPlayerAILevel(aiId);
-        const TIME_BUDGET_MS = _mLvl === 'extreme' ? 85 : 105;
+        const TIME_BUDGET_MS = (opts && Number.isFinite(opts.timeBudgetMs)) ? opts.timeBudgetMs : (_mLvl === 'extreme' ? 85 : 105);
+        const maxDepth = (opts && Number.isFinite(opts.maxDepth)) ? opts.maxDepth : 3;
         const turnToken = `${typeof MatchTimer !== 'undefined' ? MatchTimer.epoch : 0}|${G.round}|${G.activePlayer}`;
         let timedOut = false;
 
@@ -5773,7 +5785,7 @@ if (chosen.type === 'atk_plat') {
             if (!G || G.winner || UIState.menuPaused || ai.passed || !ai.isAI) return;
             if (`${typeof MatchTimer !== 'undefined' ? MatchTimer.epoch : 0}|${G.round}|${G.activePlayer}` !== turnToken) return;
             const chunkStart = performance.now();
-            while (curDepth <= 3 && !timedOut && (performance.now() - tStart) < TIME_BUDGET_MS) {
+            while (curDepth <= maxDepth && !timedOut && (performance.now() - tStart) < TIME_BUDGET_MS) {
               if (actIdx < rootActs.length) {
                 const act = rootActs[actIdx++];
                 let s1 = cloneSim(rootSim);
@@ -5813,7 +5825,7 @@ if (chosen.type === 'atk_plat') {
                 iterBestAct = rootActs[0];
                 iterBestScore = -Infinity;
                 scoredRoot = [];
-                if (curDepth <= 3 && (performance.now() - tStart) < TIME_BUDGET_MS) {
+                if (curDepth <= maxDepth && (performance.now() - tStart) < TIME_BUDGET_MS) {
                   MatchTimer.after(0, runMasterChunk, { tag: 'ai' });
                   return;
                 }
@@ -5821,12 +5833,22 @@ if (chosen.type === 'atk_plat') {
             }
             finishMasterTurn();
           } catch (err) {
-            console.error('Master AI error:', err);
+            console.error(_errorLabel, err);
             doPass();
           }
         };
         MatchTimer.after(0, runMasterChunk, { tag: 'ai' });
         }
+      });
+    }
+
+    function runAlphatronAITurn() {
+      return runMasterV2AITurn({
+        genome: ALPHATRON_V3_GENOME,
+        statusText: `Alphatron is thinking...`,
+        errorLabel: 'Alphatron AI error:',
+        timeBudgetMs: 145,
+        maxDepth: 5
       });
     }
 
