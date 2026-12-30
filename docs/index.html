@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=26" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1526,12 +1526,13 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=25"></script>
-  <script src="audio.js?v=25"></script>
-  <script src="ai.js?v=25"></script>
-  <script src="ui.js?v=25"></script>
+  <script src="engine.js?v=26"></script>
+  <script src="audio.js?v=26"></script>
+  <script src="ai.js?v=26"></script>
+  <script src="ui.js?v=26"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.22.1", date: "2026-12-29", tag: "UX", changes: ["10-HP Rookie Coach Match now starts with a piloted Longshot Array at (4, 1) and advance-first coach guidance."] },
       {
         version: "v0.22.0",
         date: "2026-12-29",
@@ -1671,7 +1672,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.22.0";
+      window.__TD_VERSION__ = "v0.22.1";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

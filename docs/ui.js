@@ -4843,6 +4843,25 @@
         }
       }
 
+      // 9b. Rookie Match: Prioritize advancing deployed Longshot Array / platforms into attack range before equipping extra units
+      if (G.isRookieMatch && myPlats.length > 0) {
+        for (const pl of myPlats) {
+          if (!canUsePlatAction(p1, pl)) continue;
+          const scost = SHAPE_COST[pl.shape];
+          const effRange = getEffectiveRange(pl, G);
+          const inRangeOfHero = platDist(pl, p2.hero.row, p2.hero.col) <= effRange;
+          const inRangeOfEnemy = enemyPlats.some(ep => platDist(pl, ep.row, ep.col) <= effRange);
+          if (spendableEP >= scost && !inRangeOfHero && !inRangeOfEnemy) {
+            return {
+              badge: `ROUND ${G.round} • ADVANCE`,
+              title: `Advance ${sName(pl.name)}`,
+              goal: `Tap ${sName(pl.name)} → Move (${scost} EP) toward Pip’s units or Hero (H2) to bring them into Range ${effRange}!`,
+              why: `Your piloted ${sName(pl.name)} has no per-round action limit—keep advancing across the board to pick off Pip’s forces and H2 from Range ${effRange}.`
+            };
+          }
+        }
+      }
+
       // 10. Equip an Affordable Blueprint from Hand (respecting meditate reserve, max 1 queued if already on board)
       const curEqCount = getEquippedBays(p1).length;
       if (myPlats.length === 0 || curEqCount === 0) {
@@ -5016,21 +5035,69 @@
 
       const circleBps = (typeof BLUEPRINTS !== 'undefined' ? BLUEPRINTS.filter(b => b.shape === 'circle') : []);
       const vanguardBp = BLUEPRINTS.find(b => b.id === 'vanguard') || circleBps[0];
+      const longshotBp = BLUEPRINTS.find(b => b.id === 'longshot') || vanguardBp || circleBps[0];
       [G.players[1], G.players[2]].forEach((pl, idx) => {
         if (!pl) return;
         pl.hp = 10;
         pl.maxHp = 10;
         if (circleBps.length) {
           pl.deck = circleBps.concat(circleBps).map((b, i) => ({ ...b, uid: `rookie_${idx + 1}_${i}` }));
-          pl.hand = [
-            { ...(vanguardBp || circleBps[0]), uid: `rookie_h_${idx + 1}_0` },
-            { ...(circleBps[1] || vanguardBp || circleBps[0]), uid: `rookie_h_${idx + 1}_1` },
-            { ...(circleBps[2] || vanguardBp || circleBps[0]), uid: `rookie_h_${idx + 1}_2` }
-          ];
+          pl.hand = idx === 0
+            ? [
+                { ...longshotBp, uid: `rookie_h_1_0` },
+                { ...(vanguardBp || circleBps[0]), uid: `rookie_h_1_1` },
+                { ...(circleBps[1] || vanguardBp || circleBps[0]), uid: `rookie_h_1_2` }
+              ]
+            : [
+                { ...(vanguardBp || circleBps[0]), uid: `rookie_h_${idx + 1}_0` },
+                { ...(circleBps[1] || vanguardBp || circleBps[0]), uid: `rookie_h_${idx + 1}_1` },
+                { ...(circleBps[2] || vanguardBp || circleBps[0]), uid: `rookie_h_${idx + 1}_2` }
+              ];
         }
       });
       G.nodes = {};
-      addLog('10-HP Rookie Match started vs. Pip "Spark" Vance! Circles only — reduce Pip to 0 HP to win!', 'text-emerald-300 font-bold');
+      // Start Player 1 with a piloted Longshot Array already deployed on the board ready to advance and clear everything
+      const p1 = G.players[1];
+      if (p1 && longshotBp) {
+        const cBay = Array.isArray(p1.dock) ? p1.dock.find(b => b.shape === 'circle' && b.status === 'empty') : null;
+        if (cBay) {
+          cBay.blueprint = { ...longshotBp, uid: 'rookie_longshot_1' };
+          cBay.status = 'deployed';
+        }
+        const startR = 4, startC = 1;
+        G.platforms.push({
+          id: G.nextPlatId++,
+          owner: 1,
+          dockBayId: cBay ? cBay.id : 'C1',
+          bpId: longshotBp.id,
+          abilityId: longshotBp.abilityId || null,
+          abilityIds: Array.isArray(longshotBp.abilityIds) ? [...longshotBp.abilityIds] : ['focal_flare'],
+          name: longshotBp.name,
+          shape: longshotBp.shape,
+          stars: longshotBp.stars,
+          hp: longshotBp.hp,
+          maxHp: longshotBp.hp,
+          move: longshotBp.move,
+          range: longshotBp.range,
+          atk: longshotBp.atk,
+          atkBonus: longshotBp.atkBonus || 0,
+          def: longshotBp.def,
+          ability: longshotBp.ability,
+          explosive: !!longshotBp.explosive,
+          armor: longshotBp.armor || 0,
+          pierce: !!longshotBp.pierce,
+          phase: !!longshotBp.phase,
+          row: startR,
+          col: startC,
+          backRow: undefined,
+          backCol: undefined,
+          actionsUsedThisRound: 0,
+          usedThisRound: false,
+          retaliatedThisRound: false
+        });
+        p1.hero = { row: startR, col: startC };
+      }
+      addLog('10-HP Rookie Match started vs. Pip "Spark" Vance! Your piloted Longshot Array is deployed and ready — advance across the board and eliminate Pip’s forces!', 'text-emerald-300 font-bold');
       const badge = document.getElementById('activeModeBadge');
       if (badge) badge.textContent = 'Mode: Rookie Match (10 HP)';
       render();
