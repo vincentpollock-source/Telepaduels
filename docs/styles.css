@@ -10873,10 +10873,12 @@ body.mobile-mode #jitCoachBar.td-docked-coach #jitCoachDismissBtn {
   min-height: 26px;
 }
 body.mobile-mode:has(#jitCoachBar.td-docked-coach:not(.hidden)) #boardScrollArea {
-  align-items: flex-start;
+  align-items: center;
+  justify-content: center;
 }
 body.mobile-mode:has(#jitCoachBar.td-docked-coach:not(.hidden)) .board-wrap {
-  max-height: min(62dvh, 430px);
+  max-height: none !important;
+  max-width: min(460px, calc(100vw - 16px), calc((100dvh - 235px) * 0.6667)) !important;
 }
 
 
@@ -11254,8 +11256,19 @@ body.mobile-mode #mobileHudBar #passTurnBtn {
   min-height: 50px !important;
   max-height: 50px !important;
 }
+body.mobile-mode #boardScrollArea {
+  justify-content: center !important;
+  align-items: center !important;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+}
+body.mobile-mode .board-frame-wrap {
+  padding-left: 4px !important;
+  padding-right: 4px !important;
+}
 body.mobile-mode .board-wrap {
-  max-width: min(372px, calc(100vw - 36px), calc((100dvh - 218px) * 0.6667));
+  max-height: none !important;
+  max-width: min(460px, calc(100vw - 16px), calc((100dvh - 172px) * 0.6667)) !important;
 }
 
 /* --- 7. Mobile Hand & Dock + Core Vitals --- */
@@ -11291,9 +11304,11 @@ body.mobile-mode .td-hand-card .sb-eq-btn {
   border-radius: 10px !important;
 }
 body.mobile-mode .sb-draw-btn {
-  min-height: 36px !important;
-  padding: 5px 11px !important;
-  font-size: 11px !important;
+  min-height: 44px !important;
+  padding: 9px 16px !important;
+  font-size: 13px !important;
+  border-radius: 10px !important;
+  letter-spacing: 0.02em !important;
 }
 body.mobile-mode .td-bay-card .sb-sum-btn,
 body.mobile-mode .td-bay-card .sb-disc-bay-btn {
@@ -11653,15 +11668,30 @@ body.mobile-mode #titleChangelogBtn::after {
   #startMenuOverlay:has(#startRootMenu:not(.hidden)) #startTopHeader,
   #startMenuOverlay #startTopHeader {
     order: 1 !important;
-    padding: 0 0 10px 0 !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 0 0 6px 0 !important;
+    margin-bottom: 0 !important;
     border-top: none !important;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
-    gap: 8px !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+    gap: 6px !important;
     opacity: 1 !important;
+    min-height: 32px !important;
+  }
+  #startMenuOverlay #startTopHeader > div:first-child {
+    gap: 6px !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+  #startMenuOverlay #startTopHeader > div:last-child {
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+    flex-shrink: 0 !important;
   }
   #startMenuOverlay:has(#startRootMenu:not(.hidden)) #startRootMenu:not(.hidden) {
     order: 2 !important;
-    gap: 12px !important;
+    gap: 10px !important;
   }
   #startMenuOverlay:has(#startRootMenu:not(.hidden)) #aaaPilotRibbon {
     order: 1 !important;
@@ -11678,22 +11708,24 @@ body.mobile-mode #titleChangelogBtn::after {
   #startMenuOverlay:has(#startRootMenu:not(.hidden)) .td-root-footer-axis {
     order: 4 !important;
   }
-  #startMenuOverlay #startTopHeader .aaa-brand-mark {
-    width: 34px !important;
-    height: 34px !important;
-    border-radius: 10px !important;
-    font-size: 0.85rem !important;
+  #startMenuOverlay #startTopHeader .aaa-brand-mark,
+  #startMenuOverlay #startTopHeader .aaa-edition-pill,
+  #startMenuOverlay:has(#startRootMenu:not(.hidden)) #startProfileHeaderRow {
+    display: none !important;
   }
   #startMenuOverlay #startTopHeader h1 {
-    font-size: 1rem !important;
-    line-height: 1.2 !important;
+    font-size: 0.92rem !important;
+    line-height: 1.1 !important;
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
   }
   #startMenuOverlay #startBuildBadge {
-    min-height: 22px !important;
-    height: 22px !important;
+    min-height: 18px !important;
+    height: 18px !important;
     min-width: 0 !important;
-    padding: 1px 7px !important;
-    font-size: 9.5px !important;
+    padding: 0 5px !important;
+    font-size: 8.5px !important;
     line-height: 1 !important;
     position: relative;
     display: inline-flex;
@@ -11704,18 +11736,32 @@ body.mobile-mode #titleChangelogBtn::after {
     position: absolute;
     inset: -8px -4px;
   }
+  #startMenuOverlay #startUpdatedBadge {
+    padding: 1px 5px !important;
+    font-size: 8.5px !important;
+  }
   #startMenuOverlay #startHeaderOptionsBtn {
-    min-height: 34px !important;
-    height: 34px !important;
-    padding: 4px 10px !important;
-    font-size: 11px !important;
+    min-height: 28px !important;
+    height: 28px !important;
+    width: 28px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    border-radius: 8px !important;
+  }
+  #startMenuOverlay #startHeaderOptionsBtn span {
+    display: none !important;
+  }
+  #startMenuOverlay #uiModeToggleWrap {
+    padding: 2px !important;
+    border-radius: 8px !important;
   }
   #startMenuOverlay #uiModeToggleWrap button {
-    min-height: 30px !important;
-    height: 30px !important;
+    min-height: 24px !important;
+    height: 24px !important;
     min-width: 0 !important;
-    padding: 3px 10px !important;
-    font-size: 11px !important;
+    padding: 0 7px !important;
+    font-size: 10px !important;
+    border-radius: 6px !important;
   }
   #startMenuOverlay:has(#startRootMenu:not(.hidden)) #aaaPilotRibbon .aaa-ribbon-pill {
     padding: 6px 9px !important;
@@ -11762,15 +11808,30 @@ body.mobile-mode #titleChangelogBtn::after {
 body.mobile-mode #startMenuOverlay:has(#startRootMenu:not(.hidden)) #startTopHeader,
 body.mobile-mode #startMenuOverlay #startTopHeader {
   order: 1 !important;
-  padding: 0 0 10px 0 !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 0 0 6px 0 !important;
+  margin-bottom: 0 !important;
   border-top: none !important;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
-  gap: 8px !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+  gap: 6px !important;
   opacity: 1 !important;
+  min-height: 32px !important;
+}
+body.mobile-mode #startMenuOverlay #startTopHeader > div:first-child {
+  gap: 6px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+body.mobile-mode #startMenuOverlay #startTopHeader > div:last-child {
+  flex-wrap: nowrap !important;
+  gap: 5px !important;
+  flex-shrink: 0 !important;
 }
 body.mobile-mode #startMenuOverlay:has(#startRootMenu:not(.hidden)) #startRootMenu:not(.hidden) {
   order: 2 !important;
-  gap: 12px !important;
+  gap: 10px !important;
 }
 body.mobile-mode #startMenuOverlay:has(#startRootMenu:not(.hidden)) #aaaPilotRibbon {
   order: 1 !important;
@@ -11787,22 +11848,24 @@ body.mobile-mode #startMenuOverlay:has(#startRootMenu:not(.hidden)) #startAdvanc
 body.mobile-mode #startMenuOverlay:has(#startRootMenu:not(.hidden)) .td-root-footer-axis {
   order: 4 !important;
 }
-body.mobile-mode #startMenuOverlay #startTopHeader .aaa-brand-mark {
-  width: 34px !important;
-  height: 34px !important;
-  border-radius: 10px !important;
-  font-size: 0.85rem !important;
+body.mobile-mode #startMenuOverlay #startTopHeader .aaa-brand-mark,
+body.mobile-mode #startMenuOverlay #startTopHeader .aaa-edition-pill,
+body.mobile-mode #startMenuOverlay:has(#startRootMenu:not(.hidden)) #startProfileHeaderRow {
+  display: none !important;
 }
 body.mobile-mode #startMenuOverlay #startTopHeader h1 {
-  font-size: 1rem !important;
-  line-height: 1.2 !important;
+  font-size: 0.92rem !important;
+  line-height: 1.1 !important;
+  flex-wrap: nowrap !important;
+  gap: 5px !important;
+  white-space: nowrap !important;
 }
 body.mobile-mode #startMenuOverlay #startBuildBadge {
-  min-height: 22px !important;
-  height: 22px !important;
+  min-height: 18px !important;
+  height: 18px !important;
   min-width: 0 !important;
-  padding: 1px 7px !important;
-  font-size: 9.5px !important;
+  padding: 0 5px !important;
+  font-size: 8.5px !important;
   line-height: 1 !important;
   position: relative;
   display: inline-flex;
@@ -11813,18 +11876,32 @@ body.mobile-mode #startMenuOverlay #startBuildBadge::after {
   position: absolute;
   inset: -8px -4px;
 }
+body.mobile-mode #startMenuOverlay #startUpdatedBadge {
+  padding: 1px 5px !important;
+  font-size: 8.5px !important;
+}
 body.mobile-mode #startMenuOverlay #startHeaderOptionsBtn {
-  min-height: 34px !important;
-  height: 34px !important;
-  padding: 4px 10px !important;
-  font-size: 11px !important;
+  min-height: 28px !important;
+  height: 28px !important;
+  width: 28px !important;
+  padding: 0 !important;
+  justify-content: center !important;
+  border-radius: 8px !important;
+}
+body.mobile-mode #startMenuOverlay #startHeaderOptionsBtn span {
+  display: none !important;
+}
+body.mobile-mode #startMenuOverlay #uiModeToggleWrap {
+  padding: 2px !important;
+  border-radius: 8px !important;
 }
 body.mobile-mode #startMenuOverlay #uiModeToggleWrap button {
-  min-height: 30px !important;
-  height: 30px !important;
+  min-height: 24px !important;
+  height: 24px !important;
   min-width: 0 !important;
-  padding: 3px 10px !important;
-  font-size: 11px !important;
+  padding: 0 7px !important;
+  font-size: 10px !important;
+  border-radius: 6px !important;
 }
 body.mobile-mode #startMenuOverlay:has(#startRootMenu:not(.hidden)) #aaaPilotRibbon .aaa-ribbon-pill {
   padding: 6px 9px !important;
@@ -11895,4 +11972,111 @@ body.mobile-mode .aaa-cine-crest > div:first-child {
   font-size: 8px !important;
   letter-spacing: 0.08em !important;
 }
+
+/* Post-Match Victory / Defeat Debrief: fit all buttons without scrolling on mobile */
+body.mobile-mode #modalCard:has(.aaa-debrief-hero) {
+  padding: 10px 12px !important;
+  max-height: calc(100dvh - 16px) !important;
+  overflow-y: auto !important;
+}
+body.mobile-mode #modalCard:has(.aaa-debrief-hero) > * + * {
+  margin-top: 7px !important;
+}
+body.mobile-mode .aaa-debrief-hero {
+  padding: 10px 12px 9px !important;
+  border-radius: 12px !important;
+}
+body.mobile-mode .aaa-debrief-emblem {
+  width: 34px !important;
+  height: 34px !important;
+  margin: 0 auto 5px !important;
+  border-radius: 10px !important;
+}
+body.mobile-mode .aaa-debrief-emblem svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+body.mobile-mode .aaa-debrief-hero > div.inline-flex {
+  margin-bottom: 4px !important;
+  padding: 1px 8px !important;
+  font-size: 9px !important;
+}
+body.mobile-mode .aaa-debrief-title {
+  font-size: 1.25rem !important;
+  line-height: 1.05 !important;
+}
+body.mobile-mode .aaa-debrief-hero p {
+  margin-top: 2px !important;
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+}
+body.mobile-mode .aaa-debrief-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+}
+body.mobile-mode .aaa-debrief-stat-tile {
+  padding: 5px 4px !important;
+  border-radius: 9px !important;
+}
+body.mobile-mode .aaa-debrief-stat-label {
+  font-size: 7.5px !important;
+  letter-spacing: 0.08em !important;
+}
+body.mobile-mode .aaa-debrief-stat-val {
+  font-size: 0.82rem !important;
+  margin-top: 1px !important;
+}
+body.mobile-mode #tdWinTelemetry {
+  gap: 5px !important;
+}
+body.mobile-mode #tdWinTelemetry > * + * {
+  margin-top: 5px !important;
+}
+body.mobile-mode #tdWinTelemetry .td-telemetry-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+}
+body.mobile-mode #tdWinTelemetry .td-telemetry-cell {
+  padding: 4px 6px !important;
+  border-radius: 8px !important;
+}
+body.mobile-mode #tdWinTelemetry .td-telemetry-label {
+  font-size: 8px !important;
+}
+body.mobile-mode #tdWinTelemetry .td-telemetry-val {
+  font-size: 11px !important;
+}
+body.mobile-mode #tdWinTelemetry .td-spark-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+}
+body.mobile-mode #tdWinTelemetry .td-spark-row > div {
+  padding: 4px 6px !important;
+  border-radius: 8px !important;
+}
+body.mobile-mode #tdWinTelemetry .td-spark-row svg {
+  height: 24px !important;
+}
+body.mobile-mode #modalCard:has(.aaa-debrief-hero) > div:last-child {
+  position: sticky;
+  bottom: -10px;
+  z-index: 10;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(15, 23, 42, 0.99) 24%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  margin: 6px -12px -10px !important;
+  padding: 8px 12px max(8px, env(safe-area-inset-bottom)) !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+}
+body.mobile-mode #modalCard:has(.aaa-debrief-hero) > div:last-child > div:last-child {
+  padding-top: 6px !important;
+  margin-top: 6px !important;
+}
+body.mobile-mode .aaa-debrief-cta-primary,
+body.mobile-mode .aaa-debrief-cta-secondary {
+  padding: 8px 12px !important;
+  min-height: 38px !important;
+  font-size: 12px !important;
+}
+
 

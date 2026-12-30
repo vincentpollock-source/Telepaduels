@@ -7726,6 +7726,11 @@
               return;
             }
             if (item.id === 'play_stone') {
+              if (p.stonePool > 0 && countOrbit(p, 'grey') > 0) {
+                G.radialSubmenu = 'play_stone';
+                render();
+                return;
+              }
               G.radialSubmenu = null;
               G.actionMode = { type: 'play_stone', source: countOrbit(p, 'grey') > 0 ? 'orbit' : 'pool' };
               render();
@@ -9860,30 +9865,30 @@
       showModal(`
         <div class="td-instruction-shell flex-1 flex flex-col items-center justify-center w-full max-w-xl mx-auto px-2 sm:px-5 py-3 gap-5" style="max-width:640px;">
           <div class="text-center space-y-2">
-            <span class="inline-block mono text-xs font-extrabold tracking-widest uppercase px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-200">Tactical Psychic Arena</span>
+            <span class="inline-block mono text-xs sm:text-sm font-extrabold tracking-widest uppercase px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-200">Tactical Psychic Arena</span>
             <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">Welcome to Telepa<span class="text-cyan-300">DUELS</span></h2>
-            <p class="text-sm sm:text-base text-slate-300 leading-relaxed">Command your Hero, summon modular platforms, and win by <strong class="text-white">Hero KO</strong> or <strong class="text-rose-300">8 Red Telepastones</strong>.</p>
+            <p class="text-base sm:text-lg text-slate-200 leading-relaxed">Command your Hero, summon modular platforms, and win by <strong class="text-white">Hero KO</strong> or <strong class="text-rose-300">8 Red Telepastones</strong>.</p>
           </div>
-          <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left">
-            <div class="bg-slate-900/95 border border-cyan-400/35 rounded-xl p-3.5">
-              <div class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">Opening Trial</div>
-              <div class="text-xs text-slate-300 mt-1 leading-snug">Step onto the grid and master Move, Summon, Strike, and Telepathrow in 4 quick steps.</div>
+          <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+            <div class="bg-slate-900/95 border border-cyan-400/35 rounded-xl p-4">
+              <div class="text-sm font-extrabold uppercase tracking-wider text-cyan-300">Opening Trial</div>
+              <div class="text-sm sm:text-base text-slate-200 mt-1.5 leading-snug">Step onto the grid and master Move, Summon, Strike, and Telepathrow in 4 quick steps.</div>
             </div>
-            <div class="bg-slate-900/95 border border-amber-400/35 rounded-xl p-3.5">
-              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Earn Stars &amp; Forge Decks</div>
-              <div class="text-xs text-slate-300 mt-1 leading-snug">Climb the Campaign, unlock Expansion Blueprints, and build custom 99&#9733; decks.</div>
+            <div class="bg-slate-900/95 border border-amber-400/35 rounded-xl p-4">
+              <div class="text-sm font-extrabold uppercase tracking-wider text-amber-300">Earn Stars &amp; Forge Decks</div>
+              <div class="text-sm sm:text-base text-slate-200 mt-1.5 leading-snug">Climb the Campaign, unlock Expansion Blueprints, and build custom 99&#9733; decks.</div>
             </div>
           </div>
           <div class="w-full bg-slate-900/95 border border-slate-700/80 rounded-2xl p-4 space-y-2 text-left">
             <div class="flex items-center justify-between gap-2">
-              <label for="onboardHeroNameInput" class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">Hero Callsign</label>
-              <span class="text-[10px] font-semibold text-slate-400">Optional &bull; defaults to Nova</span>
+              <label for="onboardHeroNameInput" class="text-sm font-extrabold uppercase tracking-wider text-cyan-300">Hero Callsign</label>
+              <span class="text-xs font-semibold text-slate-400">Optional &bull; defaults to Nova</span>
             </div>
             <input id="onboardHeroNameInput" type="text" maxlength="20" autocomplete="off" placeholder="Nova (or type your callsign...)" value="${escHtml(existingName)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-600 focus:border-cyan-400 focus:outline-none text-base font-bold text-white placeholder-slate-500" />
           </div>
           <div class="w-full flex flex-col gap-2.5">
-            <button id="onboardStartBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Enter Opening Trial &rarr;</button>
-            <button id="onboardSkipAllBtn" type="button" class="w-full min-h-[44px] px-4 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white text-xs sm:text-sm font-bold border border-slate-700/80 transition" style="min-height:44px;">Veteran Duelist? Unlock Full Arena &rsaquo;</button>
+            <button id="onboardStartBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-lg font-extrabold text-slate-950 shadow-lg transition">Enter Opening Trial &rarr;</button>
+            <button id="onboardSkipAllBtn" type="button" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white text-sm sm:text-base font-bold border border-slate-700/80 transition" style="min-height:46px;">Veteran Duelist? Unlock Full Arena &rsaquo;</button>
           </div>
         </div>
       `, { fullscreen: true });
@@ -10723,14 +10728,14 @@
         if (!allStepsCompleted) {
           showModal(`
             <div class="flex-1 flex flex-col items-center justify-center text-center gap-5 max-w-lg mx-auto px-4">
-              <div class="space-y-2.5">
+              <div class="space-y-3">
                 <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-amber-500/20 border-2 border-amber-400 text-amber-300 text-3xl font-extrabold">!</div>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Trial Incomplete</h2>
-                <p class="text-sm text-slate-300">Finish all ${steps.length} steps to clear the Opening Trial and challenge Pip Vance.</p>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Trial Incomplete</h2>
+                <p class="text-base sm:text-lg text-slate-200 leading-relaxed">Finish all ${steps.length} steps to clear the Opening Trial and challenge Pip Vance.</p>
               </div>
-              <div class="w-full flex flex-col gap-2.5 pt-1">
-                <button id="microResumeIncompleteBtn" type="button" class="w-full min-h-[54px] px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base font-extrabold text-slate-950 shadow-lg transition">Resume Step ${firstIncompleteIdx + 1} &rarr;</button>
-                <button id="microExitHubBtn" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-sm font-bold border border-slate-700 transition">Back to Arena Menu</button>
+              <div class="w-full flex flex-col gap-3 pt-1">
+                <button id="microResumeIncompleteBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-lg font-extrabold text-slate-950 shadow-lg transition">Resume Step ${firstIncompleteIdx + 1} &rarr;</button>
+                <button id="microExitHubBtn" type="button" class="w-full min-h-[48px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-base font-bold border border-slate-700 transition">Back to Arena Menu</button>
               </div>
             </div>
           `, { fullscreen: true });
@@ -10751,28 +10756,28 @@
         markMicroDuelDone();
         const needsProfile = !(typeof SaveManager !== 'undefined' && SaveManager.hasCreatedProfile && SaveManager.hasCreatedProfile());
         const callsignCardHtml = needsProfile ? `
-              <div class="w-full bg-slate-900/95 border border-cyan-400/45 rounded-2xl p-3.5 space-y-1.5 text-left">
+              <div class="w-full bg-slate-900/95 border border-cyan-400/45 rounded-2xl p-4 space-y-2 text-left">
                 <div class="flex items-center justify-between gap-2">
-                  <label for="microCallsignInput" class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">Register Pilot Callsign</label>
-                  <span class="text-[10px] font-semibold text-slate-400">Optional &bull; defaults to Nova</span>
+                  <label for="microCallsignInput" class="text-sm font-extrabold uppercase tracking-wider text-cyan-300">Register Pilot Callsign</label>
+                  <span class="text-xs font-semibold text-slate-400">Optional &bull; defaults to Nova</span>
                 </div>
-                <input id="microCallsignInput" type="text" maxlength="20" autocomplete="off" placeholder="Nova (or type your callsign...)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-600 focus:border-cyan-400 focus:outline-none text-sm font-bold text-white placeholder-slate-500" />
+                <input id="microCallsignInput" type="text" maxlength="20" autocomplete="off" placeholder="Nova (or type your callsign...)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-600 focus:border-cyan-400 focus:outline-none text-base font-bold text-white placeholder-slate-500" />
               </div>` : '';
         showModal(`
           <div class="flex-1 flex flex-col items-center justify-center text-center gap-5 max-w-lg mx-auto px-4">
-            <div class="space-y-3 w-full">
+            <div class="space-y-3.5 w-full">
               <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 text-emerald-300 text-3xl font-extrabold shadow-[0_0_28px_rgba(16,185,129,0.35)]">&#10003;</div>
-              <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Opening Trial Cleared!</h2>
-              <p class="text-sm text-cyan-200 font-semibold">Stage 2 of 4 Open &bull; Rookie Match, Practice, 2P Local &amp; AI Spectator are ready.</p>
+              <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Opening Trial Cleared!</h2>
+              <p class="text-base sm:text-lg text-cyan-200 font-semibold leading-snug">Stage 2 of 4 Open &bull; Rookie Match, Practice, 2P Local &amp; AI Spectator are ready.</p>
               ${callsignCardHtml}
-              <div class="text-left bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3 space-y-1 text-xs text-slate-200">
-                <div class="font-extrabold text-emerald-300 text-[11px] uppercase tracking-wider">Next Up: 10-HP Rookie Match vs. Pip Vance</div>
+              <div class="text-left bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 space-y-1.5 text-sm sm:text-base text-slate-200 leading-relaxed">
+                <div class="font-extrabold text-emerald-300 text-xs sm:text-sm uppercase tracking-wider">Next Up: 10-HP Rookie Match vs. Pip Vance</div>
                 <div>Defeat Pip to unlock the <strong class="text-white">8-Rank Campaign</strong>, <strong class="text-amber-300">Star Vault</strong>, and <strong class="text-cyan-300">99&#9733; Deck Builder</strong> together!</div>
               </div>
             </div>
-            <div class="w-full flex flex-col gap-2.5 pt-1">
-              <button id="microStartRookieBtn" type="button" class="w-full min-h-[54px] px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base font-extrabold text-slate-950 shadow-lg transition">Fight Pip Vance (10-HP Rookie Match) &rarr;</button>
-              <button id="microMainMenuBtn" type="button" class="w-full min-h-[44px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-sm font-bold border border-slate-700 transition">Open Arena Menu</button>
+            <div class="w-full flex flex-col gap-3 pt-1">
+              <button id="microStartRookieBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Fight Pip Vance (10-HP Rookie Match) &rarr;</button>
+              <button id="microMainMenuBtn" type="button" class="w-full min-h-[48px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-base font-bold border border-slate-700 transition">Open Arena Menu</button>
             </div>
           </div>
         `, { fullscreen: true });
@@ -11965,7 +11970,7 @@
             t.textContent = 'Tier VIII • Final Boss';
             b.textContent = 'SECRET BOSS TIER';
             b.className = 'px-2 py-0.5 rounded bg-rose-600/35 border border-rose-400 text-[10px] font-extrabold uppercase tracking-wider text-rose-100';
-            d.textContent = 'Grandmaster Slayer — 20-ply Transposition-Cached ISMCTS, anti-meta Tempo/Orbit/EP-denial evaluator, and deceptive mixed-equilibrium Duels.';
+            d.textContent = 'Grandmaster Slayer — reads every line ahead, chokes out your EP and Orbit tempo, and punishes predictable Telepastone Duels.';
           } else {
             t.textContent = 'Tier VIII • ??? (Secret Final Boss)';
             b.textContent = 'LOCKED • BEAT GRANDMASTER';
@@ -12617,19 +12622,19 @@
             try { SFX.play(nextGate >= 4 ? 'promote' : 'levelup'); } catch (e) {}
           }
           const shown = showModal(`
-            <div class="td-instruction-shell flex-1 flex flex-col items-center justify-center w-full mx-auto px-2 sm:px-5 py-3 gap-6 text-center" style="max-width:520px;">
-              <div class="flex flex-col items-center gap-3.5">
-                <span class="inline-block mono text-xs font-extrabold tracking-widest uppercase px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/55 text-cyan-200">${def.badge}</span>
+            <div class="td-instruction-shell flex-1 flex flex-col items-center justify-center w-full mx-auto px-3 sm:px-5 py-4 gap-7 text-center" style="max-width:560px;">
+              <div class="flex flex-col items-center gap-4">
+                <span class="inline-block mono text-sm sm:text-base font-extrabold tracking-widest uppercase px-4 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/55 text-cyan-200">${def.badge}</span>
                 <div class="td-gate-emblem is-${def.tone || 'cyan'}" aria-hidden="true">${def.icon}</div>
-                <div class="space-y-1.5">
-                  <div class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-300">${def.unlockedBy}</div>
-                  <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">${def.title}</h2>
-                  <p class="text-sm sm:text-base text-slate-200 leading-snug mx-auto">${def.subtitle}</p>
+                <div class="space-y-2.5">
+                  <div class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-emerald-300">${def.unlockedBy}</div>
+                  <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">${def.title}</h2>
+                  <p class="text-base sm:text-lg text-slate-200 leading-relaxed mx-auto">${def.subtitle}</p>
                 </div>
               </div>
-              <div class="w-full flex flex-col gap-2.5 pt-1">
-                <button id="gateUnlockPrimaryBtn" type="button" class="w-full min-h-[54px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base font-extrabold text-slate-950 shadow-lg transition">${def.ctaLabel}</button>
-                <button id="gateUnlockHubBtn" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-sm font-bold border border-slate-700 transition">Arena Menu</button>
+              <div class="w-full flex flex-col gap-3 pt-1">
+                <button id="gateUnlockPrimaryBtn" type="button" class="w-full min-h-[58px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-lg font-extrabold text-slate-950 shadow-lg transition">${def.ctaLabel}</button>
+                <button id="gateUnlockHubBtn" type="button" class="w-full min-h-[48px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-base font-bold border border-slate-700 transition">Arena Menu</button>
               </div>
             </div>
           `, {
@@ -12973,7 +12978,7 @@
         { idx: 2, id: 'hard', name: 'Rank 3: Vanguard', baseTier: 'Hard AI', color: 'fuchsia', rivalsNeeded: 4, gateFormat: '1 Win', desc: 'Aggressive specialists with sharp Duel timing and platform pressure.' },
         { idx: 3, id: 'extreme', name: 'Rank 4: Tactician', baseTier: 'Extreme AI', color: 'emerald', rivalsNeeded: 4, gateFormat: '1 Win', desc: 'Relentless planners who punish exposed Heroes and weak lanes.' },
         { idx: 4, id: 'master', name: 'Rank 5: Master', baseTier: 'Master AI', color: 'rose', rivalsNeeded: 4, gateFormat: '1 Win', desc: 'Elite deep-search strategists with disciplined EP management.' },
-        { idx: 5, id: 'masochist', name: 'Rank 6: Overlord', baseTier: 'Masochist AI', color: 'fuchsia', rivalsNeeded: 3, gateFormat: '1 Win', desc: 'Experimental 20-ply ISMCTS specialists with deceptive mixed Duels.' },
+        { idx: 5, id: 'masochist', name: 'Rank 6: Overlord', baseTier: 'Masochist AI', color: 'fuchsia', rivalsNeeded: 3, gateFormat: '1 Win', desc: 'Experimental arena specialists with deep tactical foresight and deceptive Telepastone Duels.' },
         { idx: 6, id: 'grandmaster', name: 'Rank 7: Grandmaster', baseTier: 'Grandmaster AI', color: 'amber', rivalsNeeded: 3, gateFormat: '1 Win', desc: 'Apex circuit. Defeat each challenger and the Gatekeeper once for the crown.' },
         { idx: 7, id: 'final_boss', name: 'Rank 8: Secret Apex', baseTier: 'Final Boss', color: 'rose', rivalsNeeded: 0, gateFormat: '1 Win', desc: 'Hidden championship showdown unlocked after conquering Grandmaster Rank.' }
       ];
