@@ -10857,7 +10857,10 @@ body.mobile-mode #jitCoachBar.td-docked-coach {
 }
 body.mobile-mode #jitCoachBar.td-docked-coach #jitCoachTitle {
   font-size: 12px;
-  line-height: 1.2;
+  line-height: 1.25;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 body.mobile-mode #jitCoachBar.td-docked-coach #jitCoachLead {
   font-size: 11px;

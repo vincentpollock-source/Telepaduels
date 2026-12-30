@@ -9695,7 +9695,7 @@
     const JIT_ACT_META = {
       act2: {
         part: 2,
-        badge: 'Campaign Rank 2 Unlock',
+        badge: 'Rank 2 Tip',
         title: 'Quick Tip: 0 EP Rescue & Squares',
         bullets: [
           '<strong>0 EP Rescue:</strong> Tap a Blue Orbit stone (or Hero &rarr; Cash Blue Orb) for +1 free EP so you can still Orbital Meditate.',
@@ -9706,7 +9706,7 @@
       },
       act3: {
         part: 3,
-        badge: 'Rectangle Platform Unlocked',
+        badge: 'Rectangles',
         title: 'Quick Tip: Rectangles & Heavy Firepower',
         bullets: [
           '<strong>2-Tile Footprint:</strong> Rectangles occupy two adjacent squares&mdash;pick the front square, then choose its orientation.',
@@ -9717,7 +9717,7 @@
       },
       act4: {
         part: 4,
-        badge: 'Red Telepastones Active',
+        badge: 'Red Stones',
         title: 'Quick Tip: Red Stones & Telepaduels',
         bullets: [
           '<strong>+2 EP &amp; Pilot Level:</strong> Each Red Stone you absorb grants +2 EP per round and raises your Pilot Level.',
@@ -10156,6 +10156,7 @@
         G.tutorialFlags.attacked = false;
         p2.energyPool = 0;
         const myPlats = G.platforms.filter(pl => pl.owner === 1);
+        myPlats.forEach(pl => { pl.atkBonus = Math.max(pl.atkBonus || 0, 4); });
         const targetRef = (myPlats.length ? myPlats[myPlats.length - 1] : null) || ensureTutorialFriendlyPlatform(false);
         const refRange = typeof getEffectiveRange === 'function' ? getEffectiveRange(targetRef, G) : Math.max(1, targetRef.range || 1);
         let enemyP = G.platforms.find(pl => pl.owner === 2);
@@ -10185,6 +10186,7 @@
         }
       } else if (stepId === 'micro_telepathrow') {
         G.tutorialFlags.telepaUsed = false;
+        G.platforms.filter(pl => pl.owner === 1).forEach(pl => { pl.atkBonus = 0; });
         p1.energyPool = 14;
         if (!p1.orbit.includes('red')) p1.orbit.push('red');
         p2.energyPool = 0;
@@ -10619,7 +10621,7 @@
       let done = false;
       if (stepId === 'micro_move') done = !!(flags.heroMoved || flags.platMoved);
       else if (stepId === 'micro_summon') done = G.platforms.filter(pl => pl.owner === 1).length >= 2;
-      else if (stepId === 'micro_attack') done = !G.platforms.some(pl => pl.owner === 2);
+      else if (stepId === 'micro_attack') { if (flags.attacked && G.platforms.some(pl => pl.owner === 2)) { G.platforms = G.platforms.filter(pl => pl.owner !== 2); } done = !G.platforms.some(pl => pl.owner === 2); }
       else if (stepId === 'micro_telepathrow') done = !!flags.telepaUsed;
       else if (stepId === 'move_hero') done = !!flags.heroMoved;
       else if (stepId === 'summon_platform') done = G.platforms.some(pl => pl.owner === 1);
@@ -12299,7 +12301,7 @@
       const FEATURE_GUIDES = {
         vault: {
           key: 'vault',
-          badge: 'Star Vault • Gate 4',
+          badge: 'Star Vault • Gate 3',
           tone: 'amber',
           steps: [{
             title: 'Star Vault Quick Guide',
@@ -12313,7 +12315,7 @@
         },
         deck: {
           key: 'deck',
-          badge: '99★ Deck Builder • Gate 5',
+          badge: '99★ Deck Builder • Gate 3',
           tone: 'cyan',
           steps: [{
             title: '99★ Deck Builder Quick Guide',
@@ -12327,7 +12329,7 @@
         },
         lab: {
           key: 'lab',
-          badge: 'Card Lab • Gate 7',
+          badge: 'Card Lab • Gate 4',
           tone: 'fuchsia',
           steps: [{
             title: 'Card Lab Quick Guide',
@@ -12437,7 +12439,7 @@
             }
             if (isLegacyVersion) {
               // Migrate old 11-gate saves cleanly into the 4-gate program
-              st.step = rawStep >= 11 ? MAX_GATE : Math.max(1, Math.min(MAX_GATE, rawStep));
+              st.step = rawStep >= 11 ? MAX_GATE : Math.max(1, Math.min(3, rawStep));
               recomputeStep(st);
               st.celebrated = Array.from({ length: st.step }, (_, i) => i + 1);
             } else {
