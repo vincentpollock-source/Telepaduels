@@ -10840,3 +10840,38 @@ body.mobile-mode #guidedOverlay.td-docked-coach #guidedWhyBox {
   line-height: 1.38 !important;
   padding: 6px 8px !important;
 }
+
+/* =========================================================================
+   ONBOARDING OVERHAUL: NON-BLOCKING DOCKED JIT TIP BAR
+   ========================================================================= */
+body:not(.mobile-mode) #jitCoachBar.td-docked-coach,
+body.mobile-mode #jitCoachBar.td-docked-coach {
+  width: 100%;
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}
+body.mobile-mode #jitCoachBar.td-docked-coach {
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+body.mobile-mode #jitCoachBar.td-docked-coach #jitCoachTitle {
+  font-size: 12px;
+  line-height: 1.2;
+}
+body.mobile-mode #jitCoachBar.td-docked-coach #jitCoachLead {
+  font-size: 11px;
+  line-height: 1.3;
+}
+body.mobile-mode #jitCoachBar.td-docked-coach #jitCoachToggleBtn,
+body.mobile-mode #jitCoachBar.td-docked-coach #jitCoachDismissBtn {
+  padding: 3px 8px;
+  font-size: 10.5px;
+  min-height: 26px;
+}
+body.mobile-mode:has(#jitCoachBar.td-docked-coach:not(.hidden)) #boardScrollArea {
+  align-items: flex-start;
+}
+body.mobile-mode:has(#jitCoachBar.td-docked-coach:not(.hidden)) .board-wrap {
+  max-height: min(62dvh, 430px);
+}

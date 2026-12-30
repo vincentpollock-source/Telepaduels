@@ -6101,7 +6101,7 @@
             const rangeTag = pl.range > 1 ? `<span class="text-[7px] text-sky-300 font-bold">R${pl.range}</span>` : '';
             const traitTag = trait ? `<span class="text-[8px] leading-none" title="${trait.title}">${trait.icon}</span>` : '';
             const _tId = G.isTutorial ? getTutorialStepId() : null;
-            const tutPlatPulse = (G.isTutorial && (((_tId === 'mount_platform' || _tId === 'pilot_leviathan') && pl.owner === 1 && !isHeroRiding(ownerP, pl)) || ((_tId === 'move_platform' || _tId === 'swarm_defense' || _tId === 'obliteration_beam') && pl.owner === 1 && !mode) || ((_tId === 'micro_attack' || _tId === 'attack' || _tId === 'exhaust_ep') && ((pl.owner === 1 && !mode) || (pl.owner === 2 && (!mode || mode.type === 'attack')))) || (_tId === 'swarm_defense' && pl.owner === 2 && mode && mode.type === 'pds') || (_tId === 'finish_with_square' && pl.owner === 1 && pl.shape === 'square' && !mode) || (_tId === 'telepathrow' && pl.owner === 2 && (!mode || mode.type === 'telepathrow_target')))) ? 'tutorial-pulse' : '';
+            const tutPlatPulse = (G.isTutorial && (((_tId === 'mount_platform' || _tId === 'pilot_leviathan') && pl.owner === 1 && !isHeroRiding(ownerP, pl)) || ((_tId === 'move_platform' || _tId === 'swarm_defense' || _tId === 'obliteration_beam') && pl.owner === 1 && !mode) || ((_tId === 'micro_attack' || _tId === 'attack' || _tId === 'exhaust_ep') && ((pl.owner === 1 && !mode) || (pl.owner === 2 && (!mode || mode.type === 'attack')))) || (_tId === 'swarm_defense' && pl.owner === 2 && mode && mode.type === 'pds') || (_tId === 'finish_with_square' && pl.owner === 1 && pl.shape === 'square' && !mode) || ((_tId === 'telepathrow' || _tId === 'micro_telepathrow') && pl.owner === 2 && (!mode || mode.type === 'telepathrow_target')))) ? 'tutorial-pulse' : '';
             const animObj = G.recentAnim && (Date.now() - G.recentAnim.ts < 650) ? G.recentAnim : null;
             const animCls = (animObj && animObj.platId === pl.id) ? (animObj.kind === 'summon' ? 'anim-summon' : 'anim-move') : '';
             tok.className = `platform-token ${shapeCls} ${ownerCls} ${pilotedCls} ${exhaustedCls} ${selCls} ${tutPlatPulse} ${animCls}`;
@@ -6131,7 +6131,7 @@
               const isSelHero = G.selectedBoardItem && G.selectedBoardItem.type === 'hero' && G.selectedBoardItem.pid === pid;
               const mountedPlat = G.platforms.find(x => x.owner === pid && isHeroRiding(hp, x));
               const _tHeroStep = G.isTutorial ? getTutorialStepId() : null;
-              const tutHeroPulse = (G.isTutorial && ((pid === 1 && (_tHeroStep === 'micro_move' || _tHeroStep === 'micro_summon' || _tHeroStep === 'move_hero' || _tHeroStep === 'telepathrow' || ((_tHeroStep === 'mount_platform' || _tHeroStep === 'pilot_leviathan') && !mountedPlat)) && !isSelHero && !mode) || (pid === 2 && ((_tHeroStep === 'finish_with_square' && (!mode || mode.type === 'attack')) || (_tHeroStep === 'obliteration_beam' && (!mode || mode.type === 'obliteration_beam')) || (_tHeroStep === 'telepathrow' && mode && mode.type === 'telepathrow_target'))))) ? 'tutorial-pulse' : '';
+              const tutHeroPulse = (G.isTutorial && ((pid === 1 && (_tHeroStep === 'micro_move' || _tHeroStep === 'micro_summon' || _tHeroStep === 'move_hero' || _tHeroStep === 'telepathrow' || _tHeroStep === 'micro_telepathrow' || ((_tHeroStep === 'mount_platform' || _tHeroStep === 'pilot_leviathan') && !mountedPlat)) && !isSelHero && !mode) || (pid === 2 && ((_tHeroStep === 'finish_with_square' && (!mode || mode.type === 'attack')) || (_tHeroStep === 'obliteration_beam' && (!mode || mode.type === 'obliteration_beam')) || (_tHeroStep === 'telepathrow' && mode && mode.type === 'telepathrow_target'))))) ? 'tutorial-pulse' : '';
               const _hAnim = G.recentAnim && (Date.now() - G.recentAnim.ts < 650) ? G.recentAnim : null;
               const _hAnimCls = (_hAnim && _hAnim.heroPid === pid) ? 'anim-move' : '';
               hEl.className = `hero-badge ${pid === 1 ? 'hero-p1' : 'hero-p2'} ${mountedPlat ? 'mounted' : 'unmounted-ring'} ${isSelHero ? 'selected-hero' : ''} ${tutHeroPulse} ${_hAnimCls}`;
@@ -9011,6 +9011,7 @@
         micro_move: ['move_hero'],
         micro_summon: ['summon_dock', 'hero_summon'],
         micro_attack: ['atk_plat'],
+        micro_telepathrow: ['throw', 'enemy_telepa'],
         // Part 1 (5 Core Steps)
         move_hero: ['move_hero'],
         summon_platform: ['summon_dock', 'hero_summon'],
@@ -9041,7 +9042,7 @@
     const TUTORIAL_MICRO_STEPS = [
       {
         id: 'micro_move',
-        title: '1/3 • Move Hero',
+        title: '1/4 • Move Hero',
         tag: 'TAP HERO',
         desc: 'Moving 1 square costs 1 EP.',
         goal: () => {
@@ -9054,7 +9055,7 @@
       },
       {
         id: 'micro_summon',
-        title: '2/3 • Summon Circle',
+        title: '2/4 • Summon Circle',
         tag: 'SUMMON',
         desc: 'Circles deploy next to your Grey Stone.',
         goal: () => {
@@ -9068,13 +9069,26 @@
       },
       {
         id: 'micro_attack',
-        title: '3/3 • Score the KO',
+        title: '3/4 • Score the KO',
         tag: 'ATTACK',
         desc: 'Platforms roll d4 attack dice (3–4 = 1 hit).',
         goal: () => {
           if (G && G.actionMode && G.actionMode.type === 'attack') return 'Tap the glowing Drone to fire!';
           if (G && G.selectedBoardItem && G.selectedBoardItem.type === 'platform') return 'Tap Attack.';
           return 'Tap your Circle → Attack Drone.';
+        },
+        focus: [],
+        mobileTab: 'board'
+      },
+      {
+        id: 'micro_telepathrow',
+        title: '4/4 • Unleash Telepathrow',
+        tag: 'TELEPATHROW',
+        desc: 'Hurl a Red Telepastone from Orbit (Force dice minus distance = direct damage).',
+        goal: () => {
+          if (G && G.actionMode && G.actionMode.type === 'telepathrow_target') return 'Tap the glowing Target Beacon to launch!';
+          if (G && G.selectedBoardItem && G.selectedBoardItem.type === 'hero') return 'Tap Telepathrow.';
+          return 'Tap Hero → Telepathrow → Target Beacon.';
         },
         focus: [],
         mobileTab: 'board'
@@ -9713,6 +9727,12 @@
         footer: 'Full interactive Act 4 lesson is available anytime in Tutorials from the Main Menu.'
       }
     };
+    function hideJitCoachBar() {
+      const bar = typeof document !== 'undefined' ? document.getElementById('jitCoachBar') : null;
+      if (bar) bar.classList.add('hidden');
+    }
+    window.tdHideJitCoachBar = hideJitCoachBar;
+
     function maybePromptJitTutorial(actKey, onContinue) {
       if ((typeof EngineBridge !== 'undefined' && EngineBridge.headless) || (typeof G !== 'undefined' && G && (G.aiVsAI || G.rankedSpectate))) {
         if (typeof onContinue === 'function') onContinue();
@@ -9722,49 +9742,55 @@
       if (!meta) { if (typeof onContinue === 'function') onContinue(); return false; }
       const seen = getSeenJitPrompts();
       if (seen[actKey]) { if (typeof onContinue === 'function') onContinue(); return false; }
-      if (typeof showModal !== 'function') { if (typeof onContinue === 'function') onContinue(); return false; }
-      const bulletsHtml = (meta.bullets || []).map((b, idx) => `<li class="flex items-start gap-3.5 bg-slate-900/95 border border-slate-700/80 rounded-2xl p-4 sm:p-5 text-left"><span class="shrink-0 w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-extrabold text-sm flex items-center justify-center">0${idx + 1}</span><span class="text-base sm:text-lg text-slate-100 leading-relaxed">${b}</span></li>`).join('');
-      let handled = false;
-      const finishJit = (shouldMarkSeen) => {
-        if (handled) return;
-        handled = true;
-        if (shouldMarkSeen) markJitPromptSeen(actKey);
-        if (typeof UIState !== 'undefined') {
-          const duelOv = typeof document !== 'undefined' ? document.getElementById('duelRevealOverlay') : null;
-          const duelOpen = !!(duelOv && !duelOv.classList.contains('hidden'));
-          const stillHoldingFx = (typeof CombatFX !== 'undefined' && CombatFX.holdUntil && Date.now() < CombatFX.holdUntil);
-          UIState.fxPaused = !!(duelOpen || stillHoldingFx);
-        }
+
+      const bar = typeof document !== 'undefined' ? document.getElementById('jitCoachBar') : null;
+      if (!bar) {
+        markJitPromptSeen(actKey);
         if (typeof onContinue === 'function') onContinue();
-        if (typeof maybeTriggerAI === 'function') maybeTriggerAI(false);
-      };
-      if (typeof UIState !== 'undefined') UIState.fxPaused = true;
-      const shown = showModal(`
-        <div class="td-instruction-shell td-jit-card flex-1 flex flex-col justify-center w-full max-w-2xl mx-auto px-1 sm:px-4 py-3 gap-5">
-          <div class="space-y-2.5 text-center sm:text-left">
-            <span class="td-jit-badge">${meta.badge}</span>
-            <h3 class="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">${meta.title}</h3>
-          </div>
-          <ul class="space-y-3 w-full">${bulletsHtml}</ul>
-          <p class="text-sm sm:text-base text-slate-300 leading-relaxed">${meta.footer}</p>
-          <div class="flex items-center justify-end gap-3 pt-2 w-full">
-            <button id="jitConfirmBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Got It &mdash; Back to Match</button>
-          </div>
-        </div>
-      `, {
-        fullscreen: true,
-        onClose: (reason) => finishJit(reason !== 'replaced')
-      });
-      if (shown === false) {
-        finishJit(false);
         return false;
       }
-      const contBtn = document.getElementById('jitConfirmBtn');
-      if (contBtn) contBtn.onclick = () => {
-        if (typeof SFX !== 'undefined') SFX.play('click');
-        closeModal();
-        finishJit(true);
-      };
+
+      const badgeEl = document.getElementById('jitCoachBadge');
+      const titleEl = document.getElementById('jitCoachTitle');
+      const leadEl = document.getElementById('jitCoachLead');
+      const detailsEl = document.getElementById('jitCoachDetails');
+      const toggleBtn = document.getElementById('jitCoachToggleBtn');
+      const dismissBtn = document.getElementById('jitCoachDismissBtn');
+
+      const bullets = Array.isArray(meta.bullets) ? meta.bullets : [];
+      if (badgeEl) badgeEl.textContent = meta.badge || 'TIP';
+      if (titleEl) titleEl.textContent = meta.title || 'Tactical Tip';
+      if (leadEl) leadEl.innerHTML = bullets[0] || meta.footer || '';
+      if (detailsEl) {
+        const rest = bullets.slice(1);
+        const footerHtml = meta.footer ? `<li class="text-slate-400 italic pt-0.5">${meta.footer}</li>` : '';
+        detailsEl.innerHTML = rest.map(b => `<li>&bull; ${b}</li>`).join('') + footerHtml;
+        detailsEl.classList.add('hidden');
+      }
+      if (toggleBtn) {
+        toggleBtn.textContent = 'Details';
+        toggleBtn.setAttribute('aria-expanded', 'false');
+        toggleBtn.classList.toggle('hidden', bullets.length <= 1 && !meta.footer);
+        toggleBtn.onclick = () => {
+          if (!detailsEl) return;
+          const opening = detailsEl.classList.contains('hidden');
+          detailsEl.classList.toggle('hidden', !opening);
+          toggleBtn.textContent = opening ? 'Hide' : 'Details';
+          toggleBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+          if (typeof SFX !== 'undefined' && SFX.play) SFX.play('click');
+        };
+      }
+      if (dismissBtn) {
+        dismissBtn.onclick = () => {
+          markJitPromptSeen(actKey);
+          bar.classList.add('hidden');
+          if (typeof SFX !== 'undefined' && SFX.play) SFX.play('click');
+        };
+      }
+
+      bar.classList.remove('hidden');
+      // Never pause gameplay or block the board — continue immediately
+      if (typeof onContinue === 'function') onContinue();
       return true;
     }
     window.tdMaybePromptJitTutorial = maybePromptJitTutorial;
@@ -9985,7 +10011,8 @@
       };
       const badge = document.getElementById('activeModeBadge');
       if (badge) badge.textContent = 'Mode: 60s Micro-Duel';
-      addLog('Welcome to TelepaDUELS! Complete 3 quick beats to score your first KO.', 'text-emerald-300 font-bold');
+      if (typeof hideJitCoachBar === 'function') hideJitCoachBar();
+      addLog('Welcome to TelepaDUELS! Complete 4 quick beats: Move, Summon, KO, and Telepathrow.', 'text-emerald-300 font-bold');
       setTutorialStep(0);
     }
     window.startMicroDuel = startMicroDuel;
@@ -10156,6 +10183,23 @@
           enemyP.def = 0;
           enemyP.armor = 0;
         }
+      } else if (stepId === 'micro_telepathrow') {
+        G.tutorialFlags.telepaUsed = false;
+        p1.energyPool = 14;
+        if (!p1.orbit.includes('red')) p1.orbit.push('red');
+        p2.energyPool = 0;
+        G.platforms = G.platforms.filter(pl => pl.owner === 1);
+        const tr = p1.hero.row >= 2 ? p1.hero.row - 2 : p1.hero.row + 2;
+        const tc = p1.hero.col;
+        // Clear any friendly unit sitting directly on the beacon tile
+        G.platforms = G.platforms.filter(pl => !(pl.row === tr && pl.col === tc));
+        G.platforms.push({
+          id: G.nextPlatId++, owner: 2, dockBayId: 'C1', bpId: 'vanguard',
+          name: 'Target Beacon (Circle)', shape: 'circle', stars: 1,
+          hp: 2, maxHp: 2, move: 1, range: 1, atk: 0, atkBonus: 0, def: 0, armor: 0,
+          ability: 'Telepathrow target beacon.', row: tr, col: tc,
+          actionsUsedThisRound: 0, usedThisRound: false, retaliatedThisRound: false
+        });
       } else if (stepId === 'move_hero') {
         G.tutorialFlags.heroMoved = false;
         G.platforms = [];
@@ -10576,6 +10620,7 @@
       if (stepId === 'micro_move') done = !!(flags.heroMoved || flags.platMoved);
       else if (stepId === 'micro_summon') done = G.platforms.filter(pl => pl.owner === 1).length >= 2;
       else if (stepId === 'micro_attack') done = !G.platforms.some(pl => pl.owner === 2);
+      else if (stepId === 'micro_telepathrow') done = !!flags.telepaUsed;
       else if (stepId === 'move_hero') done = !!flags.heroMoved;
       else if (stepId === 'summon_platform') done = G.platforms.some(pl => pl.owner === 1);
       else if (stepId === 'mount_platform') done = G.platforms.some(pl => pl.owner === 1 && isHeroRiding(p1, pl));
@@ -10602,7 +10647,8 @@
         G.tutorialAdvancing = true;
         G.tutorialStepComplete = true;
         if (typeof spawnCombatFloat === 'function') {
-          if (stepId === 'mount_platform') spawnCombatFloat(p1.hero.row, p1.hero.col, 'HERO SHIELDED!', 'heal', 100);
+          if (stepId === 'micro_telepathrow') spawnCombatFloat(p1.hero.row, p1.hero.col, 'TELEPATHROW!', 'destroy', 120);
+          else if (stepId === 'mount_platform') spawnCombatFloat(p1.hero.row, p1.hero.col, 'HERO SHIELDED!', 'heal', 100);
           else if (stepId === 'defend') spawnCombatFloat(p1.hero.row, p1.hero.col, 'BLOCKED!', 'heal', 100);
           else if (stepId === 'meditate') spawnCombatFloat(p1.hero.row, p1.hero.col, 'EP REFILLED!', 'heal', 100);
           else if (stepId === 'level_up') spawnCombatFloat(p1.hero.row, p1.hero.col, 'LEVEL UP! LV 2', 'heal', 120);
@@ -10667,26 +10713,46 @@
         }
 
         markMicroDuelDone();
+        const needsProfile = !(typeof SaveManager !== 'undefined' && SaveManager.hasCreatedProfile && SaveManager.hasCreatedProfile());
+        const callsignCardHtml = needsProfile ? `
+              <div class="w-full bg-slate-900/95 border border-cyan-400/45 rounded-2xl p-3.5 space-y-1.5 text-left">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="microCallsignInput" class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">Register Pilot Callsign</label>
+                  <span class="text-[10px] font-semibold text-slate-400">Optional &bull; defaults to Nova</span>
+                </div>
+                <input id="microCallsignInput" type="text" maxlength="20" autocomplete="off" placeholder="Nova (or type your callsign...)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-600 focus:border-cyan-400 focus:outline-none text-sm font-bold text-white placeholder-slate-500" />
+              </div>` : '';
         showModal(`
-          <div class="flex-1 flex flex-col items-center justify-center text-center gap-6 max-w-lg mx-auto px-4">
-            <div class="space-y-3">
-              <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-emerald-500/20 border-2 border-emerald-400 text-emerald-300 text-4xl font-extrabold shadow-[0_0_32px_rgba(16,185,129,0.35)]">&#10003;</div>
-              <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Warm-Up Complete!</h2>
-              <p class="text-sm sm:text-base text-cyan-200 font-semibold">Gate 2 Unlocked &bull; Ready for your 10-HP Rookie Match vs. Pip Vance.</p>
-              <div class="text-left bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3.5 space-y-1.5 text-xs sm:text-sm text-slate-200">
-                <div class="font-extrabold text-emerald-300 text-xs uppercase tracking-wider">Quick Gameplan (Live Coach Active)</div>
-                <div><strong class="text-white">1. Equip &amp; Stone:</strong> Equip a Circle from Hand, place a Grey Stone, and Summon next to it.</div>
-                <div><strong class="text-white">2. Pilot &amp; Attack:</strong> Mount your Circle to shield your Hero, then strike Pip&rsquo;s units and Hero.</div>
-                <div><strong class="text-white">3. Meditate:</strong> End your turn with Meditate to refill EP&mdash;knock Pip to 0 HP to unlock Campaign!</div>
+          <div class="flex-1 flex flex-col items-center justify-center text-center gap-5 max-w-lg mx-auto px-4">
+            <div class="space-y-3 w-full">
+              <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 text-emerald-300 text-3xl font-extrabold shadow-[0_0_28px_rgba(16,185,129,0.35)]">&#10003;</div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Warm-Up Complete!</h2>
+              <p class="text-sm text-cyan-200 font-semibold">Gate 2 of 4 Unlocked &bull; Rookie Match, Practice, 2P Local &amp; AI Spectator Open.</p>
+              ${callsignCardHtml}
+              <div class="text-left bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3 space-y-1 text-xs text-slate-200">
+                <div class="font-extrabold text-emerald-300 text-[11px] uppercase tracking-wider">Next Up: 10-HP Rookie Match vs. Pip Vance</div>
+                <div>Defeat Pip to unlock the <strong class="text-white">8-Rank Campaign</strong>, <strong class="text-amber-300">Star Vault</strong>, and <strong class="text-cyan-300">99&#9733; Deck Builder</strong> together!</div>
               </div>
             </div>
-            <div class="w-full flex flex-col gap-3 pt-1">
-              <button id="microStartRookieBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Fight Pip Vance (10-HP Rookie Match) &rarr;</button>
-              <button id="microMainMenuBtn" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-sm font-bold border border-slate-700 transition">Open Command Hub</button>
+            <div class="w-full flex flex-col gap-2.5 pt-1">
+              <button id="microStartRookieBtn" type="button" class="w-full min-h-[54px] px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base font-extrabold text-slate-950 shadow-lg transition">Fight Pip Vance (10-HP Rookie Match) &rarr;</button>
+              <button id="microMainMenuBtn" type="button" class="w-full min-h-[44px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-sm font-bold border border-slate-700 transition">Open Command Hub</button>
             </div>
           </div>
         `, { fullscreen: true });
+        const commitPostMicroProfile = () => {
+          if (typeof SaveManager !== 'undefined' && typeof SaveManager.createProfile === 'function' && !SaveManager.hasCreatedProfile()) {
+            const inp = document.getElementById('microCallsignInput');
+            const val = String((inp && inp.value) || '').trim() || 'Nova';
+            SaveManager.createProfile(val);
+          }
+          try {
+            if (typeof window.tdSafeStorageSet === 'function') window.tdSafeStorageSet('td_intro_brief_seen', '1');
+            else localStorage.setItem('td_intro_brief_seen', '1');
+          } catch (e) {}
+        };
         const exitMicro = (fn) => {
+          commitPostMicroProfile();
           closeModal();
           if (G) { G.isTutorial = false; G.isMicroDuel = false; G.actionMode = null; }
           const tb = document.getElementById('tutorialBanner');
@@ -12129,12 +12195,12 @@
       };
 
       // =========================================================================
-      // 11-STEP STREAMLINED PROGRESSION GATE PROGRAM (WITH SAVE SYNC & VETERAN BYPASS)
+      // 4-GATE STREAMLINED ONBOARDING & PROGRESSION PROGRAM (WITH SAVE MIGRATION & VETERAN BYPASS)
       // =========================================================================
       const GUIDED_MATCH_DONE_KEY = 'telepaduells_guided_match_done_v1';
       const GATE_PROGRAM_KEY = 'td_gate_program_v1';
       const GATE_MANUAL_RESET_KEY = 'td_gate_manual_reset_v1';
-      const MAX_GATE = 11;
+      const MAX_GATE = 4;
 
       const safeReadFlag = (key) => {
         try { return localStorage.getItem(key) === '1'; } catch (e) { return false; }
@@ -12158,172 +12224,74 @@
         rookie_match: 2,
         practice: 2,
         pvp: 2,
+        spectator: 2,
         campaign: 3,
         continue: 3,
         full_hud: 3,
         tutorial_advanced: 3,
-        vault: 4,
-        deck: 5,
-        tournament: 6,
-        lab: 7,
-        ranked: 8,
-        spectator: 9,
-        gauntlet: 10
+        vault: 3,
+        deck: 3,
+        tournament: 4,
+        lab: 4,
+        ranked: 4,
+        gauntlet: 4
       };
 
       const GATE_DEFS = {
         1: {
-          step: 1, badge: 'Gate 1 of 11', icon: '⚡', tone: 'cyan',
-          title: 'First Contact: 60s Warm-Up or Academy Act I',
-          unlockedBy: 'Pilot profile ready.',
-          subtitle: 'Learn the core controls hands-on before stepping into your first real duel.',
+          step: 1, badge: 'Gate 1 of 4', icon: '⚡', tone: 'cyan',
+          title: 'First Contact: 60s Micro-Duel',
+          unlockedBy: 'Arena ready.',
+          subtitle: 'Master Move, Summon, Attack, and Telepathrow in 4 quick beats.',
           bullets: [
-            { title: '60-Second Micro-Duel', text: 'Move your Hero, summon a Circle platform, and score your first KO in 3 quick beats.' },
-            { title: 'Full Act I & Field Manual', text: 'Prefer the full 8-step core basics or rules codex first? Both are open right away.' },
-            { title: 'Next Up: Pip Vance', text: 'Clear either the Micro-Duel or Academy Act I to unlock the 10-HP Rookie Match, Practice, and 2P Local.' }
+            { title: '4-Beat Micro-Duel', text: 'Move your Hero, summon a Circle, score a KO, and hurl a Red Telepastone.' },
+            { title: 'Full Act I & Field Manual', text: 'Prefer the 8-step basics or rules codex first? Both are open right away.' },
+            { title: 'Next Up: Pip Vance', text: 'Clear the Micro-Duel or Act I to unlock the Rookie Match, Practice, 2P Local & AI Spectator.' }
           ],
           ctaLabel: 'Launch 60s Micro-Duel &rarr;', ctaFeature: 'micro_duel',
-          nextTitle: '10-HP Rookie Match, Practice & 2P Local',
-          nextReq: 'Complete the 60s Micro-Duel or Academy Act I'
+          nextTitle: 'Rookie Match, Practice, 2P Local & AI Spectator',
+          nextReq: 'Complete the 4-beat Micro-Duel or Academy Act I'
         },
         2: {
-          step: 2, badge: 'Gate 2 of 11 Unlocked', icon: '⚔️', tone: 'emerald',
-          title: 'Rookie Match, Practice & 2P Local Open',
+          step: 2, badge: 'Gate 2 of 4 Unlocked', icon: '⚔️', tone: 'emerald',
+          title: 'Rookie Match, Practice, 2P & Spectator Open',
           unlockedBy: 'First Contact training cleared!',
-          subtitle: 'Face Pip "Spark" Vance in a fast 10-HP Circles-only showdown—or jump into Practice and 2P Local.',
+          subtitle: 'Face Pip "Spark" Vance in a fast 10-HP coached match—or study live AI vs. AI duels right away.',
           bullets: [
-            { title: '10-HP Rookie Match', text: 'Coached Circles-only showdown vs. Pip Vance. Defeat Pip to unlock the 8-Rank Campaign.' },
-            { title: 'Practice & 2P Local', text: 'Test strategies vs. AI or challenge a friend on the same device right away.' },
-            { title: 'Road to the Circuit', text: 'Drop Pip Vance to 0 HP to unlock Campaign Rank 1 and full 20-HP competitive play.' }
+            { title: '10-HP Rookie Match', text: 'Coached showdown vs. Pip Vance. Defeat Pip to unlock Campaign, Star Vault & 99★ Decks together.' },
+            { title: 'Practice, 2P & AI Spectator', text: 'Spar vs. AI, play a friend locally, or watch AI commanders clash to study openings.' },
+            { title: 'Zero Grind to Build Decks', text: 'One win over Pip opens the Star Vault and 99★ Deck Builder simultaneously.' }
           ],
           ctaLabel: 'Start Rookie Match vs. Pip &rarr;', ctaFeature: 'rookie_match',
-          nextTitle: 'Campaign Circuit, Full 20-HP Rules & Academy Acts II–IV',
+          nextTitle: 'Campaign Circuit, Star Vault & 99★ Deck Builder',
           nextReq: 'Defeat Pip Vance in the 10-HP Rookie Match'
         },
         3: {
-          step: 3, badge: 'Gate 3 of 11 Unlocked', icon: '🛡️', tone: 'amber',
-          title: 'Campaign Circuit & Full 20-HP Arena',
+          step: 3, badge: 'Gate 3 of 4 Unlocked', icon: '🛡️', tone: 'amber',
+          title: 'Campaign, Star Vault & 99★ Decks Open',
           unlockedBy: 'Pip Vance defeated in the Rookie Match!',
-          subtitle: 'Welcome to the full TelepaDUELS Arena—20-HP combat, 8 Red Telepastone Ascension, Full Academy, and the 8-Rank Campaign.',
+          subtitle: 'Full 20-HP rules, 8-Rank Campaign, Star Vault, 99★ Deck Builder, and Full Academy are now live.',
           bullets: [
-            { title: 'Campaign: Rank 1 (Initiate)', text: 'Defeat 3 rivals and the Rank 1 Gatekeeper to open the Star Vault immediately.' },
-            { title: 'Full Academy (Acts I–IV)', text: 'Optional mastery lessons for Squares, Judgement Leviathan, and Contested Duels (+3★ Graduation Bonus).' },
-            { title: 'Mid-Match Saves Active', text: 'Resume Match and full Arena telemetry are now live on your Command Hub.' }
+            { title: 'Star Vault + 99★ Deck Builder', text: 'Unlock Expansion Blueprints in the Vault and equip them in custom 99★ decks right away.' },
+            { title: 'Campaign: Rank 1 (Initiate)', text: 'Clear Rank 1 to unlock the full competitive endgame: Tournaments, Card Lab, Ranked & Gauntlet.' },
+            { title: 'Full Academy (Acts I–IV)', text: 'Optional mastery lessons for Squares, Leviathan, and Contested Duels (+3★ Graduation Bonus).' }
           ],
           ctaLabel: 'Enter Campaign: Rank 1 &rarr;', ctaFeature: 'campaign',
-          nextTitle: 'The Star Vault (Expansion Arsenals)',
-          nextReq: 'Clear Campaign Rank 1 (Defeat Gatekeeper)'
+          nextTitle: 'Tournaments, Card Lab, Ranked Ladder & Elite Gauntlet',
+          nextReq: 'Clear Campaign Rank 1 (Defeat Rank 1 Gatekeeper)'
         },
         4: {
-          step: 4, badge: 'Gate 4 of 11 Unlocked', icon: '★', tone: 'amber',
-          title: 'The Star Vault Opens',
+          step: 4, badge: 'Gate 4 of 4 • Full Command Hub', icon: '👑', tone: 'fuchsia',
+          title: 'Full Command Hub Unlocked',
           unlockedBy: 'Campaign Rank 1 (Initiate) conquered!',
-          subtitle: 'Spend your earned Stars right away to permanently unlock Expansion Blueprints.',
+          subtitle: 'Every mode, forge, and competitive arena in TelepaDUELS is now open.',
           bullets: [
-            { title: 'Star Bank Live', text: 'Your Star Bank pill tracks every Star earned from Campaign wins and Academy Graduation.' },
-            { title: 'Expansion Arsenals', text: 'Unlock new Circle, Square, and Rectangle Blueprints to expand your collection.' },
-            { title: 'Next Up: 99★ Deck Builder', text: 'Clear Campaign Rank 2 (Adept) to build and equip custom 99★ decks.' }
-          ],
-          ctaLabel: 'Open the Star Vault &rarr;', ctaFeature: 'vault',
-          nextTitle: '99★ Custom Deck Builder',
-          nextReq: 'Clear Campaign Rank 2 (Adept)'
-        },
-        5: {
-          step: 5, badge: 'Gate 5 of 11 Unlocked', icon: '🃏', tone: 'cyan',
-          title: '99★ Deck Builder Unlocked',
-          unlockedBy: 'Campaign Rank 2 (Adept) conquered!',
-          subtitle: 'Take full control of your combat roster—build, save, and equip custom 99★ decks.',
-          bullets: [
-            { title: 'Arsenal & Active Deck Ribbon', text: 'Track collected Blueprints and your active 99★ loadout from the Command Hub.' },
-            { title: 'Exact 99★ Synergy (3/2/1 Cap)', text: 'Combine Starter and Star Vault Blueprints into tuned aggressive, defensive, or Ascension lists.' },
-            { title: 'Dedicated Deck Builder Guide', text: 'A step-by-step Deck Builder guide greets you on your first visit.' }
-          ],
-          ctaLabel: 'Open 99★ Deck Builder &rarr;', ctaFeature: 'deck',
-          nextTitle: 'Tournaments (3-Tier Elimination Cups)',
-          nextReq: 'Clear Campaign Rank 3 (Vanguard)'
-        },
-        6: {
-          step: 6, badge: 'Gate 6 of 11 Unlocked', icon: '🏆', tone: 'fuchsia',
-          title: 'Tournament Circuit Open',
-          unlockedBy: 'Campaign Rank 3 (Vanguard) conquered!',
-          subtitle: 'Enter high-stakes 3-Tier elimination brackets and put your custom 99★ decks to the test.',
-          bullets: [
-            { title: 'Elimination Brackets', text: 'Survive consecutive rounds against specialized AI commanders—one loss ends the cup run.' },
-            { title: '3 Escalating Tiers', text: 'Claim championship trophies across Rookie, Challenger, and Master Cups.' },
-            { title: 'Bonus Star Payouts', text: 'Deep tournament runs feed your Star Bank to complete your Expansion collection.' }
-          ],
-          ctaLabel: 'Enter Tournaments &rarr;', ctaFeature: 'tournament',
-          nextTitle: 'Card Builder / Design Lab',
-          nextReq: 'Clear Campaign Rank 4 (Tactician)'
-        },
-        7: {
-          step: 7, badge: 'Gate 7 of 11 Unlocked', icon: '🔬', tone: 'cyan',
-          title: 'Card Builder: Design Lab Online',
-          unlockedBy: 'Campaign Rank 4 (Tactician) conquered!',
-          subtitle: 'The ultimate creative forge is now yours—design original TelepaDUELS Blueprints from Blank Cards.',
-          bullets: [
-            { title: 'Standard & Apex Blank Cards', text: 'Convert Blank Cards into custom Circle, Square, or Rectangle warframes.' },
-            { title: 'Stat & Ability Engineering', text: 'Dial in HP, Move, Range, ATK, DEF, and signature abilities within balanced Star budgets.' },
-            { title: 'Dedicated Card Builder Guide', text: 'A bespoke Design Lab guide opens automatically on your first visit.' }
+            { title: 'Tournaments & Ranked Ladder', text: 'Enter 3-Tier elimination cups and climb the live 72-Bot Elo ecosystem.' },
+            { title: 'Card Builder Design Lab', text: 'Forge original Circle, Square, and Rectangle warframes from Blank Cards.' },
+            { title: 'Elite Gauntlet', text: 'Test your best 99★ decks against the 4-Stage Solo Boss Rush.' }
           ],
           ctaLabel: 'Open Card Builder Lab &rarr;', ctaFeature: 'lab',
-          nextTitle: 'Ranked Ladder (72-Bot Elo Ecosystem)',
-          nextReq: 'Clear Campaign Rank 5 (Master)'
-        },
-        8: {
-          step: 8, badge: 'Gate 8 of 11 Unlocked', icon: '📈', tone: 'emerald',
-          title: 'Ranked Ladder Activated',
-          unlockedBy: 'Campaign Rank 5 (Master) conquered!',
-          subtitle: 'Step into the live 72-Bot Elo ecosystem and climb from Unranked to Apex Champion.',
-          bullets: [
-            { title: 'Dynamic Elo Standings', text: 'Every match shifts your live rating across a persistent 72-commander ladder.' },
-            { title: 'Stakes & Divisions', text: 'Face rivals matched to your Elo tier as the ladder simulates ongoing league play.' },
-            { title: 'Custom Decks Legal', text: 'Bring your forged Blueprints and 99★ decks into competitive ranked combat.' }
-          ],
-          ctaLabel: 'Open Ranked Ladder &rarr;', ctaFeature: 'ranked',
-          nextTitle: 'AI vs. AI Spectator Broadcast',
-          nextReq: 'Clear Campaign Rank 6 (Overlord)'
-        },
-        9: {
-          step: 9, badge: 'Gate 9 of 11 Unlocked', icon: '👁️', tone: 'cyan',
-          title: 'AI vs. AI Spectator Broadcast',
-          unlockedBy: 'Campaign Rank 6 (Overlord) conquered!',
-          subtitle: 'Pit any two AI commanders or personalities against each other with full broadcast controls.',
-          bullets: [
-            { title: 'Live Tactical Study', text: 'Watch Grandmaster and Boss AIs clash to study opening stone geometry and Duel timing.' },
-            { title: 'Pause, Step & Speed', text: 'Freeze turns frame-by-frame, single-step moves, or accelerate simulations.' },
-            { title: 'Next Up: Elite Gauntlet', text: 'Clear Campaign Rank 7 (Grandmaster) to unlock the 4-Stage Solo Boss Rush.' }
-          ],
-          ctaLabel: 'Open AI vs. AI Spectator &rarr;', ctaFeature: 'spectator',
-          nextTitle: 'Elite Gauntlet (4-Stage Solo Boss Rush)',
-          nextReq: 'Clear Campaign Rank 7 (Grandmaster)'
-        },
-        10: {
-          step: 10, badge: 'Gate 10 of 11 Unlocked', icon: '🔥', tone: 'rose',
-          title: 'Elite Gauntlet Unlocked',
-          unlockedBy: 'Campaign Rank 7 (Grandmaster) conquered!',
-          subtitle: 'Battle four consecutive Gatekeeper bosses in a relentless endurance gauntlet.',
-          bullets: [
-            { title: '4-Stage Solo Boss Rush', text: 'Survive four escalating Gatekeeper bosses back-to-back.' },
-            { title: 'Best Record Tracking', text: 'Set fastest-round and highest-HP mastery clears to crown your profile badge.' },
-            { title: 'Final Mastery Gate', text: 'Defeat the hidden Rank 8 Secret Apex in Campaign to complete all 11 Gates!' }
-          ],
-          ctaLabel: 'Enter Elite Gauntlet &rarr;', ctaFeature: 'gauntlet',
-          nextTitle: 'Final Mastery (Secret Apex)',
-          nextReq: 'Defeat Campaign Rank 8 (Secret Apex)'
-        },
-        11: {
-          step: 11, badge: 'Gate 11 of 11 • Final Mastery', icon: '👑', tone: 'rose',
-          title: 'TelepaDUELS Mastery Achieved',
-          unlockedBy: 'Campaign Rank 8 (Secret Apex) defeated!',
-          subtitle: 'Every mode, forge, and arena in TelepaDUELS is now unlocked and mastered.',
-          bullets: [
-            { title: 'All Modes Unlocked', text: 'Campaign, Star Vault, 99★ Deck Builder, Tournaments, Card Lab, Ranked, Spectator, and Elite Gauntlet.' },
-            { title: 'Full Command Hub', text: 'The progression banner retires cleanly—enjoy unrestricted access to the entire arena.' },
-            { title: 'Replay Anytime', text: 'Revisit the 4-Act Academy or reset onboarding anytime in System Options.' }
-          ],
-          ctaLabel: 'Enter Elite Gauntlet &rarr;', ctaFeature: 'gauntlet',
-          nextTitle: 'All 11 Gates Mastered',
+          nextTitle: 'All Modes Unlocked',
           nextReq: 'Complete'
         }
       };
@@ -12375,7 +12343,7 @@
 
       const ProgressionGates = (() => {
         const defaultState = () => ({
-          version: 2,
+          version: 3,
           step: 1,
           flags: {
             microDuelDone: false,
@@ -12394,14 +12362,7 @@
           let next = st.step;
           if (next < 2 && (f.microDuelDone || f.act1Done)) next = 2;
           if (next >= 2 && next < 3 && f.rookieWon) next = 3;
-          if (next >= 3 && next < 4 && ranks.has('easy')) next = 4;
-          if (next >= 4 && next < 5 && ranks.has('medium')) next = 5;
-          if (next >= 5 && next < 6 && ranks.has('hard')) next = 6;
-          if (next >= 6 && next < 7 && ranks.has('extreme')) next = 7;
-          if (next >= 7 && next < 8 && ranks.has('master')) next = 8;
-          if (next >= 8 && next < 9 && ranks.has('masochist')) next = 9;
-          if (next >= 9 && next < 10 && ranks.has('grandmaster')) next = 10;
-          if (next >= 10 && next < 11 && ranks.has('final_boss')) next = 11;
+          if (next >= 3 && next < 4 && ranks.size > 0) next = 4;
           st.step = Math.max(1, Math.min(MAX_GATE, Math.max(st.step, next)));
           return st;
         };
@@ -12461,9 +12422,10 @@
             const raw = localStorage.getItem(GATE_PROGRAM_KEY);
             if (!raw) return mergeSaveManager(defaultState());
             const parsed = JSON.parse(raw);
-            if (!parsed || (parsed.version !== 1 && parsed.version !== 2)) return mergeSaveManager(defaultState());
+            if (!parsed || (parsed.version !== 1 && parsed.version !== 2 && parsed.version !== 3)) return mergeSaveManager(defaultState());
             const st = defaultState();
-            st.step = Math.max(1, Math.min(MAX_GATE, Number(parsed.step) || 1));
+            const isLegacyVersion = parsed.version < 3;
+            const rawStep = Number(parsed.step) || 1;
             if (parsed.flags && typeof parsed.flags === 'object') {
               st.flags.microDuelDone = !!parsed.flags.microDuelDone;
               st.flags.rookieWon = !!parsed.flags.rookieWon;
@@ -12473,9 +12435,17 @@
                 ? Array.from(new Set(parsed.flags.clearedRanks.map(String)))
                 : [];
             }
-            st.celebrated = Array.isArray(parsed.celebrated)
-              ? Array.from(new Set([1, ...parsed.celebrated.map(Number).filter(n => n >= 1 && n <= MAX_GATE)]))
-              : [1];
+            if (isLegacyVersion) {
+              // Migrate old 11-gate saves cleanly into the 4-gate program
+              st.step = rawStep >= 11 ? MAX_GATE : Math.max(1, Math.min(MAX_GATE, rawStep));
+              recomputeStep(st);
+              st.celebrated = Array.from({ length: st.step }, (_, i) => i + 1);
+            } else {
+              st.step = Math.max(1, Math.min(MAX_GATE, rawStep));
+              st.celebrated = Array.isArray(parsed.celebrated)
+                ? Array.from(new Set([1, ...parsed.celebrated.map(Number).filter(n => n >= 1 && n <= MAX_GATE)]))
+                : [1];
+            }
             if (parsed.guidesSeen && typeof parsed.guidesSeen === 'object') {
               st.guidesSeen.vault = !!parsed.guidesSeen.vault;
               st.guidesSeen.deck = !!parsed.guidesSeen.deck;
@@ -12795,7 +12765,7 @@
                 </div>
                 <div class="min-w-0">
                   <div class="font-extrabold text-base text-cyan-200 tracking-tight">60-Second Micro-Duel</div>
-                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Move, summon, and score your first KO in 3 quick taps (or clear Academy Act I below).</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Move, summon, score a KO, and hurl a Telepathrow in 4 quick beats (or clear Act I).</div>
                 </div>
                 <div class="td-starter-cta text-cyan-300">Launch Micro-Duel &rsaquo;</div>
               </button>
@@ -12809,9 +12779,23 @@
                 </div>
                 <div class="min-w-0">
                   <div class="font-extrabold text-base text-emerald-200 tracking-tight">10-HP Rookie Match vs. Pip Vance</div>
-                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Circles only, live coached turns. Defeat Pip to unlock the 8-Rank Campaign &amp; full 20-HP rules!</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Coached showdown vs. Pip. Win to unlock Campaign, Star Vault &amp; 99&#9733; Deck Builder together!</div>
                 </div>
                 <div class="td-starter-cta text-emerald-300">Start Rookie Match &rsaquo;</div>
+              </button>
+            </div>`;
+        } else if (step === 3) {
+          missionHtml = `
+            <div class="td-starter-grid mt-3">
+              <button id="progStageCampBtn" type="button" class="aaa-card aaa-card-amber td-starter-card td-railroad-primary">
+                <div class="td-starter-card-top">
+                  <span class="td-starter-badge is-amber">Final Onboarding Mission &bull; Gate 3</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-base text-amber-200 tracking-tight">Clear Campaign Rank 1 (Initiate)</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Defeat the Rank 1 Gatekeeper to unlock Tournaments, Card Lab, Ranked Ladder &amp; Elite Gauntlet!</div>
+                </div>
+                <div class="td-starter-cta text-amber-300">Enter Campaign &rsaquo;</div>
               </button>
             </div>`;
         }
@@ -12834,6 +12818,8 @@
         if (microBtn) microBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); startMicroDuel(); };
         const rookieBtn = document.getElementById('starterGuidedMatchBtn');
         if (rookieBtn) rookieBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); startRookieMatch(); };
+        const campGateBtn = document.getElementById('progStageCampBtn');
+        if (campGateBtn) campGateBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); setStartMenuView('campaign'); };
       };
 
       const syncProgressiveMainMenu = () => {
@@ -13703,11 +13689,35 @@
         } catch (e) {}
       };
 
+      const syncTitleSkipBtn = () => {
+        const skipBtn = document.getElementById('titleSkipOnboardingBtn');
+        if (!skipBtn) return;
+        const isFresh = !SaveManager.hasCreatedProfile() && !hasCompletedMicroDuel();
+        skipBtn.classList.toggle('hidden', !isFresh);
+      };
+      syncTitleSkipBtn();
+      const titleSkipBtn = document.getElementById('titleSkipOnboardingBtn');
+      if (titleSkipBtn) {
+        titleSkipBtn.onclick = () => {
+          SFX.play('click');
+          if (!SaveManager.hasCreatedProfile()) SaveManager.createProfile('Nova');
+          markIntroBriefSeen();
+          if (window.ProgressionGates && window.ProgressionGates.unlockAll) {
+            window.ProgressionGates.unlockAll();
+          }
+          syncTitleSkipBtn();
+          if (typeof showToast === 'function') showToast('Onboarding skipped — Full Command Hub unlocked!', 'ok');
+          setStartMenuView('root');
+        };
+      }
+
       document.getElementById('titleStartBtn').onclick = () => {
         SFX.play('stone');
         const hasProf = SaveManager.hasCreatedProfile();
         if (!hasProf && !hasCompletedMicroDuel()) {
-          showOnboardingWelcomeFlow(0);
+          // Zero-friction onboarding: drop straight into the 4-beat Micro-Duel; ask for Callsign after first KO
+          markIntroBriefSeen();
+          startMicroDuel();
           return;
         }
         if (!hasProf) {
@@ -13715,7 +13725,8 @@
           return;
         }
         if (!hasCompletedMicroDuel() && !hasSeenIntroBrief()) {
-          showOnboardingWelcomeFlow(0);
+          markIntroBriefSeen();
+          startMicroDuel();
           return;
         }
         setStartMenuView('root');

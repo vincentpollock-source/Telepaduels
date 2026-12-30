@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=28" />
+  <link rel="stylesheet" href="styles.css?v=29" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -449,6 +449,7 @@
               <span>Press Start</span>
               <span aria-hidden="true">&rsaquo;</span>
             </button>
+            <button id="titleSkipOnboardingBtn" type="button" class="hidden px-3.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/80 text-[11px] font-bold text-slate-300 hover:text-cyan-200 transition">Experienced Player? Skip Onboarding &rsaquo;</button>
             <div id="titleVersionRow" class="flex flex-wrap items-center justify-center gap-2">
               <button id="titleBuildBadge" type="button" title="Tap to check for updates" class="hidden mono px-2 py-0.5 rounded-full bg-slate-900/85 hover:bg-slate-800 border border-slate-600/80 text-[10px] font-bold text-slate-300 tracking-wider transition cursor-pointer"></button>
               <button id="titleChangelogBtn" type="button" title="View release notes and version history" aria-haspopup="dialog" aria-controls="tdChangelogModal">Changelog</button>
@@ -1183,6 +1184,24 @@
       </div>
     </div>
 
+    <!-- Non-Blocking Docked Just-In-Time Tip Bar (never pauses or blocks board) -->
+    <div id="jitCoachBar" class="hidden shrink-0 td-docked-coach td-docked-jit bg-slate-950/95 backdrop-blur-md border border-cyan-400/75 rounded-xl px-3.5 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.45)] text-slate-100">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <span id="jitCoachBadge" class="mono px-2 py-0.5 rounded bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 text-[10px] font-extrabold uppercase tracking-wider shrink-0">TIP</span>
+          <span id="jitCoachTitle" class="font-extrabold text-xs sm:text-sm text-white truncate"></span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="jitCoachToggleBtn" type="button" aria-expanded="false" class="px-2 py-0.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] font-bold text-cyan-300 border border-slate-600">Details</button>
+          <button id="jitCoachDismissBtn" type="button" class="px-2.5 py-0.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-[11px] font-extrabold text-slate-950 border border-cyan-200/80">Got It</button>
+        </div>
+      </div>
+      <div id="jitCoachBody" class="mt-1 space-y-1.5">
+        <p id="jitCoachLead" class="text-xs sm:text-[13px] font-semibold text-cyan-100 leading-snug"></p>
+        <ul id="jitCoachDetails" class="hidden space-y-1 text-xs text-slate-300 bg-slate-900/90 border border-slate-700/80 rounded-lg px-2.5 py-1.5 leading-relaxed"></ul>
+      </div>
+    </div>
+
     <!-- Desktop Widescreen Arena Layout: [P1 Dock | P1 Resources] | [Center Board] | [P2 Resources | P2 Dock] -->
     <div id="desktopMainGrid" data-mobile-tab="board" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(360px,490px)_minmax(320px,1fr)_minmax(360px,490px)] gap-2.5 overflow-y-auto lg:overflow-hidden py-1">
       <!-- Player 1 Left Wing: Dock/Deck/Hand + Visual Resource Panel -->
@@ -1536,12 +1555,13 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=28"></script>
-  <script src="audio.js?v=28"></script>
-  <script src="ai.js?v=28"></script>
-  <script src="ui.js?v=28"></script>
+  <script src="engine.js?v=29"></script>
+  <script src="audio.js?v=29"></script>
+  <script src="ai.js?v=29"></script>
+  <script src="ui.js?v=29"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.24.0", date: "2026-12-29", tag: "UX", changes: ["Overhauled onboarding from 11 hard gates to 4 streamlined gates (Star Vault + 99★ Deck Builder now unlock together after Pip Vance; AI Spectator opens at Gate 2).", "Expanded the 60-Second Micro-Duel to 4 beats with a hands-on Telepathrow finale, zero-friction launch straight to the board, and post-KO Pilot Callsign registration.", "Replaced full-screen mid-match JIT tutorial popups with a non-blocking docked tip bar (#jitCoachBar) above the board."] },
       { version: "v0.23.1", date: "2026-12-29", tag: "AI", changes: ["Calibrated Grandmaster AI with dedicated GRANDMASTER_GENOME (serialized into ISMCTS worker), added Grandmaster to isBossDef reactive defense, and tightened upper-ladder ISMCTS hyperparameters across Masochist, Grandmaster, and Final Boss."] },
       { version: "v0.23.0", date: "2026-12-29", tag: "AI", changes: ["Added Alphatron (Tier IX Pinnacle Apex AI) with a bespoke 99-star deck (ALPHATRON_DECK_99), 57-weight self-trained phase-aware genome (ALPHATRON_V3_GENOME), reactive defense perks, and apex mixed-equilibrium Duel solver."] },
       { version: "v0.22.1", date: "2026-12-29", tag: "UX", changes: ["10-HP Rookie Coach Match now starts with a piloted Longshot Array at (4, 1) and advance-first coach guidance."] },
@@ -1684,7 +1704,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.23.1";
+      window.__TD_VERSION__ = "v0.24.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
