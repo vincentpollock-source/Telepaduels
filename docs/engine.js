@@ -1662,9 +1662,13 @@
         G.selectedBoardItem = null;
         G.activePlayer = 1;
         G.players[1].passed = false;
-        G.players[1].cashedBlueThisTurn = false;
         const _tStep = getTutorialStepId();
-        if (_tStep !== 'exhaust_ep' && _tStep !== 'cash_blue_meditate') {
+        if (_tStep !== 'cash_blue_meditate') {
+          G.players[1].cashedBlueThisTurn = false;
+        }
+        if (_tStep === 'place_stones_square') {
+          if (G.players[1].energyPool < 12) G.players[1].energyPool = 12;
+        } else if (_tStep !== 'exhaust_ep' && _tStep !== 'cash_blue_meditate' && _tStep !== 'meditate') {
           if (G.players[1].energyPool < 8) G.players[1].energyPool = 8;
         }
         G.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; pl.freeBonusAction = false; pl.disabledThisRound = false; });
@@ -1720,23 +1724,58 @@
     function doOrbitalMeditation() {
       if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
+      const epBefore = p.energyPool;
+      const regenBefore = p.regen;
+      const orbitBeforeLen = p.orbit.length;
       if (!spendEP(p, 1)) return;
       if (G.isTutorial && p.id === 1 && G.tutorialFlags) G.tutorialFlags.meditated = true;
       p.regen = Math.min(6, p.regen + 1);
       let gainedOrbit = false;
+      const addedOrbit = [];
       if (p.orbit.length < 8 && p.energyBank > 0) {
         p.energyBank--;
         p.orbit.push('blue');
+        addedOrbit.push('blue');
         gainedOrbit = true;
       }
       if (p.orbit.length < 8 && p.stonePool > 0) {
         p.stonePool--;
         p.orbit.push('grey');
+        addedOrbit.push('grey');
         gainedOrbit = true;
       }
       p.passed = true;
       SFX.play(gainedOrbit ? 'orbit_gain' : 'stone');
       addLog(`${p.name} used Orbital Meditation (1 EP, Closing Action): Regen ${p.regen}, Orbit updated & Turn Passed.`, 'text-cyan-300');
+      if (G.isTutorial && p.id === 1) {
+        const _tMedStep = typeof getTutorialStepId === 'function' ? getTutorialStepId() : null;
+        let epBeforeRefill = p.energyPool;
+        let actualGain = 0;
+        if (_tMedStep === 'meditate' || _tMedStep === 'cash_blue_meditate') {
+          const homeBonus = hasHomeBaseAdvantage(p) ? 1 : 0;
+          const epGain = p.regen + countOrbit(p, 'blue') + countOrbit(p, 'red') * 2 + homeBonus;
+          actualGain = Math.min(epGain, p.energyBank, Math.max(0, 18 - p.energyPool));
+          p.energyBank -= actualGain;
+          p.energyPool += actualGain;
+          G.round++;
+          addLog(`New Round ${G.round}! ${p.name} refilled +${actualGain} EP (${epBeforeRefill} → ${p.energyPool} EP).`, 'text-emerald-300 font-bold');
+          if (typeof CombatFX !== 'undefined' && typeof CombatFX.holdForFX === 'function') CombatFX.holdForFX(480);
+        }
+        G.tutorialLastOutcome = {
+          kind: 'meditate',
+          mode: 'orbital',
+          epSpent: epBefore - epBeforeRefill,
+          regenBefore,
+          regenAfter: p.regen,
+          orbitBefore: orbitBeforeLen,
+          orbitAfter: p.orbit.length,
+          addedOrbit,
+          epBeforeRefill,
+          epAfterRefill: p.energyPool,
+          refillGain: actualGain,
+          cashedBlue: !!(G.tutorialFlags && G.tutorialFlags.cashedBlue)
+        };
+      }
       endActionTurn();
     }
 
@@ -1744,12 +1783,44 @@
       if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       if (epAmount < 2 || epAmount > 5) return;
+      const epBefore = p.energyPool;
+      const regenBefore = p.regen;
+      const orbitBeforeLen = p.orbit.length;
       if (!spendEP(p, epAmount)) return;
       if (G.isTutorial && p.id === 1 && G.tutorialFlags) G.tutorialFlags.meditated = true;
       p.regen = Math.min(6, p.regen + epAmount);
       p.passed = true;
       SFX.play('stone');
       addLog(`${p.name} used Power Meditate (${epAmount} EP, Closing Action): Regen ${p.regen} & Turn Passed.`, 'text-cyan-300');
+      if (G.isTutorial && p.id === 1) {
+        const _tMedStep = typeof getTutorialStepId === 'function' ? getTutorialStepId() : null;
+        let epBeforeRefill = p.energyPool;
+        let actualGain = 0;
+        if (_tMedStep === 'meditate' || _tMedStep === 'cash_blue_meditate') {
+          const homeBonus = hasHomeBaseAdvantage(p) ? 1 : 0;
+          const epGain = p.regen + countOrbit(p, 'blue') + countOrbit(p, 'red') * 2 + homeBonus;
+          actualGain = Math.min(epGain, p.energyBank, Math.max(0, 18 - p.energyPool));
+          p.energyBank -= actualGain;
+          p.energyPool += actualGain;
+          G.round++;
+          addLog(`New Round ${G.round}! ${p.name} refilled +${actualGain} EP (${epBeforeRefill} → ${p.energyPool} EP).`, 'text-emerald-300 font-bold');
+          if (typeof CombatFX !== 'undefined' && typeof CombatFX.holdForFX === 'function') CombatFX.holdForFX(480);
+        }
+        G.tutorialLastOutcome = {
+          kind: 'meditate',
+          mode: 'power',
+          epSpent: epAmount,
+          regenBefore,
+          regenAfter: p.regen,
+          orbitBefore: orbitBeforeLen,
+          orbitAfter: p.orbit.length,
+          addedOrbit: [],
+          epBeforeRefill,
+          epAfterRefill: p.energyPool,
+          refillGain: actualGain,
+          cashedBlue: !!(G.tutorialFlags && G.tutorialFlags.cashedBlue)
+        };
+      }
       endActionTurn();
     }
 
@@ -1825,10 +1896,19 @@
       if (p.cashedBlueThisTurn || p.energyPool >= 18) return;
       const idx = p.orbit.indexOf('blue');
       if (idx === -1) return;
+      const epBefore = p.energyPool;
       p.orbit.splice(idx, 1);
       p.energyPool = Math.min(18, p.energyPool + 1);
       p.cashedBlueThisTurn = true;
-      if (G.isTutorial && p.id === 1 && G.tutorialFlags) G.tutorialFlags.cashedBlue = true;
+      if (G.isTutorial && p.id === 1 && G.tutorialFlags) {
+        G.tutorialFlags.cashedBlue = true;
+        G.tutorialLastOutcome = {
+          kind: 'cash_blue',
+          epBefore,
+          epAfter: p.energyPool,
+          orbitAfter: p.orbit.length
+        };
+      }
       SFX.play('click');
       addLog(`${p.name} cashed 1 Blue Stone from Orbit for +1 EP (0-Action).`, 'text-cyan-300');
       render();
@@ -1862,12 +1942,26 @@
       G.actionMode = null;
       G.selectedBoardItem = null;
       G.radialSubmenu = null;
+      const _isTutSwarm = !!(G.isTutorial && p.id === 1 && typeof getTutorialStepId === 'function' && getTutorialStepId() === 'swarm_defense');
       if (G.isTutorial && p.id === 1 && G.tutorialFlags) G.tutorialFlags.pdsUsed = true;
+      const swarmRolls = targets.map(() => d(4));
+      if (_isTutSwarm) {
+        let hitCnt = swarmRolls.filter(r => r >= 3).length;
+        const minHits = Math.min(2, targets.length);
+        for (let i = 0; i < swarmRolls.length && hitCnt < minHits; i++) {
+          if (swarmRolls[i] < 3) {
+            swarmRolls[i] = (i % 2 === 0) ? 3 : 4;
+            hitCnt++;
+          }
+        }
+      }
       let totalHits = 0;
       let totalDmg = 0;
+      let destroyedCount = 0;
       const rollParts = [];
-      for (const tgt of targets) {
-        const roll = d(4);
+      for (let ti = 0; ti < targets.length; ti++) {
+        const tgt = targets[ti];
+        const roll = swarmRolls[ti];
         const dmg = roll >= 3 ? 1 : 0;
         if (typeof setLastActionHighlight === 'function') {
           setLastActionHighlight('attack', { r: pl.row, c: pl.col }, { r: tgt.r, c: tgt.c }, p.id);
@@ -1883,7 +1977,10 @@
           const minHp = typeof hasTetherWallProtection === 'function' && hasTetherWallProtection(tgt.plat, G) ? 1 : 0;
           tgt.plat.hp = Math.max(minHp, tgt.plat.hp - applied);
           if (G.stats && applied > 0) G.stats.dmgToPlat[p.id] = (G.stats.dmgToPlat[p.id] || 0) + applied;
-          if (tgt.plat.hp <= 0) destroyPlatform(tgt.plat, p, G.players[tgt.plat.owner]);
+          if (tgt.plat.hp <= 0) {
+            destroyedCount++;
+            destroyPlatform(tgt.plat, p, G.players[tgt.plat.owner]);
+          }
         } else if (dmg > 0 && tgt.kind === 'hero') {
           recordHeroHitSource(tgt.hero, { kind: 'swarm', weaponName: 'Point-Defense Swarm', unitId: pl.bpId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
           tgt.hero.hp = Math.max(0, tgt.hero.hp - dmg);
@@ -1894,6 +1991,20 @@
         }
         if (typeof spawnD4RollChip === 'function') spawnD4RollChip(tgt.r, tgt.c, [roll], 'atk', 'PDS');
         rollParts.push(`${tgt.name.replace(/\s*\([^)]*\)/, '')}: d4=${roll}${applied > 0 ? ` (-${applied})` : ''}`);
+      }
+      if (G.isTutorial && p.id === 1) {
+        G.tutorialLastOutcome = {
+          kind: 'pds',
+          platName: pl.name,
+          targetsCount: targets.length,
+          rolls: [...swarmRolls],
+          hits: totalHits,
+          totalDmg,
+          destroyedCount
+        };
+        if (typeof CombatFX !== 'undefined' && typeof CombatFX.holdForFX === 'function') {
+          CombatFX.holdForFX(destroyedCount > 0 ? 1150 : 650);
+        }
       }
       if (typeof SFX !== 'undefined' && SFX.play) SFX.play(totalHits > 0 ? 'hit' : 'miss');
       if (typeof addLog === 'function') {
@@ -1954,7 +2065,7 @@
               const _tgtH = heroAt(r, c);
               const _hasEnemy = !!((_tgtPl && _tgtPl.owner !== p.id) || (_tgtH && _tgtH.id !== p.id));
               const _pDist = platDist(_selPl, r, c);
-              const _tutAtkOk = !G.isTutorial || (typeof isTutorialActionAllowed !== 'function') || isTutorialActionAllowed('atk_plat');
+              const _tutAtkOk = !G.isTutorial || ((typeof isTutorialActionAllowed !== 'function' || isTutorialActionAllowed('atk_plat')) && !(typeof getTutorialStepId === 'function' && getTutorialStepId() === 'exhaust_ep' && p.energyPool >= 2));
               if (_hasEnemy && _tutAtkOk && _pDist >= 1 && _pDist <= _effRng && p.energyPool >= _atkCost) {
                 if (hasBpAbility(_selPl, 'twin_needle')) {
                   G.radialSubmenu = 'twin_needle_atk';
@@ -2034,11 +2145,25 @@
         if (enemyHero && enemyHero.id !== p.id) return;
         if (occ && occ.owner !== p.id) return;
         const _oldHR = p.hero.row, _oldHC = p.hero.col;
+        const _epBefore = p.energyPool;
         const _wasRiding = G.platforms.some(pl => pl.owner === p.id && isHeroRiding(p, pl));
         spendEP(p, 1);
         p.hero.row = r;
         p.hero.col = c;
-        if (G.isTutorial && p.id === 1 && G.tutorialFlags) G.tutorialFlags.heroMoved = true;
+        if (G.isTutorial && p.id === 1 && G.tutorialFlags) {
+          G.tutorialFlags.heroMoved = true;
+          G.tutorialLastOutcome = {
+            kind: (occ && occ.owner === p.id) ? 'mount_plat' : 'move_hero',
+            fromR: _oldHR,
+            fromC: _oldHC,
+            toR: r,
+            toC: c,
+            epBefore: _epBefore,
+            epAfter: p.energyPool,
+            platName: occ ? occ.name : null,
+            shape: occ ? occ.shape : null
+          };
+        }
         G.recentAnim = { kind: 'move_hero', heroPid: p.id, ts: Date.now() };
         if (typeof setLastActionHighlight === 'function') {
           setLastActionHighlight('move', { r: _oldHR, c: _oldHC }, { r, c }, p.id);
@@ -2053,10 +2178,6 @@
         }
         addLog(`${p.name} ${mode.dismount ? 'dismounted/moved' : 'moved'} Hero to (${r + 1},${c + 1}) for 1 EP.`, 'text-amber-300');
         triggerRetaliatoryJudgement(p, r, c, null);
-        if (G.isTutorial && !p.isAI && occ && occ.owner === p.id && !G.rideTipShown) {
-          G.rideTipShown = true;
-          showRideCycleTip(r, c);
-        }
         endActionTurn();
       } else if (mode.type === 'summon') {
         const bp = mode.bp;
@@ -2077,8 +2198,24 @@
           render();
           return;
         }
+        const epBefore = p.energyPool;
+        const regenBefore = p.regen;
         spendEP(p, cost);
         summonFromDockBay(p, bay, r, c, backCell);
+        if (G.isTutorial && p.id === 1) {
+          G.tutorialLastOutcome = {
+            kind: 'summon',
+            platName: bp.name,
+            shape: bp.shape,
+            row: r,
+            col: c,
+            cost,
+            epBefore,
+            epAfter: p.energyPool,
+            regenBefore,
+            regenAfter: p.regen
+          };
+        }
         SFX.play('summon');
         CombatFX.holdForFX(460);
         addLog(`${p.name} summoned ${bp.name} at (${r + 1},${c + 1}) for ${cost} EP.`, 'text-emerald-300');
@@ -2132,6 +2269,8 @@
           if (G.pendingHangarLaunch && G.pendingHangarLaunch.platId === pl.id) G.pendingHangarLaunch = null;
         }
         const wasRiding = isHeroRiding(p, pl);
+        const oldR = pl.row, oldC = pl.col;
+        const epBefore = p.energyPool;
         const dr = r - pl.row, dc = c - pl.col;
         spendPlatAction(p, pl, isFreeLaunch);
         if (cost > 0) spendEP(p, cost);
@@ -2146,7 +2285,21 @@
           p.hero.row += dr;
           p.hero.col += dc;
         }
-        if (G.isTutorial && p.id === 1 && G.tutorialFlags) G.tutorialFlags.platMoved = true;
+        if (G.isTutorial && p.id === 1 && G.tutorialFlags) {
+          G.tutorialFlags.platMoved = true;
+          G.tutorialLastOutcome = {
+            kind: 'move_platform',
+            platName: pl.name,
+            fromR: oldR,
+            fromC: oldC,
+            toR: r,
+            toC: c,
+            cost,
+            epBefore,
+            epAfter: p.energyPool,
+            carriedHero: wasRiding
+          };
+        }
         G.recentAnim = { kind: 'move_plat', platId: pl.id, heroPid: wasRiding ? p.id : null, ts: Date.now() };
         if (typeof setLastActionHighlight === 'function') {
           setLastActionHighlight('move', { r: r - dr, c: c - dc }, { r, c }, p.id);
@@ -2884,6 +3037,17 @@
           rolls.push(r);
           if (r >= 3) hits += 1;
         }
+        const _isTutBeam = !!(G.isTutorial && attacker.id === 1 && typeof getTutorialStepId === 'function' && getTutorialStepId() === 'obliteration_beam');
+        if (_isTutBeam && hits < Math.min(4, rolls.length)) {
+          for (let i = 0; i < rolls.length && hits < Math.min(4, rolls.length); i++) {
+            if (rolls[i] < 3) {
+              rolls[i] = (i % 2 === 0) ? 3 : 4;
+              hits++;
+            }
+          }
+        }
+        const _beamHpBefore = targetHero.hp;
+        const _beamShieldPlat = G.platforms.find(x => x.owner === targetHero.id && isHeroRiding(targetHero, x));
         SFX.play(hits > 0 ? 'player_hit' : 'miss');
         CombatFX.playAttack(attacker.id, pl, tr, tc, { obliterationBeam: true });
         if (hits > 0) {
@@ -2891,10 +3055,26 @@
           recordHeroHitSource(targetHero, { kind: 'vaporized', weaponName: 'Obliteration Beam', unitId: pl.bpId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
         }
         targetHero.hp = Math.max(0, targetHero.hp - hits);
+        if (_isTutBeam && targetHero.hp <= 0 && typeof CombatFX !== 'undefined' && typeof CombatFX.playHeroKOAnimation === 'function') {
+          CombatFX.playHeroKOAnimation(targetHero.id, G.lastHeroHit && G.lastHeroHit[targetHero.id]);
+        }
         if (G.stats && hits > 0) {
           G.stats.dmgToHero[attacker.id] = (G.stats.dmgToHero[attacker.id] || 0) + hits;
           const _mn = pl.name.split(' (')[0];
           G.stats.bpDmg[_mn] = (G.stats.bpDmg[_mn] || 0) + hits;
+        }
+        if (G.isTutorial && attacker.id === 1) {
+          G.tutorialLastOutcome = {
+            kind: 'obliteration_beam',
+            platName: pl.name,
+            rolls: [...rolls],
+            hits,
+            heroHpBefore: _beamHpBefore,
+            heroHpAfter: targetHero.hp,
+            shieldPlatName: _beamShieldPlat ? _beamShieldPlat.name : null,
+            shieldHp: _beamShieldPlat ? _beamShieldPlat.hp : null,
+            shieldMaxHp: _beamShieldPlat ? _beamShieldPlat.maxHp : null
+          };
         }
         spawnCombatFloat(tr, tc, hits > 0 ? `-${hits}` : 'MISS', hits > 0 ? 'dmg' : 'miss');
         spawnD4RollChip(tr, tc, rolls, 'atk', 'BEAM');
@@ -2912,14 +3092,26 @@
       )) ? 1 : 0;
       const defCost = targetPlat ? SHAPE_COST[targetPlat.shape] : 0;
       const aegisBonus = getAegisBonus(targetPlat);
+      const _tutAtkStepId = (G.isTutorial && typeof getTutorialStepId === 'function') ? getTutorialStepId() : null;
       const isMicroAttack = !!(
         G.isTutorial &&
-        G.tutorialPart === 0 &&
-        typeof getTutorialStepId === 'function' &&
-        getTutorialStepId() === 'micro_attack' &&
+        (_tutAtkStepId === 'micro_attack' || _tutAtkStepId === 'attack') &&
         attacker.id === 1 &&
         targetPlat &&
         targetPlat.owner === 2
+      );
+      const isTutDefendAtk = !!(
+        G.isTutorial &&
+        _tutAtkStepId === 'defend' &&
+        defender.id === 1 &&
+        targetPlat
+      );
+      const isTutExhaustFinalWhiff = () => !!(
+        G.isTutorial &&
+        _tutAtkStepId === 'exhaust_ep' &&
+        attacker.id === 1 &&
+        attacker.energyPool === 0 &&
+        !(Array.isArray(G.tutorialBarrageLog) && G.tutorialBarrageLog.some(e => (e && e.hits) > 0))
       );
 
       const rollAttackPool = (diceCount, autoFocal = true) => {
@@ -2930,7 +3122,7 @@
           rolls.push(r);
           if (r >= 3) h += (pl.explosive && r === 4) ? 2 : 1;
         }
-        if (isMicroAttack && diceCount > 0 && h === 0) {
+        if ((isMicroAttack || isTutDefendAtk || isTutExhaustFinalWhiff()) && diceCount > 0 && h === 0) {
           rolls[0] = 3;
           h = 1;
         }
@@ -3129,6 +3321,10 @@
               defRolls.push(r);
               if (r >= 3) blocks++;
             }
+            if (G.isTutorial && typeof getTutorialStepId === 'function' && getTutorialStepId() === 'defend' && defender.id === 1 && (defendUsed || overdriveUsed) && blocks === 0 && defRolls.length > 0) {
+              defRolls[0] = 4;
+              blocks = 1;
+            }
           }
           let dmg = Math.max(0, hits - blocks);
           const effArmor = targetPlat ? getEffectiveArmor(targetPlat, G) : 0;
@@ -3158,6 +3354,50 @@
           spawnD4RollChip(tr, tc, atkRolls, 'atk', 'ATK');
           if (defRolls.length > 0) spawnD4RollChip(tr, tc, defRolls, 'def', 'DEF', 110);
           addLog(`${pl.name} attacks (${atkRolls.join(',')}${pl.atkBonus ? '+' + pl.atkBonus : ''}) = ${hits} dmg${defRolls.length ? ` vs DEF (${defRolls.join(',')}) = ${blocks} blk` : ''} → ${dmg} net dmg!`, 'text-rose-300');
+          const _tutHpBefore = targetPlat ? targetPlat.hp : (targetHero ? targetHero.hp : 0);
+          const _recordTutCombatOutcome = () => {
+            if (!G || !G.isTutorial) return;
+            const _tStep = typeof getTutorialStepId === 'function' ? getTutorialStepId() : null;
+            if (_tStep === 'defend' && defender.id === 1 && targetPlat) {
+              G.tutorialLastOutcome = {
+                kind: 'defend',
+                attackerName: pl.name,
+                atkRolls: [...atkRolls],
+                atkHits: hits,
+                defRolls: [...defRolls],
+                blocks,
+                netDmg: dmg,
+                platName: targetPlat.name,
+                hpBefore: _tutHpBefore,
+                hpAfter: Math.max(0, targetPlat.hp),
+                platMaxHp: targetPlat.maxHp,
+                epSpent: defCost
+              };
+            } else if (attacker.id === 1) {
+              const hpAfter = targetPlat ? Math.max(0, targetPlat.hp) : (targetHero ? targetHero.hp : 0);
+              const entry = {
+                kind: 'attack',
+                platName: pl.name,
+                rolls: [...atkRolls],
+                hits,
+                dmg,
+                targetName: targetPlat ? targetPlat.name : (targetHero ? targetHero.name : 'Target'),
+                targetKind: targetPlat ? 'plat' : 'hero',
+                hpBefore: _tutHpBefore,
+                hpAfter,
+                targetMaxHp: targetPlat ? targetPlat.maxHp : (targetHero ? (targetHero.maxHp || 20) : 0),
+                destroyed: !!(targetPlat && targetPlat.hp <= 0),
+                heroKO: !!(!targetPlat && targetHero && targetHero.hp <= 0),
+                explosive4s: pl.explosive ? atkRolls.filter(x => x === 4).length : 0,
+                epAfter: attacker.energyPool
+              };
+              G.tutorialLastOutcome = entry;
+              if (_tStep === 'exhaust_ep') {
+                if (!Array.isArray(G.tutorialBarrageLog)) G.tutorialBarrageLog = [];
+                G.tutorialBarrageLog.push(entry);
+              }
+            }
+          };
 
           const runKineticRecoil = () => {
             if (hasBpAbility(pl, 'kinetic_striker') && G.platforms.some(x => x.id === pl.id)) {
@@ -3239,6 +3479,7 @@
                 }
               }
             }
+            _recordTutCombatOutcome();
             runKineticRecoil();
             endActionTurn();
           };
@@ -3335,8 +3576,12 @@
             return;
           } else if (targetHero) {
             applyHeroDamageWithPlatformShield(targetHero, attacker, dmg, pl.name, { koKind: classifyBlueprintKOKind(pl), weaponName: pl.name, unitId: pl.bpId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
+            if (G.isTutorial && attacker.id === 1 && targetHero.hp <= 0 && typeof CombatFX !== 'undefined' && typeof CombatFX.playHeroKOAnimation === 'function') {
+              CombatFX.playHeroKOAnimation(targetHero.id, G.lastHeroHit && G.lastHeroHit[targetHero.id]);
+            }
           }
 
+          _recordTutCombatOutcome();
           runKineticRecoil();
           endActionTurn();
         };
@@ -3590,7 +3835,10 @@
         return;
       }
       let selSrcId = sources[0].id;
-      let selForce = Math.min(2, Math.max(1, Math.min(4, p.energyPool)));
+      const _isTutTpStep = G && G.isTutorial && typeof getTutorialStepId === 'function' && (getTutorialStepId() === 'telepathrow' || getTutorialStepId() === 'micro_telepathrow');
+      let selForce = _isTutTpStep
+        ? Math.min(3, Math.max(1, Math.min(4, p.energyPool - sources[0].baseCost)))
+        : Math.min(2, Math.max(1, Math.min(4, p.energyPool)));
       const drawModal = () => {
         const srcObj = sources.find(s => s.id === selSrcId) || sources[0];
         const totalCost = srcObj.baseCost + selForce;
@@ -3702,6 +3950,34 @@
         rolls.push(r);
         force += r;
       }
+      if (G && G.isTutorial && typeof getTutorialStepId === 'function' && rolls.length > 0) {
+        const _tStepTp = getTutorialStepId();
+        if (_tStepTp === 'telepacatch' && defender && defender.id === 1) {
+          const minF = Math.max(rolls.length, dist + 4);
+          const maxF = Math.min(rolls.length * 4, dist + 6);
+          const clampedTarget = Math.max(minF, Math.min(maxF, force));
+          while (force < clampedTarget) {
+            const idx = rolls.findIndex(v => v < 4);
+            if (idx === -1) break;
+            rolls[idx]++; force++;
+          }
+          while (force > clampedTarget) {
+            const idx = rolls.findIndex(v => v > 1);
+            if (idx === -1) break;
+            rolls[idx]--; force--;
+          }
+        } else if ((_tStepTp === 'telepathrow' || _tStepTp === 'micro_telepathrow') && attacker && attacker.id === 1) {
+          if (Math.max(0, force - dist) === 0) {
+            const minPay = (forceEP === 1 && dist <= 3) ? 1 : 2;
+            const targetForce = Math.min(rolls.length * 4, dist + minPay);
+            while (force < targetForce) {
+              const idx = rolls.findIndex(v => v < 4);
+              if (idx === -1) break;
+              rolls[idx]++; force++;
+            }
+          }
+        }
+      }
       const payload = Math.max(0, force - dist);
       SFX.play('duel');
       const throwInitMsg = `${attacker.name} Telepathrows! Rolled ${rolls.join('+')} = ${force} force - ${dist} dist = ${payload} payload.`;
@@ -3709,17 +3985,13 @@
 
       const hitPlat = targetPlat || (targetHero ? platformAt(targetHero.hero.row, targetHero.hero.col) : null);
       const isPlatTarget = !!(hitPlat && hitPlat.owner === defender.id);
+      const _tutTpHpBefore = isPlatTarget ? hitPlat.hp : (targetHero ? targetHero.hp : 0);
+      const _tutTpTargetName = isPlatTarget ? hitPlat.name : (targetHero ? targetHero.name : 'Target');
       const catchDistCost = isPlatTarget
         ? platDist(hitPlat, defender.hero.row, defender.hero.col)
         : (targetHero ? 0 : boardDist(defender.hero.row, defender.hero.col, tr, tc));
 
       const applyPayload = (catchForceEP, attemptedCatch, distPaid = 0) => {
-        const markTelepaTutDone = () => {
-          if (G && G.isTutorial && G.tutorialFlags) {
-            if (attacker && attacker.id === 1) G.tutorialFlags.telepaUsed = true;
-            if (attemptedCatch && defender && defender.id === 1) G.tutorialFlags.telepacatchUsed = true;
-          }
-        };
         let catchTotal = 0;
         const catchRolls = [];
         if (catchForceEP > 0) {
@@ -3733,6 +4005,38 @@
         const netDmg = (isPlatTarget && hitPlat && rawNetDmg > 0) ? tryRefractionCatch(defender, hitPlat, rawNetDmg, true, G) : rawNetDmg;
         const caughtZeroPayload = attemptedCatch && payload === 0;
         const caughtWithDice = attemptedCatch && catchForceEP > 0 && netDmg === 0;
+        const markTelepaTutDone = () => {
+          if (G && G.isTutorial && G.tutorialFlags) {
+            const isCatchStep = attemptedCatch && defender && defender.id === 1;
+            if (attacker && attacker.id === 1) G.tutorialFlags.telepaUsed = true;
+            if (isCatchStep) G.tutorialFlags.telepacatchUsed = true;
+            if ((attacker && attacker.id === 1) || isCatchStep) {
+              const hpAfter = isPlatTarget ? Math.max(0, hitPlat.hp) : (targetHero ? targetHero.hp : 0);
+              G.tutorialLastOutcome = {
+                kind: isCatchStep ? 'telepacatch' : 'telepathrow',
+                attackerPid: attacker ? attacker.id : 0,
+                defenderPid: defender ? defender.id : 0,
+                forceEP,
+                rolls: [...rolls],
+                force,
+                dist,
+                payload,
+                attemptedCatch: !!attemptedCatch,
+                catchEP: catchForceEP,
+                catchRolls: [...catchRolls],
+                catchTotal,
+                netDmg,
+                caught: !!(caughtZeroPayload || caughtWithDice),
+                targetName: _tutTpTargetName,
+                targetHpBefore: _tutTpHpBefore,
+                targetHpAfter: hpAfter,
+                destroyed: !!(isPlatTarget && hitPlat.hp <= 0),
+                p1OrbitLen: G.players && G.players[1] ? G.players[1].orbit.length : 0,
+                p1Hp: G.players && G.players[1] ? G.players[1].hp : 0
+              };
+            }
+          }
+        };
         const fromOrbit = (opts && opts.fromOrbit !== undefined) ? !!opts.fromOrbit : !(opts && opts.srcNode);
         const tpStartXY = (opts && opts.srcNode)
           ? CombatFX.nodeXY(opts.srcNode.nr, opts.srcNode.nc)
@@ -3990,22 +4294,35 @@
         }
         const absStartXY = CombatFX.nodeXY(nr, nc);
         const absEndXY = CombatFX.cellXY(initiator.hero.row, initiator.hero.col);
+        const orbitBefore = initiator.orbit.length;
+        const lvBefore = getPilotLevel(initiator);
         delete G.nodes[key];
-        initiator.orbit.push('red'); if (G.stats && G.stats.redCaptured) G.stats.redCaptured[initiator.id] = (G.stats.redCaptured[initiator.id] || 0) + 1;
-        SFX.play('orbit_gain');
-        addLog(`${initiator.name} absorbed Red Telepastone from (${nr},${nc}) into Orbit!`, 'text-rose-300');
         render();
         CombatFX.playRedStoneSequence(absStartXY, absEndXY, 'catch', initiator.id, () => {
+          initiator.orbit.push('red'); if (G.stats && G.stats.redCaptured) G.stats.redCaptured[initiator.id] = (G.stats.redCaptured[initiator.id] || 0) + 1;
+          SFX.play('orbit_gain');
+          addLog(`${initiator.name} absorbed Red Telepastone from (${nr},${nc}) into Orbit!`, 'text-rose-300');
           spawnCombatFloat(initiator.hero.row, initiator.hero.col, 'ABSORBED', 'heal');
+          if (G && G.isTutorial && initiator.id === 1 && G.tutorialFlags) {
+            G.tutorialFlags.absorbed = true;
+            G.tutorialLastOutcome = {
+              kind: 'absorb',
+              nr,
+              nc,
+              orbitBefore,
+              orbitAfter: initiator.orbit.length,
+              lvBefore,
+              lvAfter: getPilotLevel(initiator),
+              redCount: countOrbit(initiator, 'red')
+            };
+            if (typeof CombatFX !== 'undefined' && typeof CombatFX.holdForFX === 'function') CombatFX.holdForFX(650);
+          }
           endActionTurn();
         });
       };
 
       const tutAllowDuel = G.isTutorial && (getTutorialStepId() === 'duel_contest' || getTutorialStepId() === 'duel_stances') && G.tutorialFlags && !G.tutorialFlags.duelDone;
       if ((G.isTutorial && !tutAllowDuel) || opponent.energyPool < duelEntryCost) {
-        if (G.isTutorial && initiator.id === 1 && G.tutorialFlags && !onUncontested) {
-          G.tutorialFlags.absorbed = true;
-        }
         doCleanUncontested();
         return;
       }
@@ -4093,6 +4410,30 @@
         const preMag = Math.abs(net);
         const preDist = (net === 0 || !preTarget || !preTarget.hero) ? 0 : spaceToNodeDist(preTarget.hero.row, preTarget.hero.col, nr, nc);
         const prePayload = Math.max(0, preMag - preDist);
+        const _tutP1HpBefore = G && G.players && G.players[1] ? G.players[1].hp : 0;
+        const _tutP2HpBefore = G && G.players && G.players[2] ? G.players[2].hp : 0;
+        const _recordTutDuelOutcome = (extra = {}) => {
+          if (!G || !G.isTutorial) return;
+          const p1IsA = pA.id === 1;
+          const tPid = net === 0 ? 0 : (net > 0 ? pB.id : pA.id);
+          const tName = tPid === 1 ? G.players[1].name : (tPid === 2 ? G.players[2].name : '');
+          G.tutorialLastOutcome = {
+            kind: 'duel',
+            p1Stance: p1IsA ? stanceA : stanceB,
+            p1Rolls: p1IsA ? [...rollsA] : [...rollsB],
+            p1Total: p1IsA ? rollA : rollB,
+            p2Stance: p1IsA ? stanceB : stanceA,
+            p2Rolls: p1IsA ? [...rollsB] : [...rollsA],
+            p2Total: p1IsA ? rollB : rollA,
+            net,
+            mag: Math.abs(net),
+            targetPid: tPid,
+            targetName: tName,
+            p1OrbitLen: G.players[1] ? G.players[1].orbit.length : 0,
+            p2OrbitLen: G.players[2] ? G.players[2].orbit.length : 0,
+            ...extra
+          };
+        };
         let _duelResolved = false;
         const finishDuelResolution = () => {
         if (_duelResolved) return;
@@ -4121,6 +4462,7 @@
             CombatFX.playDuelStalemateBurst(CombatFX.nodeXY(nr, nc), totalForce);
           }
           spawnCombatFloat(Math.max(0, Math.min(5, nr - 0.5)), Math.max(0, Math.min(3, nc - 0.5)), 'STALEMATE', 'blk');
+          _recordTutDuelOutcome({ outcome: 'stalemate', payload: 0, dmg: 0, catchEP: 0, catchRolls: [], catchTotal: 0 });
           markDuelTutDone();
           render();
           endActionTurn();
@@ -4172,11 +4514,13 @@
             const toXY = CombatFX.nodeXY(destR, destC);
             render();
             CombatFX.playRedStoneSequence(fromXY, toXY, 'shift', target.id, () => {
+              _recordTutDuelOutcome({ outcome: 'shift', payload: 0, dmg: 0, dist, shiftedTo: `${destR},${destC}`, catchEP: 0, catchRolls: [], catchTotal: 0 });
               markDuelTutDone();
               render();
               endActionTurn();
             }, null, duelFxOpts);
           } else {
+            _recordTutDuelOutcome({ outcome: 'shift', payload: 0, dmg: 0, dist, shiftedTo: `${destR},${destC}`, catchEP: 0, catchRolls: [], catchTotal: 0 });
             markDuelTutDone();
             render();
             endActionTurn();
@@ -4213,6 +4557,7 @@
               catchHeroXY: targetXY,
               catchOwnerId: target.id
             };
+            const targetHpBefore = target.id === 1 ? _tutP1HpBefore : _tutP2HpBefore;
             if (dmg === 0) {
               render();
               CombatFX.playRedStoneSequence(startXY, targetXY, 'catch', target.id, () => {
@@ -4220,6 +4565,10 @@
                 spawnCombatFloat(target.hero.row, target.hero.col, cEP > 0 ? `CAUGHT! (${cRoll})` : 'CAUGHT!', 'heal');
                 if (cRolls.length > 0) spawnD4RollChip(target.hero.row, target.hero.col, cRolls, 'def', 'CTC', 120);
                 captureRedStoneToOrbit(target, catchLogMsg, () => {
+                  _recordTutDuelOutcome({
+                    outcome: 'catch', payload, dist, catchEP: cEP, catchRolls: [...cRolls], catchTotal: cRoll,
+                    dmg: 0, targetHpBefore, targetHpAfter: target.hp
+                  });
                   markDuelTutDone();
                   render();
                   endActionTurn();
@@ -4235,6 +4584,10 @@
                 'hit',
                 target.id,
                 () => {
+                  _recordTutDuelOutcome({
+                    outcome: 'hit', payload, dist, catchEP: cEP, catchRolls: [...cRolls], catchTotal: cRoll,
+                    dmg, targetHpBefore, targetHpAfter: target.hp, heroKO: target.hp <= 0
+                  });
                   markDuelTutDone();
                   render();
                   endActionTurn();
@@ -4242,6 +4595,9 @@
                 () => {
                   applyHeroDamageWithPlatformShield(target, otherP, dmg, 'Duel', { overflow: true, koKind: 'crushed', weaponName: 'Telepastone Duel', unitId: 'duel', unitName: 'Psychic Duel' });
                   spawnCombatFloat(target.hero.row, target.hero.col, `-${dmg}`, 'dmg');
+                  if (G.isTutorial && target.id === 2 && target.hp <= 0 && typeof CombatFX !== 'undefined' && typeof CombatFX.playHeroKOAnimation === 'function') {
+                    CombatFX.playHeroKOAnimation(2, G.lastHeroHit && G.lastHeroHit[2]);
+                  }
                   render();
                 },
                 launchFxOpts

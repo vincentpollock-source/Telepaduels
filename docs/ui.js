@@ -3871,7 +3871,7 @@
                 </div>
                 ${canAct ? `
                   <div class="flex gap-1.5 pt-1">
-                    <button class="sb-sum-btn flex-1 py-1 rounded-lg bg-emerald-600/40 hover:bg-emerald-500/60 border border-emerald-400/60 text-emerald-50 font-extrabold text-[10px] disabled:opacity-45 transition ${(G.isTutorial || (pid === 1 && typeof getRookieTurn1Cue === 'function' && getRookieTurn1Cue() === 'summon')) && canSum && (!G.actionMode || G.actionMode.type !== 'summon') ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-bay="${bay.id}" ${canSum ? '' : 'disabled'}>${canSum ? 'Summon' : blk}</button>
+                    <button class="sb-sum-btn flex-1 py-1 rounded-lg bg-emerald-600/40 hover:bg-emerald-500/60 border border-emerald-400/60 text-emerald-50 font-extrabold text-[10px] disabled:opacity-45 transition ${((G.isTutorial && !G.tutorialStepComplete) || (pid === 1 && typeof getRookieTurn1Cue === 'function' && getRookieTurn1Cue() === 'summon')) && canSum && (!G.actionMode || G.actionMode.type !== 'summon') ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-bay="${bay.id}" ${canSum ? '' : 'disabled'}>${canSum ? 'Summon' : blk}</button>
                     <button class="sb-disc-bay-btn px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-rose-600/45 border border-slate-600 text-slate-300 hover:text-white font-bold text-[10px] transition" data-pid="${pid}" data-bay="${bay.id}" title="Discard from Dock">&times;</button>
                   </div>
                 ` : `<div class="text-[9.5px] font-bold ${lvLocked ? 'text-rose-300' : 'text-emerald-300'} pt-0.5">${blk}</div>`}
@@ -3924,7 +3924,7 @@
                     </div>
                     <div class="td-ability-preview">${escAttr(bp.ability || 'Standard tactical platform.')}</div>
                   </div>
-                  ${canAct ? `<button class="sb-eq-btn w-full py-1.5 rounded-lg bg-cyan-600/40 hover:bg-cyan-500/60 border border-cyan-400/60 text-cyan-50 font-extrabold text-[10.5px] disabled:opacity-45 transition ${(G.isTutorial || (pid === 1 && idx === 0 && typeof getRookieTurn1Cue === 'function' && getRookieTurn1Cue() === 'equip')) && canEq ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-idx="${idx}" ${canEq ? '' : 'disabled'}>${eqLabel}</button>` : ''}
+                  ${canAct ? `<button class="sb-eq-btn w-full py-1.5 rounded-lg bg-cyan-600/40 hover:bg-cyan-500/60 border border-cyan-400/60 text-cyan-50 font-extrabold text-[10.5px] disabled:opacity-45 transition ${((G.isTutorial && !G.tutorialStepComplete) || (pid === 1 && idx === 0 && typeof getRookieTurn1Cue === 'function' && getRookieTurn1Cue() === 'equip')) && canEq ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-idx="${idx}" ${canEq ? '' : 'disabled'}>${eqLabel}</button>` : ''}
                 </div>
               `;
             }).join('')
@@ -3957,7 +3957,7 @@
               <span class="mono text-[10px] font-bold text-cyan-300">EP ${p.energyPool}/18${greyOrbitCnt > 0 ? ` &bull; Orb ${greyOrbitCnt}G` : ''}</span>
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" class="sb-place-stone-btn flex-1 py-1.5 px-2.5 rounded-lg bg-cyan-600/35 hover:bg-cyan-500/55 border border-cyan-400/65 text-cyan-50 font-extrabold text-[10.5px] disabled:opacity-40 disabled:cursor-not-allowed transition ${(G.isTutorial && isTutorialActionAllowed('play_stone') && canPlaceDockStone) ? 'tutorial-pulse' : ''}" data-pid="${pid}" ${canPlaceDockStone ? '' : 'disabled'}>
+              <button type="button" class="sb-place-stone-btn flex-1 py-1.5 px-2.5 rounded-lg bg-cyan-600/35 hover:bg-cyan-500/55 border border-cyan-400/65 text-cyan-50 font-extrabold text-[10.5px] disabled:opacity-40 disabled:cursor-not-allowed transition ${(G.isTutorial && !G.tutorialStepComplete && isTutorialActionAllowed('play_stone') && canPlaceDockStone) ? 'tutorial-pulse' : ''}" data-pid="${pid}" ${canPlaceDockStone ? '' : 'disabled'}>
                 ${totalReadyStones <= 0 ? 'No Stones Ready' : (canPlaceDockStone ? '◆ Place Stone (1+ EP)' : 'Need EP / Open Node')}
               </button>
               ${blueOrbitCnt > 0 ? `
@@ -4179,7 +4179,7 @@
           }
           if (st === 'blue') {
             if (isActiveHuman && (!G.isTutorial || isTutorialActionAllowed('cash_blue'))) {
-              const tutBluePulse = (G.isTutorial && getTutorialStepId() === 'cash_blue_meditate' && canCashBlue && p.energyPool === 0) ? 'tutorial-pulse' : '';
+              const tutBluePulse = (G.isTutorial && !G.tutorialStepComplete && getTutorialStepId() === 'cash_blue_meditate' && canCashBlue && p.energyPool === 0) ? 'tutorial-pulse' : '';
               return `<button type="button" class="hud-orbit-slot res-smart-btn bg-sky-400 hover:bg-cyan-300 border-white ${canCashBlue ? 'shadow-[0_0_8px_rgba(56,189,248,0.9)]' : 'opacity-75'} ${tutBluePulse} cursor-pointer" data-pid="${pid}" data-kind="blue_orb" title="Click for Blue Orb actions"></button>`;
             }
             return `<span class="hud-orbit-slot bg-sky-400 border-sky-100 shadow-[0_0_5px_rgba(56,189,248,0.6)]" title="Blue Energy Stone (+1 EP/rnd)"></span>`;
@@ -5146,6 +5146,7 @@
 
     function render() {
       if (EngineBridge.headless) { EngineBridge.emit('render', null); return; }
+      if (G && G.isTutorial && typeof checkTutorialProgress === 'function') checkTutorialProgress({ fromRender: true });
       renderDashboards();
       renderSidebars();
       renderBoard();
@@ -5154,7 +5155,6 @@
       renderBanner();
       if (typeof renderTutorialBanner === 'function') {
         renderTutorialBanner();
-        if (G && G.isTutorial) checkTutorialProgress();
       }
       if (typeof renderGuidedOverlay === 'function') renderGuidedOverlay();
       if (typeof TDHooks !== 'undefined' && Array.isArray(TDHooks.afterRender)) {
@@ -5260,13 +5260,13 @@
         const _curMobTab = document.getElementById('desktopMainGrid') ? document.getElementById('desktopMainGrid').dataset.mobileTab : 'board';
         const _tMobStep = G.isTutorial ? getTutorialStepId() : null;
         const _rookieMobCue = typeof getRookieTurn1Cue === 'function' ? getRookieTurn1Cue() : null;
-        const _tNeedP1Tab = _tMobStep === 'summon_platform' || (_tMobStep === 'place_stones_square' && hasTutorialSquareSummonSpot(G.players[1])) || (_tMobStep === 'cash_blue_meditate' && G.players[1] && G.players[1].energyPool === 0) || _rookieMobCue === 'equip' || _rookieMobCue === 'summon';
-        mobTabP1.classList.toggle('tutorial-pulse', !!(_tNeedP1Tab && document.body.classList.contains('mobile-mode') && _curMobTab !== 'p1' && !(G.actionMode && G.actionMode.type === 'summon')));
+        const _tNeedP1Tab = _tMobStep === 'summon_platform' || (_tMobStep === 'place_stones_square' && hasTutorialSquareSummonSpot(G.players[1])) || _rookieMobCue === 'equip' || _rookieMobCue === 'summon';
+        mobTabP1.classList.toggle('tutorial-pulse', !!(_tNeedP1Tab && !(G.isTutorial && G.tutorialStepComplete) && document.body.classList.contains('mobile-mode') && _curMobTab !== 'p1' && !(G.actionMode && G.actionMode.type === 'summon')));
       }
       const passBtnEl = document.getElementById('passTurnBtn');
       passBtnEl.disabled = !!G.winner || p.isAI || isPendingHangarLaunch(p.id) || (G.isTutorial && !isTutorialActionAllowed('end_turn'));
       const _tEndStep = G.isTutorial ? getTutorialStepId() : null;
-      passBtnEl.classList.toggle('tutorial-pulse', !!((_tEndStep === 'meditate' || (_tEndStep === 'cash_blue_meditate' && p.energyPool >= 1)) && !passBtnEl.disabled));
+      passBtnEl.classList.toggle('tutorial-pulse', !!(!G.tutorialStepComplete && (_tEndStep === 'meditate' || (_tEndStep === 'cash_blue_meditate' && p.energyPool >= 1)) && !passBtnEl.disabled));
       const m1 = document.getElementById('mobP1Stats');
       const m2 = document.getElementById('mobP2Stats');
       if (m1 && G.players && G.players[1]) {
@@ -5340,17 +5340,21 @@
     function triggerHeroLevelUpFX(pid, newLv) {
       if (typeof document === 'undefined' || !G || !G.players || !G.players[pid]) return;
       playLevelUpSFX();
+      if (G && G.isTutorial && typeof CombatFX !== 'undefined' && typeof CombatFX.holdForFX === 'function') {
+        CombatFX.holdForFX(1100);
+      }
       const board = document.getElementById('gridBoard');
       if (!board) return;
+      const host = board.closest('.board-wrap') || board;
       const hp = G.players[pid];
       const cell = board.querySelector(`.cell[data-r="${hp.hero.row}"][data-c="${hp.hero.col}"]`) || document.querySelector(`[data-id="hero-${pid}"]`);
-      const bRect = board.getBoundingClientRect();
-      let cx = bRect.width * 0.5;
-      let cy = bRect.height * 0.5;
+      const hRect = host.getBoundingClientRect();
+      let cx = hRect.width * 0.5;
+      let cy = hRect.height * 0.5;
       if (cell) {
         const cRect = cell.getBoundingClientRect();
-        cx = (cRect.left - bRect.left) + cRect.width * 0.5;
-        cy = (cRect.top - bRect.top) + cRect.height * 0.5;
+        cx = (cRect.left - hRect.left) + cRect.width * 0.5;
+        cy = (cRect.top - hRect.top) + cRect.height * 0.5;
       }
       const fx = document.createElement('div');
       fx.className = 'td-godray-fx';
@@ -5361,7 +5365,7 @@
         <div class="td-godray-halo"></div>
         <div class="td-godray-label">&#9733; LEVEL UP! LV ${newLv} &#9733;</div>
       `;
-      board.appendChild(fx);
+      host.appendChild(fx);
       setTimeout(() => { try { fx.remove(); } catch (e) {} }, 1600);
     }
     window.triggerHeroLevelUpFX = triggerHeroLevelUpFX;
@@ -5465,7 +5469,7 @@
         }
         if (st === 'blue') {
           if (interactive && (!G.isTutorial || isTutorialActionAllowed('cash_blue'))) {
-            const tutP = (G.isTutorial && getTutorialStepId() === 'cash_blue_meditate' && !pl.cashedBlueThisTurn && pl.energyPool === 0) ? 'tutorial-pulse' : '';
+            const tutP = (G.isTutorial && !G.tutorialStepComplete && getTutorialStepId() === 'cash_blue_meditate' && !pl.cashedBlueThisTurn && pl.energyPool === 0) ? 'tutorial-pulse' : '';
             return `<button type="button" class="mob-res-btn mob-orbit-stone bg-sky-400 border-white shadow-[0_0_5px_rgba(56,189,248,0.7)] ${tutP}" data-pid="${pl.id}" data-kind="blue_orb" title="Tap to Cash Blue Orb (+1 EP)"></button>`;
           }
           return `<span class="mob-orbit-stone bg-sky-400 border-sky-100" title="Blue Energy Stone"></span>`;
@@ -5826,7 +5830,9 @@
               const _occP = platformAt(r, c);
               const _occH = heroAt(r, c);
               const _tutMoveOk = !G.isTutorial || isTutorialActionAllowed('move_hero');
-              if (_tutMoveOk && _hd === 1 && p.energyPool >= 1 && (!_occP || _occP.owner === p.id) && (!_occH || _occH.id === p.id)) {
+              const _tutMountOnly = !!(G.isTutorial && (getTutorialStepId() === 'mount_platform' || getTutorialStepId() === 'pilot_leviathan'));
+              const _occOk = _tutMountOnly ? (_occP && _occP.owner === p.id) : (!_occP || _occP.owner === p.id);
+              if (_tutMoveOk && _hd === 1 && p.energyPool >= 1 && _occOk && (!_occH || _occH.id === p.id)) {
                 cell.classList.add('valid-target', 'td-direct-move');
                 cellCostBadge = (_occP && _occP.owner === p.id) ? 'MOUNT 1EP' : '1 EP';
               }
@@ -5863,9 +5869,11 @@
               const dist = boardDist(p.hero.row, p.hero.col, r, c);
               const occ = platformAt(r, c);
               const eh = heroAt(r, c);
-              if (dist === 1 && p.energyPool >= 1 && (!occ || occ.owner === p.id) && (!eh || eh.id === p.id)) {
+              const _tutMountOnly = !!(G.isTutorial && (getTutorialStepId() === 'mount_platform' || getTutorialStepId() === 'pilot_leviathan'));
+              const _occOk = _tutMountOnly ? (occ && occ.owner === p.id) : (!occ || occ.owner === p.id);
+              if (dist === 1 && p.energyPool >= 1 && _occOk && (!eh || eh.id === p.id)) {
                 cell.classList.add('valid-target');
-                cellCostBadge = '1 EP';
+                cellCostBadge = (occ && occ.owner === p.id) ? 'MOUNT 1EP' : '1 EP';
               }
             } else if (mode.type === 'summon') {
               const tutAllowed = true;
@@ -5990,7 +5998,7 @@
               }
             }
           }
-          if (G.isTutorial && mode && (cell.classList.contains('valid-target') || cell.classList.contains('attack-target'))) {
+          if (G.isTutorial && !G.tutorialStepComplete && mode && (cell.classList.contains('valid-target') || cell.classList.contains('attack-target'))) {
             if ((getTutorialStepId() !== 'mount_platform' && getTutorialStepId() !== 'pilot_leviathan') || platformAt(r, c)?.owner === 1) {
               cell.classList.add('tutorial-pulse');
             }
@@ -6109,7 +6117,7 @@
             const rangeTag = pl.range > 1 ? `<span class="text-[7px] text-sky-300 font-bold">R${pl.range}</span>` : '';
             const traitTag = trait ? `<span class="text-[8px] leading-none" title="${trait.title}">${trait.icon}</span>` : '';
             const _tId = G.isTutorial ? getTutorialStepId() : null;
-            const tutPlatPulse = (G.isTutorial && (((_tId === 'mount_platform' || _tId === 'pilot_leviathan') && pl.owner === 1 && !isHeroRiding(ownerP, pl)) || ((_tId === 'move_platform' || _tId === 'swarm_defense' || _tId === 'obliteration_beam') && pl.owner === 1 && !mode) || ((_tId === 'micro_attack' || _tId === 'attack' || _tId === 'exhaust_ep') && ((pl.owner === 1 && !mode) || (pl.owner === 2 && (!mode || mode.type === 'attack')))) || (_tId === 'swarm_defense' && pl.owner === 2 && mode && mode.type === 'pds') || (_tId === 'finish_with_square' && pl.owner === 1 && pl.shape === 'square' && !mode) || ((_tId === 'telepathrow' || _tId === 'micro_telepathrow') && pl.owner === 2 && (!mode || mode.type === 'telepathrow_target')))) ? 'tutorial-pulse' : '';
+            const tutPlatPulse = (G.isTutorial && !G.tutorialStepComplete && ((_tId === 'mount_platform' && pl.owner === 1 && !isHeroRiding(ownerP, pl)) || ((_tId === 'move_platform' || _tId === 'swarm_defense') && pl.owner === 1 && !mode && !G.selectedBoardItem) || ((_tId === 'micro_attack' || _tId === 'attack') && ((pl.owner === 1 && !mode && !G.selectedBoardItem) || (pl.owner === 2 && (Boolean(G.selectedBoardItem) || (mode && mode.type === 'attack'))))) || (_tId === 'exhaust_ep' && pl.owner === 2 && (!mode || mode.type === 'attack')) || (_tId === 'swarm_defense' && pl.owner === 2 && mode && mode.type === 'pds') || (_tId === 'finish_with_square' && pl.owner === 1 && pl.shape === 'square' && !mode && !G.selectedBoardItem) || ((_tId === 'telepathrow' || _tId === 'micro_telepathrow') && pl.owner === 2 && mode && mode.type === 'telepathrow_target'))) ? 'tutorial-pulse' : '';
             const animObj = G.recentAnim && (Date.now() - G.recentAnim.ts < 650) ? G.recentAnim : null;
             const animCls = (animObj && animObj.platId === pl.id) ? (animObj.kind === 'summon' ? 'anim-summon' : 'anim-move') : '';
             tok.className = `platform-token ${shapeCls} ${ownerCls} ${pilotedCls} ${exhaustedCls} ${selCls} ${tutPlatPulse} ${animCls}`;
@@ -6139,7 +6147,7 @@
               const isSelHero = G.selectedBoardItem && G.selectedBoardItem.type === 'hero' && G.selectedBoardItem.pid === pid;
               const mountedPlat = G.platforms.find(x => x.owner === pid && isHeroRiding(hp, x));
               const _tHeroStep = G.isTutorial ? getTutorialStepId() : null;
-              const tutHeroPulse = (G.isTutorial && ((pid === 1 && (_tHeroStep === 'micro_move' || _tHeroStep === 'micro_summon' || _tHeroStep === 'move_hero' || _tHeroStep === 'telepathrow' || _tHeroStep === 'micro_telepathrow' || ((_tHeroStep === 'mount_platform' || _tHeroStep === 'pilot_leviathan') && !mountedPlat)) && !isSelHero && !mode) || (pid === 2 && ((_tHeroStep === 'finish_with_square' && (!mode || mode.type === 'attack')) || (_tHeroStep === 'obliteration_beam' && (!mode || mode.type === 'obliteration_beam')) || (_tHeroStep === 'telepathrow' && mode && mode.type === 'telepathrow_target'))))) ? 'tutorial-pulse' : '';
+              const tutHeroPulse = (G.isTutorial && !G.tutorialStepComplete && ((pid === 1 && (_tHeroStep === 'micro_move' || _tHeroStep === 'micro_summon' || _tHeroStep === 'move_hero' || _tHeroStep === 'telepathrow' || _tHeroStep === 'micro_telepathrow') && !isSelHero && !mode) || (pid === 2 && ((_tHeroStep === 'finish_with_square' && (Boolean(G.selectedBoardItem) || (mode && mode.type === 'attack'))) || (_tHeroStep === 'obliteration_beam' && (Boolean(G.selectedBoardItem) || (mode && mode.type === 'obliteration_beam'))))))) ? 'tutorial-pulse' : '';
               const _hAnim = G.recentAnim && (Date.now() - G.recentAnim.ts < 650) ? G.recentAnim : null;
               const _hAnimCls = (_hAnim && _hAnim.heroPid === pid) ? 'anim-move' : '';
               hEl.className = `hero-badge ${pid === 1 ? 'hero-p1' : 'hero-p2'} ${mountedPlat ? 'mounted' : 'unmounted-ring'} ${isSelHero ? 'selected-hero' : ''} ${tutHeroPulse} ${_hAnimCls}`;
@@ -6200,6 +6208,17 @@
                 if (typeof G !== 'undefined' && G && (G.aiVsAI || G.rankedSpectate || G.winner)) {
                   if (typeof window.tdInspectBoardCell === 'function' && window.tdInspectBoardCell(r, c)) return;
                 }
+                if (G.isTutorial && pid === 1 && !G.actionMode && !G.tutorialStepComplete && mountedPlat) {
+                  const _heroHasTutAction = ['move_hero', 'play_stone', 'hero_summon', 'absorb', 'throw', 'cash_blue', 'hero_end_turn'].some(isTutorialActionAllowed);
+                  if (!_heroHasTutAction) {
+                    G.radialSubmenu = null;
+                    G.selectedPlatformId = mountedPlat.id;
+                    G.selectedBoardItem = { type: 'platform', id: mountedPlat.id, row: mountedPlat.row, col: mountedPlat.col };
+                    SFX.play('click');
+                    render();
+                    return;
+                  }
+                }
                 G.radialSubmenu = null;
                 G.selectedPlatformId = null;
                 G.selectedBoardItem = isSelHero ? null : { type: 'hero', pid, row: r, col: c };
@@ -6239,7 +6258,7 @@
 
         const rectEl = document.createElement('div');
         const _tRectStep = G.isTutorial ? getTutorialStepId() : null;
-        const rectTutPulse = (pl.owner === 1 && pl.bpId === 'leviathan' && !G.actionMode && (_tRectStep === 'pilot_leviathan' || _tRectStep === 'swarm_defense' || _tRectStep === 'obliteration_beam')) ? 'tutorial-pulse' : '';
+        const rectTutPulse = (G.isTutorial && !G.tutorialStepComplete && pl.owner === 1 && pl.bpId === 'leviathan' && !G.actionMode && !G.selectedBoardItem && (_tRectStep === 'pilot_leviathan' || _tRectStep === 'swarm_defense' || _tRectStep === 'obliteration_beam')) ? 'tutorial-pulse' : '';
         rectEl.className = `rect-unified ${ownerCls} ${pilotedCls} ${exhaustedCls} ${selCls} ${rectTutPulse}`;
         rectEl.setAttribute('data-id', `rect-${pl.id}`);
         rectEl.setAttribute('data-owner', String(pl.owner));
@@ -6349,7 +6368,7 @@
           if (G.selectedBoardItem && G.selectedBoardItem.type === 'node' && G.selectedBoardItem.key === key) {
             cls += 'selected-node ';
           }
-          const _tNodeStep = G.isTutorial ? getTutorialStepId() : null;
+          const _tNodeStep = (G.isTutorial && !G.tutorialStepComplete) ? getTutorialStepId() : null;
           if ((_tNodeStep === 'level_up' || _tNodeStep === 'duel_contest' || _tNodeStep === 'duel_stances') && node && node.type === 'red') {
             cls += 'tutorial-pulse ';
           } else if (_tNodeStep === 'place_stones_square' && !node && !hasTutorialSquareSummonSpot(G.players[1]) && ((nr === 2 && nc === 1) || (nr === 2 && nc === 2))) {
@@ -6682,6 +6701,7 @@
                     id: `tile_multi_all_${pl.id}`,
                     label: _maxStrikes === 2 ? `Multi-Attack ×2 (${shortName(pl.name)})` : `All-In ×${_maxStrikes} (${shortName(pl.name)})`,
                     wide: true,
+                    primaryTut: !!_allowTutMultiTile,
                     cost: `${_maxStrikes * scost} EP`,
                     dis: false,
                     reason: '',
@@ -6724,7 +6744,7 @@
               run: () => { G.actionMode = { type: 'pds', platId: pl.id }; onCellClick(r, c); }
             });
           }
-          if (hasBpAbility(pl, 'shrapnel_mortar') && dist === 2) {
+          if (hasBpAbility(pl, 'shrapnel_mortar') && dist === 2 && (!G.isTutorial || isTutorialActionAllowed('mortar'))) {
             items.push({
               id: `tile_mortar_${pl.id}`,
               label: 'Shrapnel Mortar',
@@ -6765,7 +6785,7 @@
             run: () => { G.actionMode = { type: 'move_platform', platId: pl.id }; onCellClick(r, c); }
           });
         }
-        if (hasBpAbility(pl, 'shrapnel_mortar') && platDist(pl, r, c) === 2) {
+        if (hasBpAbility(pl, 'shrapnel_mortar') && platDist(pl, r, c) === 2 && (!G.isTutorial || isTutorialActionAllowed('mortar'))) {
           items.push({
             id: `tile_mortar_${pl.id}`,
             label: 'Shrapnel Mortar',
@@ -7298,11 +7318,25 @@
                 id: 'orb_med',
                 label: _canAutoOrb ? 'Orbital Meditate (Auto-Cash Blue)' : 'Orbital Meditate',
                 cost: _canAutoOrb ? 'Blue Orb → Pass' : '1 EP (Pass)',
+                primaryTut: _tHMed === 'meditate' || _tHMed === 'cash_blue_meditate',
                 dis: p.energyPool < 1 && !_canAutoOrb,
                 reason: 'Need 1 EP'
               },
-              { id: 'pow_med', label: 'Power Meditate', cost: '2–5 EP', dis: p.energyPool < 2 || p.regen >= 5, reason: p.regen >= 5 ? 'Regen Max' : 'Need 2 EP' },
-              { id: 'pass_turn', label: 'Pass (End Round)', cost: '0 EP', endsTurn: true, dis: false, reason: '' }
+              {
+                id: 'pow_med',
+                label: 'Power Meditate',
+                cost: '2–5 EP',
+                dis: p.energyPool < 2 || p.regen >= 5 || _tHMed === 'cash_blue_meditate',
+                reason: _tHMed === 'cash_blue_meditate' ? 'Use Orbital' : (p.regen >= 5 ? 'Regen Max' : 'Need 2 EP')
+              },
+              {
+                id: 'pass_turn',
+                label: 'Pass (End Round)',
+                cost: '0 EP',
+                endsTurn: true,
+                dis: _tHMed === 'meditate' || _tHMed === 'cash_blue_meditate',
+                reason: (_tHMed === 'meditate' || _tHMed === 'cash_blue_meditate') ? 'Use Meditate' : ''
+              }
             ];
           } else if (G.radialSubmenu === 'pow_med') {
             subTitle = 'Power Meditate (+Regen):';
@@ -7410,7 +7444,7 @@
                 items.push({ id: 'ma_save1', label: `×${_save1} Strikes (Save 1 EP)`, wide: true, cost: `${_save1 * _mCost} EP`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, _save1, false) });
               }
               if (_mMax >= 2) {
-                items.push({ id: 'ma_all', label: `All-In ×${_mMax} Strikes`, wide: true, cost: `${_mMax * _mCost} EP`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, _mMax, false) });
+                items.push({ id: 'ma_all', label: `All-In ×${_mMax} Strikes`, wide: true, primaryTut: !!(G.isTutorial && typeof getTutorialStepId === 'function' && getTutorialStepId() === 'exhaust_ep'), cost: `${_mMax * _mCost} EP`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, _mMax, false) });
               }
               if (!(G.isTutorial && typeof getTutorialStepId === 'function' && getTutorialStepId() === 'exhaust_ep') && _mBlue.strikes >= 2 && _mBlue.strikes > _mMax) {
                 items.push({ id: 'ma_blue', label: `All-In + Blue Orbs ×${_mBlue.strikes}`, wide: true, cost: `${p.energyPool} EP + ${_mBlue.bluesUsed} Blue`, dis: false, run: () => startMultiAttackBarrage(selPlat.id, t0.r, t0.c, _mBlue.strikes, true) });
@@ -7488,6 +7522,7 @@
                   id: 'multi_atk_open',
                   label: _mBlue.strikes > _mMax ? `Multi-Attack (up to ×${_mBest} +Blue)` : `Multi-Attack (×${_mMax})`,
                   wide: true,
+                  primaryTut: _allowTutMultiPlat,
                   cost: _mBlue.strikes > _mMax ? `${p.energyPool} EP + ${_mBlue.bluesUsed}B` : `Up to ${_mMax * scost} EP`,
                   dis: false,
                   reason: '',
@@ -7691,8 +7726,9 @@
         const gridEl = card.querySelector('#smartActionGrid');
         if (gridEl) items.forEach(item => {
           const btn = document.createElement('button');
-          const _isTutActBtn = !!(G && G.isTutorial && !item.dis);
-          btn.className = (item.wide ? 'smart-action-btn col-span-2' : 'smart-action-btn') + (_isTutActBtn ? ' tutorial-pulse' : '');
+          const _isTutActBtn = !!(G && G.isTutorial && !G.tutorialStepComplete && !item.dis);
+          const _isTutPrimary = _isTutActBtn && !!item.primaryTut;
+          btn.className = (item.wide ? 'smart-action-btn col-span-2' : 'smart-action-btn') + (_isTutActBtn ? ' tutorial-pulse' : '') + (_isTutPrimary ? ' tut-primary-cta' : '');
           btn.disabled = item.dis;
           if (item.dis && item.reason) btn.title = item.reason;
           btn.innerHTML = `<span class="smart-btn-label w-full break-words">${item.label}</span><span class="smart-btn-meta"><span class="scost">${item.dis && item.reason ? item.reason : item.cost}</span>${item.endsTurn && !item.dis ? '<span class="td-end-turn-tag">End</span>' : ''}</span>`;
@@ -7937,10 +7973,31 @@
         const adjCells = platCells(selPlat).filter(([cr, cc]) => boardDist(p.hero.row, p.hero.col, cr, cc) === 1);
         if (!adjCells.length) return;
         const [destR, destC] = adjCells[0];
+        const oldR = p.hero.row, oldC = p.hero.col;
+        const epBefore = p.energyPool;
         spendEP(p, 1);
         p.hero.row = destR;
         p.hero.col = destC;
+        if (G.isTutorial && p.id === 1) {
+          G.tutorialLastOutcome = {
+            kind: 'mount_plat',
+            fromR: oldR,
+            fromC: oldC,
+            toR: destR,
+            toC: destC,
+            epBefore,
+            epAfter: p.energyPool,
+            platName: selPlat.name,
+            shape: selPlat.shape
+          };
+        }
         G.recentAnim = { kind: 'move_hero', heroPid: p.id, ts: Date.now() };
+        if (typeof setLastActionHighlight === 'function') {
+          setLastActionHighlight('move', { r: oldR, c: oldC }, { r: destR, c: destC }, p.id);
+        }
+        if (typeof CombatFX !== 'undefined' && typeof CombatFX.playHeroMount === 'function') {
+          CombatFX.playHeroMount(destR, destC, p.id, true);
+        }
         G.selectedBoardItem = null;
         G.selectedPlatformId = null;
         SFX.play('click');
@@ -9017,10 +9074,23 @@
       if (!sqBp) return false;
       for (let rr = 1; rr < 6; rr++) {
         for (let cc = 0; cc < 4; cc++) {
-          if (canSummonAt(p, sqBp, rr, cc)) return true;
+          if (canSummonAt(p, sqBp, rr, cc) && p.energyPool >= getSummonCost(p, sqBp, rr, cc, G)) return true;
         }
       }
       return false;
+    }
+
+    function getTutorialMaxStonesOnOneSquare() {
+      if (!G || !G.nodes) return 0;
+      let best = 0;
+      for (let rr = 1; rr < 6; rr++) {
+        for (let cc = 0; cc < 4; cc++) {
+          if (platformAt(rr, cc)) continue;
+          const cnt = spaceNodes(rr, cc).filter(([nr, nc]) => !!G.nodes[`${nr},${nc}`]).length;
+          if (cnt > best) best = cnt;
+        }
+      }
+      return best;
     }
 
     function getTutorialSummonTarget(p, bp) {
@@ -9040,6 +9110,7 @@
 
     function isTutorialActionAllowed(actionId) {
       if (!G || !G.isTutorial) return true;
+      if (G.tutorialStepComplete) return false;
       const stepId = getTutorialStepId();
       if (stepId === 'cash_blue_meditate') {
         const p1 = G.players && G.players[1];
@@ -9054,7 +9125,7 @@
         micro_summon: ['summon_dock', 'hero_summon'],
         micro_attack: ['atk_plat'],
         micro_telepathrow: ['throw', 'enemy_telepa'],
-        // Part 1 (5 Core Steps)
+        // Part 1 (8 Core Steps)
         move_hero: ['move_hero'],
         summon_platform: ['summon_dock', 'hero_summon'],
         mount_platform: ['mount_plat', 'move_hero'],
@@ -9064,7 +9135,7 @@
         meditate: ['end_turn', 'meditate', 'hero_end_turn', 'orb_med', 'pow_med'],
         level_up: ['node_absorb', 'absorb'],
         // Part 2
-        exhaust_ep: ['atk_plat', 'multi_atk', 'ma_all'],
+        exhaust_ep: ['atk_plat', 'multi_atk_open', 'multi_atk', 'ma_all', 'ma_save1', 'ma_2'],
         place_stones_square: ['play_stone', 'summon_dock', 'hero_summon'],
         finish_with_square: ['atk_plat', 'move_plat'],
         // Part 3
@@ -9143,9 +9214,11 @@
         title: '1. Move Hero',
         tag: 'MOVE HERO',
         desc: 'Your Hero (H1) moves 1 square for 1 EP.',
-        goal: () => (G && G.actionMode && G.actionMode.type === 'move_hero')
-          ? 'Tap a glowing tile.'
-          : 'Tap Hero → Move Hero.',
+        goal: () => {
+          if (G && G.actionMode && G.actionMode.type === 'move_hero') return 'Tap a glowing tile to move.';
+          if (G && G.selectedBoardItem && G.selectedBoardItem.type === 'hero') return 'Tap Move Hero (or a glowing tile).';
+          return 'Tap Hero → Move Hero.';
+        },
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
@@ -9154,18 +9227,25 @@
         title: '2. Summon Circle',
         tag: 'SUMMON',
         desc: 'Circles deploy adjacent to your Grey Stone.',
-        goal: () => (G && G.actionMode && G.actionMode.type === 'summon')
-          ? 'Tap a glowing tile to deploy.'
-          : 'Tap Summon on Vanguard Bolt.',
+        goal: () => {
+          if (G && G.actionMode && G.actionMode.type === 'summon') return 'Tap a glowing tile to deploy.';
+          if (typeof document !== 'undefined' && document.body.classList.contains('mobile-mode')) {
+            return 'Tap Hero → Summon Circle (or Dock tab).';
+          }
+          return 'Tap Summon on Vanguard Bolt (or Hero → Summon).';
+        },
         focus: ['#p1Sidebar', '#mobTabP1'],
-        mobileTab: 'p1'
+        mobileTab: 'board'
       },
       {
         id: 'mount_platform',
         title: '3. Pilot Platform',
         tag: 'MOUNT',
-        desc: 'Riding a platform shields your Hero and unlocks full strength.',
-        goal: 'Tap Vanguard Bolt → Mount.',
+        desc: 'Riding a platform shields your Hero and unlocks unlimited actions/round.',
+        goal: () => {
+          if (G && G.selectedBoardItem && G.selectedBoardItem.type === 'platform') return 'Tap Mount Platform (1 EP).';
+          return 'Tap Vanguard Bolt → Mount.';
+        },
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
@@ -9174,9 +9254,11 @@
         title: '4. Move Platform',
         tag: 'MOVE UNIT',
         desc: 'Piloted platforms carry your Hero across the grid.',
-        goal: () => (G && G.actionMode && G.actionMode.type === 'move_plat')
-          ? 'Tap a glowing tile.'
-          : 'Tap Vanguard Bolt → Move.',
+        goal: () => {
+          if (G && G.actionMode && G.actionMode.type === 'move_platform') return 'Tap a glowing tile to move.';
+          if (G && G.selectedBoardItem && G.selectedBoardItem.type === 'platform') return 'Tap Move (or a glowing tile).';
+          return 'Tap Vanguard Bolt → Move.';
+        },
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
@@ -9185,9 +9267,11 @@
         title: '5. Attack Enemy',
         tag: 'ATTACK',
         desc: 'Attack dice (d4) score 1 hit on rolls of 3 or 4.',
-        goal: () => (G && G.actionMode && G.actionMode.type === 'attack')
-          ? 'Tap Training Drone to fire!'
-          : 'Tap Vanguard Bolt → Attack.',
+        goal: () => {
+          if (G && G.actionMode && G.actionMode.type === 'attack') return 'Tap Training Drone to fire!';
+          if (G && G.selectedBoardItem && G.selectedBoardItem.type === 'platform') return 'Tap Attack (or the glowing Drone).';
+          return 'Tap Vanguard Bolt → Attack Drone.';
+        },
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
@@ -9204,7 +9288,7 @@
         id: 'meditate',
         title: '7. Meditate',
         tag: 'MEDITATE',
-        desc: 'Ends your turn, refills EP next round, and adds Orbit stones.',
+        desc: 'Ends your turn, boosts Regen, adds Orbit stones, and refills EP next round.',
         goal: 'End Turn ▾ → Meditate.',
         focus: ['#passTurnBtn', '#p1Sidebar'],
         mobileTab: 'board'
@@ -9261,8 +9345,15 @@
             if (G.actionMode && G.actionMode.type === 'summon') return 'Tap glowing square to deploy!';
             return 'Tap Summon on Siege Sentinel.';
           }
-          const cnt = G ? Object.values(G.nodes).filter(n => n.type === 'grey' && n.owner === 1).length : 0;
-          return `Place 2 Stones on one square (${Math.min(2, cnt)}/2).`;
+          if (G && G.actionMode && G.actionMode.type === 'play_stone') {
+            return 'Tap a glowing corner node to place a Grey Stone.';
+          }
+          const totalPlaced = G ? Object.values(G.nodes).filter(n => n.type === 'grey' && n.owner === 1).length : 0;
+          const maxOnOne = getTutorialMaxStonesOnOneSquare();
+          if (totalPlaced >= 2 && maxOnOne < 2) {
+            return 'Place 2 stones on corners of the SAME square (or tap Reset).';
+          }
+          return `Place 2 Stones on one square (${Math.min(2, maxOnOne)}/2).`;
         },
         focus: ['#gridBoard', '#p1Sidebar', '#mobTabP1'],
         mobileTab: 'board'
@@ -9271,13 +9362,16 @@
         id: 'finish_with_square',
         title: '4. Square Finisher',
         tag: 'KO STRIKE',
-        desc: 'Siege Sentinel fires 5 explosive dice at Range 2.',
+        desc: 'Siege Sentinel fires 5 explosive dice at Range 2 (4s deal 2 dmg!).',
         goal: () => {
           const sq = G && G.platforms ? G.platforms.find(pl => pl.owner === 1 && pl.shape === 'square') : null;
           const p2 = G && G.players ? G.players[2] : null;
+          if (G && G.actionMode && G.actionMode.type === 'move_platform') return 'Tap a glowing tile to close the distance.';
+          if (G && G.actionMode && G.actionMode.type === 'attack') return 'Tap glowing Enemy Hero (H2) for KO!';
           if (sq && p2 && platDist(sq, p2.hero.row, p2.hero.col) > sq.range) {
             return 'Move Sentinel closer, then Attack H2!';
           }
+          if (p2 && p2.hp === 1) return 'Enemy Hero has 1 HP left — attack again for KO!';
           return 'Tap Sentinel → Attack H2 for KO!';
         },
         focus: ['#gridBoard'],
@@ -9291,7 +9385,10 @@
         title: '1. Pilot Leviathan',
         tag: 'MOUNT',
         desc: 'Judgement Leviathan is a Lv 3 1×2 Rectangle with 8 HP and 3 abilities.',
-        goal: 'Tap Leviathan → Mount.',
+        goal: () => {
+          if (G && G.selectedBoardItem && G.selectedBoardItem.type === 'platform') return 'Tap Mount Platform (1 EP).';
+          return 'Tap Leviathan → Mount.';
+        },
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
@@ -9299,7 +9396,7 @@
         id: 'swarm_defense',
         title: '2. Defense Swarm (AoE)',
         tag: 'SWARM',
-        desc: 'Free action (2 EP): blasts every adjacent enemy at once.',
+        desc: '2 EP (0 Platform Actions): rolls 1d4 against every adjacent enemy at once.',
         goal: 'Tap Leviathan → Defense Swarm (2 EP).',
         focus: ['#gridBoard'],
         mobileTab: 'board'
@@ -9309,7 +9406,11 @@
         title: '3. Obliteration Beam',
         tag: 'BEAM',
         desc: 'Fires 8d4 directly at the enemy Hero, bypassing their platform shield.',
-        goal: 'Tap Leviathan → Obliteration Beam → H2.',
+        goal: () => {
+          if (G && G.actionMode && G.actionMode.type === 'obliteration_beam') return 'Tap glowing Enemy Hero (H2) to fire Obliteration Beam!';
+          if (G && G.selectedBoardItem && G.selectedBoardItem.type === 'platform') return 'Tap Obliteration Beam.';
+          return 'Tap Leviathan → Obliteration Beam → H2.';
+        },
         focus: ['#gridBoard'],
         mobileTab: 'board'
       }
@@ -9330,7 +9431,7 @@
         title: '2. Low-EP Stance Duel',
         tag: 'DUEL',
         desc: 'Push blasts for KO, Pull steals to Orbit, Hold bluffs for 0 EP.',
-        goal: 'Tap Red Stone → Absorb → Pick Stance.',
+        goal: 'Absorb Red Stone → Pick Push (KO 2-HP foe), Pull (steal), or Hold (0 EP).',
         focus: ['#gridBoard'],
         mobileTab: 'board'
       },
@@ -9348,7 +9449,11 @@
         title: '4. Telepathrow',
         tag: 'THROW',
         desc: 'Hurl an Orbit Red Stone (Force dice minus distance = damage).',
-        goal: 'Tap Hero → Telepathrow → Target.',
+        goal: () => {
+          if (G && G.actionMode && G.actionMode.type === 'telepathrow_target') return 'Tap the glowing Target Beacon to launch!';
+          if (G && G.selectedBoardItem && G.selectedBoardItem.type === 'hero') return 'Tap Telepathrow → Pick Force.';
+          return 'Tap Hero → Telepathrow → Pick Force → Target Beacon.';
+        },
         focus: ['#gridBoard'],
         mobileTab: 'board'
       }
@@ -9365,7 +9470,7 @@
       if (typeof document === 'undefined') return;
       const oldSvg = document.getElementById('tutorialHudArrowsSvg');
       if (oldSvg) oldSvg.remove();
-      if (!G || !G.isTutorial || !step) return;
+      if (!G || !G.isTutorial || !step || G.tutorialStepComplete) return;
       const banner = document.getElementById('tutorialBanner');
       if (!banner || banner.classList.contains('hidden')) return;
       const modalBd = document.getElementById('modalBackdrop');
@@ -9412,7 +9517,7 @@
         chosenEl = defBtn;
       }
       if (!chosenEl && rmOpen) {
-        const radialCand = rmEl.querySelector('.smart-action-btn.tutorial-pulse:not([disabled]), #smartThrowOrbBtn:not([disabled]), #enemyTelepaGoBtn:not([disabled]), .smart-action-btn:not([disabled])');
+        const radialCand = rmEl.querySelector('.smart-action-btn.tut-primary-cta:not([disabled]), .smart-action-btn.tutorial-pulse:not([disabled]), #smartThrowOrbBtn:not([disabled]), #enemyTelepaGoBtn:not([disabled]), .smart-action-btn:not([disabled])');
         if (radialCand && isVisible(radialCand)) {
           chosenEl = radialCand;
         }
@@ -9450,10 +9555,10 @@
       let tagTxt = step.tag || 'TAP';
       if (rmOpen) tagTxt = 'TAP HERE';
       else if (G && G.actionMode) {
-        if (G.actionMode.type === 'move_hero' || G.actionMode.type === 'move_plat') tagTxt = 'MOVE HERE';
+        if (G.actionMode.type === 'move_hero' || G.actionMode.type === 'move_platform') tagTxt = 'MOVE HERE';
         else if (G.actionMode.type === 'summon') tagTxt = 'DEPLOY HERE';
-        else if (G.actionMode.type === 'attack' || G.actionMode.type === 'obliteration') tagTxt = 'FIRE!';
-        else if (G.actionMode.type === 'throw') tagTxt = 'THROW HERE';
+        else if (G.actionMode.type === 'attack' || G.actionMode.type === 'obliteration_beam') tagTxt = 'FIRE!';
+        else if (G.actionMode.type === 'telepathrow_target') tagTxt = 'THROW HERE';
       }
       const pillW = Math.max(66, tagTxt.length * 8 + 20);
       const pillH = 24;
@@ -9644,10 +9749,13 @@
 
     function triggerTutorialEnemyAttack() {
       if (!G || !G.isTutorial || getTutorialStepId() !== 'defend' || G.tutorialStepComplete) return;
+      if (G.tutorialDefendTimer) { clearTimeout(G.tutorialDefendTimer); G.tutorialDefendTimer = null; }
+      if (G.pendingReaction) return;
       const p1 = G.players[1];
       const p2 = G.players[2];
       const myPlat = ensureTutorialFriendlyPlatform(true);
-      myPlat.hp = Math.max(myPlat.hp, myPlat.maxHp, 3);
+      myPlat.maxHp = Math.max(myPlat.maxHp, 3);
+      myPlat.hp = myPlat.maxHp;
       if (p1.energyPool < 6) p1.energyPool = 10;
       let enemyPlat = G.platforms.find(pl => pl.owner === 2);
       if (!enemyPlat || platDist(enemyPlat, myPlat.row, myPlat.col) !== 1) {
@@ -9673,12 +9781,17 @@
 
     function triggerTutorialEnemyTelepathrow() {
       if (!G || !G.isTutorial || getTutorialStepId() !== 'telepacatch' || G.tutorialStepComplete) return;
+      if (G.tutorialDefendTimer) { clearTimeout(G.tutorialDefendTimer); G.tutorialDefendTimer = null; }
+      const modalBd = typeof document !== 'undefined' ? document.getElementById('modalBackdrop') : null;
+      if (modalBd && !modalBd.classList.contains('hidden')) return;
       const p1 = G.players[1];
       const p2 = G.players[2];
       p1.energyPool = Math.max(p1.energyPool, 14);
       p1.hp = Math.max(p1.hp, 15);
       p1.hero.row = 4; p1.hero.col = 1;
       p2.hero.row = 2; p2.hero.col = 1;
+      const rIdx = p2.orbit.indexOf('red');
+      if (rIdx !== -1) p2.orbit.splice(rIdx, 1);
       G.actionMode = null;
       G.selectedBoardItem = null;
       G.selectedPlatformId = null;
@@ -9979,9 +10092,37 @@
     }
     window.showOnboardingWelcomeFlow = showOnboardingWelcomeFlow;
 
+    function cleanupTutorialTransientState() {
+      if (typeof G !== 'undefined' && G) {
+        if (G.tutorialAdvanceTimer) { clearTimeout(G.tutorialAdvanceTimer); G.tutorialAdvanceTimer = null; }
+        if (G.tutorialDefendTimer) { clearTimeout(G.tutorialDefendTimer); G.tutorialDefendTimer = null; }
+        if (G.tutorialResultTimer) { clearTimeout(G.tutorialResultTimer); G.tutorialResultTimer = null; }
+      }
+      if (typeof stopMultiAttackBarrage === 'function') stopMultiAttackBarrage();
+      if (typeof clearRideCycleTip === 'function') clearRideCycleTip();
+      if (typeof window !== 'undefined' && typeof window.tdClearDuelReveal === 'function') window.tdClearDuelReveal();
+      if (typeof closeResourceSmartMenu === 'function') closeResourceSmartMenu();
+      if (typeof document !== 'undefined') {
+        const sub = document.getElementById('actionSubmenu');
+        if (sub) sub.classList.add('hidden');
+        document.querySelectorAll('.td-godray-fx').forEach(el => { try { el.remove(); } catch (e) {} });
+      }
+      if (typeof CombatFX !== 'undefined') {
+        if (typeof CombatFX.stopDuelFX === 'function') CombatFX.stopDuelFX(false);
+        if (typeof CombatFX.clearDuelTracer === 'function') CombatFX.clearDuelTracer();
+        CombatFX.holdUntil = 0;
+        if (CombatFX.holdTimer && typeof MatchTimer !== 'undefined' && typeof MatchTimer.clear === 'function') {
+          MatchTimer.clear(CombatFX.holdTimer);
+          CombatFX.holdTimer = null;
+        }
+      }
+      if (typeof UIState !== 'undefined') UIState.fxPaused = false;
+    }
+
     // 60-Second "Play First, Name Later" 3-Turn Micro-Duel
     function startMicroDuel() {
       clearAITimer();
+      cleanupTutorialTransientState();
       if (typeof clearMatchFX === 'function') clearMatchFX();
       if (typeof closeModal === 'function') closeModal();
       if (typeof UIState !== 'undefined') {
@@ -10032,6 +10173,9 @@
         tutorialStep: 0,
         tutorialAdvancing: false,
         tutorialStepComplete: false,
+        tutorialResultReady: false,
+        tutorialLastOutcome: null,
+        tutorialBarrageLog: [],
         tutorialCompletedSteps: {},
         tutorialFlags: {
           heroMoved: false,
@@ -10094,10 +10238,7 @@
     function startTutorial(part = 1) {
       const tutPart = [1, 2, 3, 4].includes(Number(part)) ? Number(part) : 1;
       clearAITimer();
-      if (typeof G !== 'undefined' && G) {
-        if (G.tutorialAdvanceTimer) { clearTimeout(G.tutorialAdvanceTimer); G.tutorialAdvanceTimer = null; }
-        if (G.tutorialDefendTimer) { clearTimeout(G.tutorialDefendTimer); G.tutorialDefendTimer = null; }
-      }
+      cleanupTutorialTransientState();
       if (typeof clearMatchFX === 'function') clearMatchFX();
       if (typeof closeModal === 'function') closeModal();
       if (typeof UIState !== 'undefined') {
@@ -10129,6 +10270,9 @@
         tutorialStep: 0,
         tutorialAdvancing: false,
         tutorialStepComplete: false,
+        tutorialResultReady: false,
+        tutorialLastOutcome: null,
+        tutorialBarrageLog: [],
         tutorialCompletedSteps: {},
         tutorialFlags: {
           heroMoved: false,
@@ -10176,12 +10320,14 @@
 
     function setTutorialStep(stepIdx) {
       if (!G || !G.isTutorial) return;
-      if (G.tutorialAdvanceTimer) { clearTimeout(G.tutorialAdvanceTimer); G.tutorialAdvanceTimer = null; }
-      if (G.tutorialDefendTimer) { clearTimeout(G.tutorialDefendTimer); G.tutorialDefendTimer = null; }
+      cleanupTutorialTransientState();
       const steps = getTutorialSteps();
       G.tutorialStep = Math.max(0, Math.min(steps.length - 1, stepIdx));
       G.tutorialStepComplete = false;
+      G.tutorialResultReady = false;
       G.tutorialAdvancing = false;
+      G.tutorialLastOutcome = null;
+      G.tutorialBarrageLog = [];
       G.tutorialShowWhy = false;
       if (typeof UIState !== 'undefined') UIState.fxPaused = false;
       G.activeDuelNode = null;
@@ -10208,7 +10354,7 @@
       const p1 = G.players[1];
       const p2 = G.players[2];
       p1.passed = false;
-      if (stepId !== 'exhaust_ep' && stepId !== 'cash_blue_meditate' && p1.energyPool < 12) {
+      if (stepId !== 'exhaust_ep' && stepId !== 'cash_blue_meditate' && stepId !== 'meditate' && p1.energyPool < 12) {
         p1.energyPool = 14;
       }
       G.platforms.forEach(pl => { pl.actionsUsedThisRound = 0; pl.usedThisRound = false; });
@@ -10313,15 +10459,16 @@
         G.platforms.push({
           id: G.nextPlatId++, owner: 2, dockBayId: 'C1', bpId: 'vanguard',
           name: 'Training Drone (Circle)', shape: 'circle', stars: 1,
-          hp: 2, maxHp: 2, move: 1, range: 1, atk: 1, atkBonus: 0, def: 1,
-          ability: 'Practice target.', row: tr, col: tc,
+          hp: 1, maxHp: 1, move: 1, range: 1, atk: 1, atkBonus: 0, def: 0, armor: 0,
+          ability: 'Weakened practice target.', row: tr, col: tc,
           actionsUsedThisRound: 0, usedThisRound: false, retaliatedThisRound: false
         });
       } else if (stepId === 'defend') {
         G.tutorialFlags.defended = false;
         G.platforms = G.platforms.filter(pl => pl.owner === 1);
         const myPlat = ensureTutorialFriendlyPlatform(true);
-        myPlat.hp = Math.max(myPlat.maxHp, 3);
+        myPlat.maxHp = Math.max(myPlat.maxHp, 3);
+        myPlat.hp = myPlat.maxHp;
         const [tr, tc] = findTutorialAdjacentSpot(myPlat.row, myPlat.col, true);
         G.platforms.push({
           id: G.nextPlatId++, owner: 2, dockBayId: 'C1', bpId: 'vanguard',
@@ -10337,17 +10484,22 @@
       } else if (stepId === 'meditate') {
         G.tutorialFlags.meditated = false;
         G.platforms = G.platforms.filter(pl => pl.owner === 1);
+        p1.orbit = [];
+        p1.maxPilotLevel = 1;
+        G._lastPilotLevel = { 1: 1, 2: getPilotLevel(p2) };
+        p1.energyPool = 4;
+        p1.energyBank = 10;
         p1.regen = 3;
-        p1.energyBank = Math.max(p1.energyBank, 3);
-        p1.stonePool = Math.max(p1.stonePool, 1);
+        p1.stonePool = 2;
       } else if (stepId === 'level_up') {
         G.tutorialFlags.absorbed = false;
         G.platforms = G.platforms.filter(pl => pl.owner === 1);
         p1.orbit = ['blue', 'grey'];
         p1.maxPilotLevel = 1;
+        G._lastPilotLevel = { 1: 1, 2: getPilotLevel(p2) };
         p1.energyPool = 14;
         p2.energyPool = 0;
-        G.nodes['3,2'] = { type: 'red', owner: 0 };
+        G.nodes = { '3,2': { type: 'red', owner: 0 } };
       }
 
       // Part 2 Steps
@@ -10515,9 +10667,12 @@
     function renderTutorialBanner() {
       const banner = document.getElementById('tutorialBanner');
       if (!banner) return;
+      const resultEl = document.getElementById('tutResultPanel');
       if (!G || !G.isTutorial) {
         const wasVisible = !banner.classList.contains('hidden');
         banner.classList.add('hidden');
+        banner.dataset.tutResult = '0';
+        if (resultEl) { resultEl.classList.add('hidden'); resultEl.innerHTML = ''; }
         clearTutorialHudFocus();
         if (wasVisible && typeof requestAnimationFrame === 'function' && typeof syncBoardViewportFit === 'function') {
           requestAnimationFrame(() => syncBoardViewportFit(true));
@@ -10530,11 +10685,15 @@
       const idx = G.tutorialStep || 0;
       const step = steps[idx];
       const isDone = !!G.tutorialStepComplete;
+      const resultReady = isDone && !!G.tutorialResultReady;
       const wasCompleted = !!(G.tutorialCompletedSteps && G.tutorialCompletedSteps[idx]);
       const partNum = typeof G.tutorialPart === 'number' ? G.tutorialPart : 1;
+      const isLastStep = idx >= steps.length - 1;
+      const escTutHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
       banner.dataset.tutAct = String(partNum);
       banner.dataset.tutDone = isDone ? '1' : '0';
+      banner.dataset.tutResult = resultReady ? '1' : '0';
       banner.classList.toggle('border-emerald-400', isDone);
       banner.classList.toggle('border-cyan-400/80', !isDone);
 
@@ -10557,9 +10716,11 @@
 
       const badge = document.getElementById('tutStepBadge');
       if (badge) {
-        badge.textContent = isDone
-          ? '✓ DONE'
-          : (partNum === 0 ? `TRIAL • ${idx + 1}/${steps.length}` : `ACT ${partNum} • ${idx + 1}/${steps.length}`);
+        badge.textContent = resultReady
+          ? '✓ RESULT'
+          : (isDone
+            ? 'RESOLVING'
+            : (partNum === 0 ? `TRIAL • ${idx + 1}/${steps.length}` : `ACT ${partNum} • ${idx + 1}/${steps.length}`));
         const badgeColors = {
           0: 'bg-emerald-500/25 border-emerald-400/55 text-emerald-200',
           1: 'bg-cyan-500/25 border-cyan-400/50 text-cyan-200',
@@ -10567,21 +10728,24 @@
           3: 'bg-rose-500/25 border-rose-400/50 text-rose-200',
           4: 'bg-fuchsia-500/25 border-fuchsia-400/50 text-fuchsia-200'
         };
-        badge.className = isDone
+        badge.className = resultReady
           ? 'mono px-2 py-0.5 rounded-md bg-emerald-500/30 border border-emerald-400/70 text-emerald-200 text-[11px] font-extrabold shrink-0'
-          : `mono px-2 py-0.5 rounded-md border text-[11px] font-extrabold shrink-0 ${badgeColors[partNum] || badgeColors[1]}`;
+          : (isDone
+            ? 'mono px-2 py-0.5 rounded-md bg-cyan-500/30 border border-cyan-400/70 text-cyan-100 text-[11px] font-extrabold shrink-0'
+            : `mono px-2 py-0.5 rounded-md border text-[11px] font-extrabold shrink-0 ${badgeColors[partNum] || badgeColors[1]}`);
       }
 
       document.getElementById('tutTitle').textContent = step.title;
       const descEl = document.getElementById('tutDesc');
       if (descEl) {
         descEl.textContent = step.desc;
-        descEl.classList.toggle('hidden', !G.tutorialShowWhy);
+        descEl.classList.toggle('hidden', resultReady || !G.tutorialShowWhy);
       }
       const whyBtn = document.getElementById('tutWhyBtn');
       if (whyBtn) {
         whyBtn.textContent = G.tutorialShowWhy ? 'Hide' : 'Why?';
         whyBtn.setAttribute('aria-expanded', G.tutorialShowWhy ? 'true' : 'false');
+        whyBtn.disabled = resultReady;
         whyBtn.onclick = () => {
           if (typeof SFX !== 'undefined') SFX.play('click');
           G.tutorialShowWhy = !G.tutorialShowWhy;
@@ -10590,35 +10754,70 @@
       }
 
       const goalEl = document.getElementById('tutGoal');
-      if (isDone) {
-        const doneMsg = idx >= steps.length - 1
-          ? (partNum === 0 ? 'Opening Trial Cleared!' : `Act ${partNum} Cleared!`)
-          : 'Objective cleared — advancing...';
-        goalEl.innerHTML = `<span class="aaa-tut-goal-label done">&#10003; Cleared</span>${doneMsg}`;
-        goalEl.className = 'text-xs sm:text-sm font-extrabold text-emerald-200 bg-emerald-500/18 border border-emerald-400/55 rounded-xl px-2 py-1 mt-0';
-      } else {
-        const rawGoal = String(typeof step.goal === 'function' ? step.goal() : step.goal)
-          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      if (isDone && !resultReady) {
+        goalEl.innerHTML = `<span class="aaa-tut-goal-label">Resolving</span>Resolving action...`;
+        goalEl.className = 'text-xs sm:text-sm font-extrabold text-cyan-100 bg-cyan-500/18 border border-cyan-400/55 rounded-xl px-2 py-1 mt-0';
+      } else if (!isDone) {
+        const rawGoal = escTutHtml(typeof step.goal === 'function' ? step.goal() : step.goal);
         goalEl.innerHTML = `<span class="aaa-tut-goal-label">Objective</span>${rawGoal}`;
         goalEl.className = 'text-xs sm:text-sm font-extrabold text-amber-100 bg-amber-500/14 border border-amber-400/45 rounded-xl px-2 py-1 mt-0';
       }
 
+      if (resultEl) {
+        if (resultReady) {
+          const res = formatTutorialStepResult(step.id);
+          const contLabel = isLastStep
+            ? (partNum === 0 ? 'Finish Opening Trial →' : `Complete Act ${partNum} →`)
+            : 'Next Step →';
+          resultEl.classList.remove('hidden');
+          resultEl.innerHTML = `
+            <div class="tut-result-copy">
+              <div class="tut-result-top">
+                <span class="tut-result-badge">&#10003; ${escTutHtml(res.badge)}</span>
+                <span class="tut-result-headline">${escTutHtml(res.headline)}</span>
+              </div>
+              <div class="tut-result-detail">${escTutHtml(res.detail)}</div>
+              <div class="tut-result-takeaway">${escTutHtml(res.takeaway)}</div>
+            </div>
+            <div class="tut-result-actions">
+              <button id="tutResultReplayBtn" type="button">↺ Replay Step</button>
+              <button id="tutResultContinueBtn" type="button">${escTutHtml(contLabel)}</button>
+            </div>
+          `;
+          const repBtn = document.getElementById('tutResultReplayBtn');
+          if (repBtn) repBtn.onclick = () => {
+            if (typeof SFX !== 'undefined') SFX.play('click');
+            setTutorialStep(idx);
+          };
+          const contBtn = document.getElementById('tutResultContinueBtn');
+          if (contBtn) contBtn.onclick = () => {
+            if (typeof SFX !== 'undefined') SFX.play('click');
+            if (isLastStep) finishTutorialModal();
+            else setTutorialStep(idx + 1);
+          };
+        } else {
+          resultEl.classList.add('hidden');
+          resultEl.innerHTML = '';
+        }
+      }
+
       const extraEl = document.getElementById('tutExtraAction');
       if (extraEl) {
-        if (step.id === 'defend' && !isDone && !G.pendingReaction) {
+        if (step.id === 'defend' && !isDone && !G.pendingReaction && !G.tutorialDefendTimer) {
           extraEl.classList.remove('hidden');
           extraEl.innerHTML = `<button id="tutReplayAtkBtn" type="button" class="w-full py-1.5 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400/60 text-cyan-100 text-xs font-extrabold">Trigger Enemy Attack</button>`;
           const rBtn = document.getElementById('tutReplayAtkBtn');
           if (rBtn) rBtn.onclick = () => { SFX.play('click'); triggerTutorialEnemyAttack(); };
         } else if (step.id === 'place_stones_square' && !isDone) {
           const p1 = G.players && G.players[1];
-          if (p1 && !hasTutorialSquareSummonSpot(p1) && (p1.stonePool || 0) <= 0) {
+          const totalGrey = p1 ? ((p1.stonePool || 0) + countOrbit(p1, 'grey')) : 0;
+          if (p1 && !hasTutorialSquareSummonSpot(p1) && totalGrey <= 0) {
             G.nodes = {};
             p1.stonePool = 4;
             if (typeof showToast === 'function') showToast('No 2 stones touch the same square — Grey Stones refilled! Place 2 on corners of the same square.', 'info');
             if (typeof render === 'function') setTimeout(() => render(), 20);
           }
-          if (p1 && !hasTutorialSquareSummonSpot(p1) && (p1.stonePool || 0) < 4) {
+          if (p1 && !hasTutorialSquareSummonSpot(p1) && Object.keys(G.nodes || {}).length > 0) {
             extraEl.classList.remove('hidden');
             extraEl.innerHTML = `<button id="tutResetStonesBtn" type="button" class="w-full py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/60 text-amber-100 text-xs font-extrabold">Reset Grey Stones (${p1.stonePool} left)</button>`;
             const rsBtn = document.getElementById('tutResetStonesBtn');
@@ -10632,7 +10831,7 @@
             extraEl.classList.add('hidden');
             extraEl.innerHTML = '';
           }
-        } else if (step.id === 'telepacatch' && !isDone) {
+        } else if (step.id === 'telepacatch' && !isDone && !G.tutorialDefendTimer) {
           const modalOpen = document.getElementById('modalBackdrop') && !document.getElementById('modalBackdrop').classList.contains('hidden');
           if (!modalOpen) {
             extraEl.classList.remove('hidden');
@@ -10654,12 +10853,17 @@
 
       const nextBtn = document.getElementById('tutNextBtn');
       if (nextBtn) {
-        nextBtn.disabled = false;
-        if (isDone || wasCompleted) {
-          nextBtn.textContent = idx === steps.length - 1 ? 'Finish ✓' : 'Next →';
+        if (isDone && !resultReady) {
+          nextBtn.disabled = true;
+          nextBtn.textContent = 'Resolving…';
+          nextBtn.className = 'px-4 py-1.5 rounded-lg bg-slate-800 text-xs font-bold text-cyan-300 border border-cyan-500/50 opacity-75';
+        } else if (resultReady || wasCompleted) {
+          nextBtn.disabled = false;
+          nextBtn.textContent = isLastStep ? (partNum === 0 ? 'Finish ✓' : `Complete Act ${partNum} ✓`) : 'Next Step →';
           nextBtn.className = 'px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-xs font-extrabold text-slate-950 border border-amber-200 shadow-[0_0_12px_rgba(251,191,36,0.4)]';
         } else {
-          nextBtn.textContent = idx === steps.length - 1 ? 'Finish' : 'Skip →';
+          nextBtn.disabled = false;
+          nextBtn.textContent = isLastStep ? 'Finish' : 'Skip →';
           nextBtn.className = 'px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-600';
         }
       }
@@ -10684,14 +10888,217 @@
         });
       }
 
-      applyTutorialHudFocus(step);
+      if (isDone) clearTutorialHudFocus();
+      else applyTutorialHudFocus(step);
       if (typeof requestAnimationFrame === 'function' && typeof syncBoardViewportFit === 'function') {
         requestAnimationFrame(() => syncBoardViewportFit(true));
       }
     }
 
-    function checkTutorialProgress() {
-      if (!G || !G.isTutorial || G.tutorialAdvancing) return;
+    function formatTutorialStepResult(stepId) {
+      const o = (G && G.tutorialLastOutcome) || {};
+      const shortN = (s, fallback = 'Unit') => String(s || fallback).replace(/\s*\([^)]*\)/, '');
+      const coord = (r, c) => (r !== undefined && c !== undefined) ? `(${r + 1},${c + 1})` : '';
+      const fmtRolls = (arr) => Array.isArray(arr) && arr.length ? `[${arr.join(', ')}]` : '[]';
+      const stName = (s) => s === 'push' ? 'PUSH' : (s === 'pull' ? 'PULL' : 'HOLD');
+
+      switch (stepId) {
+        case 'micro_move':
+          return {
+            badge: 'Move Complete',
+            headline: o.kind === 'move_platform' ? 'Platform Moved!' : 'Hero Moved!',
+            detail: o.kind === 'move_platform'
+              ? `${shortN(o.platName)} moved ${coord(o.fromR, o.fromC)} → ${coord(o.toR, o.toC)} (-${o.cost ?? 1} EP, ${o.epBefore ?? '?'} → ${o.epAfter ?? '?'} EP)`
+              : `Hero moved ${coord(o.fromR, o.fromC)} → ${coord(o.toR, o.toC)} (-1 EP, ${o.epBefore ?? '?'} → ${o.epAfter ?? '?'} EP)`,
+            takeaway: 'Every move costs EP based on unit type. Position forward to threaten the center!'
+          };
+        case 'micro_summon':
+          return {
+            badge: 'Deployed',
+            headline: 'Circle Deployed!',
+            detail: `${shortN(o.platName, 'Circle')} deployed at ${coord(o.row, o.col)} • Cost ${o.cost ?? '?'} EP (Regen ${o.regenBefore ?? '?'} → ${o.regenAfter ?? '?'})`,
+            takeaway: 'Circles need 1 adjacent Grey Stone. Summoning trades Regen for board presence.'
+          };
+        case 'micro_attack':
+          return {
+            badge: 'KO Strike',
+            headline: o.destroyed ? 'Drone Destroyed!' : 'Direct Hit!',
+            detail: `${shortN(o.platName)} rolled ${fmtRolls(o.rolls)} = ${o.hits ?? 0} hit(s) → ${o.dmg ?? 0} dmg (${o.targetName ? shortN(o.targetName) : 'Drone'} ${o.hpBefore ?? 1} → ${o.hpAfter ?? 0} HP)`,
+            takeaway: 'Attack dice (d4) score 1 hit on rolls of 3 or 4. Clear enemy drones to expose their Hero.'
+          };
+        case 'micro_telepathrow':
+          return {
+            badge: 'Telepathrow',
+            headline: o.destroyed ? 'Target Beacon Destroyed!' : 'Kinetic Impact!',
+            detail: `Rolled ${o.forceEP ?? '?'}d4 ${fmtRolls(o.rolls)} = ${o.force ?? 0} force − ${o.dist ?? 0} dist = ${o.payload ?? 0} payload → ${o.netDmg ?? 0} dmg`,
+            takeaway: 'Red Stones launch from Orbit or the board. Greater throw distance reduces impact force.'
+          };
+        case 'move_hero':
+          return {
+            badge: 'Step 1 Result',
+            headline: 'Hero Repositioned',
+            detail: `Hero moved ${coord(o.fromR, o.fromC)} → ${coord(o.toR, o.toC)} • EP ${o.epBefore ?? '?'} → ${o.epAfter ?? '?'} (-1 EP)`,
+            takeaway: 'Moving your Hero costs 1 EP per square and brings summon & absorb range closer.'
+          };
+        case 'summon_platform':
+          return {
+            badge: 'Step 2 Result',
+            headline: `${shortN(o.platName, 'Circle')} Deployed!`,
+            detail: `Deployed at ${coord(o.row, o.col)} • Cost ${o.cost ?? '?'} EP (${o.epBefore ?? '?'} → ${o.epAfter ?? '?'}), Regen ${o.regenBefore ?? '?'} → ${o.regenAfter ?? '?'}`,
+            takeaway: 'Circles cost 1 Grey Stone + Stars + distance from Hero. Bigger shapes need more stones.'
+          };
+        case 'mount_platform':
+          return {
+            badge: 'Step 3 Result',
+            headline: 'Platform Piloted!',
+            detail: `Hero mounted ${shortN(o.platName, 'Vanguard Bolt')} (-1 EP, ${o.epBefore ?? '?'} → ${o.epAfter ?? '?'} EP)`,
+            takeaway: 'Shielded Hero + ∞ Actions/round. Tip: Tap a piloted tile again to toggle between Platform & Hero.'
+          };
+        case 'move_platform':
+          return {
+            badge: 'Step 4 Result',
+            headline: 'Piloted Move Complete',
+            detail: `${shortN(o.platName, 'Vanguard Bolt')} moved ${coord(o.fromR, o.fromC)} → ${coord(o.toR, o.toC)} (-${o.cost ?? 1} EP)${o.carriedHero ? ' carrying your Hero' : ''}`,
+            takeaway: 'Piloted platforms carry your Hero safely across the board with unlimited actions/round.'
+          };
+        case 'attack':
+          return {
+            badge: 'Step 5 Result',
+            headline: o.destroyed ? 'Target Destroyed!' : 'Attack Landed!',
+            detail: `${shortN(o.platName, 'Vanguard Bolt')} rolled ${fmtRolls(o.rolls)} = ${o.hits ?? 0} hit(s) → ${shortN(o.targetName, 'Training Drone')} ${o.destroyed ? 'DESTROYED' : `${o.hpAfter ?? 0} HP`} (${o.hpBefore ?? 1} → ${o.hpAfter ?? 0} HP)`,
+            takeaway: 'On d4 attack dice, 3 and 4 score 1 hit (1 and 2 miss). Destroyed units clear the foe’s lane.'
+          };
+        case 'defend': {
+          const fullyBlocked = (o.netDmg ?? 0) === 0;
+          return {
+            badge: 'Step 6 Result',
+            headline: fullyBlocked ? 'Attack Blocked!' : 'Damage Mitigated!',
+            detail: `Enemy ATK ${fmtRolls(o.atkRolls)} (${o.atkHits ?? 0} hit) vs your DEF ${fmtRolls(o.defRolls)} (${o.blocks ?? 0} block) → Net ${o.netDmg ?? 0} dmg (${shortN(o.platName, 'Vanguard Bolt')} ${o.hpBefore ?? 3} → ${o.hpAfter ?? 3}/${o.platMaxHp ?? 3} HP, -${o.epSpent ?? 1} EP)`,
+            takeaway: 'Spending EP on Defense rolls d4 shield dice (3–4 = block). Spend wisely to save key units.'
+          };
+        }
+        case 'meditate': {
+          const added = Array.isArray(o.addedOrbit) && o.addedOrbit.length
+            ? o.addedOrbit.map(t => t === 'blue' ? '+Blue' : '+Grey').join(' ')
+            : 'no new orbs';
+          const lbl = o.mode === 'power' ? 'Power Meditate' : 'Orbital Meditate';
+          return {
+            badge: 'Step 7 Result',
+            headline: 'EP Refilled!',
+            detail: `${lbl} (-${o.epSpent ?? 1} EP): Regen ${o.regenBefore ?? '?'} → ${o.regenAfter ?? '?'}, Orbit ${added} (${o.orbitAfter ?? '?'}/8) • New Round Refill: +${o.refillGain ?? 0} EP (${o.epBeforeRefill ?? '?'} → ${o.epAfterRefill ?? '?'} EP)`,
+            takeaway: 'Meditating closes your turn, boosts Regen for future rounds, and refills EP next round.'
+          };
+        }
+        case 'level_up':
+          return {
+            badge: 'Act 1 Finale',
+            headline: `Pilot Level Up — Lv ${o.lvAfter ?? 2}!`,
+            detail: `Red Stone absorbed! Orbit ${o.orbitBefore ?? 2} → ${o.orbitAfter ?? 3}/8 • Pilot Lv ${o.lvBefore ?? 1} → ${o.lvAfter ?? 2} (+2 EP/rnd, Squares unlocked!)`,
+            takeaway: '3 stones in Orbit promote you to Lv 2 (Squares). 6 = Lv 3 (Rects). 8 Red Stones = Instant Win!'
+          };
+        case 'exhaust_ep': {
+          const log = Array.isArray(G && G.tutorialBarrageLog) && G.tutorialBarrageLog.length ? G.tutorialBarrageLog : (o.kind === 'attack' ? [o] : []);
+          const strikes = log.length;
+          const totalDmg = log.reduce((s, e) => s + (e.dmg || 0), 0);
+          const allRolls = log.map(e => fmtRolls(e.rolls)).join(' ');
+          const startHp = strikes ? (log[0].hpBefore ?? 12) : 12;
+          const endHp = strikes ? (log[strikes - 1].hpAfter ?? 0) : 12;
+          return {
+            badge: 'Step 1 Result',
+            headline: `Barrage Complete (${G && G.players && G.players[1] ? G.players[1].energyPool : 0} EP)`,
+            detail: `${strikes} strike${strikes === 1 ? '' : 's'} dumped EP to 0 • Rolls: ${allRolls} → ${totalDmg} total dmg (Dummy ${startHp} → ${endHp} HP)`,
+            takeaway: 'Once the foe passes, Multi-Attack spends remaining EP in one barrage. Next: rescue yourself from 0 EP!'
+          };
+        }
+        case 'cash_blue_meditate':
+          return {
+            badge: 'Step 2 Result',
+            headline: '0 EP Rescue Complete!',
+            detail: `Blue Orb (+1 EP) → Orbital Meditate (Regen ${o.regenBefore ?? 3} → ${o.regenAfter ?? 4}, Orbit ${o.orbitAfter ?? '?'}/8) • New Round Refill: +${o.refillGain ?? 0} EP (${o.epBeforeRefill ?? 0} → ${o.epAfterRefill ?? '?'} EP)`,
+            takeaway: 'Even at 0 EP, cashing a Blue Orbit stone buys +1 free EP so you can always Meditate and recover.'
+          };
+        case 'place_stones_square':
+          return {
+            badge: 'Step 3 Result',
+            headline: 'Square Deployed!',
+            detail: `${shortN(o.platName, 'Siege Sentinel')} deployed at ${coord(o.row, o.col)} for ${o.cost ?? '?'} EP (Regen ${o.regenBefore ?? '?'} → ${o.regenAfter ?? '?'})`,
+            takeaway: 'Squares require Pilot Lv 2 and 2 Grey Stones touching the same tile. High power at Range 2!'
+          };
+        case 'finish_with_square':
+          return {
+            badge: 'Act 2 Finale',
+            headline: 'Enemy Hero KO!',
+            detail: `${shortN(o.platName, 'Siege Sentinel')} rolled ${fmtRolls(o.rolls)} = ${o.dmg ?? 0} dmg${o.explosive4s ? ` (${o.explosive4s} explosive 4${o.explosive4s === 1 ? '' : 's'}!)` : ''} → Enemy Hero HP ${o.hpBefore ?? 2} → ${o.hpAfter ?? 0}!`,
+            takeaway: 'Explosive weapons deal 2 damage on rolls of 4. Dropping the enemy Hero to 0 HP wins the match!'
+          };
+        case 'pilot_leviathan':
+          return {
+            badge: 'Step 1 Result',
+            headline: 'Apex Warframe Piloted!',
+            detail: `Hero mounted ${shortN(o.platName, 'Judgement Leviathan')} (1×2 Rect, 8 HP) • -1 EP (${o.epBefore ?? '?'} → ${o.epAfter ?? '?'} EP)`,
+            takeaway: 'Rectangles need Pilot Lv 3 & 3 Stones, shielding your Hero behind massive HP + ∞ actions/round.'
+          };
+        case 'swarm_defense':
+          return {
+            badge: 'Step 2 Result',
+            headline: (o.destroyedCount ?? 0) > 0 ? `Swarm Cleared (${o.destroyedCount}/${o.targetsCount} KO)!` : 'Defense Swarm Fired!',
+            detail: `Defense Swarm (2 EP) hit ${o.targetsCount ?? 3} adjacent drones • Rolls: ${fmtRolls(o.rolls)} → ${o.hits ?? 0} hit(s), ${o.destroyedCount ?? 0} destroyed`,
+            takeaway: 'Point-Defense Swarm uses 0 Platform Actions — it blasts every adjacent enemy simultaneously!'
+          };
+        case 'obliteration_beam':
+          return {
+            badge: 'Act 3 Finale',
+            headline: (o.heroHpAfter ?? 1) <= 0 ? 'Shield Bypassed — Hero KO!' : 'Shield Bypassed!',
+            detail: `Obliteration Beam rolled 8d4 ${fmtRolls(o.rolls)} = ${o.hits ?? 0} direct dmg → Enemy Hero HP ${o.heroHpBefore ?? 5} → ${o.heroHpAfter ?? 0}${(o.heroHpAfter ?? 1) <= 0 ? ' (KO!)' : ''}${o.shieldPlatName ? ` • ${shortN(o.shieldPlatName)} stayed ${o.shieldHp}/${o.shieldMaxHp} HP` : ''}`,
+            takeaway: 'Obliteration Beam ignores platform shields and strikes the enemy Hero directly once per round.'
+          };
+        case 'duel_contest':
+        case 'duel_stances': {
+          const p1Txt = `You [${stName(o.p1Stance)} ${fmtRolls(o.p1Rolls)}=${o.p1Total ?? 0}]`;
+          const p2Txt = `Bot [${stName(o.p2Stance)} ${fmtRolls(o.p2Rolls)}=${o.p2Total ?? 0}]`;
+          let outcomeTxt = 'Stalemate';
+          let headline = 'Duel Stalemate!';
+          if (o.outcome === 'shift') { outcomeTxt = `Stone shifted to (${o.shiftedTo || 'node'})`; headline = 'Stone Shifted!'; }
+          else if (o.outcome === 'catch') { outcomeTxt = `${o.targetPid === 1 ? 'You caught' : 'Bot caught'} stone to Orbit (0 dmg)`; headline = o.targetPid === 1 ? 'Caught to Orbit!' : 'Bot Caught Stone'; }
+          else if (o.outcome === 'hit') {
+            outcomeTxt = `${o.targetPid === 1 ? 'You' : 'Bot'} took -${o.dmg ?? 0} dmg (HP ${o.targetHpBefore ?? '?'} → ${o.targetHpAfter ?? '?'}${o.heroKO ? ' KO!' : ''})`;
+            headline = o.heroKO && o.targetPid === 2 ? 'Duel KO!' : 'Duel Resolved!';
+          }
+          return {
+            badge: stepId === 'duel_contest' ? 'Step 1 Result' : 'Step 2 Result',
+            headline,
+            detail: `${p1Txt} vs ${p2Txt} → ${outcomeTxt}`,
+            takeaway: stepId === 'duel_contest'
+              ? 'Contested Red Stones start a secret bid duel. Winner’s net force minus distance becomes payload!'
+              : 'Push blasts low-HP foes, Pull draws the stone to your Orbit, and Hold saves EP for Telepacatch.'
+          };
+        }
+        case 'telepacatch':
+          return {
+            badge: 'Step 3 Result',
+            headline: o.caught ? 'Red Stone Caught!' : 'Damage Reduced!',
+            detail: `Incoming payload ${o.payload ?? 0} vs your ${o.catchEP ?? 0}d4 ${fmtRolls(o.catchRolls)} = ${o.catchTotal ?? 0} → ${o.caught ? `0 dmg & captured to Orbit (${o.p1OrbitLen ?? '?'}/8)!` : `only ${o.netDmg ?? 0} dmg taken (HP 20 → ${o.p1Hp ?? '?'})!`}`,
+            takeaway: 'Telepacatch lets you spend EP to cancel incoming throw force. Catching all force steals the Red Stone!'
+          };
+        case 'telepathrow':
+          return {
+            badge: 'Act 4 Finale',
+            headline: o.destroyed ? 'Target Beacon Destroyed!' : 'Telepathrow Landed!',
+            detail: `Rolled ${o.forceEP ?? '?'}d4 ${fmtRolls(o.rolls)} = ${o.force ?? 0} force − ${o.dist ?? 0} dist = ${o.payload ?? 0} payload → ${shortN(o.targetName, 'Target Beacon')} ${o.destroyed ? 'DESTROYED!' : `${o.targetHpBefore ?? 2} → ${o.targetHpAfter ?? 0} HP`}`,
+            takeaway: 'Throwing an Orbit Red Stone turns economy into burst damage — force minus distance equals damage!'
+          };
+        default:
+          return {
+            badge: 'Step Cleared',
+            headline: 'Objective Completed!',
+            detail: 'Review the updated board state before continuing.',
+            takeaway: 'Tap Next Step when you are ready.'
+          };
+      }
+    }
+
+    function checkTutorialProgress(opts) {
+      if (!G || !G.isTutorial || G.tutorialAdvancing || G.tutorialStepComplete) return;
       const _duelOv = typeof document !== 'undefined' ? document.getElementById('duelRevealOverlay') : null;
       if (_duelOv && !_duelOv.classList.contains('hidden')) return;
       const p1 = G.players[1];
@@ -10712,7 +11119,7 @@
       else if (stepId === 'attack') done = !!(flags.attacked || !G.platforms.some(pl => pl.owner === 2));
       else if (stepId === 'defend') done = !!flags.defended;
       else if (stepId === 'meditate') done = !!flags.meditated;
-      else if (stepId === 'level_up') done = !!(flags.absorbed || getPilotLevel(p1) >= 2);
+      else if (stepId === 'level_up') done = !!flags.absorbed;
       else if (stepId === 'exhaust_ep') done = !!(flags.attacked && p1.energyPool === 0);
       else if (stepId === 'cash_blue_meditate') done = !!(flags.cashedBlue && flags.meditated);
       else if (stepId === 'place_stones_square') done = G.platforms.some(pl => pl.owner === 1 && pl.shape === 'square');
@@ -10730,36 +11137,46 @@
         G.tutorialCompletedSteps[step] = true;
         G.tutorialAdvancing = true;
         G.tutorialStepComplete = true;
+        G.tutorialResultReady = false;
+        G.selectedBoardItem = null;
+        G.selectedPlatformId = null;
+        G.actionMode = null;
+        G.radialSubmenu = null;
+        if (typeof closeResourceSmartMenu === 'function') closeResourceSmartMenu();
+        clearTutorialHudFocus();
         if (typeof spawnCombatFloat === 'function') {
-          if (stepId === 'micro_telepathrow') spawnCombatFloat(p1.hero.row, p1.hero.col, 'TELEPATHROW!', 'destroy', 120);
-          else if (stepId === 'mount_platform') spawnCombatFloat(p1.hero.row, p1.hero.col, 'HERO SHIELDED!', 'heal', 100);
-          else if (stepId === 'defend') spawnCombatFloat(p1.hero.row, p1.hero.col, 'BLOCKED!', 'heal', 100);
-          else if (stepId === 'meditate') spawnCombatFloat(p1.hero.row, p1.hero.col, 'EP REFILLED!', 'heal', 100);
+          if (stepId === 'mount_platform' || stepId === 'pilot_leviathan') spawnCombatFloat(p1.hero.row, p1.hero.col, 'HERO SHIELDED!', 'heal', 100);
           else if (stepId === 'level_up') spawnCombatFloat(p1.hero.row, p1.hero.col, 'LEVEL UP! LV 2', 'heal', 120);
-          else if (stepId === 'cash_blue_meditate') spawnCombatFloat(p1.hero.row, p1.hero.col, '+1 EP RESCUE!', 'heal', 100);
-          else if (stepId === 'swarm_defense') spawnCombatFloat(p1.hero.row, p1.hero.col, 'AoE SWARM!', 'destroy', 100);
-          else if (stepId === 'obliteration_beam') spawnCombatFloat(p2.hero.row, p2.hero.col, 'SHIELD BYPASSED!', 'destroy', 100);
-          else if (stepId === 'finish_with_square') spawnCombatFloat(p2.hero.row, p2.hero.col, 'KO! VICTORY', 'destroy', 120);
         }
-        renderTutorialBanner();
-        if (G.tutorialAdvanceTimer) clearTimeout(G.tutorialAdvanceTimer);
-        G.tutorialAdvanceTimer = setTimeout(() => {
-          if (G) G.tutorialAdvanceTimer = null;
-          if (!G || !G.isTutorial) return;
-          G.tutorialAdvancing = false;
-          G.tutorialStepComplete = false;
-          if (step >= steps.length - 1) {
-            finishTutorialModal();
-          } else {
-            setTutorialStep(step + 1);
+        if (!(opts && opts.fromRender)) render();
+        if (G.tutorialResultTimer) { clearTimeout(G.tutorialResultTimer); G.tutorialResultTimer = null; }
+        const waitStartTs = Date.now();
+        const waitForTutorialFx = () => {
+          if (G) G.tutorialResultTimer = null;
+          if (!G || !G.isTutorial || G.tutorialStep !== step || !G.tutorialStepComplete) return;
+          const duelOv = typeof document !== 'undefined' ? document.getElementById('duelRevealOverlay') : null;
+          const duelOpen = !!(duelOv && !duelOv.classList.contains('hidden'));
+          const holdRem = (typeof CombatFX !== 'undefined' && CombatFX.holdUntil) ? (CombatFX.holdUntil - Date.now()) : 0;
+          const fxBusy = duelOpen || (typeof UIState !== 'undefined' && UIState.fxPaused) || holdRem > 0;
+          const timedOut = (Date.now() - waitStartTs) >= 4500;
+          if (fxBusy && !timedOut) {
+            G.tutorialResultTimer = setTimeout(waitForTutorialFx, Math.max(120, Math.min(600, holdRem + 80)));
+            return;
           }
-        }, 950);
+          G.tutorialResultTimer = setTimeout(() => {
+            if (G) G.tutorialResultTimer = null;
+            if (!G || !G.isTutorial || G.tutorialStep !== step || !G.tutorialStepComplete) return;
+            G.tutorialAdvancing = false;
+            G.tutorialResultReady = true;
+            renderTutorialBanner();
+          }, 220);
+        };
+        G.tutorialResultTimer = setTimeout(waitForTutorialFx, 40);
       }
     }
 
     function finishTutorialModal() {
-      if (G && G.tutorialAdvanceTimer) { clearTimeout(G.tutorialAdvanceTimer); G.tutorialAdvanceTimer = null; }
-      if (G && G.tutorialDefendTimer) { clearTimeout(G.tutorialDefendTimer); G.tutorialDefendTimer = null; }
+      cleanupTutorialTransientState();
       const partNum = (G && typeof G.tutorialPart === 'number') ? G.tutorialPart : 1;
       const steps = getTutorialSteps();
       const firstIncompleteIdx = steps.findIndex((_, i) => !(G && G.tutorialCompletedSteps && G.tutorialCompletedSteps[i]));
@@ -10788,9 +11205,10 @@
           const skipTrialBtn = document.getElementById('microSkipTrialBtn');
           if (skipTrialBtn) skipTrialBtn.onclick = () => {
             closeModal();
-            if (G) { G.isTutorial = false; G.isMicroDuel = false; G.actionMode = null; }
+            cleanupTutorialTransientState();
+            if (G) { G.isTutorial = false; G.isMicroDuel = false; G.tutorialResultReady = false; G.actionMode = null; }
             const tb = document.getElementById('tutorialBanner');
-            if (tb) tb.classList.add('hidden');
+            if (tb) { tb.classList.add('hidden'); tb.dataset.tutResult = '0'; }
             if (typeof SaveManager !== 'undefined' && typeof SaveManager.hasCreatedProfile === 'function' && !SaveManager.hasCreatedProfile() && typeof SaveManager.createProfile === 'function') {
               SaveManager.createProfile('Nova');
             }
@@ -10810,9 +11228,10 @@
           const exBtn = document.getElementById('microExitHubBtn');
           if (exBtn) exBtn.onclick = () => {
             closeModal();
-            if (G) { G.isTutorial = false; G.isMicroDuel = false; G.actionMode = null; }
+            cleanupTutorialTransientState();
+            if (G) { G.isTutorial = false; G.isMicroDuel = false; G.tutorialResultReady = false; G.actionMode = null; }
             const tb = document.getElementById('tutorialBanner');
-            if (tb) tb.classList.add('hidden');
+            if (tb) { tb.classList.add('hidden'); tb.dataset.tutResult = '0'; }
             SFX.play('click');
             showStartMenu('root');
           };
@@ -10834,6 +11253,7 @@
             <div class="space-y-3.5 w-full">
               <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 text-emerald-300 text-3xl font-extrabold shadow-[0_0_28px_rgba(16,185,129,0.35)]">&#10003;</div>
               <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Opening Trial Cleared!</h2>
+              <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold uppercase tracking-wider">&#10003; ${steps.length}/${steps.length} Steps Completed</div>
               <p class="text-base sm:text-lg text-cyan-200 font-semibold leading-snug">Stage 2 Open: Fight Pip Vance (10 HP) to unlock Campaign, Vault &amp; 99&#9733; Decks.</p>
               ${callsignCardHtml}
             </div>
@@ -10856,10 +11276,11 @@
         };
         const exitMicro = (fn) => {
           commitPostMicroProfile();
+          cleanupTutorialTransientState();
           closeModal();
-          if (G) { G.isTutorial = false; G.isMicroDuel = false; G.actionMode = null; }
+          if (G) { G.isTutorial = false; G.isMicroDuel = false; G.tutorialResultReady = false; G.actionMode = null; }
           const tb = document.getElementById('tutorialBanner');
-          if (tb) tb.classList.add('hidden');
+          if (tb) { tb.classList.add('hidden'); tb.dataset.tutResult = '0'; }
           fn();
         };
         const rBtn = document.getElementById('microStartRookieBtn');
@@ -10897,6 +11318,10 @@
         }
       }
 
+      const stepsPillHtml = allStepsCompleted
+        ? `<div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold uppercase tracking-wider">&#10003; ${steps.length}/${steps.length} Steps Completed</div>`
+        : '';
+
       const milestoneBadgeHtml = !allStepsCompleted
         ? `<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-extrabold uppercase tracking-wider">! Skipped Steps &bull; Complete All Steps for Mastery Credit</div>`
         : (tutSave && tutSave.graduatedNow
@@ -10925,7 +11350,7 @@
           <div class="space-y-3">
             <div class="inline-flex items-center justify-center w-20 h-20 rounded-full ${allStepsCompleted ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-[0_0_32px_rgba(16,185,129,0.35)]' : 'bg-amber-500/20 border-amber-400 text-amber-300'} border-2 text-4xl font-extrabold">${allStepsCompleted ? '✓' : '!'}</div>
             <h2 class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight">${allStepsCompleted ? `Tutorial Part ${partNum} Complete!` : `Part ${partNum} — Steps Skipped`}</h2>
-            ${milestoneBadgeHtml}
+            <div class="flex flex-wrap items-center justify-center gap-2">${stepsPillHtml}${milestoneBadgeHtml}</div>
             <p class="text-xl sm:text-2xl font-semibold text-cyan-200">${allStepsCompleted ? nextMeta.sub : `Step ${firstIncompleteIdx + 1} was skipped.`}</p>
             <p class="text-base sm:text-lg text-slate-300">${allStepsCompleted ? nextMeta.desc : 'Complete every step to master this Act and claim your Star reward.'}</p>
           </div>
@@ -10939,17 +11364,18 @@
         </div>
       `, { fullscreen: true });
       const exitTo = (fn) => {
-        if (G && G.tutorialAdvanceTimer) { clearTimeout(G.tutorialAdvanceTimer); G.tutorialAdvanceTimer = null; }
-        if (G && G.tutorialDefendTimer) { clearTimeout(G.tutorialDefendTimer); G.tutorialDefendTimer = null; }
+        cleanupTutorialTransientState();
         clearAITimer();
-        if (typeof UIState !== 'undefined') UIState.fxPaused = false;
         if (G) G.activeDuelNode = null;
-        CombatFX.clearDuelTracer();
         closeModal();
         if (G) {
           G.isTutorial = false;
+          G.isMicroDuel = false;
           G.tutorialAdvancing = false;
           G.tutorialStepComplete = false;
+          G.tutorialResultReady = false;
+          G.tutorialLastOutcome = null;
+          G.tutorialBarrageLog = [];
           G.actionMode = null;
           G.pendingReaction = null;
           G.selectedBoardItem = null;
@@ -10958,7 +11384,7 @@
         }
         clearTutorialHudFocus();
         const tb = document.getElementById('tutorialBanner');
-        if (tb) tb.classList.add('hidden');
+        if (tb) { tb.classList.add('hidden'); tb.dataset.tutResult = '0'; }
         fn();
       };
       const _tdResume = document.getElementById('tutResumeIncompleteBtn');
@@ -11481,10 +11907,26 @@
           if (!G || G.winner) { closeModal(); return; }
           if (G.isTutorial) {
             closeModal();
+            cleanupTutorialTransientState();
             G.isTutorial = false;
+            G.isMicroDuel = false;
+            G.tutorialAdvancing = false;
+            G.tutorialStepComplete = false;
+            G.tutorialResultReady = false;
+            G.tutorialLastOutcome = null;
+            G.tutorialBarrageLog = [];
+            G.actionMode = null;
+            G.pendingReaction = null;
+            G.activeDuelNode = null;
+            G.selectedBoardItem = null;
+            G.selectedPlatformId = null;
+            G.radialSubmenu = null;
             clearTutorialHudFocus();
             const tb = document.getElementById('tutorialBanner');
-            if (tb) tb.classList.add('hidden');
+            if (tb) {
+              tb.classList.add('hidden');
+              tb.dataset.tutResult = '0';
+            }
             showStartMenu('root');
             return;
           }
@@ -14205,22 +14647,29 @@
       };
       document.getElementById('tutExitBtn').onclick = () => {
         SFX.play('click');
-        if (G && G.tutorialAdvanceTimer) { clearTimeout(G.tutorialAdvanceTimer); G.tutorialAdvanceTimer = null; }
-        if (G && G.tutorialDefendTimer) { clearTimeout(G.tutorialDefendTimer); G.tutorialDefendTimer = null; }
+        cleanupTutorialTransientState();
         clearAITimer();
-        CombatFX.clearDuelTracer();
         if (G) {
           G.isTutorial = false;
+          G.isMicroDuel = false;
           G.tutorialAdvancing = false;
           G.tutorialStepComplete = false;
+          G.tutorialResultReady = false;
+          G.tutorialLastOutcome = null;
+          G.tutorialBarrageLog = [];
           G.actionMode = null;
+          G.pendingReaction = null;
+          G.activeDuelNode = null;
           G.selectedBoardItem = null;
           G.selectedPlatformId = null;
           G.radialSubmenu = null;
         }
         clearTutorialHudFocus();
         const tb = document.getElementById('tutorialBanner');
-        if (tb) tb.classList.add('hidden');
+        if (tb) {
+          tb.classList.add('hidden');
+          tb.dataset.tutResult = '0';
+        }
         showStartMenu('root');
       };
 
@@ -14924,16 +15373,26 @@
       }
 
       const key = ev.key;
-      if (key === ' ' || ev.code === 'Space') {
+      if (key === ' ' || ev.code === 'Space' || key === 'Enter') {
         const overlayOpen = ['startMenuOverlay', 'modalBackdrop', 'quitOverlay', 'aaaCinematicOverlay', 'duelRevealOverlay'].some((id) => {
           const el = document.getElementById(id);
           return el && !el.classList.contains('hidden');
         }) || !!document.querySelector('#tdLabOverlay.is-open');
         if (overlayOpen) return;
-        const activeBtn = document.querySelector('.end-turn-smart-btn:not(:disabled)');
-        if (activeBtn) {
-          ev.preventDefault();
-          activeBtn.click();
+        if (typeof G !== 'undefined' && G && G.isTutorial && G.tutorialStepComplete && G.tutorialResultReady) {
+          const contBtn = document.getElementById('tutResultContinueBtn');
+          if (contBtn && !contBtn.disabled) {
+            ev.preventDefault();
+            contBtn.click();
+            return;
+          }
+        }
+        if (key === ' ' || ev.code === 'Space') {
+          const activeBtn = document.querySelector('.end-turn-smart-btn:not(:disabled)');
+          if (activeBtn) {
+            ev.preventDefault();
+            activeBtn.click();
+          }
         }
       } else if (key === 'Escape') {
         // Centralized modal/menu close stack (single Escape handler)
