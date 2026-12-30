@@ -5184,11 +5184,30 @@ if (chosen.type === 'atk_plat') {
             sc -= sign * Math.abs(pl.row - 2.5) * w.center;
             if (Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, enemyP.hero.row, enemyP.hero.col))) <= pl.range) sc += sign * w.threatRange;
           }
-          // Human survival instinct: unmounted Hero in enemy range or Telepathrow danger
+          // Human survival instinct: unmounted Hero in enemy mounted-burst range or Telepathrow danger
           const pMounted = st.platforms.some(x => x.owner === pid && simRiding(p, x));
           if (!pMounted) {
-            const heroThreat = st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, p.hero.row, p.hero.col))) <= x.range).reduce((s, x) => s + x.atk, 0);
-            if (heroThreat > 0) sc -= heroThreat * (p.hp <= 10 ? 9.5 : 3.0);
+            let heroThreat = 0;
+            for (const x of st.platforms) {
+              if (x.owner === pid || x.disabledThisRound) continue;
+              const effRange = (typeof getEffectiveRange === 'function') ? getEffectiveRange(x, st) : x.range;
+              const dist = Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, p.hero.row, p.hero.col)));
+              const cost = SHAPE_COST[x.shape] || 1;
+              const riding = simRiding(op, x);
+              const stepsNeeded = Math.max(0, dist - effRange);
+              const moveActs = Math.ceil(stepsNeeded / Math.max(1, x.move || 1));
+              if (riding && !op.passed) {
+                const shots = Math.max(0, Math.floor(op.energyPool / cost) - moveActs);
+                if (shots > 0) {
+                  // Sub-linear multi-shot scaling (1st shot 1.0x, 2nd +0.65x, 3rd+ +0.45x) so AI respects mounted burst without panicking
+                  const mult = shots === 1 ? 1.0 : (shots === 2 ? 1.65 : 2.1);
+                  heroThreat += (x.atk + (hasBpAbility(x, 'focal_flare') ? 0.6 : 0)) * mult;
+                }
+              } else if (dist <= effRange) {
+                heroThreat += x.atk;
+              }
+            }
+            if (heroThreat > 0) sc -= heroThreat * (p.hp <= 10 ? 9.5 : 3.2);
             if (countOrbit(op, 'red') > 0 && op.energyPool >= 4 && boardDist(p.hero.row, p.hero.col, op.hero.row, op.hero.col) <= 4) sc -= (p.hp <= 10 ? 20 : 6);
           }
           // Human defense reserve: keep >= 2 EP when enemy can attack or Telepathrow
