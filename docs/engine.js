@@ -1885,7 +1885,7 @@
           if (G.stats && applied > 0) G.stats.dmgToPlat[p.id] = (G.stats.dmgToPlat[p.id] || 0) + applied;
           if (tgt.plat.hp <= 0) destroyPlatform(tgt.plat, p, G.players[tgt.plat.owner]);
         } else if (dmg > 0 && tgt.kind === 'hero') {
-          recordHeroHitSource(tgt.hero, { kind: 'swarm', weaponName: 'Point-Defense Swarm', unitId: pl.blueprintId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
+          recordHeroHitSource(tgt.hero, { kind: 'swarm', weaponName: 'Point-Defense Swarm', unitId: pl.bpId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
           tgt.hero.hp = Math.max(0, tgt.hero.hp - dmg);
         }
         totalDmg += applied;
@@ -2419,7 +2419,7 @@
           });
           const opp = G.players[p.id === 1 ? 2 : 1];
           if (boardDist(opp.hero.row, opp.hero.col, r, c) <= 1 && !platformAt(opp.hero.row, opp.hero.col)) {
-            recordHeroHitSource(opp, { kind: 'explosion', weaponName: 'Shrapnel Mortar', unitId: pl.blueprintId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
+            recordHeroHitSource(opp, { kind: 'explosion', weaponName: 'Shrapnel Mortar', unitId: pl.bpId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
             opp.hp = Math.max(0, opp.hp - 1);
           }
         } else {
@@ -2797,7 +2797,7 @@
         if (movedPlat.hp <= 0) destroyPlatform(movedPlat, opp, mover);
       } else {
         addLog(`Retaliatory Judgement! ${lev.name} (4 EP) strikes for ${hits} dmg!`, 'text-rose-400 font-bold');
-        applyHeroDamageWithPlatformShield(mover, opp, hits, 'Retaliatory Judgement', { koKind: 'zapped', weaponName: 'Retaliatory Judgement', unitId: lev.blueprintId, unitName: lev.name, fromR: lev.row, fromC: lev.col });
+        applyHeroDamageWithPlatformShield(mover, opp, hits, 'Retaliatory Judgement', { koKind: 'zapped', weaponName: 'Retaliatory Judgement', unitId: lev.bpId, unitName: lev.name, fromR: lev.row, fromC: lev.col });
       }
     }
 
@@ -2888,7 +2888,7 @@
         CombatFX.playAttack(attacker.id, pl, tr, tc, { obliterationBeam: true });
         if (hits > 0) {
           CombatFX.playHitImpact(tr, tc, attacker.id, false);
-          recordHeroHitSource(targetHero, { kind: 'vaporized', weaponName: 'Obliteration Beam', unitId: pl.blueprintId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
+          recordHeroHitSource(targetHero, { kind: 'vaporized', weaponName: 'Obliteration Beam', unitId: pl.bpId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
         }
         targetHero.hp = Math.max(0, targetHero.hp - hits);
         if (G.stats && hits > 0) {
@@ -3068,7 +3068,7 @@
               addLog(`${pl.name} Split Focus [${roleLabel}] (${atkRes.rolls.join(',')}) = ${atkRes.h}${defRolls.length ? ` vs DEF (${defRolls.join(',')}) = ${blocks} blk` : ''} → ${dmg} net dmg to ${tp.name}!`, 'text-rose-300');
               if (tp.hp <= 0) destroyPlatform(tp, attacker, defender);
             } else if (th) {
-              applyHeroDamageWithPlatformShield(th, attacker, dmg, `${pl.name} Split Focus [${roleLabel}] (${atkRes.rolls.join(',')})`, { koKind: 'ventilated', weaponName: `${pl.name} (Split Focus)`, unitId: pl.blueprintId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
+              applyHeroDamageWithPlatformShield(th, attacker, dmg, `${pl.name} Split Focus [${roleLabel}] (${atkRes.rolls.join(',')})`, { koKind: 'ventilated', weaponName: `${pl.name} (Split Focus)`, unitId: pl.bpId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
             }
             return dmg;
           };
@@ -3334,7 +3334,7 @@
             finishPostPlatHit();
             return;
           } else if (targetHero) {
-            applyHeroDamageWithPlatformShield(targetHero, attacker, dmg, pl.name, { koKind: classifyBlueprintKOKind(pl), weaponName: pl.name, unitId: pl.blueprintId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
+            applyHeroDamageWithPlatformShield(targetHero, attacker, dmg, pl.name, { koKind: classifyBlueprintKOKind(pl), weaponName: pl.name, unitId: pl.bpId, unitName: pl.name, fromR: pl.row, fromC: pl.col });
           }
 
           runKineticRecoil();
@@ -3475,7 +3475,7 @@
       }
       addLog(`${defender.name}'s ${plat.name} was destroyed${bay ? ` (${bay.id} cleared, Blueprint discarded)` : ''}!`, 'text-rose-400 font-bold');
       if (isHeroRiding(defender, plat)) {
-        recordHeroHitSource(defender, { kind: 'explosion', weaponName: `${plat.name} Ejection`, unitId: plat.blueprintId, unitName: plat.name, fromR: plat.row, fromC: plat.col });
+        recordHeroHitSource(defender, { kind: 'explosion', weaponName: `${plat.name} Ejection`, unitId: plat.bpId, unitName: plat.name, fromR: plat.row, fromC: plat.col });
         defender.hp = Math.max(0, defender.hp - 1);
         addLog(`Ejection! ${defender.name}'s Hero took 1 unblockable damage.`, 'text-rose-400');
       }
@@ -3492,7 +3492,7 @@
           if (adj.hp <= 0) destroyPlatform(adj, defender, attacker);
         });
         if (platDist(plat, enemyPlayer.hero.row, enemyPlayer.hero.col) === 1 && !platformAt(enemyPlayer.hero.row, enemyPlayer.hero.col)) {
-          recordHeroHitSource(enemyPlayer, { kind: 'zapped', weaponName: 'Static Discharge', unitId: plat.blueprintId, unitName: plat.name, fromR: plat.row, fromC: plat.col });
+          recordHeroHitSource(enemyPlayer, { kind: 'zapped', weaponName: 'Static Discharge', unitId: plat.bpId, unitName: plat.name, fromR: plat.row, fromC: plat.col });
           enemyPlayer.hp = Math.max(0, enemyPlayer.hp - 1);
           addLog(`Static Discharge zaps ${enemyPlayer.name}'s Hero for 1 damage!`, 'text-amber-300');
         }

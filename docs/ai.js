@@ -3265,6 +3265,17 @@
         const hr = p.id === 1 ? 5 : 0;
         return p.hero.row === hr || st.platforms.some(pl => pl.owner === p.id && simPlatCells(pl).some(([pr]) => pr === hr));
       };
+      const simDestroyPlat = (st, tp) => {
+        if (!st || !tp) return;
+        const ownerP = st.players && st.players[tp.owner];
+        const wasRiding = !!(ownerP && simRiding(ownerP, tp));
+        st.platforms = st.platforms.filter(x => x.id !== tp.id);
+        if (ownerP && Array.isArray(ownerP.dock)) {
+          const db = ownerP.dock.find(b => b.id === tp.dockBayId) || ownerP.dock.find(b => b.shape === tp.shape && b.status === 'deployed');
+          if (db) { db.status = 'empty'; db.blueprint = null; }
+        }
+        if (wasRiding) ownerP.hp = Math.max(0, ownerP.hp - 1);
+      };
       const simApplyHeroDmg = (st, target, dmg) => {
         if (dmg <= 0) return;
         const rp = st.platforms.find(x => x.owner === target.id && simRiding(target, x));
@@ -3588,8 +3599,8 @@
             st.platforms.filter(en => en.owner !== pid && simPlatCells(en).some(([er, ec]) => zc.some(([zr, zc2]) => er === zr && ec === zc2))).forEach(en => {
               const minHp = hasTetherWallProtection(en, st) ? 1 : 0;
               en.hp = Math.max(minHp, en.hp - 2);
+              if (en.hp <= 0) simDestroyPlat(st, en);
             });
-            st.platforms = st.platforms.filter(x => x.hp > 0);
           }
           return true;
         }
@@ -3701,7 +3712,7 @@
               const minHp = hasTetherWallProtection(en, st) ? 1 : 0;
               en.hp = Math.max(minHp, en.hp - 2);
               if (en.hp <= 0) {
-                st.platforms = st.platforms.filter(x => x.id !== en.id);
+                simDestroyPlat(st, en);
               } else {
                 en.disabledThisRound = true;
               }
@@ -3755,7 +3766,7 @@
             if (arcTgt) {
               const floor = hasTetherWallProtection(arcTgt, st) ? 1 : 0;
               arcTgt.hp = Math.max(floor, arcTgt.hp - 1);
-              if (arcTgt.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== arcTgt.id);
+              if (arcTgt.hp <= 0) simDestroyPlat(st, arcTgt);
             }
           }
           if (hasBpAbility(pl, 'energy_tap') && !pl.siphonedEpThisRound && op.energyPool >= 1) {
@@ -4180,6 +4191,7 @@ if (chosen.type === 'atk_plat') {
           `const simHeroAt = ${simHeroAt.toString()};`,
           `const simRiding = ${simRiding.toString()};`,
           `const simHomeAdv = ${simHomeAdv.toString()};`,
+          `const simDestroyPlat = ${simDestroyPlat.toString()};`,
           `const simApplyHeroDmg = ${simApplyHeroDmg.toString()};`,
           `const simCanSummon = ${simCanSummon.toString()};`,
           `const simCanMovePlat = ${simCanMovePlat.toString()};`,
@@ -4189,7 +4201,7 @@ if (chosen.type === 'atk_plat') {
           `const simComputeRawAtk = ${simComputeRawAtk.toString()};`,
           `const simApplyOnHitPassives = ${simApplyOnHitPassives.toString()};`,
           `const simEvalBatchAuras = ${simEvalBatchAuras.toString()};`,
-          `const SimEngine = { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simAdvanceRound, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras };`,
+          `const SimEngine = { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simDestroyPlat, simApplyHeroDmg, simCanSummon, simCanMovePlat, simAdvanceRound, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras };`,
           `const ArchetypeAI = (() => { const scoreStateBonus = ${ArchetypeAI.scoreStateBonus.toString()}; const actionBias = ${ArchetypeAI.actionBias.toString()}; return { scoreStateBonus, actionBias }; })();`,
           `const runISMCTSTurn = ${runISMCTSTurn.toString()};`,
           `self.onmessage = function(e) {`,
@@ -4359,7 +4371,7 @@ if (chosen.type === 'atk_plat') {
         }
       };
 
-      return { buildUnseenPool, cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simAdvanceRound, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility, runISMCTSTurn, buildWorkerSource, runISMCTSAsync, executeChosenAction, terminateWorker };
+      return { buildUnseenPool, cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simDestroyPlat, simApplyHeroDmg, simCanSummon, simCanMovePlat, simAdvanceRound, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility, runISMCTSTurn, buildWorkerSource, runISMCTSAsync, executeChosenAction, terminateWorker };
     })();
 
     function runMasterAITurn() {
@@ -4370,7 +4382,7 @@ if (chosen.type === 'atk_plat') {
       if (ai.passed || !ai.isAI || G.winner) return;
 
       // Fast lightweight state helpers for 2-ply minimax search
-      const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
+      const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simDestroyPlat, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
 
       const evaluate = (st, pid) => {
         const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1], w = MASTER_WEIGHTS;
@@ -4760,23 +4772,22 @@ if (chosen.type === 'atk_plat') {
             if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
             if (wasR) { p.hero.row += dr; p.hero.col += dc; }
             const tp = act.targetId ? st.platforms.find(x => x.id === act.targetId) : null;
-            if (tp) { tp.hp -= pl.atk * 0.5; if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
-            else { const rp = st.platforms.find(x => x.owner === op.id && simRiding(op, x)); if (rp) { rp.hp -= pl.atk * 0.5; if (rp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== rp.id); } else op.hp = Math.max(0, op.hp - pl.atk * 0.5); }
+            if (tp) { tp.hp -= pl.atk * 0.5; if (tp.hp <= 0) simDestroyPlat(st, tp); }
+            else { const rp = st.platforms.find(x => x.owner === op.id && simRiding(op, x)); if (rp) { rp.hp -= pl.atk * 0.5; if (rp.hp <= 0) simDestroyPlat(st, rp); } else op.hp = Math.max(0, op.hp - pl.atk * 0.5); }
           }
         } else if (act.type === 'mortar') {
           p.energyPool -= act.cost;
           st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, act.r, act.c))) <= 1).forEach(tp => {
             tp.hp -= Math.max(0, 0.5 - getEffectiveArmor(tp, st) * 0.5);
+            if (tp.hp <= 0) simDestroyPlat(st, tp);
           });
-          st.platforms = st.platforms.filter(x => x.hp > 0);
         } else if (act.type === 'pds') {
           p.energyPool -= act.cost;
           const _srcP = st.platforms.find(x => x.id === act.platId);
           if (_srcP) {
             const _cells = simPlatCells(_srcP);
             const _adjPs = st.platforms.filter(x => x.owner !== pid && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
-            for (const _tp of _adjPs) { _tp.hp -= 0.5; }
-            st.platforms = st.platforms.filter(x => x.hp > 0);
+            for (const _tp of _adjPs) { _tp.hp -= 0.5; if (_tp.hp <= 0) simDestroyPlat(st, _tp); }
             const _opM = st.platforms.some(x => x.owner !== pid && simRiding(op, x));
             if (!_opM && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= 1) simApplyHeroDmg(st, op, 0.5);
           }
@@ -5082,7 +5093,7 @@ if (chosen.type === 'atk_plat') {
     }
 
     function applyUpperSimAction(st, pid, act, stochastic = true) {
-      const { simPlatCells, simPlatAt, simRiding, simApplyHeroDmg, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives } = SimEngine;
+      const { simPlatCells, simPlatAt, simRiding, simDestroyPlat, simApplyHeroDmg, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives } = SimEngine;
       if (simApplyBatchAbility(st, pid, act, stochastic)) return;
       const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
       const rollDmg = (dice, bonus = 0) => {
@@ -5136,7 +5147,7 @@ if (chosen.type === 'atk_plat') {
           if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
           if (wasR) { p.hero.row += dr; p.hero.col += dc; }
           const tp = act.targetId ? st.platforms.find(x => x.id === act.targetId) : null;
-          if (tp) { tp.hp -= rollDmg(pl.atk, 0); if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
+          if (tp) { tp.hp -= rollDmg(pl.atk, 0); if (tp.hp <= 0) simDestroyPlat(st, tp); }
           else simApplyHeroDmg(st, op, rollDmg(pl.atk, 0));
         }
       } else if (act.type === 'mortar') {
@@ -5145,8 +5156,8 @@ if (chosen.type === 'atk_plat') {
           const mult = stochastic ? 1 : 0.5;
           st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, act.r, act.c))) <= 1).forEach(tp => {
             tp.hp -= Math.max(0, mult - getEffectiveArmor(tp, st) * mult);
+            if (tp.hp <= 0) simDestroyPlat(st, tp);
           });
-          st.platforms = st.platforms.filter(x => x.hp > 0);
           if (boardDist(op.hero.row, op.hero.col, act.r, act.c) <= 1 && !simPlatAt(st, op.hero.row, op.hero.col)) op.hp = Math.max(0, op.hp - mult);
         }
       } else if (act.type === 'pds') {
@@ -5160,9 +5171,9 @@ if (chosen.type === 'atk_plat') {
             if (_hit) {
               const _mult = stochastic ? 1 : 0.5;
               _tp.hp -= Math.max(0, _mult - getEffectiveArmor(_tp, st) * _mult);
+              if (_tp.hp <= 0) simDestroyPlat(st, _tp);
             }
           }
-          st.platforms = st.platforms.filter(x => x.hp > 0);
           const _opM = st.platforms.some(x => x.owner !== pid && simRiding(op, x));
           if (!_opM && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= 1) {
             if (!stochastic || d(4) >= 3) simApplyHeroDmg(st, op, stochastic ? 1 : 0.5);
@@ -5179,7 +5190,7 @@ if (chosen.type === 'atk_plat') {
           for (const t of [act.t1, act.t2]) {
             const dmg1 = rollDmg(1, 0);
             const tp = t.targetId ? st.platforms.find(x => x.id === t.targetId) : null;
-            if (tp) { const d1 = tryRefractionCatch(op, tp, Math.max(0, dmg1 - getEffectiveArmor(tp, st)), getEffectiveRange(pl, st) >= 2, st); tp.hp -= d1; if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
+            if (tp) { const d1 = tryRefractionCatch(op, tp, Math.max(0, dmg1 - getEffectiveArmor(tp, st)), getEffectiveRange(pl, st) >= 2, st); tp.hp -= d1; if (tp.hp <= 0) simDestroyPlat(st, tp); }
             else simApplyHeroDmg(st, op, dmg1);
           }
         }
@@ -5195,8 +5206,8 @@ if (chosen.type === 'atk_plat') {
             st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, act.nr, act.nc))) === 1).forEach(tp => {
               const floor = hasTetherWallProtection(tp, st) ? 1 : 0;
               tp.hp = Math.max(floor, tp.hp - 1);
+              if (tp.hp <= 0) simDestroyPlat(st, tp);
             });
-            st.platforms = st.platforms.filter(x => x.hp > 0);
           }
         }
       } else if (act.type === 'move_hero') {
@@ -5264,7 +5275,7 @@ if (chosen.type === 'atk_plat') {
         run: (aiId, oppId, ai, opp) => {
 
         // Note: deck arrays are NEVER copied or inspected — zero deck peeking!
-        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
+        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simDestroyPlat, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
 
         const evaluate = (st, pid) => {
           const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
@@ -5721,7 +5732,7 @@ if (chosen.type === 'atk_plat') {
               if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
               if (wasR) { p.hero.row += dr; p.hero.col += dc; }
               const lev = st.platforms.find(x => x.owner !== pid && hasBpAbility(x, 'retaliatory_judgement') && !x.retaliatedThisRound && op.energyPool >= 4 && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, pl.row, pl.col))) <= x.range);
-              if (lev) { lev.retaliatedThisRound = true; op.energyPool -= 4; pl.hp -= 4; if (pl.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== pl.id); }
+              if (lev) { lev.retaliatedThisRound = true; op.energyPool -= 4; pl.hp -= 4; if (pl.hp <= 0) simDestroyPlat(st, pl); }
             }
           } else if (act.type === 'draw') {
             p.energyPool -= 1; p.virtualDraws = (p.virtualDraws || 0) + 1;
@@ -5742,23 +5753,22 @@ if (chosen.type === 'atk_plat') {
               if (pl.shape === 'rect') { pl.backRow += dr; pl.backCol += dc; }
               if (wasR) { p.hero.row += dr; p.hero.col += dc; }
               const tp = act.targetId ? st.platforms.find(x => x.id === act.targetId) : null;
-              if (tp) { tp.hp -= pl.atk * 0.5; if (tp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== tp.id); }
-              else { const rp = st.platforms.find(x => x.owner === op.id && simRiding(op, x)); if (rp) { rp.hp -= pl.atk * 0.5; if (rp.hp <= 0) st.platforms = st.platforms.filter(x => x.id !== rp.id); } else op.hp = Math.max(0, op.hp - pl.atk * 0.5); }
+              if (tp) { tp.hp -= pl.atk * 0.5; if (tp.hp <= 0) simDestroyPlat(st, tp); }
+              else { const rp = st.platforms.find(x => x.owner === op.id && simRiding(op, x)); if (rp) { rp.hp -= pl.atk * 0.5; if (rp.hp <= 0) simDestroyPlat(st, rp); } else op.hp = Math.max(0, op.hp - pl.atk * 0.5); }
             }
           } else if (act.type === 'mortar') {
             p.energyPool -= act.cost;
             st.platforms.filter(x => x.owner !== pid && Math.min(...simPlatCells(x).map(([pr, pc]) => boardDist(pr, pc, act.r, act.c))) <= 1).forEach(tp => {
               tp.hp -= Math.max(0, 0.5 - getEffectiveArmor(tp, st) * 0.5);
+              if (tp.hp <= 0) simDestroyPlat(st, tp);
             });
-            st.platforms = st.platforms.filter(x => x.hp > 0);
           } else if (act.type === 'pds') {
             p.energyPool -= act.cost;
             const _srcP = st.platforms.find(x => x.id === act.platId);
             if (_srcP) {
               const _cells = simPlatCells(_srcP);
               const _adjPs = st.platforms.filter(x => x.owner !== pid && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, x.row, x.col))) <= 1);
-              for (const _tp of _adjPs) { _tp.hp -= 0.5; }
-              st.platforms = st.platforms.filter(x => x.hp > 0);
+              for (const _tp of _adjPs) { _tp.hp -= 0.5; if (_tp.hp <= 0) simDestroyPlat(st, _tp); }
               const _opM = st.platforms.some(x => x.owner !== pid && simRiding(op, x));
               if (!_opM && Math.min(..._cells.map(([pr, pc]) => boardDist(pr, pc, op.hero.row, op.hero.col))) <= 1) simApplyHeroDmg(st, op, 0.5);
             }
@@ -6098,7 +6108,7 @@ if (chosen.type === 'atk_plat') {
 
         // Build unseen card pool for ISMCTS Determinization (zero deck peeking!)
         const unseenPool = SimEngine.buildUnseenPool(ai, opp);
-        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
+        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simDestroyPlat, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
 
         const oppModel = (G.oppModel && G.oppModel[oppId]) || { duelTotal: 0, dangerPush: 0, dangerTotal: 0, telepaThrows: 0 };
 
@@ -6585,7 +6595,7 @@ if (chosen.type === 'atk_plat') {
 
         // Build unseen card pool for ISMCTS Determinization (zero deck peeking!)
         const unseenPool = SimEngine.buildUnseenPool(ai, opp);
-        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
+        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simDestroyPlat, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
 
         const oppModel = (G.oppModel && G.oppModel[oppId]) || { duelTotal: 0, dangerPush: 0, dangerTotal: 0, telepaThrows: 0 };
         const bossEvalCache = new Map();
@@ -7082,7 +7092,7 @@ if (chosen.type === 'atk_plat') {
 
         // Build unseen card pool for ISMCTS Determinization (zero deck peeking!)
         const unseenPool = SimEngine.buildUnseenPool(ai, opp);
-        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
+        const { cloneSim, simPlatCells, simPlatAt, simHeroAt, simRiding, simHomeAdv, simDestroyPlat, simApplyHeroDmg, simCanSummon, simCanMovePlat, simGenBatchAbilities, simApplyBatchAbility, simComputeRawAtk, simApplyOnHitPassives, simEvalBatchAuras, executeBatchAbility } = SimEngine;
 
         const oppModel = (G.oppModel && G.oppModel[oppId]) || { duelTotal: 0, dangerPush: 0, dangerTotal: 0, telepaThrows: 0 };
         const bossEvalCache = new Map();
