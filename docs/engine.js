@@ -3345,7 +3345,7 @@
           const defLvl = getPlayerAILevel(defender.id);
           const isMaster = defLvl === 'medium' || defLvl === 'hard' || defLvl === 'extreme' || defLvl === 'master' || defLvl === 'grandmaster' || defLvl === 'masochist' || defLvl === 'final_boss' || defLvl === 'alphatron';
           const threat = pl.atk * 0.5 + (pl.atkBonus || 0) >= targetPlat.hp;
-          const isBossDef = defLvl === 'masochist' || defLvl === 'final_boss' || defLvl === 'alphatron';
+          const isBossDef = defLvl === 'masochist' || defLvl === 'grandmaster' || defLvl === 'final_boss' || defLvl === 'alphatron';
           const isApexDef = defLvl === 'final_boss' || defLvl === 'alphatron';
           const bossRiding = isBossDef && isHeroRiding(defender, targetPlat);
           let aiOverdrive = false;

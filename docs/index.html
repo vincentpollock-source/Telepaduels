@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=27" />
+  <link rel="stylesheet" href="styles.css?v=28" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1536,12 +1536,13 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=27"></script>
-  <script src="audio.js?v=27"></script>
-  <script src="ai.js?v=27"></script>
-  <script src="ui.js?v=27"></script>
+  <script src="engine.js?v=28"></script>
+  <script src="audio.js?v=28"></script>
+  <script src="ai.js?v=28"></script>
+  <script src="ui.js?v=28"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.23.1", date: "2026-12-29", tag: "AI", changes: ["Calibrated Grandmaster AI with dedicated GRANDMASTER_GENOME (serialized into ISMCTS worker), added Grandmaster to isBossDef reactive defense, and tightened upper-ladder ISMCTS hyperparameters across Masochist, Grandmaster, and Final Boss."] },
       { version: "v0.23.0", date: "2026-12-29", tag: "AI", changes: ["Added Alphatron (Tier IX Pinnacle Apex AI) with a bespoke 99-star deck (ALPHATRON_DECK_99), 57-weight self-trained phase-aware genome (ALPHATRON_V3_GENOME), reactive defense perks, and apex mixed-equilibrium Duel solver."] },
       { version: "v0.22.1", date: "2026-12-29", tag: "UX", changes: ["10-HP Rookie Coach Match now starts with a piloted Longshot Array at (4, 1) and advance-first coach guidance."] },
       {
@@ -1683,7 +1684,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.23.0";
+      window.__TD_VERSION__ = "v0.23.1";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

@@ -4116,7 +4116,7 @@ if (chosen.type === 'atk_plat') {
 
       const buildWorkerSource = ({ tierKey, genActions, applyAction, evaluate }) => {
         const genomeCode = tierKey === 'grandmaster'
-          ? `const MASTER_V2_GENOME = ${JSON.stringify(MASTER_V2_GENOME)};\nconst SOVEREIGN_ZERO_GENOME = ${JSON.stringify(SOVEREIGN_ZERO_GENOME)};`
+          ? `const GRANDMASTER_GENOME = ${JSON.stringify(GRANDMASTER_GENOME)};\nconst MASTER_V2_GENOME = ${JSON.stringify(MASTER_V2_GENOME)};\nconst SOVEREIGN_ZERO_GENOME = ${JSON.stringify(SOVEREIGN_ZERO_GENOME)};`
           : (tierKey === 'masochist'
               ? `const MASOCHIST_GENOME = ${JSON.stringify(MASOCHIST_GENOME)};`
               : `const FINAL_BOSS_GENOME = ${JSON.stringify(FINAL_BOSS_GENOME)};`);
@@ -4898,6 +4898,12 @@ if (chosen.type === 'atk_plat') {
       early: { hpDiff: 11.45, epDiff: 0.94, epBank: 0.75, regenDiff: 1.05, redOrb: 20.49, blueOrb: 4.43, greyOrb: 3.32, pilotLv: 30.04, homeAdv: 7.58, platHP: 4.68, platATK: 4.24, sqBonus: 21.64, rectBonus: 10.47, riding: 10.21, center: 3.29, research: 7.47, handCard: 5.0, stoneCluster: 3.1, threatRange: 6.27 },
       mid:   { hpDiff: 12.68, epDiff: 1.07, epBank: 0.90, regenDiff: 1.3, redOrb: 18.15, blueOrb: 9.6, greyOrb: 3.61, pilotLv: 18.2, homeAdv: 5.79, platHP: 4.48, platATK: 1.68, sqBonus: 13.9, rectBonus: 10.76, riding: 11.8, center: 2.36, research: 11.94, handCard: 4.2, stoneCluster: 2.83, threatRange: 4.64 },
       late:  { hpDiff: 15.22, epDiff: 1.45, epBank: 1.10, regenDiff: 1.5, redOrb: 35.37, blueOrb: 8.08, greyOrb: 4.05, pilotLv: 22.61, homeAdv: 9.5, platHP: 2.33, platATK: 6.1, sqBonus: 14.49, rectBonus: 11.36, riding: 5.19, center: 2.3, research: 16.41, handCard: 3.8, stoneCluster: 1.57, threatRange: 11.05 }
+    };
+
+    const GRANDMASTER_GENOME = {
+      early: { hpDiff: 13.6, epDiff: 1.45, epBank: 0.90, regenDiff: 1.65, redOrb: 22.2, blueOrb: 5.2, greyOrb: 2.9, pilotLv: 27.5, homeAdv: 9.8, platHP: 5.3, platATK: 6.2, sqBonus: 18.0, rectBonus: 10.6, riding: 11.8, center: 4.1, research: 7.6, handCard: 5.3, stoneCluster: 2.3, threatRange: 8.4 },
+      mid:   { hpDiff: 14.8, epDiff: 1.48, epBank: 1.05, regenDiff: 1.68, redOrb: 22.2, blueOrb: 7.9, greyOrb: 3.4, pilotLv: 20.2, homeAdv: 9.0, platHP: 5.0, platATK: 4.3, sqBonus: 15.4, rectBonus: 12.1, riding: 13.1, center: 3.4, research: 12.2, handCard: 4.5, stoneCluster: 2.2, threatRange: 7.5 },
+      late:  { hpDiff: 18.2, epDiff: 1.70, epBank: 1.25, regenDiff: 1.50, redOrb: 38.5, blueOrb: 6.8, greyOrb: 3.7, pilotLv: 23.0, homeAdv: 11.5, platHP: 3.3, platATK: 7.7, sqBonus: 15.5, rectBonus: 12.5, riding: 7.2, center: 3.0, research: 16.5, handCard: 4.1, stoneCluster: 1.4, threatRange: 13.2 }
     };
 
     // Gauntlet-Trained Monster Genome for Sovereign Zero (Grandmaster Gatekeeper)
@@ -5874,7 +5880,7 @@ if (chosen.type === 'atk_plat') {
           if (op.hp <= 0 || countOrbit(p, 'red') >= 8) return 10000;
           if (p.hp <= 0 || countOrbit(op, 'red') >= 8) return -10000;
           const _isSZ = st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].id === 'sovereign_zero';
-          const _gmGen = (_isSZ && typeof SOVEREIGN_ZERO_GENOME !== 'undefined') ? SOVEREIGN_ZERO_GENOME : MASTER_V2_GENOME;
+          const _gmGen = (_isSZ && typeof SOVEREIGN_ZERO_GENOME !== 'undefined') ? SOVEREIGN_ZERO_GENOME : GRANDMASTER_GENOME;
           const w = st.round <= 5 ? _gmGen.early : (st.round <= 11 ? _gmGen.mid : _gmGen.late);
           let sc = 0;
           if (op.hp <= 6) sc += (7 - op.hp) * 28;
@@ -6207,10 +6213,10 @@ if (chosen.type === 'atk_plat') {
           timeBudgetMs: 620,
           maxDepth: 8,
           rolloutPlies: _gmDesp ? 9 : 8,
-          rolloutBias: 0.94,
-          progBiasWeight: 0.58,
-          ucbC: 0.72,
-          evalScale: 175,
+          rolloutBias: 0.96,
+          progBiasWeight: 0.66,
+          ucbC: 0.60,
+          evalScale: 158,
           modelCenterRedSpawn: true,
           genActions: genGMActions,
           applyAction: applyGMAction,
@@ -6611,10 +6617,10 @@ if (chosen.type === 'atk_plat') {
           timeBudgetMs: 520,
           maxDepth: 7,
           rolloutPlies: 7,
-          rolloutBias: 0.91,
-          progBiasWeight: 0.52,
-          ucbC: 0.78,
-          evalScale: 195,
+          rolloutBias: 0.93,
+          progBiasWeight: 0.58,
+          ucbC: 0.68,
+          evalScale: 175,
           modelCenterRedSpawn: true,
           genActions: genBossActions,
           applyAction: applyBossAction,
@@ -7011,10 +7017,10 @@ if (chosen.type === 'atk_plat') {
           timeBudgetMs: 700,
           maxDepth: 9,
           rolloutPlies: _fbDesp ? 10 : 9,
-          rolloutBias: 0.96,
-          progBiasWeight: 0.62,
-          ucbC: _fbDesp ? 0.66 : 0.70,
-          evalScale: 170,
+          rolloutBias: 0.98,
+          progBiasWeight: 0.74,
+          ucbC: _fbDesp ? 0.48 : 0.54,
+          evalScale: 145,
           modelCenterRedSpawn: true,
           genActions: genBossActions,
           applyAction: applyBossAction,
