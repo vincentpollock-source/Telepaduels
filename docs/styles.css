@@ -1068,18 +1068,18 @@
     .board-wrap {
       position: relative;
       width: 100%;
-      max-width: min(316px, calc((100dvh - 168px) * 4 / 6));
+      max-width: min(100%, calc((100dvh - 140px) * 4 / 6));
       margin: 0 auto;
       overflow: visible;
       user-select: none;
     }
     #boardScrollArea {
-      padding-top: 10px;
-      padding-bottom: 10px;
+      padding-top: 4px;
+      padding-bottom: 4px;
     }
     @media (min-width: 1024px) {
       #boardScrollArea .board-wrap {
-        max-width: min(316px, calc((100dvh - 168px) * 4 / 6));
+        max-width: min(100%, calc((100dvh - 140px) * 4 / 6));
       }
     }
     .grid-board {
@@ -1419,6 +1419,12 @@
       75% { opacity: 1; transform: translate(-50%, -18px) scale(1.0); }
       100% { opacity: 0; transform: translate(-50%, -26px) scale(0.92); }
     }
+    @keyframes hudDeltaDrop {
+      0% { opacity: 0; transform: translateY(-2px) scale(0.86); }
+      18% { opacity: 1; transform: translateY(2px) scale(1.04); }
+      75% { opacity: 1; transform: translateY(6px) scale(1.0); }
+      100% { opacity: 0; transform: translateY(10px) scale(0.92); }
+    }
     @keyframes hudFlashCyan {
       0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.75); border-color: #22d3ee; }
       100% { box-shadow: 0 0 14px 4px rgba(34, 211, 238, 0); }
@@ -1461,6 +1467,14 @@
       white-space: nowrap;
       box-shadow: 0 4px 12px rgba(2, 6, 23, 0.78);
       animation: hudDeltaRise 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    #mobileP1Strip .hud-delta-pill {
+      top: auto !important;
+      bottom: -10px !important;
+      left: auto !important;
+      right: 6px !important;
+      transform: none;
+      animation: hudDeltaDrop 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     .hud-flash-cyan { animation: hudFlashCyan 0.65s ease-out; }
     .hud-flash-amber { animation: hudFlashAmber 0.65s ease-out; }
@@ -2593,12 +2607,12 @@
   @media (min-width: 1180px) {
     body:not(.mobile-mode) #desktopMainGrid {
       grid-template-columns:
-        minmax(220px, 1.08fr)
-        minmax(175px, 0.85fr)
-        minmax(300px, 1.55fr)
-        minmax(175px, 0.85fr)
-        minmax(220px, 1.08fr);
-      gap: 0.625rem;
+        minmax(195px, 0.92fr)
+        minmax(156px, 0.74fr)
+        minmax(380px, 2.15fr)
+        minmax(156px, 0.74fr)
+        minmax(195px, 0.92fr);
+      gap: 0.5rem;
     }
   }
   @media (min-width: 1024px) {
@@ -2669,8 +2683,11 @@
 
     /* Keep the center board cleanly framed inside column 3 */
     body:not(.mobile-mode) #boardScrollArea .board-frame-wrap {
-      max-width: 100%;
+      width: 100% !important;
+      max-width: 100% !important;
       max-height: 100%;
+      padding-left: 12px !important;
+      padding-right: 12px !important;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -7485,7 +7502,7 @@
       font-size: 10.5px !important;
       line-height: 1 !important;
     }
-    body.mobile-mode:has(#tutorialBanner:not(.hidden)) #boardScrollArea {
+    body.mobile-mode:has(#tutorialBanner:not(.td-docked-coach):not(.hidden)) #boardScrollArea {
       padding-top: 10px !important;
       padding-bottom: calc(172px + max(8px, env(safe-area-inset-bottom))) !important;
       justify-content: flex-start !important;
@@ -7493,19 +7510,19 @@
       overflow-y: auto !important;
       overflow-x: hidden !important;
     }
-    body.mobile-mode:has(#tutorialBanner:not(.hidden)) .board-frame-wrap {
+    body.mobile-mode:has(#tutorialBanner:not(.td-docked-coach):not(.hidden)) .board-frame-wrap {
       width: 100% !important;
       padding-left: 16px !important;
       padding-right: 16px !important;
       align-items: center !important;
     }
-    body.mobile-mode:has(#tutorialBanner:not(.hidden)) .board-wrap {
+    body.mobile-mode:has(#tutorialBanner:not(.td-docked-coach):not(.hidden)) .board-wrap {
       max-width: clamp(192px, calc((100dvh - 486px) * 0.6667), 244px) !important;
       width: 100% !important;
       margin: 0 auto !important;
     }
-    body.mobile-mode:has(#tutorialBanner:not(.hidden)) #p1Wing,
-    body.mobile-mode:has(#tutorialBanner:not(.hidden)) #p2Wing {
+    body.mobile-mode:has(#tutorialBanner:not(.td-docked-coach):not(.hidden)) #p1Wing,
+    body.mobile-mode:has(#tutorialBanner:not(.td-docked-coach):not(.hidden)) #p2Wing {
       padding-bottom: calc(176px + max(12px, env(safe-area-inset-bottom))) !important;
     }
     @media (min-width: 1024px) and (max-width: 1360px) {
@@ -9609,12 +9626,13 @@ body.mobile-mode #tutorialBanner.td-docked-coach #tutExitBtn {
 body.mobile-mode:has(#tutorialBanner.td-docked-coach:not(.hidden)) #boardScrollArea,
 body.mobile-mode:has(#guidedOverlay.td-docked-coach:not(.hidden)) #boardScrollArea {
   padding-top: 2px !important;
-  padding-bottom: 4px !important;
-  justify-content: flex-start !important;
+  padding-bottom: 2px !important;
+  justify-content: center !important;
+  justify-content: safe center !important;
 }
 body.mobile-mode:has(#tutorialBanner.td-docked-coach:not(.hidden)) .board-wrap,
 body.mobile-mode:has(#guidedOverlay.td-docked-coach:not(.hidden)) .board-wrap {
-  max-width: min(288px, max(196px, calc((100dvh - 360px) * 0.6667)), calc(100vw - 40px)) !important;
+  max-width: min(440px, max(216px, calc((100dvh - 205px) * 0.6667)), calc(100vw - 12px)) !important;
   width: 100% !important;
   margin: 0 auto !important;
 }
@@ -9760,19 +9778,19 @@ body.mobile-mode[data-hud-tier="1"] #mobileHudBar .mob-tab-btn {
 
 /* Reclaim horizontal padding & enlarge board across mobile, especially Stages 0-1 */
 body.mobile-mode .board-frame-wrap {
-  padding-left: 10px !important;
-  padding-right: 10px !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
   max-width: 100% !important;
 }
 body.mobile-mode[data-hud-tier="0"]:has(#tutorialBanner.td-docked-coach:not(.hidden)) .board-wrap,
 body.mobile-mode[data-hud-tier="1"]:has(#tutorialBanner.td-docked-coach:not(.hidden)) .board-wrap,
 body.mobile-mode[data-hud-tier="0"]:has(#guidedOverlay.td-docked-coach:not(.hidden)) .board-wrap,
 body.mobile-mode[data-hud-tier="1"]:has(#guidedOverlay.td-docked-coach:not(.hidden)) .board-wrap {
-  max-width: min(344px, max(216px, calc((100dvh - 255px) * 0.6667)), calc(100vw - 24px)) !important;
+  max-width: min(460px, max(216px, calc((100dvh - 190px) * 0.6667)), calc(100vw - 12px)) !important;
 }
 body.mobile-mode[data-hud-tier="0"]:not(:has(.td-docked-coach:not(.hidden))) .board-wrap,
 body.mobile-mode[data-hud-tier="1"]:not(:has(.td-docked-coach:not(.hidden))) .board-wrap {
-  max-width: min(368px, max(230px, calc((100dvh - 175px) * 0.6667)), calc(100vw - 20px)) !important;
+  max-width: min(460px, max(230px, calc((100dvh - 165px) * 0.6667)), calc(100vw - 12px)) !important;
 }
 
 /* Mobile Bottom-Right Prominent End Turn + Cycling Hand & Dock Bar */
@@ -10712,7 +10730,7 @@ body.mobile-mode #tutorialBanner #tutExitBtn {
   padding: 0.3rem 0.7rem !important;
   min-height: 30px !important;
 }
-body.mobile-mode:has(#tutorialBanner:not(.hidden)) #boardScrollArea {
+body.mobile-mode:has(#tutorialBanner:not(.td-docked-coach):not(.hidden)) #boardScrollArea {
   padding-bottom: calc(min(210px, 28dvh) + 70px + max(6px, env(safe-area-inset-bottom))) !important;
 }
 body.mobile-mode #guidedOverlay:not(.td-docked-coach) {
@@ -11186,12 +11204,146 @@ body.mobile-mode #mobileP1Strip .mob-orbit-stone::after {
 body.mobile-mode #tutorialBanner.td-docked-coach,
 body.mobile-mode #guidedOverlay.td-docked-coach,
 body.mobile-mode #jitCoachBar.td-docked-coach {
-  padding: 6px 9px !important;
-  max-height: 24dvh !important;
+  padding: 5px 8px 7px !important;
+  max-height: 22dvh !important;
   overflow-y: auto !important;
   overscroll-behavior-y: contain;
 }
-body.mobile-mode #tutorialBanner.td-docked-coach #tutTitle,
+/* Desktop >=1024px: sleek single-row tutorial coach bar with flush 3px progress line */
+@media (min-width: 1024px) {
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) {
+    position: relative !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 4px 10px !important;
+    max-width: 100% !important;
+    margin: 2px auto !important;
+    padding: 5px 12px 8px !important;
+    overflow: hidden !important;
+  }
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) #tutActStrip {
+    order: 0 !important;
+    flex: 0 0 100% !important;
+    margin-bottom: 2px !important;
+  }
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) > div:nth-child(2),
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) > div.td-coach-copy {
+    display: contents !important;
+  }
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) > div:nth-child(2) > div:first-child {
+    order: 1 !important;
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+  }
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) #tutGoal {
+    order: 2 !important;
+    flex: 1 1 200px !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 2px 9px !important;
+    font-size: 12.5px !important;
+    line-height: 1.25 !important;
+    border-radius: 7px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) > div:nth-child(2) > div:last-child {
+    order: 3 !important;
+    flex: 0 0 auto !important;
+  }
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) > div:nth-child(3) {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: 3px !important;
+    pointer-events: none;
+  }
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) > div:nth-child(3) > div:first-child {
+    height: 3px !important;
+    border-radius: 0 !important;
+  }
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) #tutStepPips {
+    display: none !important;
+  }
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) #tutDesc:not(.hidden) {
+    order: 4 !important;
+    flex: 1 0 100% !important;
+    margin-top: 2px !important;
+  }
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) #tutExtraAction:not(.hidden) {
+    order: 5 !important;
+    flex: 1 0 100% !important;
+    margin-top: 2px !important;
+  }
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) #tutWhyBtn,
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) #tutPrevBtn,
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) #tutNextBtn,
+  body:not(.mobile-mode) #tutorialBanner.td-docked-coach:not(.hidden) #tutExitBtn {
+    padding: 3px 9px !important;
+    font-size: 11.5px !important;
+    line-height: 1.15 !important;
+  }
+}
+/* Mobile: single tight header row (badge + title | buttons) + flush 3px progress bar */
+body.mobile-mode #tutorialBanner.td-docked-coach:not(.hidden) {
+  position: relative !important;
+  overflow-x: hidden !important;
+}
+body.mobile-mode #tutorialBanner.td-docked-coach:not(.hidden) > div:nth-child(2) {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 5px !important;
+}
+body.mobile-mode #tutorialBanner.td-docked-coach:not(.hidden) > div:nth-child(2) > div:first-child {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+}
+body.mobile-mode #tutorialBanner.td-docked-coach:not(.hidden) #tutStepBadge {
+  padding: 1px 5px !important;
+  font-size: 9px !important;
+  line-height: 1.25 !important;
+  flex-shrink: 0 !important;
+}
+body.mobile-mode #tutorialBanner.td-docked-coach:not(.hidden) #tutTitle {
+  font-size: 11.5px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  min-width: 0 !important;
+}
+body.mobile-mode #tutorialBanner.td-docked-coach:not(.hidden) > div:nth-child(2) > div:last-child {
+  display: flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  flex-shrink: 0 !important;
+}
+body.mobile-mode #tutorialBanner.td-docked-coach:not(.hidden) > div:nth-child(3) {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  height: 3px !important;
+  pointer-events: none;
+}
+body.mobile-mode #tutorialBanner.td-docked-coach:not(.hidden) > div:nth-child(3) > div:first-child {
+  height: 3px !important;
+  border-radius: 0 !important;
+}
 body.mobile-mode #guidedOverlay.td-docked-coach #guidedTitle {
   font-size: 13px !important;
   line-height: 1.2 !important;
@@ -11199,9 +11351,10 @@ body.mobile-mode #guidedOverlay.td-docked-coach #guidedTitle {
 }
 body.mobile-mode #tutorialBanner.td-docked-coach #tutGoal,
 body.mobile-mode #guidedOverlay.td-docked-coach #guidedGoal {
-  font-size: 11.5px !important;
-  line-height: 1.28 !important;
-  padding: 3px 7px !important;
+  font-size: 11px !important;
+  line-height: 1.22 !important;
+  padding: 3px 6px !important;
+  margin-top: 4px !important;
 }
 body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc:not(.hidden) {
   display: -webkit-box !important;
@@ -11215,7 +11368,15 @@ body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc:not(.hidden) {
 body.mobile-mode #tutorialBanner.td-docked-coach #tutWhyBtn,
 body.mobile-mode #tutorialBanner.td-docked-coach #tutPrevBtn,
 body.mobile-mode #tutorialBanner.td-docked-coach #tutNextBtn,
-body.mobile-mode #tutorialBanner.td-docked-coach #tutExitBtn,
+body.mobile-mode #tutorialBanner.td-docked-coach #tutExitBtn {
+  position: relative;
+  min-height: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  padding: 1px 6px !important;
+  font-size: 9.5px !important;
+  line-height: 1 !important;
+}
 body.mobile-mode #guidedOverlay.td-docked-coach #guidedWhyBtn,
 body.mobile-mode #guidedOverlay.td-docked-coach #guidedNextBtn,
 body.mobile-mode #guidedOverlay.td-docked-coach #guidedMinBtn,
@@ -11233,7 +11394,11 @@ body.mobile-mode #jitCoachBar.td-docked-coach #jitCoachDismissBtn {
 body.mobile-mode #tutorialBanner.td-docked-coach #tutWhyBtn::after,
 body.mobile-mode #tutorialBanner.td-docked-coach #tutPrevBtn::after,
 body.mobile-mode #tutorialBanner.td-docked-coach #tutNextBtn::after,
-body.mobile-mode #tutorialBanner.td-docked-coach #tutExitBtn::after,
+body.mobile-mode #tutorialBanner.td-docked-coach #tutExitBtn::after {
+  content: "";
+  position: absolute;
+  inset: -8px -2px;
+}
 body.mobile-mode #guidedOverlay.td-docked-coach #guidedWhyBtn::after,
 body.mobile-mode #guidedOverlay.td-docked-coach #guidedNextBtn::after,
 body.mobile-mode #guidedOverlay.td-docked-coach #guidedMinBtn::after,
@@ -11248,8 +11413,9 @@ body.mobile-mode:has(#tutorialBanner.td-docked-coach:not(.hidden)) #boardScrollA
 body.mobile-mode:has(#guidedOverlay.td-docked-coach:not(.hidden)) #boardScrollArea,
 body.mobile-mode:has(#jitCoachBar.td-docked-coach:not(.hidden)) #boardScrollArea {
   padding-top: 2px !important;
-  padding-bottom: 4px !important;
-  justify-content: flex-start !important;
+  padding-bottom: 2px !important;
+  justify-content: center !important;
+  justify-content: safe center !important;
   align-items: center !important;
 }
 
@@ -11305,17 +11471,18 @@ body.mobile-mode #mobileHudBar #passTurnBtn {
 }
 body.mobile-mode #boardScrollArea {
   justify-content: center !important;
+  justify-content: safe center !important;
   align-items: center !important;
   padding-top: 2px !important;
   padding-bottom: 2px !important;
 }
 body.mobile-mode .board-frame-wrap {
-  padding-left: 4px !important;
-  padding-right: 4px !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
 }
 body.mobile-mode .board-wrap {
   max-height: none !important;
-  max-width: min(460px, calc(100vw - 16px), calc((100dvh - 172px) * 0.6667)) !important;
+  max-width: min(460px, calc(100vw - 12px), calc((100dvh - 172px) * 0.6667)) !important;
 }
 
 /* --- 7. Mobile Hand & Dock + Core Vitals --- */

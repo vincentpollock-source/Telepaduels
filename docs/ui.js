@@ -9785,7 +9785,13 @@
     };
     function hideJitCoachBar() {
       const bar = typeof document !== 'undefined' ? document.getElementById('jitCoachBar') : null;
-      if (bar) bar.classList.add('hidden');
+      if (bar) {
+        const wasVisible = !bar.classList.contains('hidden');
+        bar.classList.add('hidden');
+        if (wasVisible && typeof requestAnimationFrame === 'function' && typeof syncBoardViewportFit === 'function') {
+          requestAnimationFrame(() => syncBoardViewportFit(true));
+        }
+      }
     }
     window.tdHideJitCoachBar = hideJitCoachBar;
 
@@ -9848,12 +9854,15 @@
       if (dismissBtn) {
         dismissBtn.onclick = () => {
           markJitPromptSeen(actKey);
-          bar.classList.add('hidden');
+          hideJitCoachBar();
           if (typeof SFX !== 'undefined' && SFX.play) SFX.play('click');
         };
       }
 
       bar.classList.remove('hidden');
+      if (typeof requestAnimationFrame === 'function' && typeof syncBoardViewportFit === 'function') {
+        requestAnimationFrame(() => syncBoardViewportFit(true));
+      }
       // Never pause gameplay or block the board — continue immediately
       if (typeof onContinue === 'function') onContinue();
       return true;
@@ -10507,8 +10516,12 @@
       const banner = document.getElementById('tutorialBanner');
       if (!banner) return;
       if (!G || !G.isTutorial) {
+        const wasVisible = !banner.classList.contains('hidden');
         banner.classList.add('hidden');
         clearTutorialHudFocus();
+        if (wasVisible && typeof requestAnimationFrame === 'function' && typeof syncBoardViewportFit === 'function') {
+          requestAnimationFrame(() => syncBoardViewportFit(true));
+        }
         return;
       }
       banner.classList.remove('hidden');
@@ -10582,12 +10595,12 @@
           ? (partNum === 0 ? 'Opening Trial Cleared!' : `Act ${partNum} Cleared!`)
           : 'Objective cleared — advancing...';
         goalEl.innerHTML = `<span class="aaa-tut-goal-label done">&#10003; Cleared</span>${doneMsg}`;
-        goalEl.className = 'text-xs sm:text-sm font-extrabold text-emerald-200 bg-emerald-500/18 border border-emerald-400/55 rounded-xl px-3 py-2 mt-2';
+        goalEl.className = 'text-xs sm:text-sm font-extrabold text-emerald-200 bg-emerald-500/18 border border-emerald-400/55 rounded-xl px-2 py-1 mt-0';
       } else {
         const rawGoal = String(typeof step.goal === 'function' ? step.goal() : step.goal)
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         goalEl.innerHTML = `<span class="aaa-tut-goal-label">Objective</span>${rawGoal}`;
-        goalEl.className = 'text-xs sm:text-sm font-extrabold text-amber-100 bg-amber-500/14 border border-amber-400/45 rounded-xl px-3 py-2 mt-2';
+        goalEl.className = 'text-xs sm:text-sm font-extrabold text-amber-100 bg-amber-500/14 border border-amber-400/45 rounded-xl px-2 py-1 mt-0';
       }
 
       const extraEl = document.getElementById('tutExtraAction');
@@ -10672,6 +10685,9 @@
       }
 
       applyTutorialHudFocus(step);
+      if (typeof requestAnimationFrame === 'function' && typeof syncBoardViewportFit === 'function') {
+        requestAnimationFrame(() => syncBoardViewportFit(true));
+      }
     }
 
     function checkTutorialProgress() {
@@ -14542,11 +14558,13 @@
           _lastBoardFitW = 0;
           return;
         }
-        const reserve = isMob ? 34 : 28;
+        const reserve = isMob ? 12 : 10;
         const availH = Math.max(180, areaH - reserve);
-        const maxW = isMob ? Math.min(Math.max(180, scrollArea.clientWidth - 12), 368) : 316;
+        const maxW = isMob
+          ? Math.min(Math.max(180, scrollArea.clientWidth - 8), 460)
+          : Math.min(Math.max(260, scrollArea.clientWidth - 16), 480);
         const targetW = Math.floor(Math.min(maxW, availH * (4 / 6)));
-        if (targetW >= 140 && (force || !_lastBoardFitW || Math.abs(targetW - _lastBoardFitW) >= 4)) {
+        if (targetW >= 140 && (force || !_lastBoardFitW || Math.abs(targetW - _lastBoardFitW) >= 2)) {
           _lastBoardFitW = targetW;
           wrap.style.maxWidth = `${targetW}px`;
         }
