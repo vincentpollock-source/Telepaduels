@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=41" />
+  <link rel="stylesheet" href="styles.css?v=42" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1549,7 +1549,7 @@
         <span class="td-cl-eyebrow">TelepaDUELS // Release Log</span>
         <h2 id="tdChangelogTitle" class="td-cl-title">
           <span>Changelog</span>
-          <span id="tdChangelogCurrentPill" class="td-cl-current-pill">v0.26.7</span>
+          <span id="tdChangelogCurrentPill" class="td-cl-current-pill">v0.27.0</span>
         </h2>
       </div>
       <button id="tdChangelogCloseBtn" type="button" aria-label="Close changelog" title="Close (Esc)">&times;</button>
@@ -1564,12 +1564,16 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=41"></script>
-  <script src="audio.js?v=41"></script>
-  <script src="ai.js?v=41"></script>
-  <script src="ui.js?v=41"></script>
+  <script src="engine.js?v=42"></script>
+  <script src="audio.js?v=42"></script>
+  <script src="ai.js?v=42"></script>
+  <script src="ui.js?v=42"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.27.0", date: "2026-12-30", tag: "FX", changes: [
+        "Added an angry crimson attack-windup swell and targeting telegraph before every unit attack fires (both player and AI).",
+        "Attacking enemy units now swell before the Defend reaction prompt appears and hold a pulsing red highlight while you choose Defend, Overdrive, or Take Hit."
+      ]},
       { version: "v0.26.7", date: "2026-12-30", tag: "UX", changes: [
         "Replaced the 950ms tutorial auto-advance timer with an FX-settle phase and inline Result Review panel (#tutResultPanel) showing exact rolls, HP/EP changes, tactical takeaways, Replay Step, and Next Step / Complete Act controls before opening the completion modal.",
         "Audited and fixed Acts 1-4: single-target non-competing pulses and arrows, mount-only move highlights, mounted-hero click pass-through, 3/3 HP Defend fix, Step 7 EP refill without premature Lv 2, Act 2 Multi-Attack primary CTA and Shrapnel Mortar leak fix, single-square stone counter with 12 EP floor, Act 3 Swarm/Beam FX settle, and Act 4 Telepacatch/Telepathrow state cleanup."
@@ -1752,7 +1756,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.26.7";
+      window.__TD_VERSION__ = "v0.27.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

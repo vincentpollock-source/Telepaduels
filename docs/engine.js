@@ -3028,6 +3028,14 @@
       if (typeof setLastActionHighlight === 'function' && pl) {
         setLastActionHighlight('attack', { r: pl.row, c: pl.col }, { r: tr, c: tc }, attacker.id);
       }
+      G.actionMode = null;
+      G.radialSubmenu = null;
+      const clearAttackerWindup = () => {
+        if (pl && typeof CombatFX !== 'undefined' && typeof CombatFX.clearAttackWindup === 'function') {
+          CombatFX.clearAttackWindup(pl.id);
+        }
+      };
+      const proceedAfterWindup = () => {
       const defender = G.players[attacker.id === 1 ? 2 : 1];
       if (obliterationBeam && targetHero) {
         const rolls = [];
@@ -3200,6 +3208,7 @@
             const maxReactEP = Math.min(3, defender.energyPool);
             G.pendingReaction = {
               kind: 'reactive_plating',
+              attackerPlatId: pl ? pl.id : null,
               attackerName: pl.name,
               atkDesc,
               defender,
@@ -3207,13 +3216,14 @@
               aegisBonus: aeg,
               maxReactEP,
               reactEP: 1,
-              onSkip: () => { G.pendingReaction = null; onDone({ ...noDef, aeg }); },
-              onReact: (ep) => { G.pendingReaction = null; spendEP(defender, ep); onDone({ defendUsed: false, reactiveEP: ep, overdriveUsed: false, aeg }); }
+              onSkip: () => { G.pendingReaction = null; clearAttackerWindup(); onDone({ ...noDef, aeg }); },
+              onReact: (ep) => { G.pendingReaction = null; clearAttackerWindup(); spendEP(defender, ep); onDone({ defendUsed: false, reactiveEP: ep, overdriveUsed: false, aeg }); }
             };
           } else {
             const canStd = defender.energyPool >= dCost;
             G.pendingReaction = {
               kind: 'defend',
+              attackerPlatId: pl ? pl.id : null,
               attackerName: pl.name,
               atkDesc,
               defender,
@@ -3223,9 +3233,9 @@
               baseDefDice: tp.def + aeg,
               canStd,
               canOverdrive: canOD,
-              onSkip: () => { G.pendingReaction = null; onDone({ ...noDef, aeg }); },
-              onDefend: () => { G.pendingReaction = null; spendEP(defender, dCost); onDone({ defendUsed: true, reactiveEP: 0, overdriveUsed: false, aeg }); },
-              onOverdrive: () => { G.pendingReaction = null; spendEP(defender, 3); onDone({ defendUsed: false, reactiveEP: 0, overdriveUsed: true, aeg }); }
+              onSkip: () => { G.pendingReaction = null; clearAttackerWindup(); onDone({ ...noDef, aeg }); },
+              onDefend: () => { G.pendingReaction = null; clearAttackerWindup(); spendEP(defender, dCost); onDone({ defendUsed: true, reactiveEP: 0, overdriveUsed: false, aeg }); },
+              onOverdrive: () => { G.pendingReaction = null; clearAttackerWindup(); spendEP(defender, 3); onDone({ defendUsed: false, reactiveEP: 0, overdriveUsed: true, aeg }); }
             };
           }
           renderRadialMenu();
@@ -3627,6 +3637,7 @@
           const maxReactEP = Math.min(3, defender.energyPool);
           G.pendingReaction = {
             kind: 'reactive_plating',
+            attackerPlatId: pl ? pl.id : null,
             attackerName: pl.name,
             atkDesc: `${pl.atk}d4${pl.atkBonus ? '+' + pl.atkBonus : ''}`,
             defender,
@@ -3634,15 +3645,17 @@
             aegisBonus,
             maxReactEP,
             reactEP: 1,
-            onSkip: () => { G.pendingReaction = null; finishAttack(false, 0, false); },
-            onReact: (ep) => { G.pendingReaction = null; spendEP(defender, ep); finishAttack(false, ep, false); }
+            onSkip: () => { G.pendingReaction = null; clearAttackerWindup(); finishAttack(false, 0, false); },
+            onReact: (ep) => { G.pendingReaction = null; clearAttackerWindup(); spendEP(defender, ep); finishAttack(false, ep, false); }
           };
           renderRadialMenu();
+          if (G.isTutorial && typeof renderTutorialBanner === 'function') renderTutorialBanner();
         } else {
           const canStd = defender.energyPool >= defCost;
           const baseDefDice = targetPlat.def + aegisBonus;
           G.pendingReaction = {
             kind: 'defend',
+            attackerPlatId: pl ? pl.id : null,
             attackerName: pl.name,
             atkDesc: `${pl.atk}d4${pl.atkBonus ? '+' + pl.atkBonus : ''}`,
             defender,
@@ -3658,26 +3671,37 @@
                 return;
               }
               G.pendingReaction = null;
+              clearAttackerWindup();
               finishAttack(false, 0, false);
             },
             onDefend: () => {
               G.pendingReaction = null;
+              clearAttackerWindup();
               if (G.isTutorial && defender.id === 1 && G.tutorialFlags) G.tutorialFlags.defended = true;
               spendEP(defender, defCost);
               finishAttack(true, 0, false);
             },
             onOverdrive: () => {
               G.pendingReaction = null;
+              clearAttackerWindup();
               if (G.isTutorial && defender.id === 1 && G.tutorialFlags) G.tutorialFlags.defended = true;
               spendEP(defender, 3);
               finishAttack(false, 0, true);
             }
           };
           renderRadialMenu();
+          if (G.isTutorial && typeof renderTutorialBanner === 'function') renderTutorialBanner();
         }
       } else {
         finishAttack(false, 0, false);
       }
+      };
+
+      if (!EngineBridge.headless && pl && typeof CombatFX !== 'undefined' && typeof CombatFX.playAttackWindup === 'function') {
+        CombatFX.playAttackWindup(attacker.id, pl, tr, tc, proceedAfterWindup, attackOpts);
+        return;
+      }
+      proceedAfterWindup();
     }
 
     function applyHeroDamageWithPlatformShield(target, attacker, dmg, sourceLabel, opts = {}) {

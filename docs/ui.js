@@ -3443,7 +3443,147 @@
           this.spawn(sg, 900);
         }, { tag: 'fx' });
       },
+      _windupPlatId: null,
+      getPlatformTokenEls(platId) {
+        if (typeof document === 'undefined' || platId === undefined || platId === null) return [];
+        return Array.from(document.querySelectorAll(
+          `.platform-token[data-id="${platId}"], .rect-unified[data-id="rect-${platId}"]`
+        ));
+      },
+      setAttackWindupHold(platId) {
+        if (platId === undefined || platId === null) return;
+        this.getPlatformTokenEls(platId).forEach(tok => {
+          tok.classList.remove('td-attack-windup');
+          tok.classList.add('td-attack-windup-hold');
+        });
+      },
+      clearAttackWindup(platId = null) {
+        if (platId === null || platId === undefined || this._windupPlatId === platId) {
+          this._windupPlatId = null;
+        }
+        if (typeof document === 'undefined') return;
+        const els = (platId !== null && platId !== undefined)
+          ? this.getPlatformTokenEls(platId)
+          : Array.from(document.querySelectorAll('.td-attack-windup, .td-attack-windup-hold'));
+        els.forEach(tok => {
+          tok.classList.remove('td-attack-windup', 'td-attack-windup-hold');
+          tok.style.removeProperty('--windup-ms');
+        });
+      },
+      playAttackWindup(attackerId, pl, tr, tc, onReady = null, opts = {}) {
+        if ((typeof EngineBridge !== 'undefined' && EngineBridge.headless) || !pl) {
+          if (typeof onReady === 'function') onReady();
+          return;
+        }
+        const reduced = (typeof window !== 'undefined' && typeof window.tdPrefersReducedMotion === 'function' && window.tdPrefersReducedMotion());
+        const baseMs = Number(opts && opts.windupMs) || 400;
+        const dur = Math.max(140, Math.round(baseMs * (reduced ? 0.45 : 1.0)));
+
+        this.clearAttackWindup();
+        this._windupPlatId = pl.id;
+        UIState.fxPaused = true;
+        const targetHold = Date.now() + dur;
+        if (targetHold > (this.holdUntil || 0)) this.holdUntil = targetHold;
+
+        // Apply angry red swelling animation directly to the attacking unit's DOM token
+        const toks = this.getPlatformTokenEls(pl.id);
+        toks.forEach(tok => {
+          tok.style.setProperty('--windup-ms', `${dur}ms`);
+          tok.classList.remove('td-attack-windup', 'td-attack-windup-hold');
+          void tok.offsetWidth;
+          tok.classList.add('td-attack-windup');
+        });
+
+        // Draw crimson SVG swell aura, expanding threat ring, and brief targeting sightline
+        if (this.getSvg()) {
+          const cells = (pl.shape === 'rect' && pl.backRow !== undefined && pl.backCol !== undefined)
+            ? [[pl.row, pl.col], [pl.backRow, pl.backCol]]
+            : [[pl.row, pl.col]];
+          const pts = cells.map(([cr, cc]) => this.cellXY(cr, cc));
+          const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
+          const cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+          const g = this.el('g');
+
+          if (pl.shape === 'rect' && pts.length === 2) {
+            const minX = Math.min(pts[0].x, pts[1].x) - 36;
+            const minY = Math.min(pts[0].y, pts[1].y) - 36;
+            const w = Math.abs(pts[1].x - pts[0].x) + 72;
+            const h = Math.abs(pts[1].y - pts[0].y) + 72;
+            g.appendChild(this.el('rect', {
+              x: minX, y: minY, width: w, height: h, rx: 16,
+              fill: '#dc2626', 'fill-opacity': '0.42',
+              stroke: '#fca5a5', 'stroke-width': '3.5',
+              filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+              style: `animation: fxAttackWindupAura ${dur + 60}ms cubic-bezier(0.22,1,0.36,1) forwards;`
+            }));
+          } else {
+            const rAura = pl.shape === 'square' ? 40 : 34;
+            g.appendChild(this.el('circle', {
+              cx, cy, r: rAura,
+              fill: '#dc2626', 'fill-opacity': '0.44',
+              stroke: '#fca5a5', 'stroke-width': '3.5',
+              filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+              style: `animation: fxAttackWindupAura ${dur + 60}ms cubic-bezier(0.22,1,0.36,1) forwards;`
+            }));
+          }
+
+          g.appendChild(this.el('circle', {
+            cx, cy, r: pl.shape === 'rect' ? 46 : 36,
+            fill: 'none', stroke: '#ef4444', 'stroke-width': '3',
+            filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+            style: `animation: fxAttackWindupRing ${dur + 40}ms ease-out forwards;`
+          }));
+
+          if (typeof tr === 'number' && typeof tc === 'number') {
+            const end = this.cellXY(tr, tc);
+            const sight = this.el('line', {
+              x1: cx, y1: cy, x2: end.x, y2: end.y,
+              stroke: '#f87171', 'stroke-width': '2.4',
+              'stroke-dasharray': '7 6', 'stroke-linecap': 'round',
+              filter: 'url(#fxGlow)'
+            });
+            sight.animate([
+              { opacity: 0 },
+              { opacity: 0.78, offset: 0.25 },
+              { opacity: 0.85, offset: 0.78 },
+              { opacity: 0 }
+            ], { duration: dur + 70, easing: 'ease-out', fill: 'forwards' });
+            g.appendChild(sight);
+
+            const reticle = this.el('circle', {
+              cx: end.x, cy: end.y, r: 16,
+              fill: 'none', stroke: '#f87171', 'stroke-width': '2.2',
+              'stroke-dasharray': '5 4', filter: 'url(#fxGlow)'
+            });
+            reticle.animate([
+              { opacity: 0, transform: 'scale(1.35)' },
+              { opacity: 0.88, transform: 'scale(1.0)', offset: 0.45 },
+              { opacity: 0, transform: 'scale(0.88)' }
+            ], { duration: dur + 70, easing: 'ease-out', fill: 'forwards' });
+            reticle.classList.add('fx-anim-origin');
+            g.appendChild(reticle);
+          }
+
+          this.spawn(g, dur + 120);
+        }
+
+        MatchTimer.after(dur, () => {
+          if (this._windupPlatId === pl.id) this._windupPlatId = null;
+          this.getPlatformTokenEls(pl.id).forEach(tok => {
+            tok.classList.remove('td-attack-windup');
+            tok.style.removeProperty('--windup-ms');
+          });
+          const duelOv = typeof document !== 'undefined' ? document.getElementById('duelRevealOverlay') : null;
+          const duelOpen = !!(duelOv && !duelOv.classList.contains('hidden'));
+          if (!duelOpen) UIState.fxPaused = false;
+          if (typeof onReady === 'function') onReady();
+          if (typeof G !== 'undefined' && G && G.pendingReaction && G.pendingReaction.attackerPlatId === pl.id) {
+            this.setAttackWindupHold(pl.id);
+          }
+        }, { tag: 'fx' });
+      },
       playAttack(attackerId, pl, tr, tc, opts = {}) {
+        if (pl && typeof this.clearAttackWindup === 'function') this.clearAttackWindup(pl.id);
         if (typeof SFX !== 'undefined' && SFX.playWeapon && pl) SFX.playWeapon(pl, opts);
         if (typeof TDHooks !== 'undefined' && Array.isArray(TDHooks.onCombatAttack)) {
           for (const fn of TDHooks.onCombatAttack) { try { fn(attackerId, pl, tr, tc, opts); } catch (e) {} }
@@ -6120,7 +6260,10 @@
             const tutPlatPulse = (G.isTutorial && !G.tutorialStepComplete && ((_tId === 'mount_platform' && pl.owner === 1 && !isHeroRiding(ownerP, pl)) || ((_tId === 'move_platform' || _tId === 'swarm_defense') && pl.owner === 1 && !mode && !G.selectedBoardItem) || ((_tId === 'micro_attack' || _tId === 'attack') && ((pl.owner === 1 && !mode && !G.selectedBoardItem) || (pl.owner === 2 && (Boolean(G.selectedBoardItem) || (mode && mode.type === 'attack'))))) || (_tId === 'exhaust_ep' && pl.owner === 2 && (!mode || mode.type === 'attack')) || (_tId === 'swarm_defense' && pl.owner === 2 && mode && mode.type === 'pds') || (_tId === 'finish_with_square' && pl.owner === 1 && pl.shape === 'square' && !mode && !G.selectedBoardItem) || ((_tId === 'telepathrow' || _tId === 'micro_telepathrow') && pl.owner === 2 && mode && mode.type === 'telepathrow_target'))) ? 'tutorial-pulse' : '';
             const animObj = G.recentAnim && (Date.now() - G.recentAnim.ts < 650) ? G.recentAnim : null;
             const animCls = (animObj && animObj.platId === pl.id) ? (animObj.kind === 'summon' ? 'anim-summon' : 'anim-move') : '';
-            tok.className = `platform-token ${shapeCls} ${ownerCls} ${pilotedCls} ${exhaustedCls} ${selCls} ${tutPlatPulse} ${animCls}`;
+            const windupCls = (typeof CombatFX !== 'undefined' && CombatFX._windupPlatId === pl.id)
+              ? 'td-attack-windup'
+              : ((G.pendingReaction && G.pendingReaction.attackerPlatId === pl.id) ? 'td-attack-windup-hold' : '');
+            tok.className = `platform-token ${shapeCls} ${ownerCls} ${pilotedCls} ${exhaustedCls} ${selCls} ${tutPlatPulse} ${animCls} ${windupCls}`;
             tok.setAttribute('data-id', String(pl.id));
             tok.setAttribute('data-owner', String(pl.owner));
             tok.innerHTML = `
@@ -6259,7 +6402,10 @@
         const rectEl = document.createElement('div');
         const _tRectStep = G.isTutorial ? getTutorialStepId() : null;
         const rectTutPulse = (G.isTutorial && !G.tutorialStepComplete && pl.owner === 1 && pl.bpId === 'leviathan' && !G.actionMode && !G.selectedBoardItem && (_tRectStep === 'pilot_leviathan' || _tRectStep === 'swarm_defense' || _tRectStep === 'obliteration_beam')) ? 'tutorial-pulse' : '';
-        rectEl.className = `rect-unified ${ownerCls} ${pilotedCls} ${exhaustedCls} ${selCls} ${rectTutPulse}`;
+        const rectWindupCls = (typeof CombatFX !== 'undefined' && CombatFX._windupPlatId === pl.id)
+          ? 'td-attack-windup'
+          : ((G.pendingReaction && G.pendingReaction.attackerPlatId === pl.id) ? 'td-attack-windup-hold' : '');
+        rectEl.className = `rect-unified ${ownerCls} ${pilotedCls} ${exhaustedCls} ${selCls} ${rectTutPulse} ${rectWindupCls}`;
         rectEl.setAttribute('data-id', `rect-${pl.id}`);
         rectEl.setAttribute('data-owner', String(pl.owner));
         rectEl.setAttribute('data-r', String(pl.row));
