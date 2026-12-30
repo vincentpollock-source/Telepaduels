@@ -8793,7 +8793,7 @@
       const isRookieMatch = !!(G && G.isRookieMatch);
       const isRookieWin = !!(isRookieMatch && !isDraw && !isDefeat);
       const primaryReplayLabel = isRookieWin
-        ? 'Continue to Command Hub &rsaquo;'
+        ? 'Back to Arena Menu &rsaquo;'
         : (isRookieMatch
           ? 'Rematch Pip Vance &rsaquo;'
         : (gauntletResult
@@ -9257,7 +9257,7 @@
         id: 'swarm_defense',
         title: '2. Defense Swarm (AoE)',
         tag: 'SWARM',
-        desc: '0-Action ability (2 EP): blasts ALL adjacent enemies simultaneously.',
+        desc: 'Free action (2 EP): blasts every adjacent enemy at once.',
         goal: 'Tap Leviathan → Defense Swarm (2 EP).',
         focus: ['#gridBoard'],
         mobileTab: 'board'
@@ -9684,7 +9684,7 @@
       if (typeof window.__syncProgressiveMainMenu === 'function') {
         window.__syncProgressiveMainMenu();
       }
-      if (typeof showToast === 'function') showToast('Onboarding progress reset! Return to title or reload to replay the Progression Gates.', 'ok');
+      if (typeof showToast === 'function') showToast('Arena Trials reset. Return to the title screen to start fresh.', 'ok');
     }
     window.hasCompletedMicroDuel = hasCompletedMicroDuel;
     window.markMicroDuelDone = markMicroDuelDone;
@@ -9768,14 +9768,14 @@
         detailsEl.classList.add('hidden');
       }
       if (toggleBtn) {
-        toggleBtn.textContent = 'Details';
+        toggleBtn.textContent = 'More';
         toggleBtn.setAttribute('aria-expanded', 'false');
         toggleBtn.classList.toggle('hidden', bullets.length <= 1 && !meta.footer);
         toggleBtn.onclick = () => {
           if (!detailsEl) return;
           const opening = detailsEl.classList.contains('hidden');
           detailsEl.classList.toggle('hidden', !opening);
-          toggleBtn.textContent = opening ? 'Hide' : 'Details';
+          toggleBtn.textContent = opening ? 'Less' : 'More';
           toggleBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
           if (typeof SFX !== 'undefined' && SFX.play) SFX.play('click');
         };
@@ -9832,8 +9832,8 @@
           </div>
           <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left">
             <div class="bg-slate-900/95 border border-cyan-400/35 rounded-xl p-3.5">
-              <div class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">60-Second Warm-Up</div>
-              <div class="text-xs text-slate-300 mt-1 leading-snug">Jump straight onto the grid&mdash;learn Move, Summon, and Strike hands-on in 3 taps.</div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">Opening Trial</div>
+              <div class="text-xs text-slate-300 mt-1 leading-snug">Step onto the grid and master Move, Summon, Strike, and Telepathrow in 4 quick steps.</div>
             </div>
             <div class="bg-slate-900/95 border border-amber-400/35 rounded-xl p-3.5">
               <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Earn Stars &amp; Forge Decks</div>
@@ -9848,8 +9848,8 @@
             <input id="onboardHeroNameInput" type="text" maxlength="20" autocomplete="off" placeholder="Nova (or type your callsign...)" value="${escHtml(existingName)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-600 focus:border-cyan-400 focus:outline-none text-base font-bold text-white placeholder-slate-500" />
           </div>
           <div class="w-full flex flex-col gap-2.5">
-            <button id="onboardStartBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Play 60s Warm-Up &rarr;</button>
-            <button id="onboardSkipAllBtn" type="button" class="w-full min-h-[44px] px-4 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white text-xs sm:text-sm font-bold border border-slate-700/80 transition" style="min-height:44px;">Experienced Player? Skip Onboarding &amp; Unlock Command Hub &rsaquo;</button>
+            <button id="onboardStartBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Enter Opening Trial &rarr;</button>
+            <button id="onboardSkipAllBtn" type="button" class="w-full min-h-[44px] px-4 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white text-xs sm:text-sm font-bold border border-slate-700/80 transition" style="min-height:44px;">Veteran Duelist? Unlock Full Arena &rsaquo;</button>
           </div>
         </div>
       `, { fullscreen: true });
@@ -9890,7 +9890,7 @@
         if (typeof SFX !== 'undefined') SFX.play('click');
         closeModal();
         if (typeof showStartMenu === 'function') showStartMenu('root');
-        if (typeof showToast === 'function') showToast('Onboarding skipped — all modes unlocked! You can replay Academy anytime.', 'ok');
+        if (typeof showToast === 'function') showToast('Full Arena unlocked — welcome back, Duelist.', 'ok');
       };
 
       if (inp) {
@@ -10010,9 +10010,9 @@
         log: []
       };
       const badge = document.getElementById('activeModeBadge');
-      if (badge) badge.textContent = 'Mode: 60s Micro-Duel';
+      if (badge) badge.textContent = 'Mode: Opening Trial';
       if (typeof hideJitCoachBar === 'function') hideJitCoachBar();
-      addLog('Welcome to TelepaDUELS! Complete 4 quick beats: Move, Summon, KO, and Telepathrow.', 'text-emerald-300 font-bold');
+      addLog('Opening Trial ready: Move, Summon, Strike, and unleash a Telepathrow.', 'text-emerald-300 font-bold');
       setTutorialStep(0);
     }
     window.startMicroDuel = startMicroDuel;
@@ -10096,7 +10096,7 @@
       if (typeof syncLadderBanner === 'function') syncLadderBanner();
       if (window.GauntletMode && typeof window.GauntletMode.syncStageBadge === 'function') window.GauntletMode.syncStageBadge();
       if (typeof BGM !== 'undefined' && typeof BGM.setMode === 'function') BGM.setMode('battle');
-      addLog(`Tutorial Part ${tutPart} started! Follow each quick hands-on step.`, 'text-cyan-300 font-bold');
+      addLog(`Academy Act ${tutPart} started. Follow the prompts on the board.`, 'text-cyan-300 font-bold');
       setTutorialStep(0);
     }
 
@@ -10240,7 +10240,7 @@
           id: G.nextPlatId++, owner: 2, dockBayId: 'C1', bpId: 'vanguard',
           name: 'Training Drone (Circle)', shape: 'circle', stars: 1,
           hp: 2, maxHp: 2, move: 1, range: 1, atk: 1, atkBonus: 0, def: 1,
-          ability: 'Tutorial target dummy.', row: tr, col: tc,
+          ability: 'Practice target.', row: tr, col: tc,
           actionsUsedThisRound: 0, usedThisRound: false, retaliatedThisRound: false
         });
       } else if (stepId === 'defend') {
@@ -10293,7 +10293,7 @@
           id: G.nextPlatId++, owner: 2, dockBayId: 'C1', bpId: 'vanguard',
           name: 'Armored Dummy (Circle)', shape: 'circle', stars: 1,
           hp: 12, maxHp: 12, move: 1, range: 1, atk: 0, atkBonus: 0, def: 1,
-          ability: 'Sturdy target dummy for EP practice.', row: 2, col: 1,
+          ability: 'Heavy practice target.', row: 2, col: 1,
           actionsUsedThisRound: 0, usedThisRound: false, retaliatedThisRound: false
         });
       } else if (stepId === 'cash_blue_meditate') {
@@ -10431,7 +10431,7 @@
           id: G.nextPlatId++, owner: 2, dockBayId: 'C1', bpId: 'vanguard',
           name: 'Target Beacon (Circle)', shape: 'circle', stars: 1,
           hp: 2, maxHp: 2, move: 1, range: 1, atk: 0, atkBonus: 0, def: 1,
-          ability: 'Telepathrow target dummy.', row: 2, col: 1,
+          ability: 'Telepathrow target beacon.', row: 2, col: 1,
           actionsUsedThisRound: 0, usedThisRound: false, retaliatedThisRound: false
         });
       }
@@ -10480,7 +10480,7 @@
       if (badge) {
         badge.textContent = isDone
           ? '✓ DONE'
-          : (partNum === 0 ? `MICRO-DUEL • ${idx + 1}/${steps.length}` : `ACT ${partNum} • ${idx + 1}/${steps.length}`);
+          : (partNum === 0 ? `TRIAL • ${idx + 1}/${steps.length}` : `ACT ${partNum} • ${idx + 1}/${steps.length}`);
         const badgeColors = {
           0: 'bg-emerald-500/25 border-emerald-400/55 text-emerald-200',
           1: 'bg-cyan-500/25 border-cyan-400/50 text-cyan-200',
@@ -10513,7 +10513,7 @@
       const goalEl = document.getElementById('tutGoal');
       if (isDone) {
         const doneMsg = idx >= steps.length - 1
-          ? (partNum === 0 ? 'Micro-Duel Complete!' : `Act ${partNum} Complete!`)
+          ? (partNum === 0 ? 'Opening Trial Cleared!' : `Act ${partNum} Cleared!`)
           : 'Objective cleared — advancing...';
         goalEl.innerHTML = `<span class="aaa-tut-goal-label done">&#10003; Cleared</span>${doneMsg}`;
         goalEl.className = 'text-xs sm:text-sm font-extrabold text-emerald-200 bg-emerald-500/18 border border-emerald-400/55 rounded-xl px-3 py-2 mt-2';
@@ -10691,12 +10691,12 @@
             <div class="flex-1 flex flex-col items-center justify-center text-center gap-5 max-w-lg mx-auto px-4">
               <div class="space-y-2.5">
                 <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-amber-500/20 border-2 border-amber-400 text-amber-300 text-3xl font-extrabold">!</div>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Warm-Up Incomplete</h2>
-                <p class="text-sm text-slate-300">Complete all ${steps.length} hands-on beats (no skipped steps) to clear Gate 1 and unlock the Rookie Match vs. Pip Vance.</p>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Trial Incomplete</h2>
+                <p class="text-sm text-slate-300">Finish all ${steps.length} steps to clear the Opening Trial and challenge Pip Vance.</p>
               </div>
               <div class="w-full flex flex-col gap-2.5 pt-1">
-                <button id="microResumeIncompleteBtn" type="button" class="w-full min-h-[54px] px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base font-extrabold text-slate-950 shadow-lg transition">Resume Beat ${firstIncompleteIdx + 1} &rarr;</button>
-                <button id="microExitHubBtn" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-sm font-bold border border-slate-700 transition">Back to Command Hub</button>
+                <button id="microResumeIncompleteBtn" type="button" class="w-full min-h-[54px] px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base font-extrabold text-slate-950 shadow-lg transition">Resume Step ${firstIncompleteIdx + 1} &rarr;</button>
+                <button id="microExitHubBtn" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-sm font-bold border border-slate-700 transition">Back to Arena Menu</button>
               </div>
             </div>
           `, { fullscreen: true });
@@ -10728,8 +10728,8 @@
           <div class="flex-1 flex flex-col items-center justify-center text-center gap-5 max-w-lg mx-auto px-4">
             <div class="space-y-3 w-full">
               <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 text-emerald-300 text-3xl font-extrabold shadow-[0_0_28px_rgba(16,185,129,0.35)]">&#10003;</div>
-              <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Warm-Up Complete!</h2>
-              <p class="text-sm text-cyan-200 font-semibold">Gate 2 of 4 Unlocked &bull; Rookie Match, Practice, 2P Local &amp; AI Spectator Open.</p>
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Opening Trial Cleared!</h2>
+              <p class="text-sm text-cyan-200 font-semibold">Stage 2 of 4 Open &bull; Rookie Match, Practice, 2P Local &amp; AI Spectator are ready.</p>
               ${callsignCardHtml}
               <div class="text-left bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3 space-y-1 text-xs text-slate-200">
                 <div class="font-extrabold text-emerald-300 text-[11px] uppercase tracking-wider">Next Up: 10-HP Rookie Match vs. Pip Vance</div>
@@ -10738,7 +10738,7 @@
             </div>
             <div class="w-full flex flex-col gap-2.5 pt-1">
               <button id="microStartRookieBtn" type="button" class="w-full min-h-[54px] px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base font-extrabold text-slate-950 shadow-lg transition">Fight Pip Vance (10-HP Rookie Match) &rarr;</button>
-              <button id="microMainMenuBtn" type="button" class="w-full min-h-[44px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-sm font-bold border border-slate-700 transition">Open Command Hub</button>
+              <button id="microMainMenuBtn" type="button" class="w-full min-h-[44px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-sm font-bold border border-slate-700 transition">Open Arena Menu</button>
             </div>
           </div>
         `, { fullscreen: true });
@@ -10817,7 +10817,7 @@
         4: _campaignOpen
           ? { sub: 'All 4 Academy Acts Complete!', desc: 'You&rsquo;re fully trained on Circles, Squares, Leviathans, and Contested Telepaduels. Jump into the Campaign Circuit!', btnLabel: 'Enter Campaign Circuit &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }
           : { sub: 'All 4 Academy Acts Complete!', desc: 'Defeat Pip Vance in the 10-HP Rookie Match to unlock the 8-Rank Campaign Circuit and full 20-HP competitive play!', btnLabel: 'Start Rookie Match vs. Pip Vance &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }
-      }[partNum] || { sub: 'You&rsquo;re ready to play!', desc: 'Drop the enemy Hero to 0 HP or collect 8 Red Stones to win.', btnLabel: 'Back to Command Hub &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' };
+      }[partNum] || { sub: 'You&rsquo;re ready to play!', desc: 'Drop the enemy Hero to 0 HP or collect 8 Red Stones to win.', btnLabel: 'Back to Arena Menu &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' };
 
       showModal(`
         <div class="flex-1 flex flex-col items-center justify-center text-center gap-6 sm:gap-8 max-w-lg mx-auto px-4">
@@ -10826,7 +10826,7 @@
             <h2 class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight">${allStepsCompleted ? `Tutorial Part ${partNum} Complete!` : `Part ${partNum} — Steps Skipped`}</h2>
             ${milestoneBadgeHtml}
             <p class="text-xl sm:text-2xl font-semibold text-cyan-200">${allStepsCompleted ? nextMeta.sub : `Step ${firstIncompleteIdx + 1} was skipped.`}</p>
-            <p class="text-base sm:text-lg text-slate-300">${allStepsCompleted ? nextMeta.desc : 'Finish every step hands-on to record Act Mastery and unlock progression rewards.'}</p>
+            <p class="text-base sm:text-lg text-slate-300">${allStepsCompleted ? nextMeta.desc : 'Complete every step to master this Act and claim your Star reward.'}</p>
           </div>
           <div class="w-full flex flex-col gap-3.5 pt-2">
             ${!allStepsCompleted
@@ -11211,7 +11211,7 @@
                 <span>Reset Tutorial Hints</span>
               </button>
               <button id="optResetOnboardingBtn" type="button" class="aaa-opt-tile justify-center text-cyan-200 text-[11px]">
-                <span>Reset Onboarding Progress</span>
+                <span>Reset Arena Trials</span>
               </button>
             </div>
           </div>
@@ -12241,59 +12241,59 @@
 
       const GATE_DEFS = {
         1: {
-          step: 1, badge: 'Gate 1 of 4', icon: '⚡', tone: 'cyan',
-          title: 'First Contact: 60s Micro-Duel',
-          unlockedBy: 'Arena ready.',
-          subtitle: 'Master Move, Summon, Attack, and Telepathrow in 4 quick beats.',
+          step: 1, badge: 'Arena Clearance • 1 of 4', icon: '⚡', tone: 'cyan',
+          title: 'Opening Trial',
+          unlockedBy: 'Step onto the grid.',
+          subtitle: 'Learn Move, Summon, Strike, and Telepathrow in 4 quick steps.',
           bullets: [
-            { title: '4-Beat Micro-Duel', text: 'Move your Hero, summon a Circle, score a KO, and hurl a Red Telepastone.' },
-            { title: 'Full Act I & Field Manual', text: 'Prefer the 8-step basics or rules codex first? Both are open right away.' },
-            { title: 'Next Up: Pip Vance', text: 'Clear the Micro-Duel or Act I to unlock the Rookie Match, Practice, 2P Local & AI Spectator.' }
+            { title: 'Opening Trial', text: 'Move your Hero, summon a Circle, score a KO, and hurl a Red Telepastone.' },
+            { title: 'Academy & Field Manual', text: 'Want the full Act I walkthrough or rules codex first? Both are open now.' },
+            { title: 'Next Challenger: Pip Vance', text: 'Clear the Opening Trial or Act I to face Pip Vance and open Practice, 2P Local & Spectator.' }
           ],
-          ctaLabel: 'Launch 60s Micro-Duel &rarr;', ctaFeature: 'micro_duel',
-          nextTitle: 'Rookie Match, Practice, 2P Local & AI Spectator',
-          nextReq: 'Complete the 4-beat Micro-Duel or Academy Act I'
+          ctaLabel: 'Start Opening Trial &rarr;', ctaFeature: 'micro_duel',
+          nextTitle: 'Rookie Match vs. Pip Vance, Practice, 2P & Spectator',
+          nextReq: 'Clear the Opening Trial or Academy Act I'
         },
         2: {
-          step: 2, badge: 'Gate 2 of 4 Unlocked', icon: '⚔️', tone: 'emerald',
-          title: 'Rookie Match, Practice, 2P & Spectator Open',
-          unlockedBy: 'First Contact training cleared!',
-          subtitle: 'Face Pip "Spark" Vance in a fast 10-HP coached match—or study live AI vs. AI duels right away.',
+          step: 2, badge: 'Arena Clearance • 2 of 4', icon: '⚔️', tone: 'emerald',
+          title: 'Rookie Arena Open',
+          unlockedBy: 'Opening Trial cleared!',
+          subtitle: 'Challenge Pip "Spark" Vance in a fast 10-HP coached match—or spar in Practice, 2P Local, and AI Spectator.',
           bullets: [
-            { title: '10-HP Rookie Match', text: 'Coached showdown vs. Pip Vance. Defeat Pip to unlock Campaign, Star Vault & 99★ Decks together.' },
-            { title: 'Practice, 2P & AI Spectator', text: 'Spar vs. AI, play a friend locally, or watch AI commanders clash to study openings.' },
-            { title: 'Zero Grind to Build Decks', text: 'One win over Pip opens the Star Vault and 99★ Deck Builder simultaneously.' }
+            { title: '10-HP Rookie Match', text: 'Defeat Pip Vance to enter the 8-Rank Campaign and open the Star Vault & 99★ Deck Builder.' },
+            { title: 'Practice, 2P & Spectator', text: 'Test openings vs. AI, duel a friend locally, or watch AI commanders clash.' },
+            { title: 'Vault & Decks Together', text: 'One win over Pip opens both the Star Vault and the 99★ Deck Builder at once.' }
           ],
-          ctaLabel: 'Start Rookie Match vs. Pip &rarr;', ctaFeature: 'rookie_match',
-          nextTitle: 'Campaign Circuit, Star Vault & 99★ Deck Builder',
+          ctaLabel: 'Challenge Pip Vance &rarr;', ctaFeature: 'rookie_match',
+          nextTitle: 'Campaign, Star Vault & 99★ Deck Builder',
           nextReq: 'Defeat Pip Vance in the 10-HP Rookie Match'
         },
         3: {
-          step: 3, badge: 'Gate 3 of 4 Unlocked', icon: '🛡️', tone: 'amber',
-          title: 'Campaign, Star Vault & 99★ Decks Open',
-          unlockedBy: 'Pip Vance defeated in the Rookie Match!',
-          subtitle: 'Full 20-HP rules, 8-Rank Campaign, Star Vault, 99★ Deck Builder, and Full Academy are now live.',
+          step: 3, badge: 'Arena Clearance • 3 of 4', icon: '🛡️', tone: 'amber',
+          title: 'Campaign, Vault & 99★ Decks Open',
+          unlockedBy: 'Pip Vance defeated!',
+          subtitle: 'Full 20-HP duels, the 8-Rank Campaign, Star Vault, 99★ Deck Builder, and Full Academy are now yours.',
           bullets: [
-            { title: 'Star Vault + 99★ Deck Builder', text: 'Unlock Expansion Blueprints in the Vault and equip them in custom 99★ decks right away.' },
-            { title: 'Campaign: Rank 1 (Initiate)', text: 'Clear Rank 1 to unlock the full competitive endgame: Tournaments, Card Lab, Ranked & Gauntlet.' },
-            { title: 'Full Academy (Acts I–IV)', text: 'Optional mastery lessons for Squares, Leviathan, and Contested Duels (+3★ Graduation Bonus).' }
+            { title: 'Star Vault & 99★ Decks', text: 'Unlock new Blueprints with earned Stars and build custom 99★ decks right away.' },
+            { title: 'Campaign Rank 1 (Initiate)', text: 'Defeat the Rank 1 Gatekeeper to unlock Tournaments, Card Lab, Ranked Ladder & Elite Gauntlet.' },
+            { title: 'Full Academy (Acts I–IV)', text: 'Optional lessons for Squares, Leviathan, and Contested Duels (+3★ Graduation Bonus).' }
           ],
           ctaLabel: 'Enter Campaign: Rank 1 &rarr;', ctaFeature: 'campaign',
           nextTitle: 'Tournaments, Card Lab, Ranked Ladder & Elite Gauntlet',
-          nextReq: 'Clear Campaign Rank 1 (Defeat Rank 1 Gatekeeper)'
+          nextReq: 'Defeat the Campaign Rank 1 Gatekeeper'
         },
         4: {
-          step: 4, badge: 'Gate 4 of 4 • Full Command Hub', icon: '👑', tone: 'fuchsia',
-          title: 'Full Command Hub Unlocked',
-          unlockedBy: 'Campaign Rank 1 (Initiate) conquered!',
+          step: 4, badge: 'Full Arena Clearance', icon: '👑', tone: 'fuchsia',
+          title: 'Full Arena Unlocked',
+          unlockedBy: 'Campaign Rank 1 conquered!',
           subtitle: 'Every mode, forge, and competitive arena in TelepaDUELS is now open.',
           bullets: [
-            { title: 'Tournaments & Ranked Ladder', text: 'Enter 3-Tier elimination cups and climb the live 72-Bot Elo ecosystem.' },
-            { title: 'Card Builder Design Lab', text: 'Forge original Circle, Square, and Rectangle warframes from Blank Cards.' },
-            { title: 'Elite Gauntlet', text: 'Test your best 99★ decks against the 4-Stage Solo Boss Rush.' }
+            { title: 'Tournaments & Ranked Ladder', text: 'Enter 3-Tier elimination cups and climb the 72-rival Ranked Ladder.' },
+            { title: 'Card Lab', text: 'Forge original Circle, Square, and Rectangle platforms from Blank Cards.' },
+            { title: 'Elite Gauntlet', text: 'Take your strongest 99★ deck into the 4-Stage Boss Rush.' }
           ],
-          ctaLabel: 'Open Card Builder Lab &rarr;', ctaFeature: 'lab',
-          nextTitle: 'All Modes Unlocked',
+          ctaLabel: 'Open Card Lab &rarr;', ctaFeature: 'lab',
+          nextTitle: 'Full Arena Open',
           nextReq: 'Complete'
         }
       };
@@ -12301,7 +12301,7 @@
       const FEATURE_GUIDES = {
         vault: {
           key: 'vault',
-          badge: 'Star Vault • Gate 3',
+          badge: 'Star Vault',
           tone: 'amber',
           steps: [{
             title: 'Star Vault Quick Guide',
@@ -12315,7 +12315,7 @@
         },
         deck: {
           key: 'deck',
-          badge: '99★ Deck Builder • Gate 3',
+          badge: '99★ Deck Builder',
           tone: 'cyan',
           steps: [{
             title: '99★ Deck Builder Quick Guide',
@@ -12329,7 +12329,7 @@
         },
         lab: {
           key: 'lab',
-          badge: 'Card Lab • Gate 4',
+          badge: 'Card Lab',
           tone: 'fuchsia',
           steps: [{
             title: 'Card Lab Quick Guide',
@@ -12471,7 +12471,7 @@
           const targetDef = GATE_DEFS[req];
           const name = targetDef ? targetDef.title : featureKey;
           const how = prevDef && prevDef.nextReq ? prevDef.nextReq : `Reach Gate ${req}`;
-          return `Locked (Gate ${req}/${MAX_GATE} — ${name}): ${how}.`;
+          return `Locked — ${how}.`;
         };
 
         const guard = (featureKey, onAllowed) => {
@@ -12595,7 +12595,7 @@
               </div>
               <div class="w-full flex flex-col gap-2.5 pt-1">
                 <button id="gateUnlockPrimaryBtn" type="button" class="w-full min-h-[54px] px-6 py-3.5 rounded-2xl bg-emerald-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base font-extrabold text-slate-950 shadow-lg transition">${def.ctaLabel}</button>
-                <button id="gateUnlockHubBtn" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-sm font-bold border border-slate-700 transition">Command Hub</button>
+                <button id="gateUnlockHubBtn" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-sm font-bold border border-slate-700 transition">Arena Menu</button>
               </div>
             </div>
           `, {
@@ -12763,13 +12763,13 @@
             <div class="td-starter-grid mt-3">
               <button id="progStageMicroBtn" type="button" class="aaa-card aaa-card-cyan td-starter-card td-railroad-primary">
                 <div class="td-starter-card-top">
-                  <span class="td-starter-badge is-cyan">Active Mission &bull; Gate 1</span>
+                  <span class="td-starter-badge is-cyan">Stage 1 of 4</span>
                 </div>
                 <div class="min-w-0">
-                  <div class="font-extrabold text-base text-cyan-200 tracking-tight">60-Second Micro-Duel</div>
-                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Move, summon, score a KO, and hurl a Telepathrow in 4 quick beats (or clear Act I).</div>
+                  <div class="font-extrabold text-base text-cyan-200 tracking-tight">Opening Trial</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Move, summon, score a KO, and hurl a Telepathrow in 4 quick steps.</div>
                 </div>
-                <div class="td-starter-cta text-cyan-300">Launch Micro-Duel &rsaquo;</div>
+                <div class="td-starter-cta text-cyan-300">Start Opening Trial &rsaquo;</div>
               </button>
             </div>`;
         } else if (step === 2) {
@@ -12777,13 +12777,13 @@
             <div class="td-starter-grid mt-3">
               <button id="starterGuidedMatchBtn" type="button" class="aaa-card aaa-card-emerald td-starter-card td-railroad-primary">
                 <div class="td-starter-card-top">
-                  <span class="td-starter-badge is-emerald">Active Mission &bull; Gate 2</span>
+                  <span class="td-starter-badge is-emerald">Stage 2 of 4</span>
                 </div>
                 <div class="min-w-0">
                   <div class="font-extrabold text-base text-emerald-200 tracking-tight">10-HP Rookie Match vs. Pip Vance</div>
-                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Coached showdown vs. Pip. Win to unlock Campaign, Star Vault &amp; 99&#9733; Deck Builder together!</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Coached duel vs. Pip. Win to open Campaign, Star Vault &amp; 99&#9733; Decks together.</div>
                 </div>
-                <div class="td-starter-cta text-emerald-300">Start Rookie Match &rsaquo;</div>
+                <div class="td-starter-cta text-emerald-300">Challenge Pip Vance &rsaquo;</div>
               </button>
             </div>`;
         } else if (step === 3) {
@@ -12791,11 +12791,11 @@
             <div class="td-starter-grid mt-3">
               <button id="progStageCampBtn" type="button" class="aaa-card aaa-card-amber td-starter-card td-railroad-primary">
                 <div class="td-starter-card-top">
-                  <span class="td-starter-badge is-amber">Final Onboarding Mission &bull; Gate 3</span>
+                  <span class="td-starter-badge is-amber">Stage 3 of 4</span>
                 </div>
                 <div class="min-w-0">
-                  <div class="font-extrabold text-base text-amber-200 tracking-tight">Clear Campaign Rank 1 (Initiate)</div>
-                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Defeat the Rank 1 Gatekeeper to unlock Tournaments, Card Lab, Ranked Ladder &amp; Elite Gauntlet!</div>
+                  <div class="font-extrabold text-base text-amber-200 tracking-tight">Campaign Rank 1 (Initiate)</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Defeat the Rank 1 Gatekeeper to unlock Tournaments, Card Lab, Ranked &amp; Elite Gauntlet.</div>
                 </div>
                 <div class="td-starter-cta text-amber-300">Enter Campaign &rsaquo;</div>
               </button>
@@ -12806,7 +12806,7 @@
           <div class="td-gate-strip space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div class="aaa-section-heading !mb-0">Pilot Progression &bull; Gate ${step} of ${maxG}</div>
+                <div class="aaa-section-heading !mb-0">Arena Clearance &bull; Stage ${step} of ${maxG}</div>
                 <div class="text-xs font-bold text-slate-200 mt-0.5">Next Unlock: <span class="text-cyan-300">${def.nextTitle}</span></div>
               </div>
               <span class="mono px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/45 text-[10px] font-extrabold uppercase tracking-wider text-cyan-200">${pct}% Unlocked</span>
@@ -13708,7 +13708,7 @@
             window.ProgressionGates.unlockAll();
           }
           syncTitleSkipBtn();
-          if (typeof showToast === 'function') showToast('Onboarding skipped — Full Command Hub unlocked!', 'ok');
+          if (typeof showToast === 'function') showToast('Full Arena unlocked — welcome back, Duelist.', 'ok');
           setStartMenuView('root');
         };
       }
@@ -14126,7 +14126,7 @@
         if (window.ProgressionGates && typeof window.ProgressionGates.unlockAll === 'function') {
           window.ProgressionGates.unlockAll();
         }
-        if (typeof showToast === 'function') showToast('All 11 Progression Gates unlocked! Every mode is now open on the Command Hub.', 'ok');
+        if (typeof showToast === 'function') showToast('Full Arena unlocked — every mode is now open.', 'ok');
       };
       const _threatBtn = document.getElementById('threatOverlayBtn');
       if (_threatBtn) {
@@ -16154,7 +16154,7 @@
                   <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Ranked <span class="text-cyan-300">Ladder</span></h2>
                   <span class="px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-400/40 text-[10px] font-extrabold uppercase tracking-wider text-cyan-200">Season ${state.season} &bull; Day ${state.day}</span>
                 </div>
-                <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold mt-0.5">72-Bot Live Elo Ecosystem &bull; Matchmaking &amp; Spectator Stakes</div>
+                <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold mt-0.5">72-Rival Ranked Ladder &bull; Elo Climb &amp; Live Matchups</div>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">

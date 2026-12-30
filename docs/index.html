@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=30" />
+  <link rel="stylesheet" href="styles.css?v=31" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -449,7 +449,7 @@
               <span>Press Start</span>
               <span aria-hidden="true">&rsaquo;</span>
             </button>
-            <button id="titleSkipOnboardingBtn" type="button" class="hidden px-3.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/80 text-[11px] font-bold text-slate-300 hover:text-cyan-200 transition">Experienced Player? Skip Onboarding &rsaquo;</button>
+            <button id="titleSkipOnboardingBtn" type="button" class="hidden px-3.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/80 text-[11px] font-bold text-slate-300 hover:text-cyan-200 transition">Veteran Duelist? Unlock Full Arena &rsaquo;</button>
             <div id="titleVersionRow" class="flex flex-wrap items-center justify-center gap-2">
               <button id="titleBuildBadge" type="button" title="Tap to check for updates" class="hidden mono px-2 py-0.5 rounded-full bg-slate-900/85 hover:bg-slate-800 border border-slate-600/80 text-[10px] font-bold text-slate-300 tracking-wider transition cursor-pointer"></button>
               <button id="titleChangelogBtn" type="button" title="View release notes and version history" aria-haspopup="dialog" aria-controls="tdChangelogModal">Changelog</button>
@@ -592,7 +592,7 @@
                     <span>Ranked Ladder</span>
                     <span id="ladderRootBadge" class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 text-[9px] font-extrabold uppercase tracking-wider text-cyan-200">Unranked</span>
                   </div>
-                  <div class="text-[11px] text-slate-400 mt-0.5 leading-snug">72-Bot Elo ecosystem &amp; stakes.</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5 leading-snug">72-rival Ranked Ladder &amp; Elo climb.</div>
                 </div>
               </div>
               <span class="aaa-card-chevron">&rsaquo;</span>
@@ -769,7 +769,7 @@
             <div>
               <div class="aaa-rx-badge mb-1" style="border-color:rgba(52,211,153,0.55);color:#6ee7b7;background:rgba(16,185,129,0.16);">Live Coach Match</div>
               <div class="font-black text-sm text-emerald-200 tracking-wide">Guided Playthrough</div>
-              <div class="text-[11px] text-slate-300 mt-1 leading-snug">Full hand-held live match vs. Pip Vance with turn-by-turn coaching to victory.</div>
+              <div class="text-[11px] text-slate-300 mt-1 leading-snug">Coached match vs. Pip Vance &mdash; guided turn by turn to your first win.</div>
             </div>
             <span class="text-emerald-300 text-xs font-extrabold uppercase tracking-wider">Begin Match &rsaquo;</span>
           </button>
@@ -1027,11 +1027,11 @@
               <span>Reset Tutorial Hints</span>
             </button>
             <button id="startOptResetOnboardingBtn" type="button" class="aaa-opt-tile text-cyan-200 justify-center">
-              <span>Reset Onboarding Progress</span>
+              <span>Reset Arena Trials</span>
             </button>
           </div>
           <button id="startOptUnlockAllModesBtn" type="button" class="aaa-opt-tile w-full text-emerald-300 justify-center" style="color:#6ee7b7;border-color:rgba(52,211,153,0.42);min-height:44px;">
-            <span>Unlock All Modes (Skip Onboarding Gates)</span>
+            <span>Unlock Full Arena (Skip Trials)</span>
           </button>
           <button id="startOptResetProgressBtn" type="button" class="aaa-danger-btn">
             <span>Restart Progress</span>
@@ -1192,7 +1192,7 @@
           <span id="jitCoachTitle" class="font-extrabold text-xs sm:text-sm text-white truncate"></span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="jitCoachToggleBtn" type="button" aria-expanded="false" class="px-2 py-0.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] font-bold text-cyan-300 border border-slate-600">Details</button>
+          <button id="jitCoachToggleBtn" type="button" aria-expanded="false" class="px-2 py-0.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] font-bold text-cyan-300 border border-slate-600">More</button>
           <button id="jitCoachDismissBtn" type="button" class="px-2.5 py-0.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-[11px] font-extrabold text-slate-950 border border-cyan-200/80">Got It</button>
         </div>
       </div>
@@ -1555,12 +1555,13 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=30"></script>
-  <script src="audio.js?v=30"></script>
-  <script src="ai.js?v=30"></script>
-  <script src="ui.js?v=30"></script>
+  <script src="engine.js?v=31"></script>
+  <script src="audio.js?v=31"></script>
+  <script src="ai.js?v=31"></script>
+  <script src="ui.js?v=31"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.24.2", date: "2026-12-29", tag: "UX", changes: ["Polished game-wide onboarding, menu, and tutorial copy to match TelepaDUELS' in-world arena tone (Opening Trial, Arena Clearance Stages 1–4, Arena Menu, and 72-Rival Ranked Ladder).", "Replaced lingering system/dev jargon across lock toasts, Options labels, and trial modals."] },
       { version: "v0.24.1", date: "2026-12-29", tag: "UX", changes: ["Guaranteed first-shot KO in Micro-Duel Beat 3 (no tutorial attack whiff) and updated Star Vault, 99★ Deck Builder, and Card Lab guide badges to Gate 3 / Gate 4.", "Fixed legacy 11-gate save migration for mid-progress profiles without a Rank 1 clear and improved mobile #jitCoachBar title wrapping at 390px."] },
       { version: "v0.24.0", date: "2026-12-29", tag: "UX", changes: ["Overhauled onboarding from 11 hard gates to 4 streamlined gates (Star Vault + 99★ Deck Builder now unlock together after Pip Vance; AI Spectator opens at Gate 2).", "Expanded the 60-Second Micro-Duel to 4 beats with a hands-on Telepathrow finale, zero-friction launch straight to the board, and post-KO Pilot Callsign registration.", "Replaced full-screen mid-match JIT tutorial popups with a non-blocking docked tip bar (#jitCoachBar) above the board."] },
       { version: "v0.23.1", date: "2026-12-29", tag: "AI", changes: ["Calibrated Grandmaster AI with dedicated GRANDMASTER_GENOME (serialized into ISMCTS worker), added Grandmaster to isBossDef reactive defense, and tightened upper-ladder ISMCTS hyperparameters across Masochist, Grandmaster, and Final Boss."] },
@@ -1705,7 +1706,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.24.1";
+      window.__TD_VERSION__ = "v0.24.2";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
