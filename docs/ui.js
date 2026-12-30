@@ -4628,7 +4628,7 @@
           return {
             badge: 'TURN 1 • STEP 1/3',
             title: `Equip ${sName(eqBp.name)}`,
-            goal: `Tap Equip (${eqBp.stars} EP) on ${sName(eqBp.name)} in your Hand to load it into Dock Bay ${eqBay ? eqBay.id : 'C1'}.`,
+            goal: `Tap Equip (${eqBp.stars} EP) on ${sName(eqBp.name)} in Hand.`,
             why: 'Every platform starts in your Hand—equipping it into a matching Dock bay readies it for deployment.'
           };
         }
@@ -4678,7 +4678,7 @@
           return {
             badge: `ROUND ${G.round} • BARRAGE KO!`,
             title: `Multi-Attack ×${allInStrikes} for the KO!`,
-            goal: `Pip has passed! Tap Pip's Hero (H2, ${p2.hp} HP) → ${btnName} (${allInStrikes * scost} EP) to unleash ${allInStrikes} consecutive strikes!`,
+            goal: `Pip passed! Tap H2 (${p2.hp} HP) → ${btnName} (${allInStrikes * scost} EP).`,
             why: 'Because Pip already passed this round, you can chain multiple attacks in a single barrage to finish H2 before Cleanup.'
           };
         }
@@ -4698,7 +4698,7 @@
           return {
             badge: `ROUND ${G.round} • 0 EP RESCUE`,
             title: 'Auto-Cash Blue → Orbital Meditate',
-            goal: 'You’re at 0 EP! Tap End Turn ▾ → Orbital Meditate—it will auto-cash 1 Blue Orb (+1 EP) and meditate in one tap.',
+            goal: 'At 0 EP: End Turn ▾ → Orbital Meditate (auto-cashes 1 Blue Orb).',
             why: 'Having a Blue Stone in Orbit saves you from passing empty-handed at 0 EP.',
             pulseEndTurn: true
           };
@@ -4718,8 +4718,8 @@
           badge: lvUpNow ? `ROUND ${G.round} • LEVEL UP!` : `ROUND ${G.round} • ECONOMY`,
           title: lvUpNow ? `Orbital Meditate → Pilot Lv ${curLv + 1}!` : (p1.cashedBlueThisTurn ? 'Orbital Meditate Now!' : 'Save 1 EP → Orbital Meditate!'),
           goal: lvUpNow
-            ? `Tap End Turn ▾ → Orbital Meditate (1 EP) to hit ${nextLvReq}/${nextLvReq} Orbit stones and unlock Pilot Lv ${curLv + 1} (${nextLvUnlock})!`
-            : `Stop at 1 EP! Tap End Turn ▾ → Orbital Meditate (1 EP) to bank a Blue Orb & build Regen (${p1.regen}→${nextRegen}).`,
+            ? `End Turn ▾ → Orbital Meditate (1 EP) to hit Lv ${curLv + 1}!`
+            : `End Turn ▾ → Orbital Meditate (1 EP) for +1 Blue Orb & Regen ${nextRegen}.`,
           why: lvUpNow
             ? `Pilot Level rises automatically from total Orbit stones (3 = Lv 2 Squares, 6 = Lv 3 Rectangles, 8 = Lv 4). Adding this Blue Stone to Orbit levels you up right away!`
             : `Key habit: Orbital Meditation restores +1 Regen and adds a Blue Stone to Orbit — building your 0-EP safety net${!G.isRookieMatch && nextLvReq ? ` and pushing Orbit toward Pilot Lv ${curLv + 1} (${orbitCount}/${nextLvReq})` : ''}.`,
@@ -4744,7 +4744,7 @@
           return {
             badge: lvUpRed ? `ROUND ${G.round} • LEVEL UP!` : `ROUND ${G.round} • ORBIT ${orbitCount}/8`,
             title: lvUpRed ? `Absorb Red Stone → Pilot Lv ${curLv + 1}!` : 'Capture a Red Stone',
-            goal: `Tap the Red Stone at (${best.nr},${best.nc}) → Absorb Stone (${best.cost} EP)${lvUpRed ? ` to reach ${nextLvReq} Orbit stones (Lv ${curLv + 1})` : ''}.`,
+            goal: `Tap Red Stone (${best.nr},${best.nc}) → Absorb (${best.cost} EP)${lvUpRed ? ` for Lv ${curLv + 1}` : ''}.`,
             why: lvUpRed
               ? `Hitting ${nextLvReq} total Orbit stones immediately promotes you to Pilot Lv ${curLv + 1} (${nextLvUnlock}) — plus each Red Stone grants +2 EP/round!`
               : `Red Stones give +2 EP/round and add to your Orbit (currently ${orbitCount} stones, Pilot Lv ${curLv}; 3 = Lv 2 Squares, 6 = Lv 3 Rectangles, 8 Red = Ascension win).`
@@ -4770,7 +4770,7 @@
             return {
               badge: `ROUND ${G.round} • MULTI-ATTACK`,
               title: `Multi-Attack ×${bestStrikes} on ${sName(adjEnemy.name)}!`,
-              goal: `Pip has passed! Tap ${sName(adjEnemy.name)} (${adjEnemy.hp} HP) → ${multiLbl} (${bestStrikes * scost} EP) to chain ${bestStrikes} strikes.`,
+              goal: `Pip passed! Tap ${sName(adjEnemy.name)} (${adjEnemy.hp} HP) → ${multiLbl} (${bestStrikes * scost} EP).`,
               why: 'When your opponent has passed for the round, they cannot counter-act—use Multi-Attack to spend spare EP efficiently before Cleanup!'
             };
           }
@@ -4789,7 +4789,7 @@
             return {
               badge: `ROUND ${G.round} • MULTI-ATTACK`,
               title: `Multi-Attack ×${bestStrikes} on Pip's Hero!`,
-              goal: `Pip has passed! Tap Pip's Hero (H2, ${p2.hp} HP) → ${multiLbl} (${bestStrikes * scost} EP) for ${bestStrikes} rapid hits!`,
+              goal: `Pip passed! Tap H2 (${p2.hp} HP) → ${multiLbl} (${bestStrikes * scost} EP).`,
               why: 'Because Pip already passed this round, you can safely chain multiple strikes against H2 before Cleanup.'
             };
           }
@@ -4833,14 +4833,14 @@
             return {
               badge: `ROUND ${G.round} • ACTION LIMIT`,
               title: `Mount ${sName(adjPlat.name)} to Keep Acting!`,
-              goal: `Tap ${sName(adjPlat.name)} → Mount Platform (1 EP) — unpiloted ${shapeName}s only get ${shapeCap} action${shapeCap === 1 ? '' : 's'}/round, and piloting removes that limit!`,
+              goal: `Tap ${sName(adjPlat.name)} → Mount (1 EP) to remove the ${shapeCap}-action limit.`,
               why: 'Unpiloted platforms are capped per round (Circle: 1, Square: 2, Rectangle: 3). Riding inside a platform removes its action limit, unlocks Multi-Attack chains, and shields your Hero.'
             };
           }
           return {
             badge: `ROUND ${G.round} • PILOT`,
             title: `Pilot ${sName(adjPlat.name)}`,
-            goal: `Tap ${sName(adjPlat.name)} → Mount Platform (1 EP) to ride inside it and remove its ${shapeCap}-action/round unpiloted limit.`,
+            goal: `Tap ${sName(adjPlat.name)} → Mount (1 EP) to remove the ${shapeCap}-action limit.`,
             why: 'Unpiloted units have a per-round action limit (Circle: 1, Square: 2, Rectangle: 3). Piloting removes that limit so you can act as long as you have EP, and shields your Hero from direct attacks.'
           };
         }
@@ -4858,7 +4858,7 @@
             return {
               badge: `ROUND ${G.round} • ADVANCE`,
               title: `Advance ${sName(pl.name)}`,
-              goal: `Tap ${sName(pl.name)} → Move (${scost} EP) toward Pip’s units or Hero (H2) to bring them into Range ${effRange}!`,
+              goal: `Tap ${sName(pl.name)} → Move (${scost} EP) toward Pip (Range ${effRange}).`,
               why: `Your piloted ${sName(pl.name)} has no per-round action limit—keep advancing across the board to pick off Pip’s forces and H2 from Range ${effRange}.`
             };
           }
@@ -4874,7 +4874,7 @@
           return {
             badge: `ROUND ${G.round} • EQUIP`,
             title: `Equip ${sName(bp.name)}`,
-            goal: `Tap Equip (${bp.stars} EP) on ${sName(bp.name)} in your Hand to load it into Dock Bay ${emptyBay.id}.`,
+            goal: `Tap Equip (${bp.stars} EP) on ${sName(bp.name)} in Hand.`,
             why: 'Blueprints must be equipped into a matching Dock bay before you can summon them onto the board.'
           };
           }
@@ -4926,7 +4926,7 @@
           return {
             badge: `ROUND ${G.round} • LEVEL UP!`,
             title: `Orbital Meditate → Pilot Lv ${curLv + 1}!`,
-            goal: `Tap End Turn ▾ → Orbital Meditate (1 EP) to hit ${nextLvReq}/${nextLvReq} Orbit stones and unlock Pilot Lv ${curLv + 1} (${nextLvUnlock})!`,
+            goal: `End Turn ▾ → Orbital Meditate (1 EP) to hit Lv ${curLv + 1}!`,
             why: `Pilot Level increases automatically as your Orbit fills (3 stones = Lv 2 Squares, 6 = Lv 3 Rectangles, 8 = Lv 4). Orbital Meditation adds a Blue Stone to Orbit right now!`,
             pulseEndTurn: true
           };
@@ -4936,7 +4936,7 @@
           return {
             badge: `ROUND ${G.round} • LEVEL UP (${orbitCount}/${blockedReqStones})`,
             title: `Build Orbit to Unlock ${sName(blockedHighBp.name)}`,
-            goal: `Tap End Turn ▾ → Orbital Meditate (1 EP) to add a Blue Stone to Orbit — you need ${need} more Orbit stone${need === 1 ? '' : 's'} for Pilot Lv ${blockedReqLv} (${blockedShape}s).`,
+            goal: `End Turn ▾ → Orbital Meditate (1 EP) (${need} stone${need === 1 ? '' : 's'} to Lv ${blockedReqLv}).`,
             why: `You level up by adding stones to your Orbit via Orbital Meditate or Absorbing Red Stones (3 stones = Lv 2 Squares, 6 = Lv 3 Rectangles, 8 = Lv 4).`,
             pulseEndTurn: true
           };
@@ -4946,8 +4946,8 @@
           badge: allUnpilotedSpent ? `ROUND ${G.round} • ACTION LIMIT` : `ROUND ${G.round} • ECONOMY`,
           title: allUnpilotedSpent ? 'Units Spent — Orbital Meditate' : 'Close Round With Orbital Meditate',
           goal: allUnpilotedSpent
-            ? `Your unpiloted units hit their per-round action limit! Tap End Turn ▾ → Orbital Meditate (1 EP) to refresh for Round ${G.round + 1}.`
-            : `Tap End Turn ▾ → Orbital Meditate (1 EP) to boost Regen (${p1.regen}→${nextRegen}) and bank a Blue Orb for Round ${G.round + 1}.`,
+            ? `End Turn ▾ → Orbital Meditate (1 EP) to refresh spent units.`
+            : `End Turn ▾ → Orbital Meditate (1 EP) for +1 Blue Orb & Regen ${nextRegen}.`,
           why: allUnpilotedSpent
             ? 'Unpiloted platforms are limited each round (Circle: 1, Square: 2, Rectangle: 3) until Cleanup—mount a platform with your Hero to remove its action limit!'
             : `Closing your round with Orbital Meditation keeps Regen high, banks a Blue Orb safety net${!G.isRookieMatch && nextLvReq ? `, and advances Orbit toward Pilot Lv ${curLv + 1} (${orbitCount}/${nextLvReq} stones)` : ''}.`,
@@ -5118,10 +5118,12 @@
       const advice = computeGuidedAdvice();
       if (!advice) { el.classList.add('hidden'); return; }
       el.classList.remove('hidden');
+      if (typeof hideJitCoachBar === 'function') hideJitCoachBar();
       const badge = document.getElementById('guidedBeatBadge');
       const title = document.getElementById('guidedTitle');
       const goal = document.getElementById('guidedGoal');
       const body = document.getElementById('guidedBody');
+      const whyBtn = document.getElementById('guidedWhyBtn');
       const whyBox = document.getElementById('guidedWhyBox');
       const minBtn = document.getElementById('guidedMinBtn');
       const nextBtn = document.getElementById('guidedNextBtn');
@@ -5130,6 +5132,7 @@
       if (goal) goal.textContent = advice.goal;
       if (body) body.classList.toggle('hidden', !!G.guidedMinimized);
       if (minBtn) minBtn.textContent = G.guidedMinimized ? '+' : '−';
+      if (whyBtn) whyBtn.setAttribute('aria-expanded', String(!!G.guidedShowWhy));
       if (whyBox) {
         whyBox.textContent = advice.why;
         whyBox.classList.toggle('hidden', !G.guidedShowWhy);
@@ -7628,7 +7631,7 @@
           ? `<div class="text-[10px] text-slate-400 py-1 text-center">${tileMode === 'node' ? nodeEmptyMsg : (tileMode === 'enemy' ? 'No friendly units in range to attack.' : 'No moves or summons available here.')}</div>`
           : (tileMode === 'node' || tileMode === 'empty' || tileMode === 'enemy' ? '' : (items.length === 0 ? `<div class="text-[10px] text-slate-400 py-1 text-center">No actions available right now.</div>` : ''));
         const directHintHtml = (useDockBar && !inEnemyTelepaSub && !subTitle && ((sel.type === 'hero' && sel.pid === p.id) || (sel.type === 'platform' && selPlat && selPlat.owner === p.id)))
-          ? `<div class="td-direct-hint"><span>${sel.type === 'hero' ? 'Tap a glowing tile to Move / Mount in 1 tap' : 'Tap a glowing tile to Move or Attack in 1 tap'}</span><span class="mono text-[9px] text-cyan-300/80">1-TAP</span></div>`
+          ? `<div class="td-direct-hint"><span>${sel.type === 'hero' ? 'Tap glowing tile to Move / Mount' : 'Tap glowing tile to Move or Attack'}</span><span class="mono text-[9px] text-cyan-300/80">1-TAP</span></div>`
           : '';
         card.innerHTML = inEnemyTelepaSub
           ? `${headerHtml}${effectiveSubHeader}${enemyTelepaHtml}`
@@ -8183,7 +8186,7 @@
     }
     function evaluateDuelCoachHint(card) {
       if (typeof G === 'undefined' || !G || !G.players) {
-        return { rec: 'Pull (1 EP)', reason: 'Contests the Red Stone at low cost while keeping Energy in reserve.' };
+        return { rec: 'Pull (1 EP)', reason: 'Low-cost contest while keeping Energy in reserve.' };
       }
       const p1 = G.players[1];
       const p2 = G.players[2];
@@ -8204,47 +8207,47 @@
       if (myMax < 1) {
         return {
           rec: 'Hold (0 EP)',
-          reason: 'You have 0 EP to bid right now—Hold to yield cleanly and rebuild Energy next turn.'
+          reason: 'At 0 EP — Hold to yield cleanly and save Energy.'
         };
       }
       if (oppRed >= 6) {
         const bid = Math.min(myMax, Math.max(1, oppMax));
         return {
           rec: `Pull (${bid} EP)`,
-          reason: `Opponent has ${oppRed}/8 Red Stones—contest with Pull to deny Ascension and win ties if you match or beat their ${oppPool} EP.`
+          reason: `Opp has ${oppRed}/8 Red — Pull to block Ascension (wins ties at ${oppPool}+ EP).`
         };
       }
       if (myRed >= 6) {
         const bid = Math.min(myMax, Math.max(2, Math.min(myMax, oppMax + 1)));
         return {
           rec: `Pull (${bid} EP)`,
-          reason: `You are at ${myRed}/8 Red Stones—Pull to steal this stone toward Ascension${myMax > oppMax ? ' using your EP edge on ties' : ''}.`
+          reason: `You have ${myRed}/8 Red — Pull to steal toward Ascension${myMax > oppMax ? ' (EP tie edge)' : ''}.`
         };
       }
       if (oppHp <= 6 && myMax >= 2) {
         const bid = Math.min(myMax, Math.max(2, Math.min(3, oppMax + 1)));
         return {
           rec: `Push (${bid} EP)`,
-          reason: `Opponent is down to ${oppHp} HP—Push beats Hold and threatens immediate KO damage.`
+          reason: `Opp at ${oppHp} HP — Push beats Hold and threatens KO.`
         };
       }
       if (myMax > oppMax) {
         const bid = Math.min(myMax, oppMax + 1);
         return {
           rec: `Push (${bid} EP)`,
-          reason: `You have an EP advantage (${myPool} vs ${oppPool})—Push beats Hold and leverages your higher EP to win ties.`
+          reason: `EP edge (${myPool} vs ${oppPool}) — Push beats Hold and wins ties.`
         };
       }
       if (myMax < oppMax) {
         return {
           rec: 'Hold (0 EP)',
-          reason: `You are behind on EP (${myPool} vs ${oppPool})—Hold to conserve Energy rather than losing a tiebreak.`
+          reason: `EP behind (${myPool} vs ${oppPool}) — Hold to save Energy.`
         };
       }
       const evenBid = Math.min(myMax, 2);
       return {
         rec: `Pull (${evenBid} EP)`,
-        reason: `EP is tied (${myPool} vs ${oppPool})—a moderate Pull contests the stone steal without draining your Energy pool.`
+        reason: `EP tied (${myPool} vs ${oppPool}) — modest Pull contests the stone.`
       };
     }
     function enhanceTelepaduelBidModal(card) {
@@ -8273,19 +8276,33 @@
         panel.className = 'td-duel-hint-panel hidden';
         row.insertAdjacentElement('afterend', panel);
         const hintBtn = row.querySelector('#duelCoachHintBtn');
+        const closeHintPanel = () => {
+          panel.classList.add('hidden');
+          panel.innerHTML = '';
+          if (hintBtn) {
+            hintBtn.textContent = 'Why this bid?';
+            hintBtn.setAttribute('aria-expanded', 'false');
+          }
+        };
         if (hintBtn) {
           hintBtn.onclick = () => {
             if (typeof SFX !== 'undefined' && SFX.play) SFX.play('click');
             const opening = panel.classList.contains('hidden');
             if (opening) {
               const tip = evaluateDuelCoachHint(card);
-              panel.innerHTML = `<span class="td-hint-rec">Coach Tip &mdash; ${tip.rec}:</span> ${tip.reason}`;
+              panel.innerHTML = `<span><span class="td-hint-rec">Coach Tip &mdash; ${tip.rec}:</span> ${tip.reason}</span> <button id="duelCoachHintGotItBtn" type="button" class="td-duel-hint-btn" style="margin-left:6px;padding:1px 7px;vertical-align:middle;">Got It</button>`;
               panel.classList.remove('hidden');
+              hintBtn.textContent = 'Hide tip';
               hintBtn.setAttribute('aria-expanded', 'true');
+              const gotItBtn = panel.querySelector('#duelCoachHintGotItBtn');
+              if (gotItBtn) {
+                gotItBtn.onclick = () => {
+                  if (typeof SFX !== 'undefined' && SFX.play) SFX.play('click');
+                  closeHintPanel();
+                };
+              }
             } else {
-              panel.classList.add('hidden');
-              panel.innerHTML = '';
-              hintBtn.setAttribute('aria-expanded', 'false');
+              closeHintPanel();
             }
           };
         }
@@ -9109,7 +9126,7 @@
         id: 'micro_telepathrow',
         title: '4/4 • Unleash Telepathrow',
         tag: 'TELEPATHROW',
-        desc: 'Hurl a Red Telepastone from Orbit (Force dice minus distance = direct damage).',
+        desc: 'Throw a Red Stone from Orbit (Force − distance = damage).',
         goal: () => {
           if (G && G.actionMode && G.actionMode.type === 'telepathrow_target') return 'Tap the glowing Target Beacon to launch!';
           if (G && G.selectedBoardItem && G.selectedBoardItem.type === 'hero') return 'Tap Telepathrow.';
@@ -9737,33 +9754,33 @@
         badge: 'Rank 2 Tip',
         title: 'Quick Tip: 0 EP Rescue & Squares',
         bullets: [
-          '<strong>0 EP Rescue:</strong> Tap a Blue Orbit stone (or Hero &rarr; Cash Blue Orb) for +1 free EP so you can still Orbital Meditate.',
-          '<strong>2 Grey Stones for Squares:</strong> Place 2 Grey Stones touching the same square to unlock heavy Square platforms.',
-          '<strong>Pilot Level 2:</strong> Absorb Red Stones to raise your Pilot Level and unlock Square &amp; Rectangle Dock bays.'
+          '<strong>0 EP?</strong> Tap a Blue Orbit stone for +1 free EP, then Meditate.',
+          '<strong>Squares:</strong> 2 Grey Stones touching one square unlock Squares (Lv 2).',
+          '<strong>Level Up:</strong> Absorb Red Stones to raise Pilot Level.'
         ],
-        footer: 'Full interactive Act 2 lesson is available anytime in Tutorials from the Main Menu.'
+        footer: 'Replay Act 2 anytime in Tutorials.'
       },
       act3: {
         part: 3,
         badge: 'Rectangles',
         title: 'Quick Tip: Rectangles & Heavy Firepower',
         bullets: [
-          '<strong>2-Tile Footprint:</strong> Rectangles occupy two adjacent squares&mdash;pick the front square, then choose its orientation.',
-          '<strong>3 Grey Stones Required:</strong> At least 3 Grey Summoning Stones must touch the deployment footprint.',
-          '<strong>Heavy Weapons:</strong> Unlock devastating flagship abilities like Point-Defense Swarm and Obliteration Beam.'
+          '<strong>2-Tile Unit:</strong> Pick the front square, then choose orientation.',
+          '<strong>3 Stones:</strong> Touch the footprint with 3 Grey Stones to deploy.',
+          '<strong>Heavy Gear:</strong> Unlocks Point-Defense Swarm &amp; Obliteration Beam.'
         ],
-        footer: 'Full interactive Act 3 lesson is available anytime in Tutorials from the Main Menu.'
+        footer: 'Replay Act 3 anytime in Tutorials.'
       },
       act4: {
         part: 4,
         badge: 'Red Stones',
         title: 'Quick Tip: Red Stones & Telepaduels',
         bullets: [
-          '<strong>+2 EP &amp; Pilot Level:</strong> Each Red Stone you absorb grants +2 EP per round and raises your Pilot Level.',
-          '<strong>Contested Telepaduels:</strong> Trying to absorb a Red Stone near the enemy triggers a Push / Pull / Hold mind-game.',
-          '<strong>Instant Victory:</strong> Collect 8 Red Telepastones in your Orbit to win the match immediately.'
+          '<strong>+2 EP &amp; Level:</strong> Each Red Stone grants +2 EP/round and raises Level.',
+          '<strong>Telepaduels:</strong> Contested Red Stones trigger a Push / Pull / Hold bid.',
+          '<strong>Ascension Win:</strong> Collect 8 Red Stones in Orbit to win immediately.'
         ],
-        footer: 'Full interactive Act 4 lesson is available anytime in Tutorials from the Main Menu.'
+        footer: 'Replay Act 4 anytime in Tutorials.'
       }
     };
     function hideJitCoachBar() {
@@ -9785,6 +9802,15 @@
       const bar = typeof document !== 'undefined' ? document.getElementById('jitCoachBar') : null;
       if (!bar) {
         markJitPromptSeen(actKey);
+        if (typeof onContinue === 'function') onContinue();
+        return false;
+      }
+      // Avoid stacking #jitCoachBar on top of an active tutorial banner or guided coach bar
+      const tutBanner = document.getElementById('tutorialBanner');
+      const guidedEl = document.getElementById('guidedOverlay');
+      if ((typeof G !== 'undefined' && G && (G.isTutorial || G.isGuidedMatch))
+        || (tutBanner && !tutBanner.classList.contains('hidden'))
+        || (guidedEl && !guidedEl.classList.contains('hidden'))) {
         if (typeof onContinue === 'function') onContinue();
         return false;
       }
@@ -10486,6 +10512,7 @@
         return;
       }
       banner.classList.remove('hidden');
+      if (typeof hideJitCoachBar === 'function') hideJitCoachBar();
       const steps = getTutorialSteps();
       const idx = G.tutorialStep || 0;
       const step = steps[idx];
@@ -10735,12 +10762,35 @@
               </div>
               <div class="w-full flex flex-col gap-3 pt-1">
                 <button id="microResumeIncompleteBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-lg font-extrabold text-slate-950 shadow-lg transition">Resume Step ${firstIncompleteIdx + 1} &rarr;</button>
+                <button id="microSkipTrialBtn" type="button" class="w-full min-h-[48px] px-5 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-cyan-200 text-base font-bold border border-cyan-500/40 transition">Skip Trial</button>
                 <button id="microExitHubBtn" type="button" class="w-full min-h-[48px] px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-base font-bold border border-slate-700 transition">Back to Arena Menu</button>
               </div>
             </div>
           `, { fullscreen: true });
           const resBtn = document.getElementById('microResumeIncompleteBtn');
           if (resBtn) resBtn.onclick = () => { closeModal(); SFX.play('click'); setTutorialStep(firstIncompleteIdx); };
+          const skipTrialBtn = document.getElementById('microSkipTrialBtn');
+          if (skipTrialBtn) skipTrialBtn.onclick = () => {
+            closeModal();
+            if (G) { G.isTutorial = false; G.isMicroDuel = false; G.actionMode = null; }
+            const tb = document.getElementById('tutorialBanner');
+            if (tb) tb.classList.add('hidden');
+            if (typeof SaveManager !== 'undefined' && typeof SaveManager.hasCreatedProfile === 'function' && !SaveManager.hasCreatedProfile() && typeof SaveManager.createProfile === 'function') {
+              SaveManager.createProfile('Nova');
+            }
+            try {
+              if (typeof window.tdSafeStorageSet === 'function') window.tdSafeStorageSet('td_intro_brief_seen', '1');
+              else localStorage.setItem('td_intro_brief_seen', '1');
+            } catch (e) {}
+            if (window.ProgressionGates && typeof window.ProgressionGates.unlockAll === 'function') {
+              window.ProgressionGates.unlockAll();
+            }
+            const tSkip = document.getElementById('titleSkipOnboardingBtn');
+            if (tSkip) tSkip.classList.add('hidden');
+            SFX.play('click');
+            if (typeof showToast === 'function') showToast('Full Arena unlocked — welcome back, Duelist.', 'ok');
+            showStartMenu('root');
+          };
           const exBtn = document.getElementById('microExitHubBtn');
           if (exBtn) exBtn.onclick = () => {
             closeModal();
@@ -10768,12 +10818,8 @@
             <div class="space-y-3.5 w-full">
               <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 text-emerald-300 text-3xl font-extrabold shadow-[0_0_28px_rgba(16,185,129,0.35)]">&#10003;</div>
               <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Opening Trial Cleared!</h2>
-              <p class="text-base sm:text-lg text-cyan-200 font-semibold leading-snug">Stage 2 of 4 Open &bull; Rookie Match, Practice, 2P Local &amp; AI Spectator are ready.</p>
+              <p class="text-base sm:text-lg text-cyan-200 font-semibold leading-snug">Stage 2 Open: Fight Pip Vance (10 HP) to unlock Campaign, Vault &amp; 99&#9733; Decks.</p>
               ${callsignCardHtml}
-              <div class="text-left bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 space-y-1.5 text-sm sm:text-base text-slate-200 leading-relaxed">
-                <div class="font-extrabold text-emerald-300 text-xs sm:text-sm uppercase tracking-wider">Next Up: 10-HP Rookie Match vs. Pip Vance</div>
-                <div>Defeat Pip to unlock the <strong class="text-white">8-Rank Campaign</strong>, <strong class="text-amber-300">Star Vault</strong>, and <strong class="text-cyan-300">99&#9733; Deck Builder</strong> together!</div>
-              </div>
             </div>
             <div class="w-full flex flex-col gap-3 pt-1">
               <button id="microStartRookieBtn" type="button" class="w-full min-h-[56px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-base sm:text-lg font-extrabold text-slate-950 shadow-lg transition">Fight Pip Vance (10-HP Rookie Match) &rarr;</button>
@@ -10849,13 +10895,13 @@
       const _campaignOpen = !!(window.ProgressionGates && window.ProgressionGates.isUnlocked && window.ProgressionGates.isUnlocked('campaign'));
       const nextMeta = {
         1: _rookieCleared
-          ? { sub: 'You&rsquo;ve mastered all 8 core fundamentals!', desc: 'Next up: EP flow, Orbital Meditation, Pilot Leveling, and deploying Square platforms!', btnLabel: 'Continue to Tutorial Part 2 &rarr;', btnCls: 'bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.4)]' }
-          : { sub: 'You&rsquo;ve mastered all 8 core fundamentals!', desc: 'Put them to work right now in a fast 10-HP Rookie Match vs. Pip &ldquo;Spark&rdquo; Vance (Circles only, KO victory).', btnLabel: 'Start 10-HP Rookie Match vs. Pip Vance &rarr;', btnCls: 'bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.4)]' },
-        2: { sub: 'You&rsquo;ve mastered EP flow &amp; Square platforms!', desc: 'Next up: Pilot the Judgement Leviathan, fire Defense Swarm &amp; Obliteration Beam!', btnLabel: 'Continue to Tutorial Part 3 &rarr;', btnCls: 'bg-rose-500 hover:bg-rose-400 text-white shadow-[0_0_24px_rgba(244,63,94,0.4)]' },
-        3: { sub: 'You&rsquo;ve mastered the Judgement Leviathan!', desc: 'Next up: Contested Duels, Push/Pull/Hold stances, Telepacatch &amp; Telepathrow!', btnLabel: 'Continue to Tutorial Part 4 &rarr;', btnCls: 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white shadow-[0_0_24px_rgba(217,70,239,0.4)]' },
+          ? { sub: 'You&rsquo;ve mastered all 8 core fundamentals!', desc: 'Next: EP flow, Orbital Meditation, Leveling &amp; Squares.', btnLabel: 'Continue to Tutorial Part 2 &rarr;', btnCls: 'bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.4)]' }
+          : { sub: 'You&rsquo;ve mastered all 8 core fundamentals!', desc: 'Test them in a 10-HP Rookie Match vs. Pip Vance.', btnLabel: 'Start 10-HP Rookie Match vs. Pip Vance &rarr;', btnCls: 'bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.4)]' },
+        2: { sub: 'You&rsquo;ve mastered EP flow &amp; Square platforms!', desc: 'Next: Leviathan, Defense Swarm &amp; Obliteration Beam.', btnLabel: 'Continue to Tutorial Part 3 &rarr;', btnCls: 'bg-rose-500 hover:bg-rose-400 text-white shadow-[0_0_24px_rgba(244,63,94,0.4)]' },
+        3: { sub: 'You&rsquo;ve mastered the Judgement Leviathan!', desc: 'Next: Contested Duels, stances, Telepacatch &amp; Telepathrow.', btnLabel: 'Continue to Tutorial Part 4 &rarr;', btnCls: 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white shadow-[0_0_24px_rgba(217,70,239,0.4)]' },
         4: _campaignOpen
-          ? { sub: 'All 4 Academy Acts Complete!', desc: 'You&rsquo;re fully trained on Circles, Squares, Leviathans, and Contested Telepaduels. Jump into the Campaign Circuit!', btnLabel: 'Enter Campaign Circuit &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }
-          : { sub: 'All 4 Academy Acts Complete!', desc: 'Defeat Pip Vance in the 10-HP Rookie Match to unlock the 8-Rank Campaign Circuit and full 20-HP competitive play!', btnLabel: 'Start Rookie Match vs. Pip Vance &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }
+          ? { sub: 'All 4 Academy Acts Complete!', desc: 'All 4 Acts cleared. Enter the Campaign Circuit!', btnLabel: 'Enter Campaign Circuit &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }
+          : { sub: 'All 4 Academy Acts Complete!', desc: 'Beat Pip Vance (10 HP) to unlock the Campaign Circuit.', btnLabel: 'Start Rookie Match vs. Pip Vance &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }
       }[partNum] || { sub: 'You&rsquo;re ready to play!', desc: 'Drop the enemy Hero to 0 HP or collect 8 Red Stones to win.', btnLabel: 'Back to Arena Menu &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' };
 
       showModal(`
@@ -12686,6 +12732,25 @@
           const ov = ensureGuideOverlay();
           if (!ov) return false;
           let idx = 0;
+          const closeGuide = () => {
+            const cur = load();
+            cur.guidesSeen[tabKey] = true;
+            save(cur);
+            ov.classList.add('hidden');
+            ov.innerHTML = '';
+            ov.onclick = null;
+            ov._tdCloseGuide = null;
+          };
+          ov._tdCloseGuide = () => {
+            if (typeof SFX !== 'undefined' && SFX.play) SFX.play('click');
+            closeGuide();
+          };
+          ov.onclick = (ev) => {
+            if (ev.target === ov) {
+              if (typeof SFX !== 'undefined' && SFX.play) SFX.play('click');
+              closeGuide();
+            }
+          };
 
           const renderGuideStep = () => {
             const s = spec.steps[idx];
@@ -12725,11 +12790,7 @@
                 idx++;
                 renderGuideStep();
               } else {
-                const cur = load();
-                cur.guidesSeen[tabKey] = true;
-                save(cur);
-                ov.classList.add('hidden');
-                ov.innerHTML = '';
+                closeGuide();
               }
             };
           };
@@ -12742,7 +12803,7 @@
           safeWriteFlag(GATE_MANUAL_RESET_KEY, true);
           _celebrationOpen = false;
           const ov = document.getElementById('tdFeatureGuideOverlay');
-          if (ov) { ov.classList.add('hidden'); ov.innerHTML = ''; }
+          if (ov) { ov.classList.add('hidden'); ov.innerHTML = ''; ov.onclick = null; ov._tdCloseGuide = null; }
         };
 
         return {
@@ -12806,7 +12867,7 @@
                 </div>
                 <div class="min-w-0">
                   <div class="font-extrabold text-base text-cyan-200 tracking-tight">Opening Trial</div>
-                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Move, summon, score a KO, and hurl a Telepathrow in 4 quick steps.</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Move, summon, KO, and Telepathrow in 4 quick steps.</div>
                 </div>
                 <div class="td-starter-cta text-cyan-300">Start Opening Trial &rsaquo;</div>
               </button>
@@ -12820,7 +12881,7 @@
                 </div>
                 <div class="min-w-0">
                   <div class="font-extrabold text-base text-emerald-200 tracking-tight">10-HP Rookie Match vs. Pip Vance</div>
-                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Coached duel vs. Pip. Win to open Campaign, Star Vault &amp; 99&#9733; Decks together.</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Beat Pip to unlock Campaign, Star Vault &amp; 99&#9733; Decks.</div>
                 </div>
                 <div class="td-starter-cta text-emerald-300">Challenge Pip Vance &rsaquo;</div>
               </button>
@@ -12834,7 +12895,7 @@
                 </div>
                 <div class="min-w-0">
                   <div class="font-extrabold text-base text-amber-200 tracking-tight">Campaign Rank 1 (Initiate)</div>
-                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Defeat the Rank 1 Gatekeeper to unlock Tournaments, Card Lab, Ranked &amp; Elite Gauntlet.</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Beat Rank 1 to unlock Tournaments, Card Lab &amp; Ranked.</div>
                 </div>
                 <div class="td-starter-cta text-amber-300">Enter Campaign &rsaquo;</div>
               </button>
@@ -14075,8 +14136,8 @@
               SaveManager.clearAllData();
             }
             safeWriteFlag(GUIDED_MATCH_DONE_KEY, false);
-            try { localStorage.removeItem('telepaduells_show_all_modes_v1'); localStorage.removeItem(ROOKIE_HUD_PREF_KEY); localStorage.removeItem(THREAT_OVERLAY_PREF_KEY); } catch (e) {}
-            try { localStorage.removeItem(INTRO_BRIEF_KEY); localStorage.removeItem(MICRO_DUEL_DONE_KEY); } catch (e) {}
+            try { localStorage.removeItem('telepaduells_show_all_modes_v1'); localStorage.removeItem(ROOKIE_HUD_PREF_KEY); localStorage.removeItem(THREAT_OVERLAY_PREF_KEY); localStorage.removeItem(DUEL_HINT_PREF_KEY); } catch (e) {}
+            try { localStorage.removeItem(INTRO_BRIEF_KEY); localStorage.removeItem(MICRO_DUEL_DONE_KEY); localStorage.removeItem(JIT_PROMPTS_SEEN_KEY); } catch (e) {}
             if (window.ProgressionGates && typeof window.ProgressionGates.reset === 'function') {
               window.ProgressionGates.reset();
             }
@@ -14873,6 +14934,14 @@
           if (typeof window.tdHideCombatPreviewPill === 'function') window.tdHideCombatPreviewPill();
           return;
         }
+        // 0b. Dismiss Feature Guide overlay if open
+        const tdGuide = document.getElementById('tdFeatureGuideOverlay');
+        if (tdGuide && !tdGuide.classList.contains('hidden')) {
+          ev.preventDefault();
+          if (typeof tdGuide._tdCloseGuide === 'function') tdGuide._tdCloseGuide();
+          else { tdGuide.classList.add('hidden'); tdGuide.innerHTML = ''; }
+          return;
+        }
         // 1. Hide combat preview pill if visible
         const previewPill = document.getElementById('combatPreviewPill');
         const pillWasVisible = !!(previewPill && !previewPill.classList.contains('hidden'));
@@ -14904,6 +14973,21 @@
             return;
           } else if (bd.dataset && bd.dataset.reactionLock) {
             delete bd.dataset.reactionLock;
+          }
+        }
+        // 3b. Dismiss JIT coach bar if visible (only when no modal/overlay is open)
+        const jitBar = document.getElementById('jitCoachBar');
+        if (jitBar && !jitBar.classList.contains('hidden')) {
+          const otherOverlayOpen = ['startMenuOverlay', 'quitOverlay', 'aaaCinematicOverlay', 'duelRevealOverlay'].some((id) => {
+            const el = document.getElementById(id);
+            return el && !el.classList.contains('hidden');
+          });
+          if (!otherOverlayOpen) {
+            ev.preventDefault();
+            const jitDismiss = document.getElementById('jitCoachDismissBtn');
+            if (jitDismiss && typeof jitDismiss.onclick === 'function') jitDismiss.onclick();
+            else if (typeof window.tdHideJitCoachBar === 'function') window.tdHideJitCoachBar();
+            return;
           }
         }
         // 4. Step back / cancel multi-step targeting or clear selection
