@@ -5512,7 +5512,8 @@
         decks: [
           { id: 'starter_99', name: 'Original Starter 99★', readOnly: true, totalStars: 99, entries: createStarterDeckEntries() }
         ],
-        activeDeckId: 'starter_99'
+        activeDeckId: 'starter_99',
+        pendingRewards: []
       });
 
       const normalizeProgression = (prog) => {
@@ -5636,7 +5637,10 @@
           customBlueprints: normCustom,
           decks: normDecks,
           activeDeckId: (typeof prog.activeDeckId === 'string' && normDecks.some(d => d.id === prog.activeDeckId)) ? prog.activeDeckId : 'starter_99',
-          _prevActiveDeckId: (typeof prog._prevActiveDeckId === 'string' && normDecks.some(d => d.id === prog._prevActiveDeckId)) ? prog._prevActiveDeckId : null
+          _prevActiveDeckId: (typeof prog._prevActiveDeckId === 'string' && normDecks.some(d => d.id === prog._prevActiveDeckId)) ? prog._prevActiveDeckId : null,
+          pendingRewards: Array.isArray(prog.pendingRewards)
+            ? prog.pendingRewards.filter(r => r && typeof r === 'object' && typeof r.id === 'string' && r.payload && typeof r.payload === 'object').slice(-40)
+            : []
         };
       };
 
@@ -6164,6 +6168,96 @@
         };
       };
 
+      const hasRewardContents = (rw) => {
+        if (!rw || typeof rw !== 'object') return false;
+        const stars = Math.max(0, Math.floor(rw.stars || 0));
+        const stdBlanks = Math.max(0, Math.floor(rw.standardBlanks || 0));
+        const apexBlanks = Math.max(0, Math.floor(rw.apexBlanks || 0));
+        const hasArr = (a) => Array.isArray(a) && a.length > 0;
+        return stars > 0 || stdBlanks > 0 || apexBlanks > 0
+          || hasArr(rw.shapes) || hasArr(rw.statBlocks) || hasArr(rw.abilities)
+          || hasArr(rw.unlockedBlueprints) || hasArr(rw.bonusCopies);
+      };
+
+      const classifyRewardTier = (rw) => {
+        if (!rw || typeof rw !== 'object') return 'standard';
+        const stars = Math.max(0, Math.floor(rw.stars || 0));
+        const apexBlanks = Math.max(0, Math.floor(rw.apexBlanks || 0));
+        const stdBlanks = Math.max(0, Math.floor(rw.standardBlanks || 0));
+        const bps = Array.isArray(rw.unlockedBlueprints) ? rw.unlockedBlueprints.length : 0;
+        const copies = Array.isArray(rw.bonusCopies) ? rw.bonusCopies.length : 0;
+        const abils = Array.isArray(rw.abilities) ? rw.abilities.length : 0;
+        const shapes = Array.isArray(rw.shapes) ? rw.shapes.length : 0;
+        if (apexBlanks > 0 || bps > 0 || stars >= 12) return 'apex';
+        if (stdBlanks > 0 || copies > 0 || abils > 0 || shapes > 0 || stars >= 5) return 'rare';
+        return 'standard';
+      };
+
+      const queueSealedReward = (reward, slotId = PROFILE_ID) => {
+        if (!hasRewardContents(reward)) return null;
+        const prog = getSlotProgression(slotId);
+        const today = new Date().toISOString().slice(0, 10);
+        if (prog.economy.dailyCaps.date !== today) {
+          prog.economy.dailyCaps = { date: today, pvpStars: 0, practiceRepeatStars: 0 };
+        }
+        // Record milestone flags immediately so first-clear rewards cannot be farmed twice before unwrapping
+        if (reward.milestoneKey) prog.unlocks.milestones[reward.milestoneKey] = true;
+        if (Array.isArray(reward.milestoneKeys)) {
+          for (const mk of reward.milestoneKeys) {
+            if (mk) prog.unlocks.milestones[mk] = true;
+          }
+        }
+        const cleanPayload = {
+          label: String(reward.label || 'Match Reward'),
+          stars: Math.max(0, Math.floor(reward.stars || 0)),
+          shapes: Array.isArray(reward.shapes) ? reward.shapes.filter(Boolean) : [],
+          statBlocks: Array.isArray(reward.statBlocks) ? reward.statBlocks.filter(Boolean) : [],
+          abilities: Array.isArray(reward.abilities) ? reward.abilities.filter(Boolean) : [],
+          unlockedBlueprints: Array.isArray(reward.unlockedBlueprints) ? reward.unlockedBlueprints.filter(Boolean) : [],
+          bonusCopies: Array.isArray(reward.bonusCopies) ? reward.bonusCopies.filter(Boolean) : [],
+          standardBlanks: Math.max(0, Math.floor(reward.standardBlanks || 0)),
+          apexBlanks: Math.max(0, Math.floor(reward.apexBlanks || 0))
+        };
+        const sealed = {
+          id: `rw_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+          tier: reward.tier || classifyRewardTier(cleanPayload),
+          source: cleanPayload.label,
+          createdAt: new Date().toISOString(),
+          isSealed: true,
+          payload: cleanPayload
+        };
+        if (!Array.isArray(prog.pendingRewards)) prog.pendingRewards = [];
+        prog.pendingRewards.push(sealed);
+        if (prog.pendingRewards.length > 40) prog.pendingRewards = prog.pendingRewards.slice(-40);
+        saveSlotProgression(slotId, prog);
+        return sealed;
+      };
+
+      const getPendingRewards = (slotId = PROFILE_ID) => {
+        const prog = getSlotProgression(slotId);
+        return Array.isArray(prog.pendingRewards) ? prog.pendingRewards.slice() : [];
+      };
+
+      const claimSealedReward = (rewardId, slotId = PROFILE_ID) => {
+        const prog = getSlotProgression(slotId);
+        const list = Array.isArray(prog.pendingRewards) ? prog.pendingRewards : [];
+        const idx = list.findIndex(r => r && r.id === rewardId);
+        if (idx < 0) return null;
+        const [capsule] = list.splice(idx, 1);
+        prog.pendingRewards = list;
+        saveSlotProgression(slotId, prog);
+        const claimed = awardReward(capsule.payload, slotId);
+        if (!claimed) return null;
+        return {
+          ...claimed,
+          id: capsule.id,
+          tier: capsule.tier || classifyRewardTier(claimed),
+          source: capsule.source || claimed.label,
+          isSealed: false,
+          remainingCount: list.length
+        };
+      };
+
       const recordTutorialComplete = (partNum, slotId = PROFILE_ID) => {
         const act = Math.floor(Number(partNum) || 0);
         if (act < 1 || act > 4) return null;
@@ -6177,14 +6271,20 @@
         prog.unlocks.milestones[`tutorial_act_${act}`] = true;
         const allFour = [1, 2, 3, 4].every(n => list.includes(n));
         let graduatedNow = false;
+        let sealedReward = null;
         if (allFour && !prog.unlocks.milestones.tutorial_all_acts) {
           prog.unlocks.milestones.tutorial_all_acts = true;
-          prog.economy.bankedStars += 3;
-          prog.economy.totalStarsEarned += 3;
           graduatedNow = true;
         }
         saveSlotProgression(slotId, prog);
-        return { act, completed: list, newlyCompleted, allFour, graduatedNow };
+        if (graduatedNow) {
+          sealedReward = queueSealedReward({
+            label: 'Academy Graduate Milestone',
+            stars: 3,
+            tier: 'rare'
+          }, slotId);
+        }
+        return { act, completed: list, newlyCompleted, allFour, graduatedNow, sealedReward };
       };
 
       const spendStars = (amount, slotId = PROFILE_ID) => {
@@ -6265,7 +6365,7 @@
         snapshotState, restoreState, saveToSlot, flushProfile, loadFromSlot,
         deleteMatchSave, clearSlot, clearAllData, getLatestSave, getSlotSummaries,
         getModeKey, createDefaultProgression, getSlotProgression, saveSlotProgression,
-        awardReward, spendStars, recordTutorialComplete
+        awardReward, queueSealedReward, getPendingRewards, claimSealedReward, spendStars, recordTutorialComplete
       };
     })();
 
@@ -6321,7 +6421,7 @@
           const isFirst = !ms[key];
           let stars = isFirst ? b.stars : (idx === 3 ? 12 : 0);
           if (results.gauntletResult.isNewBest && !ms[`${key}_pb`]) stars += 2;
-          return SaveManager.awardReward({
+          return SaveManager.queueSealedReward({
             label: isFirst ? `Gauntlet Stage ${idx + 1} First Clear` : `Gauntlet Stage ${idx + 1} Clear`,
             stars,
             abilities: isFirst ? b.abilities : [],
@@ -6375,7 +6475,7 @@
                 SaveManager.saveSlotProgression(slotId, pSave);
               }
             }
-            return SaveManager.awardReward({
+            return SaveManager.queueSealedReward({
               label: earnedExtConqueror ? '[EXTREME CONQUEROR] Apex Finale Cleared!' : (campDiff !== 'normal' ? `[${campDiff.toUpperCase()}] ${label}` : label),
               stars: scaledStars,
               standardBlanks: ((isFirst && isGk) ? 1 : 0) + (lr.actChestLabel ? 1 : 0),
@@ -6401,7 +6501,7 @@
               const candidates = pool.filter(bpId => Math.max(0, Math.floor(col[bpId] || 0)) === minOwned);
               droppedBp = candidates[Math.floor(Math.random() * candidates.length)] || pool[0];
             }
-            return SaveManager.awardReward({
+            return SaveManager.queueSealedReward({
               label: isFirst ? 'Tournament Champion Purse' : 'Tournament Repeat Win',
               stars: isFirst ? tp.first : tp.repeat,
               standardBlanks: isFirst ? tp.stdBlanks : 0,
@@ -6439,7 +6539,7 @@
             labelParts.push(`${div.toUpperCase()} Promotion Bonus`);
           }
           if (stars > 0 || stdBlanks > 0 || apexBlanks > 0) {
-            return SaveManager.awardReward({
+            return SaveManager.queueSealedReward({
               label: labelParts.join(' • ') || `Ranked Reward (${div.toUpperCase()})`,
               stars, standardBlanks: stdBlanks, apexBlanks, milestoneKeys: mKeys
             }, slotId);
@@ -6454,7 +6554,7 @@
           const key = `vscomp_${lvl}`;
           const isFirst = !ms[key];
           if (isFirst) {
-            return SaveManager.awardReward({
+            return SaveManager.queueSealedReward({
               label: `Practice (${lvl.toUpperCase()}) First Clear`,
               stars: cfg.first,
               shapes: cfg.shapes,
@@ -6468,7 +6568,7 @@
           caps.practiceRepeatStars += cfg.repeat;
           prog.economy.dailyCaps = caps;
           SaveManager.saveSlotProgression(slotId, prog);
-          return SaveManager.awardReward({
+          return SaveManager.queueSealedReward({
             label: `Practice (${lvl.toUpperCase()}) Repeat`,
             stars: cfg.repeat
           }, slotId);
@@ -6480,15 +6580,38 @@
           caps.pvpStars += 1;
           prog.economy.dailyCaps = caps;
           SaveManager.saveSlotProgression(slotId, prog);
-          return SaveManager.awardReward({ label: '2P Local Host Duel Bonus', stars: 1 }, slotId);
+          return SaveManager.queueSealedReward({ label: '2P Local Host Duel Bonus', stars: 1 }, slotId);
         }
         return null;
       };
 
       const renderRewardBanner = (rw) => {
+        if (!rw) return '';
+        if (rw.isSealed) {
+          const tier = rw.tier || 'standard';
+          const tierLabel = tier === 'apex' ? 'APEX SEALED CACHE' : (tier === 'rare' ? 'RARE SEALED CACHE' : 'SEALED MATCH REWARD');
+          const safeSource = String(rw.source || rw.label || 'Match Victory').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const safeId = String(rw.id || '').replace(/"/g, '&quot;');
+          return `<div id="winSealedRewardCard" class="td-sealed-debrief-card tier-${tier}" data-reward-id="${safeId}">
+            <div class="td-sealed-debrief-emblem" aria-hidden="true">
+              <div class="td-sealed-debrief-ribbon-h"></div>
+              <div class="td-sealed-debrief-ribbon-v"></div>
+              <div class="td-sealed-debrief-seal">★</div>
+            </div>
+            <div class="td-sealed-debrief-copy">
+              <div class="td-sealed-debrief-eyebrow">${tierLabel}</div>
+              <div class="td-sealed-debrief-title">Mystery Reward Earned</div>
+              <div class="td-sealed-debrief-sub">${safeSource} &bull; Contents sealed until unwrapped</div>
+            </div>
+            <button type="button" id="winUnwrapRewardBtn" class="td-sealed-debrief-btn td-tactile-btn" data-unwrap-id="${safeId}">
+              <span>Unwrap Now</span>
+              <span aria-hidden="true">&rsaquo;</span>
+            </button>
+          </div>`;
+        }
         const bps = Array.isArray(rw && rw.unlockedBlueprints) ? rw.unlockedBlueprints : [];
         const bonusCopies = Array.isArray(rw && rw.bonusCopies) ? rw.bonusCopies : [];
-        if (!rw || (!rw.stars && !rw.shapes.length && !rw.statBlocks.length && !rw.abilities.length && !rw.standardBlanks && !rw.apexBlanks && !bps.length && !bonusCopies.length)) return '';
+        if ((!rw.stars && !(rw.shapes && rw.shapes.length) && !(rw.statBlocks && rw.statBlocks.length) && !(rw.abilities && rw.abilities.length) && !rw.standardBlanks && !rw.apexBlanks && !bps.length && !bonusCopies.length)) return '';
         const tags = [];
         if (rw.stars > 0) tags.push(`+${rw.stars}★ Banked`);
         if (rw.standardBlanks > 0) tags.push(`+${rw.standardBlanks} Blank Card`);

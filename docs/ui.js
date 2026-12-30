@@ -9317,7 +9317,9 @@
       const p2RedCount = G && G.players && G.players[2] ? countOrbit(G.players[2], 'red') : 0;
       const p1HpEnd = G && G.players && G.players[1] ? G.players[1].hp : 0;
       const p2HpEnd = G && G.players && G.players[2] ? G.players[2].hp : 0;
-      const starsEarnedVal = (phase1Reward && Number(phase1Reward.stars) > 0) ? Number(phase1Reward.stars) : 0;
+      const hasSealedReward = !!(phase1Reward && phase1Reward.isSealed);
+      const starsEarnedVal = (!hasSealedReward && phase1Reward && Number(phase1Reward.stars) > 0) ? Number(phase1Reward.stars) : 0;
+      if (hasSealedReward && typeof window.tdSyncPilotRibbon === 'function') window.tdSyncPilotRibbon();
       const heroIconSvg = isDraw
         ? '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h8M8 17h8M4 12h16"/></svg>'
         : (isDefeat
@@ -9362,8 +9364,8 @@
             <div class="aaa-debrief-stat-val text-rose-300">${p1RedCount} &ndash; ${p2RedCount}</div>
           </div>
           <div class="aaa-debrief-stat-tile">
-            <div class="aaa-debrief-stat-label">Stars Earned</div>
-            <div class="aaa-debrief-stat-val text-amber-300">${starsEarnedVal > 0 ? `+${starsEarnedVal}★` : '0★'}</div>
+            <div class="aaa-debrief-stat-label">Match Reward</div>
+            <div id="winRewardStatVal" class="aaa-debrief-stat-val ${hasSealedReward ? 'text-amber-300' : (starsEarnedVal > 0 ? 'text-amber-300' : 'text-slate-400')}">${hasSealedReward ? 'SEALED' : (starsEarnedVal > 0 ? `+${starsEarnedVal}★` : '—')}</div>
           </div>
         </div>
 
@@ -9386,6 +9388,26 @@
         </div>
       `, { forceOverride: true });
       if (ladderResult && ladderResult.kind === 'tournament') syncLadderBanner();
+      const winUnwrapBtn = document.getElementById('winUnwrapRewardBtn');
+      if (winUnwrapBtn && phase1Reward && phase1Reward.isSealed && window.TDUnwrapCeremony) {
+        winUnwrapBtn.onclick = () => {
+          window.TDUnwrapCeremony.openForReward(phase1Reward, {
+            onClaimed: (claimed) => {
+              if (!claimed) return;
+              const cardEl = document.getElementById('winSealedRewardCard');
+              if (cardEl && typeof RewardEngine !== 'undefined' && typeof RewardEngine.renderRewardBanner === 'function') {
+                cardEl.outerHTML = RewardEngine.renderRewardBanner(claimed);
+              }
+              const statEl = document.getElementById('winRewardStatVal');
+              if (statEl) {
+                statEl.textContent = claimed.stars > 0 ? `+${claimed.stars}★` : 'CLAIMED';
+                statEl.className = 'aaa-debrief-stat-val text-emerald-300';
+              }
+              if (typeof window.tdSyncPilotRibbon === 'function') window.tdSyncPilotRibbon();
+            }
+          });
+        };
+      }
       const winLadderHubBtn = document.getElementById('winLadderHubBtn');
       if (winLadderHubBtn) winLadderHubBtn.onclick = () => { closeModal(); if (window.RankedLadder) window.RankedLadder.openHub('standings'); };
       const winLadderLiveBtn = document.getElementById('winLadderLiveBtn');
@@ -11745,7 +11767,7 @@
         }
         if (tutSave && typeof showToast === 'function') {
           if (tutSave.graduatedNow) {
-            showToast('Academy Graduate! All 4 Tutorial Acts Cleared (+3★ Banked)!', 'ok');
+            showToast('Academy Graduate! A Sealed Graduation Reward is ready to unwrap!', 'ok');
           } else if (tutSave.newlyCompleted) {
             showToast(`Tutorial Act ${partNum} Cleared! (${tutSave.completed.length}/4 Acts Complete)`, 'ok');
           }
@@ -11759,7 +11781,7 @@
       const milestoneBadgeHtml = !allStepsCompleted
         ? `<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-extrabold uppercase tracking-wider">! Skipped Steps &bull; Complete All Steps for Mastery Credit</div>`
         : (tutSave && tutSave.graduatedNow
-          ? `<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-extrabold uppercase tracking-wider">★ Academy Graduate Badge Unlocked &bull; +3★ Banked</div>`
+          ? `<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-extrabold uppercase tracking-wider">★ Academy Graduate &bull; Sealed Reward Ready</div>`
           : (tutSave && tutSave.newlyCompleted
             ? `<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold uppercase tracking-wider">✓ Act ${partNum} Mastery Recorded (${tutSave.completed.length}/4)</div>`
             : ''));
@@ -11788,6 +11810,10 @@
             <p class="text-xl sm:text-2xl font-semibold text-cyan-200">${allStepsCompleted ? nextMeta.sub : `Step ${firstIncompleteIdx + 1} was skipped.`}</p>
             <p class="text-base sm:text-lg text-slate-300">${allStepsCompleted ? nextMeta.desc : 'Complete every step to master this Act and claim your Star reward.'}</p>
           </div>
+          ${tutSave && tutSave.graduatedNow && tutSave.sealedReward ? `
+          <div id="tutSealedRewardWrap" class="w-full">
+            <button id="tutUnwrapGradBtn" type="button" class="w-full min-h-[58px] px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-fuchsia-400 hover:brightness-110 text-slate-950 text-base sm:text-lg font-extrabold shadow-[0_0_28px_rgba(251,191,36,0.45)] transition td-tactile-btn">★ Unwrap Sealed Graduation Reward &rsaquo;</button>
+          </div>` : ''}
           <div class="w-full flex flex-col gap-3.5 pt-2">
             ${!allStepsCompleted
               ? `<button id="tutResumeIncompleteBtn" type="button" class="w-full min-h-[60px] px-6 py-4 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 text-lg font-extrabold transition">Resume Step ${firstIncompleteIdx + 1} &rarr;</button>`
@@ -11797,6 +11823,21 @@
           </div>
         </div>
       `, { fullscreen: true });
+      const tutUnwrapBtn = document.getElementById('tutUnwrapGradBtn');
+      if (tutUnwrapBtn && tutSave && tutSave.sealedReward && window.TDUnwrapCeremony) {
+        if (typeof window.tdSyncPilotRibbon === 'function') window.tdSyncPilotRibbon();
+        tutUnwrapBtn.onclick = () => {
+          window.TDUnwrapCeremony.openForReward(tutSave.sealedReward, {
+            onClaimed: (claimed) => {
+              const wrap = document.getElementById('tutSealedRewardWrap');
+              if (wrap && claimed) {
+                wrap.innerHTML = `<div class="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold">Graduation Reward Claimed (+${claimed.stars}★ Banked)</div>`;
+              }
+              if (typeof window.tdSyncPilotRibbon === 'function') window.tdSyncPilotRibbon();
+            }
+          });
+        };
+      }
       const exitTo = (fn) => {
         cleanupTutorialTransientState();
         clearAITimer();
@@ -18360,6 +18401,75 @@
         const heroBlanks = document.getElementById('tdVaultHeroBlanks');
         if (heroBlanks) heroBlanks.textContent = `Std ${p.unlocks.blankCards.standard} • Apex ${p.unlocks.blankCards.apex}`;
 
+        // Render Star Vault Sealed Rewards Drop Bay (unopened match/tutorial rewards)
+        const pendingRewards = (typeof SaveManager !== 'undefined' && typeof SaveManager.getPendingRewards === 'function')
+          ? SaveManager.getPendingRewards()
+          : [];
+        const vaultTabBadge = document.getElementById('tdLabVaultSealedBadge');
+        if (vaultTabBadge) {
+          vaultTabBadge.textContent = pendingRewards.length > 0 ? String(pendingRewards.length) : '';
+          vaultTabBadge.classList.toggle('hidden', pendingRewards.length === 0);
+        }
+        const sealedBayEl = document.getElementById('tdVaultSealedBay');
+        if (sealedBayEl) {
+          if (pendingRewards.length === 0) {
+            sealedBayEl.classList.add('hidden');
+            sealedBayEl.innerHTML = '';
+          } else {
+            sealedBayEl.classList.remove('hidden');
+            const parcelCards = pendingRewards.map((rw) => {
+              const tier = rw.tier || 'standard';
+              const tierTag = tier === 'apex' ? 'APEX CACHE' : (tier === 'rare' ? 'RARE CACHE' : 'MATCH CACHE');
+              return `<button type="button" class="td-vault-parcel-card tier-${tier} td-tactile-btn" data-vault-unwrap-id="${escHtml(rw.id)}">
+                <div class="td-sealed-debrief-emblem" style="width:42px;height:42px;" aria-hidden="true">
+                  <div class="td-sealed-debrief-ribbon-h"></div>
+                  <div class="td-sealed-debrief-ribbon-v"></div>
+                  <div class="td-sealed-debrief-seal" style="width:20px;height:20px;font-size:10px;">★</div>
+                </div>
+                <div style="min-width:0;flex:1;">
+                  <div class="td-sealed-debrief-eyebrow" style="font-size:8.5px;">${tierTag}</div>
+                  <div class="td-vault-parcel-title">${escHtml(rw.source || 'Sealed Match Reward')}</div>
+                  <div class="td-vault-parcel-cta">Tap to Unwrap &rsaquo;</div>
+                </div>
+              </button>`;
+            }).join('');
+            sealedBayEl.innerHTML = `
+              <div class="td-vault-sealed-head">
+                <div>
+                  <div class="td-vault-sealed-eyebrow">SEALED DROPS BAY &bull; ${pendingRewards.length} UNOPENED</div>
+                  <div class="td-vault-sealed-title">Unwrap Earned Rewards &amp; Bank Your Stars</div>
+                  <div class="td-vault-sealed-sub">Unseal match rewards right here to add Stars &amp; Blueprints to your Star Vault balance immediately.</div>
+                </div>
+                <button type="button" id="tdVaultUnwrapNextBtn" class="td-sealed-debrief-btn td-tactile-btn" style="--uw-accent:#fbbf24;--uw-accent-2:#f59e0b;--uw-glow:rgba(251,191,36,0.4);">
+                  <span>Unwrap Next (${pendingRewards.length})</span>
+                  <span aria-hidden="true">&rsaquo;</span>
+                </button>
+              </div>
+              <div class="td-vault-sealed-grid">${parcelCards}</div>`;
+
+            const launchBayUnwrap = (targetCapsule) => {
+              if (!targetCapsule || !window.TDUnwrapCeremony) return;
+              const prevStarsBefore = getProg().economy.bankedStars;
+              window.TDUnwrapCeremony.openForReward(targetCapsule, {
+                onClaimed: (claimed) => {
+                  const afterStars = (claimed && Number.isFinite(claimed.totalBanked)) ? claimed.totalBanked : getProg().economy.bankedStars;
+                  renderAll();
+                  animateStarBank(prevStarsBefore, afterStars);
+                  if (typeof window.tdSyncPilotRibbon === 'function') window.tdSyncPilotRibbon();
+                }
+              });
+            };
+            const nextBtn = document.getElementById('tdVaultUnwrapNextBtn');
+            if (nextBtn) nextBtn.onclick = () => launchBayUnwrap(pendingRewards[0]);
+            sealedBayEl.querySelectorAll('[data-vault-unwrap-id]').forEach(el => {
+              el.onclick = () => {
+                const found = pendingRewards.find(r => r.id === el.dataset.vaultUnwrapId);
+                if (found) launchBayUnwrap(found);
+              };
+            });
+          }
+        }
+
         // Render Category Filter Bar
         const cats = [
           { id: 'all', label: 'All Items', count: VAULT_ITEMS.length },
@@ -18505,7 +18615,13 @@
           if (triggerBtn) spawnFloatPop(triggerBtn, `−${it.cost}★`, 'gold');
           renderAll();
           animateStarBank(prevStars, newBalance);
-          openVaultRevealModal(it, receipt, bpMap, newBalance);
+          if (window.TDUnwrapCeremony && typeof window.TDUnwrapCeremony.openForVaultPurchase === 'function') {
+            window.TDUnwrapCeremony.openForVaultPurchase(it, receipt, bpMap, newBalance, {
+              onGoTab: (tab) => { ui.tab = tab; renderAll(); }
+            });
+          } else {
+            openVaultRevealModal(it, receipt, bpMap, newBalance);
+          }
         };
 
         document.querySelectorAll('#tdLabViewVault .td-buy-btn').forEach(btn => btn.onclick = () => {
@@ -18985,6 +19101,21 @@
             + ((p && p.unlocks && p.unlocks.blankCards && p.unlocks.blankCards.apex) || 0);
 
           const sEl = document.getElementById('ribbonStarsVal'); if (sEl) sEl.textContent = `★ ${stars}`;
+          const sealedList = (typeof SaveManager !== 'undefined' && typeof SaveManager.getPendingRewards === 'function')
+            ? SaveManager.getPendingRewards()
+            : [];
+          const sealedCount = sealedList.length;
+          const ribBadge = document.getElementById('ribbonVaultSealedBadge');
+          if (ribBadge) {
+            ribBadge.textContent = sealedCount > 0 ? `✦ ${sealedCount}` : '';
+            ribBadge.classList.toggle('hidden', sealedCount === 0);
+            ribBadge.title = sealedCount > 0 ? `${sealedCount} sealed reward${sealedCount === 1 ? '' : 's'} ready to unwrap in Star Vault` : '';
+          }
+          const tabBadge = document.getElementById('tdLabVaultSealedBadge');
+          if (tabBadge) {
+            tabBadge.textContent = sealedCount > 0 ? String(sealedCount) : '';
+            tabBadge.classList.toggle('hidden', sealedCount === 0);
+          }
           const aEl = document.getElementById('ribbonArsenalVal'); if (aEl) aEl.textContent = `${owned} / ${total}`;
           const cEl = document.getElementById('ribbonCampaignVal'); if (cEl) cEl.textContent = `Rank ${Math.min(8, campIdx + 1)} / 8`;
           const dEl = document.getElementById('ribbonDeckVal'); if (dEl) dEl.textContent = actDeck ? actDeck.name : 'Starter 99★';
@@ -22178,4 +22309,627 @@
     if (e.target && e.target.closest && e.target.closest('[draggable="true"]')) return;
     e.preventDefault();
   }, true);
+})();
+
+// =========================================================================
+//  TACTILE REWARD & STAR VAULT UNWRAPPING CEREMONY
+// =========================================================================
+window.TDUnwrapCeremony = (() => {
+  let activeCleanup = null;
+
+  const esc = (s) => String(s ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  const playSfx = (name) => {
+    try {
+      if (typeof SFX !== 'undefined' && SFX && typeof SFX.play === 'function') SFX.play(name);
+    } catch (e) {}
+  };
+
+  const buzz = (pattern) => {
+    try {
+      if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pattern);
+    } catch (e) {}
+  };
+
+  const getOverlay = () => {
+    let el = document.getElementById('tdUnwrapOverlay');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'tdUnwrapOverlay';
+      el.className = 'td-unwrap-overlay hidden';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      el.setAttribute('aria-label', 'Reward Unwrapping Ceremony');
+      document.body.appendChild(el);
+    }
+    return el;
+  };
+
+  const closeOverlay = () => {
+    if (typeof activeCleanup === 'function') {
+      try { activeCleanup(); } catch (e) {}
+      activeCleanup = null;
+    }
+    const ov = document.getElementById('tdUnwrapOverlay');
+    if (ov) {
+      ov.classList.add('hidden');
+      ov.classList.remove('is-charging', 'is-revealed');
+      ov.innerHTML = '';
+    }
+  };
+
+  const spawnBurstParticles = (container, tier) => {
+    if (!container) return;
+    const palettes = {
+      apex: ['#f0abfc', '#fde047', '#38bdf8', '#ffffff', '#e879f9'],
+      horizon: ['#f0abfc', '#fde047', '#38bdf8', '#ffffff', '#c084fc'],
+      rare: ['#fde047', '#fbbf24', '#fb923c', '#ffffff', '#fef08a'],
+      conduit: ['#fde047', '#fbbf24', '#38bdf8', '#ffffff'],
+      standard: ['#38bdf8', '#34d399', '#fde047', '#ffffff']
+    };
+    const colors = palettes[tier] || palettes.standard;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 28; i++) {
+      const p = document.createElement('span');
+      p.className = 'td-unwrap-particle';
+      const angle = (Math.PI * 2 * i) / 28 + (Math.random() - 0.5) * 0.25;
+      const dist = 95 + Math.random() * 145;
+      p.style.setProperty('--px', `${Math.round(Math.cos(angle) * dist)}px`);
+      p.style.setProperty('--py', `${Math.round(Math.sin(angle) * dist)}px`);
+      p.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 520)}deg`);
+      p.style.setProperty('--p-col', colors[i % colors.length]);
+      p.style.width = `${6 + (i % 4) * 2}px`;
+      p.style.height = `${6 + ((i + 1) % 3) * 2}px`;
+      frag.appendChild(p);
+    }
+    container.innerHTML = '';
+    container.appendChild(frag);
+  };
+
+  const buildRewardLootCards = (claimed) => {
+    const cards = [];
+    const bpList = (typeof BLUEPRINTS !== 'undefined' && Array.isArray(BLUEPRINTS)) ? BLUEPRINTS : [];
+    const bpMap = new Map(bpList.map(x => [x.id, x]));
+
+    if (claimed.stars > 0) {
+      cards.push({
+        accent: '#fbbf24',
+        icon: '<span style="color:#fde047;text-shadow:0 0 12px rgba(251,191,36,0.75);">★</span>',
+        tag: 'BANKED STARS',
+        name: `+${claimed.stars}★`,
+        sub: 'Spend in the Star Vault'
+      });
+    }
+    if (Array.isArray(claimed.unlockedBlueprints)) {
+      claimed.unlockedBlueprints.forEach((bpId) => {
+        const bp = bpMap.get(bpId);
+        const svg = (bp && typeof window.tdGetBlueprintSVG === 'function')
+          ? window.tdGetBlueprintSVG({ bpId: bp.id, shape: bp.shape, abilityId: bp.id, abilityIds: bp.abilityIds }, 1)
+          : '◈';
+        const nm = bp ? bp.name.replace(/\s*\([^)]*\)/, '') : bpId;
+        const copies = bp ? (bp.shape === 'rect' ? 1 : 2) : 1;
+        cards.push({
+          accent: '#e879f9',
+          icon: `<div style="width:38px;height:38px;">${svg}</div>`,
+          tag: '★ NEW BLUEPRINT',
+          name: nm,
+          sub: `+${copies} Playable Cop${copies === 1 ? 'y' : 'ies'}`
+        });
+      });
+    }
+    if (Array.isArray(claimed.bonusCopies)) {
+      claimed.bonusCopies.forEach((bpId) => {
+        const bp = bpMap.get(bpId);
+        const svg = (bp && typeof window.tdGetBlueprintSVG === 'function')
+          ? window.tdGetBlueprintSVG({ bpId: bp.id, shape: bp.shape, abilityId: bp.id, abilityIds: bp.abilityIds }, 1)
+          : '◈';
+        const nm = bp ? bp.name.replace(/\s*\([^)]*\)/, '') : bpId;
+        cards.push({
+          accent: '#38bdf8',
+          icon: `<div style="width:38px;height:38px;">${svg}</div>`,
+          tag: 'BONUS COPY',
+          name: nm,
+          sub: '+1 Collection Copy'
+        });
+      });
+    }
+    if (claimed.standardBlanks > 0) {
+      cards.push({
+        accent: '#34d399',
+        icon: '<span style="color:#6ee7b7;">⬡</span>',
+        tag: 'LAB CHASSIS',
+        name: `+${claimed.standardBlanks} Standard Blank`,
+        sub: 'Forge a custom unit in Design Lab'
+      });
+    }
+    if (claimed.apexBlanks > 0) {
+      cards.push({
+        accent: '#f0abfc',
+        icon: '<span style="color:#f0abfc;">❖</span>',
+        tag: 'APEX CHASSIS',
+        name: `+${claimed.apexBlanks} Apex Blank`,
+        sub: 'Dual-Ability Design Lab chassis'
+      });
+    }
+    if (Array.isArray(claimed.shapes)) {
+      claimed.shapes.forEach((sh) => {
+        cards.push({
+          accent: '#38bdf8',
+          icon: '<span style="color:#67e8f9;">◆</span>',
+          tag: 'SHAPE UNLOCKED',
+          name: String(sh).toUpperCase(),
+          sub: 'Available in Design Lab'
+        });
+      });
+    }
+    if (Array.isArray(claimed.statBlocks)) {
+      claimed.statBlocks.forEach((sb) => {
+        cards.push({
+          accent: '#818cf8',
+          icon: '<span style="color:#a5b4fc;">▦</span>',
+          tag: 'STAT BLOCK',
+          name: String(sb).replace(/_/g, ' ').toUpperCase(),
+          sub: 'Design Lab chassis profile'
+        });
+      });
+    }
+    if (Array.isArray(claimed.abilities)) {
+      claimed.abilities.forEach((ab) => {
+        cards.push({
+          accent: '#fb923c',
+          icon: '<span style="color:#fdba74;">⚡</span>',
+          tag: 'ABILITY UNLOCKED',
+          name: String(ab),
+          sub: 'Equip in Design Lab'
+        });
+      });
+    }
+    return cards;
+  };
+
+  // Core shared tactile seal-breaking runner (supports Hold-to-Charge AND Tap 3x)
+  const runTactileSealStage = ({
+    tierClass,
+    eyebrow,
+    headline,
+    sourceText,
+    sealSymbol = '★',
+    allowDefer = true,
+    deferLabel = 'Save for Star Vault',
+    onUnwrapped,
+    onDefer
+  }) => {
+    closeOverlay();
+    const ov = getOverlay();
+    ov.className = `td-unwrap-overlay ${tierClass || 'tier-standard'}`;
+
+    const ringCircumference = 2 * Math.PI * 46;
+    ov.innerHTML = `
+      <div class="td-unwrap-shell" id="tdUnwrapShell">
+        <div class="td-unwrap-particles" id="tdUnwrapParticles"></div>
+        <div class="td-unwrap-eyebrow" id="tdUnwrapEyebrow">${esc(eyebrow)}</div>
+        <h3 class="td-unwrap-headline" id="tdUnwrapHeadline">${esc(headline)}</h3>
+        <div class="td-unwrap-source" id="tdUnwrapSource">${esc(sourceText)}</div>
+
+        <div class="td-unwrap-stage" id="tdUnwrapStage">
+          <div class="td-unwrap-aura" id="tdUnwrapAura"></div>
+          <div class="td-unwrap-rays"></div>
+          <div class="td-unwrap-capsule" id="tdUnwrapCapsule" role="button" tabindex="0" aria-label="Hold or tap 3 times to unwrap reward">
+            <div class="td-unwrap-ribbon-h"></div>
+            <div class="td-unwrap-ribbon-v"></div>
+            <svg class="td-unwrap-cracks" viewBox="0 0 176 176" aria-hidden="true">
+              <path class="td-unwrap-crack-path stage-1" d="M88 46 L76 22 M88 46 L108 18 M130 88 L158 76 M46 88 L18 102"/>
+              <path class="td-unwrap-crack-path stage-2" d="M88 130 L70 160 M88 130 L114 156 M46 52 L20 26 M130 124 L156 150 M130 52 L154 28"/>
+            </svg>
+            <div class="td-unwrap-seal-core">
+              <svg class="td-unwrap-seal-ring" viewBox="0 0 106 106" aria-hidden="true">
+                <circle class="td-unwrap-seal-ring-bg" cx="53" cy="53" r="46"></circle>
+                <circle class="td-unwrap-seal-ring-fill" id="tdUnwrapRingFill" cx="53" cy="53" r="46"
+                  stroke-dasharray="${ringCircumference.toFixed(1)}"
+                  stroke-dashoffset="${ringCircumference.toFixed(1)}"></circle>
+              </svg>
+              <span class="td-unwrap-seal-icon">${sealSymbol}</span>
+            </div>
+          </div>
+
+          <div class="td-unwrap-prompt-bar" id="tdUnwrapPromptBar">
+            <div class="td-unwrap-prompt-pill" id="tdUnwrapPromptText">Hold or Tap 3&times; to Break Seal</div>
+            <div class="td-unwrap-pips" aria-hidden="true">
+              <span class="td-unwrap-pip" id="tdUwPip1"></span>
+              <span class="td-unwrap-pip" id="tdUwPip2"></span>
+              <span class="td-unwrap-pip" id="tdUwPip3"></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="tdUnwrapFooter">
+          ${allowDefer ? `<button type="button" id="tdUnwrapDeferBtn" style="background:none;border:none;color:#94a3b8;font-size:11.5px;font-weight:700;cursor:pointer;padding:4px 10px;text-decoration:underline;text-underline-offset:3px;">${esc(deferLabel)}</button>` : ''}
+        </div>
+      </div>
+    `;
+
+    const shell = document.getElementById('tdUnwrapShell');
+    const capsule = document.getElementById('tdUnwrapCapsule');
+    const ringFill = document.getElementById('tdUnwrapRingFill');
+    const aura = document.getElementById('tdUnwrapAura');
+    const promptText = document.getElementById('tdUnwrapPromptText');
+    const pip1 = document.getElementById('tdUwPip1');
+    const pip2 = document.getElementById('tdUwPip2');
+    const pip3 = document.getElementById('tdUwPip3');
+    const deferBtn = document.getElementById('tdUnwrapDeferBtn');
+
+    let progress = 0; // 0 .. 1
+    let crackStage = 0; // 0, 1, 2
+    let holding = false;
+    let holdStartMs = 0;
+    let lastFrameMs = 0;
+    let lastTickMs = 0;
+    let rafId = null;
+    let unwrapped = false;
+
+    const updateVisuals = () => {
+      const clamped = Math.max(0, Math.min(1, progress));
+      if (ringFill) {
+        ringFill.style.strokeDashoffset = (ringCircumference * (1 - clamped)).toFixed(1);
+      }
+      if (capsule) {
+        capsule.style.setProperty('--charge-scale', (1 + clamped * 0.12).toFixed(3));
+      }
+      if (aura) {
+        aura.style.transform = `scale(${(1 + clamped * 0.45).toFixed(3)})`;
+        aura.style.opacity = (0.58 + clamped * 0.42).toFixed(2);
+      }
+      if (pip1) pip1.classList.toggle('is-lit', clamped >= 0.30);
+      if (pip2) pip2.classList.toggle('is-lit', clamped >= 0.64);
+      if (pip3) pip3.classList.toggle('is-lit', clamped >= 0.98);
+
+      if (clamped >= 0.33 && crackStage < 1) {
+        crackStage = 1;
+        if (capsule) capsule.classList.add('crack-1');
+        if (promptText) promptText.textContent = 'Seal Cracking… Keep Holding or Tap!';
+        playSfx('unwrap_crack_1');
+        buzz(18);
+      }
+      if (clamped >= 0.66 && crackStage < 2) {
+        crackStage = 2;
+        if (capsule) capsule.classList.add('crack-2');
+        if (promptText) promptText.textContent = 'Almost Open — Break the Seal!';
+        playSfx('unwrap_crack_2');
+        buzz(28);
+      }
+    };
+
+    const triggerDetonation = () => {
+      if (unwrapped) return;
+      unwrapped = true;
+      holding = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      ov.classList.remove('is-charging');
+      ov.classList.add('is-revealed');
+      if (capsule) capsule.classList.add('is-burst');
+      if (shell) {
+        shell.classList.remove('is-shaking');
+        void shell.offsetWidth;
+        shell.classList.add('is-shaking');
+      }
+      playSfx('unwrap_burst');
+      buzz([32, 24, 52]);
+      const tierKey = String(tierClass || '').replace(/^tier-/, '') || 'standard';
+      spawnBurstParticles(document.getElementById('tdUnwrapParticles'), tierKey);
+
+      setTimeout(() => {
+        if (typeof onUnwrapped === 'function') onUnwrapped(ov, shell);
+      }, 340);
+    };
+
+    const tick = (now) => {
+      if (unwrapped) return;
+      if (!lastFrameMs) lastFrameMs = now;
+      const dt = Math.min(60, now - lastFrameMs);
+      lastFrameMs = now;
+      if (holding) {
+        progress += dt / 820; // ~0.82s full tactile hold
+        if (now - lastTickMs > 110) {
+          lastTickMs = now;
+          playSfx('unwrap_tick');
+        }
+        updateVisuals();
+        if (progress >= 1) {
+          triggerDetonation();
+          return;
+        }
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = null;
+      }
+    };
+
+    const startHold = (e) => {
+      if (unwrapped) return;
+      if (e && e.cancelable) e.preventDefault();
+      holding = true;
+      holdStartMs = performance.now();
+      lastFrameMs = holdStartMs;
+      ov.classList.add('is-charging');
+      playSfx('unwrap_tick');
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    };
+
+    const endHold = () => {
+      if (unwrapped || !holding) return;
+      holding = false;
+      ov.classList.remove('is-charging');
+      const heldMs = performance.now() - holdStartMs;
+      // Quick tap (< 240ms) snaps cleanly to the next crack threshold (3 taps total!)
+      if (heldMs < 240) {
+        progress = Math.min(1, progress + 0.35);
+        updateVisuals();
+        if (progress >= 1) triggerDetonation();
+      }
+    };
+
+    const onPointerMove = (e) => {
+      if (!capsule || unwrapped) return;
+      const r = capsule.getBoundingClientRect();
+      const nx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
+      const ny = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
+      capsule.style.setProperty('--tilt-y', `${(nx * 14).toFixed(1)}deg`);
+      capsule.style.setProperty('--tilt-x', `${(-ny * 14).toFixed(1)}deg`);
+    };
+    const onPointerLeave = () => {
+      if (!capsule) return;
+      capsule.style.setProperty('--tilt-x', '0deg');
+      capsule.style.setProperty('--tilt-y', '0deg');
+    };
+
+    const onKeyDown = (e) => {
+      if (unwrapped) return;
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        if (!holding) startHold();
+      } else if (e.key === 'Escape' && allowDefer) {
+        closeOverlay();
+        if (typeof onDefer === 'function') onDefer();
+      }
+    };
+    const onKeyUp = (e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        endHold();
+      }
+    };
+
+    if (capsule) {
+      capsule.addEventListener('pointerdown', startHold);
+      capsule.addEventListener('pointermove', onPointerMove);
+      capsule.addEventListener('pointerleave', onPointerLeave);
+      capsule.focus();
+    }
+    window.addEventListener('pointerup', endHold);
+    window.addEventListener('pointercancel', endHold);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+
+    if (deferBtn) {
+      deferBtn.onclick = () => {
+        playSfx('vault_tap');
+        closeOverlay();
+        if (typeof onDefer === 'function') onDefer();
+      };
+    }
+
+    activeCleanup = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('pointerup', endHold);
+      window.removeEventListener('pointercancel', endHold);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  };
+
+  // 1) Open tactile ceremony for an earned match / tutorial Sealed Reward
+  const openForReward = (sealedCapsule, opts = {}) => {
+    if (!sealedCapsule || !sealedCapsule.id) return;
+    const tier = sealedCapsule.tier || 'standard';
+    const tierLabel = tier === 'apex' ? 'APEX SEALED REWARD' : (tier === 'rare' ? 'RARE SEALED REWARD' : 'MATCH REWARD CACHE');
+
+    runTactileSealStage({
+      tierClass: `tier-${tier}`,
+      eyebrow: tierLabel,
+      headline: 'Unwrap Your Reward',
+      sourceText: `Earned from: ${sealedCapsule.source || 'Arena Victory'}`,
+      sealSymbol: '★',
+      allowDefer: true,
+      deferLabel: 'Save & Open Later in Star Vault',
+      onDefer: opts.onClose,
+      onUnwrapped: (ov, shell) => {
+        const claimed = (typeof SaveManager !== 'undefined' && typeof SaveManager.claimSealedReward === 'function')
+          ? SaveManager.claimSealedReward(sealedCapsule.id)
+          : null;
+        if (!claimed) {
+          closeOverlay();
+          if (typeof opts.onClose === 'function') opts.onClose();
+          return;
+        }
+        const lootCards = buildRewardLootCards(claimed);
+        const remaining = (typeof SaveManager !== 'undefined' && typeof SaveManager.getPendingRewards === 'function')
+          ? SaveManager.getPendingRewards()
+          : [];
+
+        if (lootCards.length >= 3 && shell) shell.classList.add('is-wide');
+        const eyebrowEl = document.getElementById('tdUnwrapEyebrow');
+        const headEl = document.getElementById('tdUnwrapHeadline');
+        const srcEl = document.getElementById('tdUnwrapSource');
+        const stageEl = document.getElementById('tdUnwrapStage');
+        const footerEl = document.getElementById('tdUnwrapFooter');
+
+        if (eyebrowEl) eyebrowEl.textContent = 'REWARD UNWRAPPED';
+        if (headEl) headEl.textContent = claimed.source || claimed.label || 'Arena Reward Claimed!';
+        if (srcEl) srcEl.textContent = 'Added to your active TelepaDUELS profile';
+
+        const cardsHtml = lootCards.map((c, idx) => `
+          <div class="td-unwrap-loot-card" style="--card-accent:${c.accent};--stagger:${idx * 120}ms;">
+            <div class="td-unwrap-loot-icon">${c.icon}</div>
+            <div class="td-unwrap-loot-tag">${esc(c.tag)}</div>
+            <div class="td-unwrap-loot-name">${esc(c.name)}</div>
+            <div class="td-unwrap-loot-sub">${esc(c.sub)}</div>
+          </div>`).join('');
+
+        if (stageEl) {
+          stageEl.innerHTML = `
+            <div class="td-unwrap-reveal-wrap">
+              <div class="td-unwrap-loot-grid">${cardsHtml}</div>
+              <div class="td-unwrap-balance-pill">
+                <span style="color:#94a3b8;">Star Bank:</span>
+                <span style="color:#fde68a;">★ ${claimed.totalBanked}</span>
+              </div>
+            </div>`;
+        }
+
+        // Play sequential item reveal chimes
+        lootCards.forEach((_, idx) => {
+          setTimeout(() => playSfx('unwrap_item'), 110 + idx * 120);
+        });
+
+        if (footerEl) {
+          footerEl.innerHTML = `
+            <div class="td-unwrap-actions">
+              <button type="button" id="tdUnwrapDoneBtn" class="td-unwrap-btn-primary td-tactile-btn">Collect &amp; Continue</button>
+              ${remaining.length > 0 ? `<button type="button" id="tdUnwrapNextBtn" class="td-unwrap-btn-secondary td-tactile-btn">Unwrap Next (${remaining.length} left) &rarr;</button>` : ''}
+            </div>`;
+          const doneBtn = document.getElementById('tdUnwrapDoneBtn');
+          const nextBtn = document.getElementById('tdUnwrapNextBtn');
+          if (doneBtn) {
+            doneBtn.onclick = () => {
+              playSfx('vault_tap');
+              closeOverlay();
+              if (typeof opts.onClose === 'function') opts.onClose();
+            };
+            doneBtn.focus();
+          }
+          if (nextBtn && remaining.length > 0) {
+            nextBtn.onclick = () => {
+              playSfx('vault_tap');
+              openForReward(remaining[0], opts);
+            };
+          }
+        }
+
+        if (typeof opts.onClaimed === 'function') opts.onClaimed(claimed);
+        if (typeof window.tdSyncPilotRibbon === 'function') window.tdSyncPilotRibbon();
+      }
+    });
+  };
+
+  // 2) Open tactile ceremony for a Star Vault Store Purchase (Packs, Blueprints, Pre-Builts, Blanks)
+  const openForVaultPurchase = (item, receipt, bpMap, newBalance, opts = {}) => {
+    if (!item) return;
+    const isPack = !!(receipt && receipt.kind === 'pack');
+    const tierClass = item.tier || 'tier-chassis';
+
+    runTactileSealStage({
+      tierClass,
+      eyebrow: isPack ? 'STAR VAULT ARSENAL PACK' : 'STAR VAULT DELIVERY',
+      headline: item.name || 'Vault Acquisition',
+      sourceText: `${item.tag || 'Star Vault'} • Sealed for Unwrapping`,
+      sealSymbol: isPack ? '❖' : '★',
+      allowDefer: false,
+      onUnwrapped: (ov, shell) => {
+        if (isPack && shell) shell.classList.add('is-wide');
+        const eyebrowEl = document.getElementById('tdUnwrapEyebrow');
+        const headEl = document.getElementById('tdUnwrapHeadline');
+        const srcEl = document.getElementById('tdUnwrapSource');
+        const stageEl = document.getElementById('tdUnwrapStage');
+        const footerEl = document.getElementById('tdUnwrapFooter');
+
+        if (eyebrowEl) eyebrowEl.textContent = isPack ? 'ARSENAL PACK UNWRAPPED' : 'ACQUISITION UNWRAPPED';
+        if (headEl) headEl.textContent = item.name || 'Unlocked!';
+        if (srcEl) srcEl.textContent = (receipt && receipt.summary) || 'Added to your collection!';
+
+        let lootHtml = '';
+        let itemCount = 1;
+        if (isPack && Array.isArray(receipt.revealed) && receipt.revealed.length) {
+          itemCount = receipt.revealed.length;
+          lootHtml = `<div class="td-unwrap-loot-grid">${receipt.revealed.map((entry, idx) => {
+            const bp = entry.bp;
+            const svg = (bp && typeof window.tdGetBlueprintSVG === 'function')
+              ? window.tdGetBlueprintSVG({ bpId: bp.id, shape: bp.shape, abilityId: bp.id, abilityIds: bp.abilityIds }, tierClass === 'tier-horizon' ? 2 : 1)
+              : '◈';
+            const shortName = bp ? bp.name.replace(/\s*\([^)]*\)/, '') : 'Blueprint';
+            return `<div class="td-unwrap-loot-card" style="--card-accent:${entry.isNew ? '#fbbf24' : '#38bdf8'};--stagger:${idx * 85}ms;">
+              <div class="td-unwrap-loot-icon"><div style="width:38px;height:38px;">${svg}</div></div>
+              <div class="td-unwrap-loot-tag">${entry.isNew ? '★ NEW' : 'DUPLICATE REFUND'}</div>
+              <div class="td-unwrap-loot-name">${esc(shortName)}</div>
+              <div class="td-unwrap-loot-sub">${entry.isNew ? `+${entry.copiesAdded} Playable Copies` : `+1 Copy • +${entry.refund}★`}</div>
+            </div>`;
+          }).join('')}</div>`;
+        } else {
+          let artSvg = '<span style="color:#fde047;">★</span>';
+          if (item.bpId && typeof window.tdGetBlueprintSVG === 'function' && bpMap && bpMap.get(item.bpId)) {
+            const bp = bpMap.get(item.bpId);
+            artSvg = `<div style="width:44px;height:44px;">${window.tdGetBlueprintSVG({ bpId: bp.id, shape: bp.shape, abilityId: bp.id, abilityIds: bp.abilityIds }, tierClass === 'tier-horizon' ? 2 : 1)}</div>`;
+          } else if (item.preBuilt && typeof window.tdGetBlueprintSVG === 'function') {
+            artSvg = `<div style="width:44px;height:44px;">${window.tdGetBlueprintSVG({ bpId: '', shape: item.preBuilt.shape, abilityId: item.preBuilt.abilityId || '' }, 1)}</div>`;
+          } else if (item.category === 'chassis') {
+            artSvg = `<span style="color:${tierClass === 'tier-horizon' ? '#f0abfc' : '#6ee7b7'};">${tierClass === 'tier-horizon' ? '❖' : '⬡'}</span>`;
+          }
+          lootHtml = `<div class="td-unwrap-loot-grid" style="max-width:260px;margin:14px auto 0;">
+            <div class="td-unwrap-loot-card" style="--card-accent:#fde047;--stagger:60ms;">
+              <div class="td-unwrap-loot-icon" style="width:62px;height:62px;">${artSvg}</div>
+              <div class="td-unwrap-loot-tag">${esc(item.tag || 'STAR VAULT')}</div>
+              <div class="td-unwrap-loot-name">${esc(item.name)}</div>
+              <div class="td-unwrap-loot-sub">${esc((receipt && receipt.detail) || item.desc || '')}</div>
+            </div>
+          </div>`;
+        }
+
+        if (stageEl) {
+          stageEl.innerHTML = `
+            <div class="td-unwrap-reveal-wrap">
+              ${lootHtml}
+              <div class="td-unwrap-balance-pill">
+                <span style="color:#fda4af;">−${item.cost}★</span>
+                ${receipt && receipt.refund > 0 ? `<span style="color:#67e8f9;">+${receipt.refund}★ Refund</span>` : ''}
+                <span style="color:#64748b;">|</span>
+                <span style="color:#fde68a;">Balance: ★ ${newBalance}</span>
+              </div>
+            </div>`;
+        }
+
+        for (let i = 0; i < Math.min(itemCount, 8); i++) {
+          setTimeout(() => playSfx('unwrap_item'), 100 + i * 85);
+        }
+
+        if (footerEl) {
+          const hasCta = !!(receipt && receipt.ctaTab);
+          footerEl.innerHTML = `
+            <div class="td-unwrap-actions">
+              <button type="button" id="tdVaultUnwrapClose" class="td-unwrap-btn-secondary td-tactile-btn">Continue Shopping</button>
+              ${hasCta ? `<button type="button" id="tdVaultUnwrapGo" class="td-unwrap-btn-primary td-tactile-btn">${esc(receipt.ctaLabel || 'Inspect Now →')}</button>` : ''}
+            </div>`;
+          const cBtn = document.getElementById('tdVaultUnwrapClose');
+          const gBtn = document.getElementById('tdVaultUnwrapGo');
+          if (cBtn) {
+            cBtn.onclick = () => {
+              playSfx('vault_tap');
+              closeOverlay();
+              if (typeof opts.onClose === 'function') opts.onClose();
+            };
+            if (!hasCta) cBtn.focus();
+          }
+          if (gBtn && hasCta) {
+            gBtn.onclick = () => {
+              playSfx('vault_tap');
+              closeOverlay();
+              if (typeof opts.onGoTab === 'function') opts.onGoTab(receipt.ctaTab);
+            };
+            gBtn.focus();
+          }
+        }
+      }
+    });
+  };
+
+  return { openForReward, openForVaultPurchase, close: closeOverlay };
 })();

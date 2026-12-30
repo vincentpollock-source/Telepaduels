@@ -1104,6 +1104,93 @@
             });
             return;
           }
+          if (type === 'unwrap_tick') {
+            // Subtle magnetic charge pulse while holding/sealing
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(340, now);
+            o.frequency.exponentialRampToValueAtTime(520, now + 0.045);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.045, now + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.055);
+            o.connect(g); g.connect(out);
+            this.cleanupOnEnd(o, [o, g]);
+            o.start(now); o.stop(now + 0.065);
+            return;
+          }
+          if (type === 'unwrap_crack_1' || type === 'unwrap_crack_2') {
+            // Crisp crystalline seal fracture pop with escalating pitch
+            const isStage2 = type === 'unwrap_crack_2';
+            this.playNoise(now, 0.065, isStage2 ? 4200 : 3200, 2.4, isStage2 ? 0.11 : 0.085, out);
+            const pop = this.ctx.createOscillator();
+            const popG = this.ctx.createGain();
+            pop.type = 'triangle';
+            pop.frequency.setValueAtTime(isStage2 ? 290 : 210, now);
+            pop.frequency.exponentialRampToValueAtTime(isStage2 ? 120 : 88, now + 0.11);
+            popG.gain.setValueAtTime(isStage2 ? 0.13 : 0.10, now);
+            popG.gain.exponentialRampToValueAtTime(0.0008, now + 0.13);
+            pop.connect(popG); popG.connect(out);
+            this.cleanupOnEnd(pop, [pop, popG]);
+            pop.start(now); pop.stop(now + 0.15);
+            const ping = this.ctx.createOscillator();
+            const pingG = this.ctx.createGain();
+            ping.type = 'sine';
+            ping.frequency.setValueAtTime(this.getKeyFreq(isStage2 ? 4 : 2, 2), now + 0.015);
+            pingG.gain.setValueAtTime(0.001, now + 0.015);
+            pingG.gain.linearRampToValueAtTime(0.075, now + 0.025);
+            pingG.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
+            ping.connect(pingG); pingG.connect(out);
+            if (space) pingG.connect(space);
+            this.cleanupOnEnd(ping, [ping, pingG]);
+            ping.start(now + 0.015); ping.stop(now + 0.30);
+            return;
+          }
+          if (type === 'unwrap_burst') {
+            // Tactile foil tear + deep sub impact + celebratory harmonic bloom
+            this.playNoise(now, 0.22, 2800, 1.1, 0.12, out);
+            const sub = this.ctx.createOscillator();
+            const subG = this.ctx.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(160, now);
+            sub.frequency.exponentialRampToValueAtTime(52, now + 0.32);
+            subG.gain.setValueAtTime(0.16, now);
+            subG.gain.exponentialRampToValueAtTime(0.0008, now + 0.38);
+            sub.connect(subG); subG.connect(out);
+            this.cleanupOnEnd(sub, [sub, subG]);
+            sub.start(now); sub.stop(now + 0.40);
+            [0, 2, 4, 7, 9, 11, 14].forEach((deg, i) => {
+              const t = now + 0.035 + i * 0.048;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = i >= 4 ? 'sine' : 'triangle';
+              o.frequency.setValueAtTime(this.getKeyFreq(deg % 7, 1 + Math.floor(deg / 7)), t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.092, t + 0.016);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.62);
+              o.connect(g); g.connect(out);
+              if (space) g.connect(space);
+              this.cleanupOnEnd(o, [o, g]);
+              o.start(t); o.stop(t + 0.66);
+            });
+            return;
+          }
+          if (type === 'unwrap_item') {
+            // Crisp crystalline card-flip chime for sequential reward reveal
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(this.getKeyFreq(4, 2), now);
+            o.frequency.exponentialRampToValueAtTime(this.getKeyFreq(0, 3), now + 0.09);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.072, now + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.30);
+            o.connect(g); g.connect(out);
+            if (space) g.connect(space);
+            this.cleanupOnEnd(o, [o, g]);
+            o.start(now); o.stop(now + 0.32);
+            return;
+          }
           if (type === 'ascension_burst') {
             // Grand resonant harmonic swell + 8-stone cascading shimmer
             [0, 2, 4, 7, 9, 11, 12, 14].forEach((deg, i) => {

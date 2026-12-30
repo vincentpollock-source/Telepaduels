@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=43" />
+  <link rel="stylesheet" href="styles.css?v=44" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -524,9 +524,10 @@
       <div id="startRootMenu" class="hidden space-y-4">
         <!-- AAA Live Pilot Telemetry Ribbon -->
         <div id="aaaPilotRibbon" class="aaa-pilot-ribbon" aria-label="Pilot Status Summary">
-          <button type="button" id="ribbonVaultBtn" class="aaa-ribbon-pill is-gold td-tactile-btn" title="Open Star Vault">
+          <button type="button" id="ribbonVaultBtn" class="aaa-ribbon-pill is-gold td-tactile-btn" title="Open Star Vault" style="position:relative;">
             <span class="aaa-ribbon-lbl">Star Bank</span>
             <span class="aaa-ribbon-val" id="ribbonStarsVal">★ 0</span>
+            <span id="ribbonVaultSealedBadge" class="td-ribbon-sealed-badge hidden" title="Sealed rewards ready to unwrap"></span>
           </button>
           <button type="button" id="ribbonArsenalBtn" class="aaa-ribbon-pill is-cyan td-tactile-btn" title="View Blueprint Collection">
             <span class="aaa-ribbon-lbl">Arsenal</span>
@@ -1334,7 +1335,7 @@
         <div class="td-lab-nav">
           <div class="td-lab-tabs-group">
             <button type="button" class="td-lab-tab td-lab-tab-btn is-active" data-tab="lab">Design Lab</button>
-            <button type="button" class="td-lab-tab td-lab-tab-btn" data-tab="vault">Star Vault</button>
+            <button type="button" class="td-lab-tab td-lab-tab-btn" data-tab="vault"><span>Star Vault</span><span id="tdLabVaultSealedBadge" class="td-sealed-pill-badge hidden"></span></button>
             <button type="button" class="td-lab-tab td-lab-tab-btn" data-tab="deck"><span>Deck Builder (<span id="tdLabNavDeckStars">99</span>/99★)</span></button>
           </div>
           <div class="td-lab-meta-group">
@@ -1430,6 +1431,8 @@
               </div>
             </div>
           </div>
+
+          <div id="tdVaultSealedBay" class="td-vault-sealed-bay hidden" aria-label="Sealed Rewards Ready to Unwrap"></div>
 
           <div id="tdVaultFilterBar" class="aaa-vault-filter-bar" role="tablist" aria-label="Star Vault Categories"></div>
 
@@ -1536,6 +1539,7 @@
 <div id="combatPreviewPill" class="hidden" role="status" aria-live="polite"></div>
 <div id="duelRevealOverlay" class="hidden" aria-live="assertive"></div>
   <div id="aaaCinematicOverlay" class="hidden" aria-live="assertive"></div>
+  <div id="tdUnwrapOverlay" class="td-unwrap-overlay hidden" role="dialog" aria-modal="true" aria-label="Reward Unwrapping Ceremony"></div>
 
 
 
@@ -1564,12 +1568,17 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=43"></script>
-  <script src="audio.js?v=43"></script>
-  <script src="ai.js?v=43"></script>
-  <script src="ui.js?v=43"></script>
+  <script src="engine.js?v=44"></script>
+  <script src="audio.js?v=44"></script>
+  <script src="ai.js?v=44"></script>
+  <script src="ui.js?v=44"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.29.0", date: "2026-12-30", tag: "UX", changes: [
+        "Sealed Reward Unwrapping Ceremony: Match and tutorial rewards stay secret at match end until you hold or tap to break the seal.",
+        "Star Vault Sealed Drops Bay: Unopened rewards wait in the Star Vault with live ribbon badges so you can unwrap and spend Stars immediately.",
+        "Tactile Store Deliveries: Star Vault packs, blueprints, pre-built units, and Blank Cards now arrive as interactive parcels to unwrap."
+      ]},
       { version: "v0.28.0", date: "2026-12-30", tag: "FX", changes: [
         "Added context-aware Hero KO titles and custom animations across ejected, shrapnel, obliterated, sniped, judged, static discharge, outdueled, catch shatter, and shield break finishes.",
         "Added situational finisher flair badges (including BYPASSED SHIELD and PAYBACK KO) to the KO cinematic banner with responsive mobile layout."
@@ -1760,7 +1769,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.28.0";
+      window.__TD_VERSION__ = "v0.29.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
