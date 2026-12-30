@@ -3296,6 +3296,7 @@
                   const ejectBankLabel = ejectedStone === 'blue' ? ' (returned to Energy Bank)' : (ejectedStone === 'grey' ? ' (returned to Stone Bank)' : '');
                   addLog(`Polarity Eject (3 EP): ${pushRes.moved ? `pushed ${targetPlat.name} to (${pushRes.r + 1},${pushRes.c + 1})` : (pushRes.reason === 'gravitic_anchor' ? `${targetPlat.name} anchored by Gravitic Anchor` : 'push blocked')}${ejectedStone ? ` & ejected 1 ${ejectedStone} stone from ${defender.name}'s Orbit${ejectBankLabel}!` : '!'}`, 'text-purple-300 font-bold');
                 };
+                const isAutoAttacker = !!(attacker && attacker.isAI) || (typeof EngineBridge !== 'undefined' && EngineBridge.headless);
                 if (isAutoAttacker) {
                   executePolarityEject();
                   finishPostPlatHit();
