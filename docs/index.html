@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=35" />
+  <link rel="stylesheet" href="styles.css?v=36" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1563,12 +1563,17 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=35"></script>
-  <script src="audio.js?v=35"></script>
-  <script src="ai.js?v=35"></script>
-  <script src="ui.js?v=35"></script>
+  <script src="engine.js?v=36"></script>
+  <script src="audio.js?v=36"></script>
+  <script src="ai.js?v=36"></script>
+  <script src="ui.js?v=36"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.26.2", date: "2026-12-29", tag: "AI", changes: [
+        "Fixed a Worker ReferenceError for Monolith Carrier hangar_launch by serializing hasLegalLaunchAttack into buildWorkerSource across Grandmaster, Masochist, and Final Boss.",
+        "Fixed AI search cache-key collisions in Master V2 ttKey and Masochist/Final Boss evaluateBoss ck by including full bpId, orbit types, Rect orientation back tile, dock/hand/bank, and action flags.",
+        "Fixed Longshot nearest-melee standoff targeting (including multi-tile Rect melee targets) and deprioritized idle home-row anchor lateral shuffles across high-rank AIs."
+      ]},
       { version: "v0.26.1", date: "2026-12-29", tag: "Fix", changes: [
         "Fixed a ReferenceError when triggering Polarity Eject (Orbit Shredder) by defining isAutoAttacker inside continueAfterAttackRoll."
       ]},
@@ -1724,7 +1729,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.26.1";
+      window.__TD_VERSION__ = "v0.26.2";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

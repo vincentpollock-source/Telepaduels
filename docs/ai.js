@@ -4173,6 +4173,7 @@ if (chosen.type === 'atk_plat') {
           countOrbit.toString(),
           `const MAX_RED_STONES_IN_PLAY = ${MAX_RED_STONES_IN_PLAY};`,
           countRedStonesInPlay.toString(),
+          hasLegalLaunchAttack.toString(),
           `const cloneSim = ${cloneSim.toString()};`,
           `const simPlatCells = ${simPlatCells.toString()};`,
           `const simPlatAt = ${simPlatAt.toString()};`,
@@ -4631,8 +4632,19 @@ if (chosen.type === 'atk_plat') {
             return !opMountedNow ? boardDist(tr, tc, op.hero.row, op.hero.col) : 99;
           };
           const curMinMeleeD = isMountedLongshot ? minMeleeAt(pl.row, pl.col) : 99;
-          const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
-          const curD = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col)));
+          const _pickClosestLs = (arr) => {
+            let _bestEn = null, _bestEd = 99;
+            for (const _en of arr) {
+              const _ed = Math.min(...simPlatCells(_en).map(([er, ec]) => boardDist(pl.row, pl.col, er, ec)));
+              if (_ed < _bestEd) { _bestEd = _ed; _bestEn = _en; }
+            }
+            return _bestEn;
+          };
+          const tgt = isMountedLongshot
+            ? ((meleeEnemies.length > 0 ? _pickClosestLs(meleeEnemies) : null) || _pickClosestLs(st.platforms.filter(x => x.owner !== pid)) || op.hero)
+            : (st.platforms.find(x => x.owner !== pid) || op.hero);
+          const tgtDistAt = (tr, tc) => (isMountedLongshot && tgt && tgt.shape ? Math.min(...simPlatCells(tgt).map(([er, ec]) => boardDist(tr, tc, er, ec))) : boardDist(tr, tc, tgt.row, tgt.col));
+          const curD = Math.min(...simPlatCells(pl).map(([pr, pc]) => tgtDistAt(pr, pc)));
           let best = null, bestD = isMountedLongshot ? (Math.abs(curD - 2) + (curMinMeleeD <= 1 ? 5 : 0)) : curD;
           for (let r = 0; r < 6; r++) {
             for (let c = 0; c < 4; c++) {
@@ -4641,7 +4653,8 @@ if (chosen.type === 'atk_plat') {
               if (md > 0 && md <= pl.move && simCanMovePlat(st, p, r, c, pl)) {
                 const mvMinMelee = isMountedLongshot ? minMeleeAt(r, c) : 99;
                 if (isMountedLongshot && hasLegalRange2Shot && mvMinMelee <= 1) continue;
-                const dt = boardDist(r, c, tgt.row, tgt.col);
+                const dt = tgtDistAt(r, c);
+                if (protectHomeAnchor && r === homeRow && dt > getEffectiveRange(pl, st)) continue;
                 const mvSc = isMountedLongshot ? (Math.abs(dt - 2) + (mvMinMelee <= 1 ? 5 : 0)) : dt;
                 if (mvSc < bestD) { bestD = mvSc; best = [r, c]; }
               }
@@ -5584,7 +5597,18 @@ if (chosen.type === 'atk_plat') {
               }
               return !opMountedNow ? boardDist(tr, tc, op.hero.row, op.hero.col) : 99;
             };
-            const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
+            const _pickClosestLs = (arr) => {
+              let _bestEn = null, _bestEd = 99;
+              for (const _en of arr) {
+                const _ed = Math.min(...simPlatCells(_en).map(([er, ec]) => boardDist(pl.row, pl.col, er, ec)));
+                if (_ed < _bestEd) { _bestEd = _ed; _bestEn = _en; }
+              }
+              return _bestEn;
+            };
+            const tgt = isMountedLongshot
+              ? ((meleeEnemies.length > 0 ? _pickClosestLs(meleeEnemies) : null) || _pickClosestLs(st.platforms.filter(x => x.owner !== pid)) || op.hero)
+              : (st.platforms.find(x => x.owner !== pid) || op.hero);
+            const tgtDistAt = (tr, tc) => (isMountedLongshot && tgt && tgt.shape ? Math.min(...simPlatCells(tgt).map(([er, ec]) => boardDist(tr, tc, er, ec))) : boardDist(tr, tc, tgt.row, tgt.col));
             const moves = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
@@ -5592,7 +5616,7 @@ if (chosen.type === 'atk_plat') {
                 if (md > 0 && md <= pl.move && simCanMovePlat(st, p, r, c, pl)) {
                   const mvMinMelee = isMountedLongshot ? minMeleeAt(r, c) : 99;
                   if (isMountedLongshot && hasLegalRange2Shot && mvMinMelee <= 1) continue;
-                  moves.push({ r, c, dt: boardDist(r, c, tgt.row, tgt.col), mvMinMelee });
+                  moves.push({ r, c, dt: tgtDistAt(r, c), mvMinMelee });
                 }
               }
             }
@@ -5604,8 +5628,10 @@ if (chosen.type === 'atk_plat') {
               moves.sort((a, b) => a.dt - b.dt);
             }
             for (const mv of moves.slice(0, multiBranch ? 2 : 1)) {
-              if (protectHomeAnchor && mv.r !== homeRow && !multiBranch) continue;
-              acts.push({ type: 'move_plat', platId: pl.id, r: mv.r, c: mv.c, cost, ...(protectHomeAnchor && mv.r !== homeRow ? { pri: 12 } : {}) });
+              const anchorLateralIdle = protectHomeAnchor && mv.r === homeRow && mv.dt > getEffectiveRange(pl, st);
+              if (protectHomeAnchor && (mv.r !== homeRow || anchorLateralIdle) && !multiBranch) continue;
+              const anchorPri = protectHomeAnchor ? (mv.r !== homeRow ? 10 : (anchorLateralIdle ? 12 : 24)) : null;
+              acts.push({ type: 'move_plat', platId: pl.id, r: mv.r, c: mv.c, cost, ...(anchorPri !== null ? { pri: anchorPri } : {}) });
             }
           }
           simGenBatchAbilities(st, pid, acts, multiBranch);
@@ -5771,7 +5797,7 @@ if (chosen.type === 'atk_plat') {
         const tt = new Map();
         const ttKey = (st, activePid, rl) => {
           const p1 = st.players[1], p2 = st.players[2];
-          return `${st.round}|${activePid}|${rl}|${p1.hp},${p1.energyPool},${p1.regen},${p1.orbit.length},${p1.hero.row}${p1.hero.col},${p1.passed?1:0}|${p2.hp},${p2.energyPool},${p2.regen},${p2.orbit.length},${p2.hero.row}${p2.hero.col},${p2.passed?1:0}|${st.platforms.map(x => `${x.owner}${x.bpId[0]}${x.hp}@${x.row}${x.col}`).join(';')}`;
+          return `${st.round}|${activePid}|${rl}|${p1.hp},${p1.energyPool},${p1.regen},${p1.orbit.map(o => o[0]).join('')},${p1.hero.row}${p1.hero.col},${p1.passed?1:0},${p1.virtualDraws||0}|${p2.hp},${p2.energyPool},${p2.regen},${p2.orbit.map(o => o[0]).join('')},${p2.hero.row}${p2.hero.col},${p2.passed?1:0},${p2.virtualDraws||0}|${st.platforms.map(x => `${x.owner}:${x.bpId||x.id||x.shape}:${x.hp}@${x.row},${x.col}${x.shape==='rect'?`:${x.backRow},${x.backCol}`:''}:${x.actionsUsedThisRound||0}${x.disabledThisRound?'d':''}`).join(';')}`;
         };
 
         const alphabeta = (st, depth, alpha, beta, activePid, roundLookahead = 0) => {
@@ -6338,7 +6364,18 @@ if (chosen.type === 'atk_plat') {
               return !opMountedNow ? boardDist(tr, tc, op.hero.row, op.hero.col) : 99;
             };
             const curMinMeleeD = isMountedLongshot ? minMeleeAt(pl.row, pl.col) : 99;
-            const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
+            const _pickClosestLs = (arr) => {
+              let _bestEn = null, _bestEd = 99;
+              for (const _en of arr) {
+                const _ed = Math.min(...simPlatCells(_en).map(([er, ec]) => boardDist(pl.row, pl.col, er, ec)));
+                if (_ed < _bestEd) { _bestEd = _ed; _bestEn = _en; }
+              }
+              return _bestEn;
+            };
+            const tgt = isMountedLongshot
+              ? ((meleeEnemies.length > 0 ? _pickClosestLs(meleeEnemies) : null) || _pickClosestLs(st.platforms.filter(x => x.owner !== pid)) || op.hero)
+              : (st.platforms.find(x => x.owner !== pid) || op.hero);
+            const tgtDistAt = (tr, tc) => (isMountedLongshot && tgt && tgt.shape ? Math.min(...simPlatCells(tgt).map(([er, ec]) => boardDist(tr, tc, er, ec))) : boardDist(tr, tc, tgt.row, tgt.col));
             const moves = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
@@ -6346,7 +6383,7 @@ if (chosen.type === 'atk_plat') {
                 if (md > 0 && md <= pl.move && simCanMovePlat(st, p, r, c, pl)) {
                   const mvMinMelee = isMountedLongshot ? minMeleeAt(r, c) : 99;
                   if (isMountedLongshot && hasLegalRange2Shot && mvMinMelee <= 1) continue;
-                  moves.push({ r, c, dt: boardDist(r, c, tgt.row, tgt.col), mvMinMelee });
+                  moves.push({ r, c, dt: tgtDistAt(r, c), mvMinMelee });
                 }
               }
             }
@@ -6360,8 +6397,8 @@ if (chosen.type === 'atk_plat') {
             const alreadyInRange = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col))) <= getEffectiveRange(pl, st);
             for (const mv of moves.slice(0, isRoot ? 2 : 1)) {
               let movePri = alreadyInRange ? 32 : 82;
-              if (protectHomeAnchor && mv.r !== homeRow) {
-                movePri = 12;
+              if (protectHomeAnchor) {
+                movePri = mv.r !== homeRow ? 10 : (mv.dt <= getEffectiveRange(pl, st) ? 24 : 12);
               } else if (isMountedLongshot) {
                 if (curMinMeleeD <= 1 && mv.mvMinMelee >= 2 && mv.dt === 2) movePri = 76;
                 else if (hasLegalRange2Shot) movePri = 16;
@@ -6558,7 +6595,7 @@ if (chosen.type === 'atk_plat') {
           if (op.hp <= 0 || countOrbit(p, 'red') >= 8) return 10000;
           if (p.hp <= 0 || countOrbit(op, 'red') >= 8) return -10000;
 
-          const ck = `${st.round}|${p.hp},${p.energyPool},${p.regen},${p.orbit.join('')},${p.hero.row}${p.hero.col},${p.passed?1:0}|${op.hp},${op.energyPool},${op.regen},${op.orbit.join('')},${op.hero.row}${op.hero.col},${op.passed?1:0}|${st.platforms.map(x => `${x.owner}${x.bpId[0]}${x.hp.toFixed(1)}@${x.row}${x.col}`).join(';')}|${Object.keys(st.nodes).length}|${p.dock.map(b => (b.status === 'equipped' && b.blueprint ? b.blueprint.id : '')).join(',')}`;
+          const ck = `${st.round}|${p.hp},${p.energyPool},${p.energyBank||0},${p.regen},${p.orbit.join('')},${p.hero.row}${p.hero.col},${p.passed?1:0},${p.hand.length+(p.virtualDraws||0)},${p.hand.some(b => b.shape === 'rect')?1:0}|${op.hp},${op.energyPool},${op.energyBank||0},${op.regen},${op.orbit.join('')},${op.hero.row}${op.hero.col},${op.passed?1:0},${op.hand.length+(op.virtualDraws||0)},${op.hand.some(b => b.shape === 'rect')?1:0}|${st.platforms.map(x => `${x.owner}:${x.bpId||x.id||x.shape}:${Number(x.hp).toFixed(1)}@${x.row},${x.col}${x.shape==='rect'?`:${x.backRow},${x.backCol}`:''}:${x.actionsUsedThisRound||0}${x.disabledThisRound?'d':''}`).join(';')}${'|'}${Object.keys(st.nodes).length}|${p.dock.map(b => (b.status === 'equipped' && b.blueprint ? b.blueprint.id : '')).join(',')}${'|'}${op.dock.map(b => (b.status === 'equipped' && b.blueprint ? b.blueprint.id : '')).join(',')}`;
           const hit = bossEvalCache.get(ck);
           if (hit !== undefined) return hit;
 
@@ -6836,7 +6873,18 @@ if (chosen.type === 'atk_plat') {
               return !opMountedNow ? boardDist(tr, tc, op.hero.row, op.hero.col) : 99;
             };
             const curMinMeleeD = isMountedLongshot ? minMeleeAt(pl.row, pl.col) : 99;
-            const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
+            const _pickClosestLs = (arr) => {
+              let _bestEn = null, _bestEd = 99;
+              for (const _en of arr) {
+                const _ed = Math.min(...simPlatCells(_en).map(([er, ec]) => boardDist(pl.row, pl.col, er, ec)));
+                if (_ed < _bestEd) { _bestEd = _ed; _bestEn = _en; }
+              }
+              return _bestEn;
+            };
+            const tgt = isMountedLongshot
+              ? ((meleeEnemies.length > 0 ? _pickClosestLs(meleeEnemies) : null) || _pickClosestLs(st.platforms.filter(x => x.owner !== pid)) || op.hero)
+              : (st.platforms.find(x => x.owner !== pid) || op.hero);
+            const tgtDistAt = (tr, tc) => (isMountedLongshot && tgt && tgt.shape ? Math.min(...simPlatCells(tgt).map(([er, ec]) => boardDist(tr, tc, er, ec))) : boardDist(tr, tc, tgt.row, tgt.col));
             const moves = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
@@ -6844,7 +6892,7 @@ if (chosen.type === 'atk_plat') {
                 if (md > 0 && md <= pl.move && simCanMovePlat(st, p, r, c, pl)) {
                   const mvMinMelee = isMountedLongshot ? minMeleeAt(r, c) : 99;
                   if (isMountedLongshot && hasLegalRange2Shot && mvMinMelee <= 1) continue;
-                  moves.push({ r, c, dt: boardDist(r, c, tgt.row, tgt.col), mvMinMelee });
+                  moves.push({ r, c, dt: tgtDistAt(r, c), mvMinMelee });
                 }
               }
             }
@@ -6858,8 +6906,8 @@ if (chosen.type === 'atk_plat') {
             const alreadyInRange = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col))) <= getEffectiveRange(pl, st);
             for (const mv of moves.slice(0, isRoot ? 2 : 1)) {
               let movePri = alreadyInRange ? 32 : 85;
-              if (protectHomeAnchor && mv.r !== homeRow) {
-                movePri = 12;
+              if (protectHomeAnchor) {
+                movePri = mv.r !== homeRow ? 10 : (mv.dt <= getEffectiveRange(pl, st) ? 24 : 12);
               } else if (isMountedLongshot) {
                 if (curMinMeleeD <= 1 && mv.mvMinMelee >= 2 && mv.dt === 2) movePri = 76;
                 else if (hasLegalRange2Shot) movePri = 16;
@@ -7044,7 +7092,7 @@ if (chosen.type === 'atk_plat') {
           if (op.hp <= 0 || countOrbit(p, 'red') >= 8) return 10000;
           if (p.hp <= 0 || countOrbit(op, 'red') >= 8) return -10000;
 
-          const ck = `${st.round}|${p.hp},${p.energyPool},${p.regen},${p.orbit.join('')},${p.hero.row}${p.hero.col},${p.passed?1:0}|${op.hp},${op.energyPool},${op.regen},${op.orbit.join('')},${op.hero.row}${op.hero.col},${op.passed?1:0}|${st.platforms.map(x => `${x.owner}${x.bpId[0]}${x.hp.toFixed(1)}@${x.row}${x.col}`).join(';')}|${Object.keys(st.nodes).length}|${p.dock.map(b => (b.status === 'equipped' && b.blueprint ? b.blueprint.id : '')).join(',')}`;
+          const ck = `${st.round}|${p.hp},${p.energyPool},${p.energyBank||0},${p.regen},${p.orbit.join('')},${p.hero.row}${p.hero.col},${p.passed?1:0},${p.hand.length+(p.virtualDraws||0)},${p.hand.some(b => b.shape === 'rect')?1:0}|${op.hp},${op.energyPool},${op.energyBank||0},${op.regen},${op.orbit.join('')},${op.hero.row}${op.hero.col},${op.passed?1:0},${op.hand.length+(op.virtualDraws||0)},${op.hand.some(b => b.shape === 'rect')?1:0}|${st.platforms.map(x => `${x.owner}:${x.bpId||x.id||x.shape}:${Number(x.hp).toFixed(1)}@${x.row},${x.col}${x.shape==='rect'?`:${x.backRow},${x.backCol}`:''}:${x.actionsUsedThisRound||0}${x.disabledThisRound?'d':''}`).join(';')}${'|'}${Object.keys(st.nodes).length}|${p.dock.map(b => (b.status === 'equipped' && b.blueprint ? b.blueprint.id : '')).join(',')}${'|'}${op.dock.map(b => (b.status === 'equipped' && b.blueprint ? b.blueprint.id : '')).join(',')}`;
           const hit = bossEvalCache.get(ck);
           if (hit !== undefined) return hit;
 
@@ -7324,7 +7372,18 @@ if (chosen.type === 'atk_plat') {
               return !opMountedNow ? boardDist(tr, tc, op.hero.row, op.hero.col) : 99;
             };
             const curMinMeleeD = isMountedLongshot ? minMeleeAt(pl.row, pl.col) : 99;
-            const tgt = st.platforms.find(x => x.owner !== pid) || op.hero;
+            const _pickClosestLs = (arr) => {
+              let _bestEn = null, _bestEd = 99;
+              for (const _en of arr) {
+                const _ed = Math.min(...simPlatCells(_en).map(([er, ec]) => boardDist(pl.row, pl.col, er, ec)));
+                if (_ed < _bestEd) { _bestEd = _ed; _bestEn = _en; }
+              }
+              return _bestEn;
+            };
+            const tgt = isMountedLongshot
+              ? ((meleeEnemies.length > 0 ? _pickClosestLs(meleeEnemies) : null) || _pickClosestLs(st.platforms.filter(x => x.owner !== pid)) || op.hero)
+              : (st.platforms.find(x => x.owner !== pid) || op.hero);
+            const tgtDistAt = (tr, tc) => (isMountedLongshot && tgt && tgt.shape ? Math.min(...simPlatCells(tgt).map(([er, ec]) => boardDist(tr, tc, er, ec))) : boardDist(tr, tc, tgt.row, tgt.col));
             const moves = [];
             for (let r = 0; r < 6; r++) {
               for (let c = 0; c < 4; c++) {
@@ -7332,7 +7391,7 @@ if (chosen.type === 'atk_plat') {
                 if (md > 0 && md <= pl.move && simCanMovePlat(st, p, r, c, pl)) {
                   const mvMinMelee = isMountedLongshot ? minMeleeAt(r, c) : 99;
                   if (isMountedLongshot && hasLegalRange2Shot && mvMinMelee <= 1) continue;
-                  moves.push({ r, c, dt: boardDist(r, c, tgt.row, tgt.col), mvMinMelee });
+                  moves.push({ r, c, dt: tgtDistAt(r, c), mvMinMelee });
                 }
               }
             }
@@ -7346,8 +7405,8 @@ if (chosen.type === 'atk_plat') {
             const alreadyInRange = Math.min(...simPlatCells(pl).map(([pr, pc]) => boardDist(pr, pc, tgt.row, tgt.col))) <= getEffectiveRange(pl, st);
             for (const mv of moves.slice(0, isRoot ? 2 : 1)) {
               let movePri = alreadyInRange ? 32 : 85;
-              if (protectHomeAnchor && mv.r !== homeRow) {
-                movePri = 12;
+              if (protectHomeAnchor) {
+                movePri = mv.r !== homeRow ? 10 : (mv.dt <= getEffectiveRange(pl, st) ? 24 : 12);
               } else if (isMountedLongshot) {
                 if (curMinMeleeD <= 1 && mv.mvMinMelee >= 2 && mv.dt === 2) movePri = 76;
                 else if (hasLegalRange2Shot) movePri = 16;
