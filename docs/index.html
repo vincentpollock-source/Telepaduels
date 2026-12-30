@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=42" />
+  <link rel="stylesheet" href="styles.css?v=43" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1564,12 +1564,16 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=42"></script>
-  <script src="audio.js?v=42"></script>
-  <script src="ai.js?v=42"></script>
-  <script src="ui.js?v=42"></script>
+  <script src="engine.js?v=43"></script>
+  <script src="audio.js?v=43"></script>
+  <script src="ai.js?v=43"></script>
+  <script src="ui.js?v=43"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.28.0", date: "2026-12-30", tag: "FX", changes: [
+        "Added context-aware Hero KO titles and custom animations across ejected, shrapnel, obliterated, sniped, judged, static discharge, outdueled, catch shatter, and shield break finishes.",
+        "Added situational finisher flair badges (including BYPASSED SHIELD and PAYBACK KO) to the KO cinematic banner with responsive mobile layout."
+      ]},
       { version: "v0.27.0", date: "2026-12-30", tag: "FX", changes: [
         "Added an angry crimson attack-windup swell and targeting telegraph before every unit attack fires (both player and AI).",
         "Attacking enemy units now swell before the Defend reaction prompt appears and hold a pulsing red highlight while you choose Defend, Overdrive, or Take Hit."
@@ -1756,7 +1760,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.27.0";
+      window.__TD_VERSION__ = "v0.28.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

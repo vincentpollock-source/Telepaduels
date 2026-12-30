@@ -1902,21 +1902,308 @@
         const { x, y } = this.cellXY(r, c);
         const kind = (koCause && koCause.kind) ? koCause.kind : 'ko';
         const isImplode = kind === 'crushed' && koCause && /vortex|singularity|rift|grav|mag/i.test(String(koCause.unitId || koCause.weaponName || ''));
+        const isChip = !!(koCause && koCause.isChip);
+        const isOverkill = !!(koCause && ((typeof koCause.overkill === 'number' && koCause.overkill >= 3) || (typeof koCause.dmg === 'number' && koCause.dmg >= 5)));
         const reduced = typeof tdPrefersReducedMotion === 'function' && tdPrefersReducedMotion();
         const g = this.el('g', { 'data-ko-kind': kind });
 
-        const shakeBoard = () => {
+        const shakeBoard = (ms = 520) => {
           if (reduced) return;
           const wrap = document.querySelector('.board-wrap') || document.getElementById('gridBoard')?.parentElement;
           if (!wrap) return;
           wrap.classList.remove('fx-shake');
           void wrap.offsetWidth;
           wrap.classList.add('fx-shake');
-          MatchTimer.after(520, () => wrap.classList.remove('fx-shake'), { tag: 'fx' });
+          MatchTimer.after(ms, () => wrap.classList.remove('fx-shake'), { tag: 'fx' });
         };
 
-        if (kind === 'explosion') {
-          // Multi-stage thermobaric fireball + shrapnel shards + scorch crater
+        const srcXY = (koCause && koCause.fromR !== null && koCause.fromR !== undefined && koCause.fromC !== null && koCause.fromC !== undefined)
+          ? this.cellXY(koCause.fromR, koCause.fromC)
+          : { x: x - 110, y: y - 90 };
+
+        if (kind === 'ejected') {
+          // Crisp cockpit-pop burst + tumbling hull plates + eject arc (no fireball/crater)
+          if (typeof SFX !== 'undefined' && SFX.play) SFX.play('hit');
+          const popRing = this.el('circle', {
+            cx: x, cy: y, r: 34, fill: 'rgba(251,191,36,0.16)', stroke: '#f59e0b',
+            'stroke-width': '3', 'stroke-dasharray': '8 6', class: 'fx-anim-origin'
+          });
+          popRing.animate([
+            { transform: 'scale(0.35)', opacity: 1 },
+            { transform: 'scale(1.35)', opacity: 0.75, offset: 0.45 },
+            { transform: 'scale(1.7)', opacity: 0 }
+          ], { duration: 760, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(popRing);
+          const ejectDir = victimPid === 1 ? 1 : -1;
+          const arcPath = this.el('path', {
+            d: `M ${x.toFixed(1)} ${y.toFixed(1)} Q ${(x + 36 * ejectDir).toFixed(1)} ${(y - 68).toFixed(1)} ${(x + 76 * ejectDir).toFixed(1)} ${(y - 18).toFixed(1)}`,
+            fill: 'none', stroke: '#fde68a', 'stroke-width': '2.5', 'stroke-dasharray': '6 5', 'stroke-linecap': 'round'
+          });
+          arcPath.animate([{ opacity: 0 }, { opacity: 0.95, offset: 0.2 }, { opacity: 0 }], { duration: 920, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(arcPath);
+          const pod = this.el('circle', { cx: x, cy: y, r: 8, fill: '#fbbf24', stroke: '#ffffff', 'stroke-width': '2', filter: 'url(#fxGlow)' });
+          pod.animate([
+            { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
+            { transform: `translate(${(38 * ejectDir).toFixed(1)}px, -48px) scale(1.1)`, opacity: 0.95, offset: 0.45 },
+            { transform: `translate(${(76 * ejectDir).toFixed(1)}px, -18px) scale(0.45)`, opacity: 0 }
+          ], { duration: 900, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'forwards' });
+          g.appendChild(pod);
+          for (let i = 0; i < 6; i++) {
+            const ang = (Math.PI * 2 * i) / 6 + 0.3;
+            const dist = 38 + Math.random() * 26;
+            const plate = this.el('rect', { x: x - 5, y: y - 3, width: 10, height: 6, rx: 1.5, fill: i % 2 === 0 ? '#94a3b8' : '#f59e0b' });
+            plate.animate([
+              { transform: 'translate(0px, 0px) rotate(0deg) scale(1)', opacity: 0.95 },
+              { transform: `translate(${(Math.cos(ang) * dist).toFixed(1)}px, ${(Math.sin(ang) * dist).toFixed(1)}px) rotate(${Math.round(120 + i * 45)}deg) scale(0.35)`, opacity: 0 }
+            ], { duration: 760, easing: 'ease-out', fill: 'forwards' });
+            g.appendChild(plate);
+          }
+          this.spawnSparks(x, y, '#fbbf24', 10, 62, 720);
+          this.flashBoard('rgba(245,158,11,0.20)');
+          if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'EJECTED!', 'dmg', 60);
+        } else if (kind === 'shrapnel') {
+          // Tight directional flak cone + metallic splinter burst (1-dmg splash chip)
+          if (typeof SFX !== 'undefined' && SFX.play) SFX.play('hit');
+          const baseAng = Math.atan2(y - srcXY.y, x - srcXY.x);
+          const puff = this.el('circle', { cx: x, cy: y, r: 30, fill: 'rgba(251,146,60,0.28)', stroke: '#fb923c', 'stroke-width': '2.5', class: 'fx-anim-origin' });
+          puff.animate([
+            { transform: 'scale(0.25)', opacity: 0.95 },
+            { transform: 'scale(1.35)', opacity: 0 }
+          ], { duration: 640, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(puff);
+          for (let i = 0; i < 10; i++) {
+            const ang = baseAng + (Math.random() - 0.5) * 1.35;
+            const dist = 42 + Math.random() * 48;
+            const splinter = this.el('polygon', {
+              points: `${x},${y - 3} ${x + 12},${y} ${x},${y + 3} ${x - 3},${y}`,
+              fill: i % 2 === 0 ? '#cbd5e1' : '#fb923c', filter: 'url(#fxGlow)'
+            });
+            splinter.animate([
+              { transform: `translate(0px, 0px) rotate(${Math.round(ang * 57)}deg) scale(1)`, opacity: 1 },
+              { transform: `translate(${(Math.cos(ang) * dist).toFixed(1)}px, ${(Math.sin(ang) * dist).toFixed(1)}px) rotate(${Math.round(ang * 57 + 90)}deg) scale(0.3)`, opacity: 0 }
+            ], { duration: 680 + Math.random() * 200, easing: 'cubic-bezier(0.16,1,0.3,1)', fill: 'forwards' });
+            g.appendChild(splinter);
+          }
+          this.spawnSparks(x, y, '#fb923c', 12, 72, 760);
+          this.flashBoard('rgba(251,146,60,0.24)');
+          shakeBoard(260);
+          if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'SHRAPNELED!', 'dmg', 60);
+        } else if (kind === 'obliterated') {
+          // Cataclysmic orbital plasma pillar owned by Obliteration Beam
+          if (typeof SFX !== 'undefined' && SFX.play) SFX.play('obliteration_beam');
+          const pillar = this.el('rect', {
+            x: x - 40, y: 0, width: 80, height: Math.max(600, y + 80),
+            opacity: '0.96', filter: 'url(#fxGlow)'
+          });
+          pillar.setAttribute('fill', '#e879f9');
+          pillar.animate([
+            { transform: 'scaleX(0.10)', opacity: 0.95 },
+            { transform: 'scaleX(1.28)', opacity: 1, offset: 0.18 },
+            { transform: 'scaleX(0.75)', opacity: 0.78, offset: 0.62 },
+            { transform: 'scaleX(0.02)', opacity: 0 }
+          ], { duration: 1320, easing: 'cubic-bezier(0.16,1,0.3,1)', fill: 'forwards' });
+          pillar.style.transformOrigin = `${x}px ${y}px`;
+          g.appendChild(pillar);
+          const innerCore = this.el('rect', { x: x - 18, y: 0, width: 36, height: Math.max(600, y + 80), fill: '#ffffff', filter: 'url(#fxGlow)' });
+          innerCore.style.transformOrigin = `${x}px ${y}px`;
+          innerCore.animate([
+            { transform: 'scaleX(0.2)', opacity: 1 },
+            { transform: 'scaleX(1.18)', opacity: 1, offset: 0.24 },
+            { transform: 'scaleX(0.04)', opacity: 0 }
+          ], { duration: 1120, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(innerCore);
+          for (let i = 0; i < 2; i++) {
+            const shock = this.el('circle', {
+              cx: x, cy: y, r: 52 + i * 30, fill: 'none', stroke: i === 0 ? '#ffffff' : '#e879f9',
+              'stroke-width': String(5 - i * 1.5), filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+              style: `animation: fxPlatDestroyBlast ${860 + i * 200}ms ease-out ${i * 110}ms forwards;`
+            });
+            g.appendChild(shock);
+          }
+          for (let i = 0; i < 20; i++) {
+            const ox = x + (Math.random() - 0.5) * 70;
+            const oy = y + (Math.random() - 0.5) * 48;
+            const mote = this.el('circle', { cx: ox, cy: oy, r: 2.8 + Math.random() * 3.8, fill: i % 2 === 0 ? '#f0abfc' : '#ffffff', filter: 'url(#fxGlow)' });
+            mote.animate([
+              { transform: 'translate(0px, 0px) scale(1.2)', opacity: 1 },
+              { transform: `translate(${((Math.random() - 0.5) * 48).toFixed(1)}px, ${(-70 - Math.random() * 90).toFixed(1)}px) scale(0.1)`, opacity: 0 }
+            ], { duration: 1150 + Math.random() * 550, delay: 120 + i * 30, easing: 'ease-out', fill: 'forwards' });
+            g.appendChild(mote);
+          }
+          this.spawnSparks(x, y, '#f0abfc', 24, 115, 1150);
+          this.flashBoard('rgba(232,121,249,0.52)');
+          shakeBoard(580);
+          if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'OBLITERATED!', 'dmg', 60);
+        } else if (kind === 'sniped') {
+          // Thin targeting laser sweep -> lock-on reticle -> high-velocity rail slug streak
+          if (typeof SFX !== 'undefined' && SFX.play) SFX.play('twin_needle');
+          const sightLine = this.el('line', {
+            x1: srcXY.x.toFixed(1), y1: srcXY.y.toFixed(1), x2: x.toFixed(1), y2: y.toFixed(1),
+            stroke: '#f43f5e', 'stroke-width': '1.6', 'stroke-dasharray': '5 4', opacity: '0.85'
+          });
+          sightLine.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.25 }, { opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(sightLine);
+          const reticle = this.el('circle', {
+            cx: x, cy: y, r: 28, fill: 'none', stroke: '#fb7185', 'stroke-width': '2.4',
+            'stroke-dasharray': '8 6', filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+          });
+          reticle.animate([
+            { transform: 'scale(1.6) rotate(0deg)', opacity: 0.2 },
+            { transform: 'scale(0.85) rotate(90deg)', opacity: 1, offset: 0.35 },
+            { transform: 'scale(1.35) rotate(135deg)', opacity: 0 }
+          ], { duration: 860, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(reticle);
+          const baseAng = Math.atan2(y - srcXY.y, x - srcXY.x);
+          const exitX = x + Math.cos(baseAng) * 95;
+          const exitY = y + Math.sin(baseAng) * 95;
+          const slug = this.el('line', {
+            x1: srcXY.x.toFixed(1), y1: srcXY.y.toFixed(1), x2: exitX.toFixed(1), y2: exitY.toFixed(1),
+            stroke: '#ffffff', 'stroke-width': '5', 'stroke-linecap': 'round', filter: 'url(#fxGlow)'
+          });
+          slug.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: 520, delay: 160, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(slug);
+          const slugHalo = this.el('line', {
+            x1: srcXY.x.toFixed(1), y1: srcXY.y.toFixed(1), x2: exitX.toFixed(1), y2: exitY.toFixed(1),
+            stroke: '#38bdf8', 'stroke-width': '11', 'stroke-linecap': 'round', opacity: '0.5', filter: 'url(#fxGlow)'
+          });
+          slugHalo.animate([{ opacity: 0 }, { opacity: 0.7, offset: 0.18 }, { opacity: 0 }], { duration: 640, delay: 160, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(slugHalo);
+          this.spawnSparks(x, y, '#38bdf8', isOverkill ? 24 : 16, 105, 980);
+          this.spawnSparks(x, y, '#fb7185', 10, 80, 860);
+          this.flashBoard(isChip ? 'rgba(56,189,248,0.22)' : 'rgba(56,189,248,0.40)');
+          if (!isChip) shakeBoard(440);
+          if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'SNIPED!', 'dmg', 60);
+        } else if (kind === 'static_discharge') {
+          // Posthumous arc snapping from destroyed platform tile to Hero (1-dmg deathrattle)
+          if (typeof SFX !== 'undefined' && SFX.play) SFX.play('static_discharge');
+          for (let b = 0; b < 3; b++) {
+            const m1x = srcXY.x + (x - srcXY.x) * 0.35 + (Math.random() - 0.5) * 26;
+            const m1y = srcXY.y + (y - srcXY.y) * 0.35 + (Math.random() - 0.5) * 26;
+            const m2x = srcXY.x + (x - srcXY.x) * 0.72 + (Math.random() - 0.5) * 24;
+            const m2y = srcXY.y + (y - srcXY.y) * 0.72 + (Math.random() - 0.5) * 24;
+            const arc = this.el('polyline', {
+              points: `${srcXY.x.toFixed(1)},${srcXY.y.toFixed(1)} ${m1x.toFixed(1)},${m1y.toFixed(1)} ${m2x.toFixed(1)},${m2y.toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)}`,
+              fill: 'none', stroke: b === 0 ? '#fef08a' : '#22d3ee', 'stroke-width': b === 0 ? '3.6' : '2.4',
+              'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#fxGlow)'
+            });
+            arc.animate([
+              { opacity: 0 }, { opacity: 1, offset: 0.14 }, { opacity: 0.25, offset: 0.4 },
+              { opacity: 0.95, offset: 0.65 }, { opacity: 0 }
+            ], { duration: 840, delay: b * 70, easing: 'linear', fill: 'forwards' });
+            g.appendChild(arc);
+          }
+          const zapBurst = this.el('circle', { cx: x, cy: y, r: 34, fill: 'rgba(34,211,238,0.20)', stroke: '#fef08a', 'stroke-width': '3', 'stroke-dasharray': '7 5', class: 'fx-anim-origin' });
+          zapBurst.animate([
+            { transform: 'scale(0.35)', opacity: 1 },
+            { transform: 'scale(1.4)', opacity: 0 }
+          ], { duration: 760, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(zapBurst);
+          this.spawnSparks(x, y, '#fef08a', 12, 74, 780);
+          this.flashBoard('rgba(34,211,238,0.25)');
+          shakeBoard(260);
+          if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'SHORTED!', 'dmg', 60);
+        } else if (kind === 'judged') {
+          // Retaliatory Judgement: diamond lock-on + vertical golden-cyan judgement bolt
+          if (typeof SFX !== 'undefined' && SFX.play) SFX.play('static_discharge');
+          const diamond = this.el('polygon', {
+            points: `${x},${y - 36} ${x + 36},${y} ${x},${y + 36} ${x - 36},${y}`,
+            fill: 'rgba(250,204,21,0.14)', stroke: '#facc15', 'stroke-width': '3', filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+          });
+          diamond.animate([
+            { transform: 'scale(1.5) rotate(45deg)', opacity: 0.2 },
+            { transform: 'scale(0.95) rotate(0deg)', opacity: 1, offset: 0.28 },
+            { transform: 'scale(1.35) rotate(0deg)', opacity: 0 }
+          ], { duration: 1050, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(diamond);
+          const bolt = this.el('polyline', {
+            points: `${x.toFixed(1)},0 ${(x + 10).toFixed(1)},${(y * 0.35).toFixed(1)} ${(x - 10).toFixed(1)},${(y * 0.7).toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)}`,
+            fill: 'none', stroke: '#fef08a', 'stroke-width': '5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#fxGlow)'
+          });
+          bolt.animate([{ opacity: 0 }, { opacity: 1, offset: 0.14 }, { opacity: 0.35, offset: 0.42 }, { opacity: 1, offset: 0.62 }, { opacity: 0 }], { duration: 1050, easing: 'linear', fill: 'forwards' });
+          g.appendChild(bolt);
+          this.spawnSparks(x, y, '#facc15', 18, 100, 1020);
+          this.spawnSparks(x, y, '#22d3ee', 12, 85, 920);
+          this.flashBoard('rgba(250,204,21,0.38)');
+          shakeBoard(480);
+          if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'JUDGED!', 'dmg', 60);
+        } else if (kind === 'outdueled') {
+          // Twin opposing gold & crimson psychic clash rings collapsing into shatter
+          if (typeof SFX !== 'undefined' && SFX.play) SFX.play('duel');
+          const colors = ['#fbbf24', '#f43f5e', '#e879f9'];
+          for (let i = 0; i < 3; i++) {
+            const ring = this.el('circle', {
+              cx: x, cy: y, r: 78 - i * 16, fill: 'none', stroke: colors[i],
+              'stroke-width': String(4.2 - i * 0.8), 'stroke-dasharray': i === 1 ? '14 8' : 'none',
+              filter: 'url(#fxGlow)', class: 'fx-anim-origin'
+            });
+            ring.animate([
+              { transform: `scale(1.3) rotate(${i * 45}deg)`, opacity: 0.25 },
+              { transform: `scale(0.25) rotate(${i * 45 + 120}deg)`, opacity: 1, offset: 0.48 },
+              { transform: `scale(1.65) rotate(${i * 45 + 210}deg)`, opacity: 0 }
+            ], { duration: 1120, delay: i * 80, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'forwards' });
+            g.appendChild(ring);
+          }
+          this.spawnSparks(x, y, '#fbbf24', 16, 100, 1050);
+          this.spawnSparks(x, y, '#f43f5e', 16, 105, 1100);
+          this.flashBoard('rgba(244,63,94,0.40)');
+          shakeBoard(480);
+          if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'OUTDUELED!', 'dmg', 60);
+        } else if (kind === 'catch_shatter') {
+          // Spinning crimson Telepastone fracturing outward into 8 sharp red shards
+          if (typeof SFX !== 'undefined' && SFX.play) SFX.play('telepathrow_impact');
+          const stone = this.el('circle', { cx: x, cy: y, r: 22, fill: '#ef4444', stroke: '#fecdd3', 'stroke-width': '3', filter: 'url(#fxGlow)', class: 'fx-anim-origin' });
+          stone.animate([
+            { transform: 'scale(1.2)', opacity: 1 },
+            { transform: 'scale(0.75)', opacity: 1, offset: 0.32 },
+            { transform: 'scale(1.7)', opacity: 0 }
+          ], { duration: 680, easing: 'ease-out', fill: 'forwards' });
+          g.appendChild(stone);
+          for (let i = 0; i < 8; i++) {
+            const ang = (Math.PI * 2 * i) / 8 + 0.15;
+            const dist = 56 + Math.random() * 44;
+            const shard = this.el('polygon', {
+              points: `${x},${y - 6} ${x + 11},${y} ${x},${y + 6} ${x - 5},${y}`,
+              fill: i % 2 === 0 ? '#f43f5e' : '#fecdd3', filter: 'url(#fxGlow)'
+            });
+            shard.animate([
+              { transform: `translate(0px, 0px) rotate(${Math.round(ang * 57)}deg) scale(1.1)`, opacity: 1 },
+              { transform: `translate(${(Math.cos(ang) * dist).toFixed(1)}px, ${(Math.sin(ang) * dist).toFixed(1)}px) rotate(${Math.round(ang * 57 + 140)}deg) scale(0.25)`, opacity: 0 }
+            ], { duration: 920, delay: 110, easing: 'cubic-bezier(0.16,1,0.3,1)', fill: 'forwards' });
+            g.appendChild(shard);
+          }
+          this.spawnSparks(x, y, '#f43f5e', 18, 95, 980);
+          this.flashBoard('rgba(244,63,94,0.38)');
+          shakeBoard(420);
+          if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'FUMBLED!', 'dmg', 60);
+        } else if (kind === 'shield_break') {
+          // 6 cracked cyan hex-shield panes flying apart + kinetic breach pulse
+          if (typeof SFX !== 'undefined' && SFX.play) SFX.play('telepathrow_impact');
+          for (let i = 0; i < 6; i++) {
+            const ang = (Math.PI * 2 * i) / 6;
+            const dist = 54 + Math.random() * 34;
+            const pane = this.el('polygon', {
+              points: `${x - 9},${y - 6} ${x + 9},${y - 6} ${x + 13},${y} ${x + 9},${y + 6} ${x - 9},${y + 6} ${x - 13},${y}`,
+              fill: 'rgba(56,189,248,0.35)', stroke: '#67e8f9', 'stroke-width': '2', filter: 'url(#fxGlow)'
+            });
+            pane.animate([
+              { transform: 'translate(0px, 0px) rotate(0deg) scale(1)', opacity: 0.95 },
+              { transform: `translate(${(Math.cos(ang) * dist).toFixed(1)}px, ${(Math.sin(ang) * dist).toFixed(1)}px) rotate(${Math.round(80 + i * 35)}deg) scale(0.4)`, opacity: 0 }
+            ], { duration: 940, easing: 'cubic-bezier(0.16,1,0.3,1)', fill: 'forwards' });
+            g.appendChild(pane);
+          }
+          const breachRing = this.el('circle', {
+            cx: x, cy: y, r: 58, fill: 'none', stroke: '#f43f5e', 'stroke-width': '4.5',
+            filter: 'url(#fxGlow)', class: 'fx-anim-origin',
+            style: 'animation: fxPlatDestroyBlast 880ms ease-out forwards;'
+          });
+          g.appendChild(breachRing);
+          this.spawnSparks(x, y, '#67e8f9', 16, 95, 960);
+          this.spawnSparks(x, y, '#f43f5e', 12, 85, 900);
+          this.flashBoard('rgba(56,189,248,0.38)');
+          shakeBoard(460);
+          if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'BREACHED!', 'dmg', 60);
+        } else if (kind === 'explosion') {
+          // Multi-stage thermobaric fireball + shrapnel shards + scorch crater (heavy ordnance only)
           if (typeof SFX !== 'undefined' && SFX.play) SFX.play('destroy');
           const crater = this.el('circle', { cx: x, cy: y, r: 44, fill: 'rgba(15,23,42,0.72)', stroke: '#ea580c', 'stroke-width': '2', opacity: '0.9' });
           crater.animate([{ transform: 'scale(0.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 0.9, offset: 0.25 }, { transform: 'scale(1.1)', opacity: 0 }], { duration: 1800, easing: 'ease-out', fill: 'forwards' });
@@ -1952,48 +2239,48 @@
             ], { duration: 920 + Math.random() * 300, easing: 'cubic-bezier(0.16,1,0.3,1)', fill: 'forwards' });
             g.appendChild(shard);
           }
-          this.spawnSparks(x, y, '#fb923c', 22, 115, 1100);
+          this.spawnSparks(x, y, '#fb923c', isOverkill ? 28 : 22, 115, 1100);
           this.spawnSparks(x, y, '#fef08a', 14, 85, 880);
-          this.flashBoard('rgba(251,146,60,0.48)');
-          shakeBoard();
-          if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'OBLITERATED!', 'dmg', 60);
+          this.flashBoard(isChip ? 'rgba(251,146,60,0.26)' : 'rgba(251,146,60,0.48)');
+          shakeBoard(isChip ? 280 : 520);
+          if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'DETONATED!', 'dmg', 60);
         } else if (kind === 'vaporized') {
-          // Orbital plasma pillar + rising incandescent ash motes
+          // Prismatic disintegration beam + rising incandescent ash motes
           if (typeof SFX !== 'undefined' && SFX.play) SFX.play('obliteration_beam');
           const pillar = this.el('rect', {
-            x: x - 34, y: 0, width: 68, height: Math.max(600, y + 80),
-            opacity: '0.92', filter: 'url(#fxGlow)'
+            x: x - 28, y: 0, width: 56, height: Math.max(600, y + 80),
+            opacity: '0.88', filter: 'url(#fxGlow)'
           });
-          pillar.setAttribute('fill', '#e879f9');
+          pillar.setAttribute('fill', '#c084fc');
           pillar.animate([
-            { transform: 'scaleX(0.12)', opacity: 0.95 },
-            { transform: 'scaleX(1.18)', opacity: 1, offset: 0.2 },
-            { transform: 'scaleX(0.7)', opacity: 0.7, offset: 0.65 },
+            { transform: 'scaleX(0.12)', opacity: 0.92 },
+            { transform: 'scaleX(1.12)', opacity: 1, offset: 0.2 },
+            { transform: 'scaleX(0.65)', opacity: 0.65, offset: 0.65 },
             { transform: 'scaleX(0.02)', opacity: 0 }
-          ], { duration: 1250, easing: 'cubic-bezier(0.16,1,0.3,1)', fill: 'forwards' });
+          ], { duration: 1180, easing: 'cubic-bezier(0.16,1,0.3,1)', fill: 'forwards' });
           pillar.style.transformOrigin = `${x}px ${y}px`;
           g.appendChild(pillar);
-          const innerCore = this.el('rect', { x: x - 14, y: 0, width: 28, height: Math.max(600, y + 80), fill: '#ffffff', filter: 'url(#fxGlow)' });
+          const innerCore = this.el('rect', { x: x - 12, y: 0, width: 24, height: Math.max(600, y + 80), fill: '#67e8f9', filter: 'url(#fxGlow)' });
           innerCore.style.transformOrigin = `${x}px ${y}px`;
           innerCore.animate([
             { transform: 'scaleX(0.2)', opacity: 1 },
-            { transform: 'scaleX(1.1)', opacity: 1, offset: 0.25 },
+            { transform: 'scaleX(1.05)', opacity: 1, offset: 0.25 },
             { transform: 'scaleX(0.05)', opacity: 0 }
-          ], { duration: 1050, easing: 'ease-out', fill: 'forwards' });
+          ], { duration: 980, easing: 'ease-out', fill: 'forwards' });
           g.appendChild(innerCore);
-          for (let i = 0; i < 18; i++) {
-            const ox = x + (Math.random() - 0.5) * 64;
-            const oy = y + (Math.random() - 0.5) * 44;
-            const mote = this.el('circle', { cx: ox, cy: oy, r: 2.5 + Math.random() * 3.5, fill: i % 2 === 0 ? '#f0abfc' : '#67e8f9', filter: 'url(#fxGlow)' });
+          for (let i = 0; i < 16; i++) {
+            const ox = x + (Math.random() - 0.5) * 60;
+            const oy = y + (Math.random() - 0.5) * 42;
+            const mote = this.el('circle', { cx: ox, cy: oy, r: 2.5 + Math.random() * 3.2, fill: i % 2 === 0 ? '#f0abfc' : '#67e8f9', filter: 'url(#fxGlow)' });
             mote.animate([
               { transform: 'translate(0px, 0px) scale(1.2)', opacity: 1 },
               { transform: `translate(${((Math.random() - 0.5) * 44).toFixed(1)}px, ${(-65 - Math.random() * 85).toFixed(1)}px) scale(0.1)`, opacity: 0 }
-            ], { duration: 1100 + Math.random() * 550, delay: 140 + i * 35, easing: 'ease-out', fill: 'forwards' });
+            ], { duration: 1050 + Math.random() * 500, delay: 140 + i * 35, easing: 'ease-out', fill: 'forwards' });
             g.appendChild(mote);
           }
-          this.spawnSparks(x, y, '#f0abfc', 18, 95, 1100);
-          this.flashBoard('rgba(232,121,249,0.44)');
-          shakeBoard();
+          this.spawnSparks(x, y, '#67e8f9', 16, 90, 1050);
+          this.flashBoard(isChip ? 'rgba(192,132,252,0.24)' : 'rgba(232,121,249,0.40)');
+          shakeBoard(isChip ? 280 : 480);
           if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'VAPORIZED!', 'dmg', 60);
         } else if (kind === 'zapped') {
           // High-voltage arc storm: jagged lightning bolts + electric strobe rings
@@ -2031,16 +2318,13 @@
           g.appendChild(zapRing);
           this.spawnSparks(x, y, '#22d3ee', 20, 105, 1050);
           this.spawnSparks(x, y, '#fef08a', 12, 75, 900);
-          this.flashBoard('rgba(34,211,238,0.42)');
-          shakeBoard();
+          this.flashBoard(isChip ? 'rgba(34,211,238,0.24)' : 'rgba(34,211,238,0.42)');
+          shakeBoard(isChip ? 280 : 500);
           if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'ELECTROCUTED!', 'dmg', 60);
         } else if (kind === 'ventilated') {
           // Rapid-fire ballistic / needle puncture streaks + smoking perforation marks
           if (typeof SFX !== 'undefined' && SFX.play) SFX.play('twin_needle');
-          const src = (koCause && koCause.fromR !== null && koCause.fromR !== undefined && koCause.fromC !== null && koCause.fromC !== undefined)
-            ? this.cellXY(koCause.fromR, koCause.fromC)
-            : { x: x - 110, y: y - 90 };
-          const baseAng = Math.atan2(y - src.y, x - src.x);
+          const baseAng = Math.atan2(y - srcXY.y, x - srcXY.x);
           for (let s = 0; s < 8; s++) {
             const jx = x + (Math.random() - 0.5) * 38;
             const jy = y + (Math.random() - 0.5) * 38;
@@ -2067,11 +2351,11 @@
             g.appendChild(hole);
           }
           this.spawnSparks(x, y, '#fb7185', 18, 95, 1100);
-          this.flashBoard('rgba(244,63,94,0.40)');
-          shakeBoard();
+          this.flashBoard(isChip ? 'rgba(244,63,94,0.22)' : 'rgba(244,63,94,0.40)');
+          shakeBoard(isChip ? 280 : 480);
           if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'VENTILATED!', 'dmg', 60);
         } else if (kind === 'swarm') {
-          // Micro-drone saturation swarm spiraling in and detonating
+          // Micro-drone saturation swarm spiraling in and detonating (lighter shake for 1-dmg chip)
           if (typeof SFX !== 'undefined' && SFX.play) SFX.play('point_defense');
           for (let dIdx = 0; dIdx < 12; dIdx++) {
             const ang = (Math.PI * 2 * dIdx) / 12;
@@ -2087,9 +2371,9 @@
             ], { duration: 860, delay: dIdx * 55, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'forwards' });
             g.appendChild(drone);
           }
-          this.spawnSparks(x, y, '#c084fc', 20, 100, 1150);
-          this.flashBoard('rgba(192,132,252,0.42)');
-          shakeBoard();
+          this.spawnSparks(x, y, '#c084fc', 16, 90, 1050);
+          this.flashBoard('rgba(192,132,252,0.28)');
+          shakeBoard(280);
           if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'SWARMED!', 'dmg', 60);
         } else if (kind === 'crushed') {
           // Psychic / Singularity inward implosion -> collapse shockwave
@@ -2116,23 +2400,27 @@
           g.appendChild(voidCore);
           this.spawnSparks(x, y, '#f43f5e', 18, 110, 1150);
           this.spawnSparks(x, y, '#a855f7', 14, 90, 1050);
-          this.flashBoard('rgba(168,85,247,0.44)');
-          shakeBoard();
+          this.flashBoard(isChip ? 'rgba(168,85,247,0.26)' : 'rgba(168,85,247,0.44)');
+          shakeBoard(isChip ? 280 : 500);
           if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, isImplode ? 'IMPLODED!' : 'CRUSHED!', 'dmg', 60);
         } else {
           // Generic kinetic shatter KO
-          if (typeof SFX !== 'undefined' && SFX.play) SFX.play('destroy');
+          if (typeof SFX !== 'undefined' && SFX.play) SFX.play(isChip ? 'hit' : 'destroy');
           const ring = this.el('circle', {
-            cx: x, cy: y, r: 64, fill: 'none', stroke: '#fb7185', 'stroke-width': '5',
+            cx: x, cy: y, r: isChip ? 48 : 64, fill: 'none', stroke: '#fb7185', 'stroke-width': isChip ? '3.5' : '5',
             filter: 'url(#fxGlow)', class: 'fx-anim-origin',
             style: 'animation: fxPlatDestroyBlast 950ms ease-out forwards;'
           });
           g.appendChild(ring);
-          this.spawnSparks(x, y, '#fb7185', 18, 95, 950);
-          this.spawnSparks(x, y, '#fcd34d', 12, 75, 850);
-          this.flashBoard('rgba(244,63,94,0.42)');
-          shakeBoard();
+          this.spawnSparks(x, y, '#fb7185', isChip ? 12 : 18, 95, 950);
+          this.spawnSparks(x, y, '#fcd34d', isChip ? 8 : 12, 75, 850);
+          this.flashBoard(isChip ? 'rgba(244,63,94,0.24)' : 'rgba(244,63,94,0.42)');
+          shakeBoard(isChip ? 260 : 480);
           if (typeof spawnCombatFloat === 'function') spawnCombatFloat(r, c, 'KO!', 'dmg', 60);
+        }
+
+        if (isOverkill) {
+          this.spawnSparks(x, y, '#ffffff', 14, 125, 1050);
         }
 
         this.spawn(g, 1950);
@@ -20188,20 +20476,44 @@
     const koCause = winner.koCause || null;
     const koKind = (koCause && koCause.kind) ? koCause.kind : 'ko';
     const koIsImplode = koKind === 'crushed' && koCause && /vortex|singularity|rift|grav|mag/i.test(String(koCause.unitId || koCause.weaponName || ''));
+    const koIsOverkill = !!(koCause && ((typeof koCause.overkill === 'number' && koCause.overkill >= 3) || (typeof koCause.dmg === 'number' && koCause.dmg >= 5)));
     const koMetaMap = {
-      explosion: { headline: 'HERO OBLITERATED', glow: 'rgba(251,146,60,0.85)' },
-      vaporized: { headline: 'HERO VAPORIZED', glow: 'rgba(232,121,249,0.85)' },
+      ejected: { headline: 'HERO EJECTED', glow: 'rgba(245,158,11,0.80)' },
+      shrapnel: { headline: 'CAUGHT IN SHRAPNEL', glow: 'rgba(251,146,60,0.78)' },
+      obliterated: { headline: 'HERO OBLITERATED', glow: 'rgba(232,121,249,0.92)' },
+      sniped: { headline: 'HERO SNIPED', glow: 'rgba(56,189,248,0.85)' },
+      static_discharge: { headline: 'SHORT-CIRCUITED', glow: 'rgba(34,211,238,0.80)' },
+      judged: { headline: 'HERO JUDGED', glow: 'rgba(250,204,21,0.88)' },
+      outdueled: { headline: 'HERO OUTDUELED', glow: 'rgba(244,63,94,0.86)' },
+      catch_shatter: { headline: 'CATCH SHATTERED', glow: 'rgba(244,63,94,0.85)' },
+      shield_break: { headline: 'SHIELD SHATTERED', glow: 'rgba(56,189,248,0.86)' },
+      explosion: { headline: 'HERO DETONATED', glow: 'rgba(251,146,60,0.88)' },
+      vaporized: { headline: 'HERO VAPORIZED', glow: 'rgba(192,132,252,0.85)' },
       zapped: { headline: 'HERO ELECTROCUTED', glow: 'rgba(34,211,238,0.85)' },
       ventilated: { headline: 'HERO VENTILATED', glow: 'rgba(244,63,94,0.85)' },
       swarm: { headline: 'HERO SWARMED', glow: 'rgba(192,132,252,0.85)' },
       crushed: { headline: koIsImplode ? 'HERO IMPLODED' : 'HERO CRUSHED', glow: 'rgba(168,85,247,0.85)' },
-      ko: { headline: 'HERO ANNIHILATED', glow: 'rgba(244,63,94,0.75)' }
+      ko: { headline: koIsOverkill ? 'HERO ANNIHILATED' : 'HERO KNOCKED OUT', glow: 'rgba(244,63,94,0.75)' }
     };
     const koMeta = koMetaMap[koKind] || koMetaMap.ko;
     const headline = isDraw ? 'MUTUAL ANNIHILATION' : (isRed ? 'PSYCHIC ASCENSION' : koMeta.headline);
-    const subBadge = isDraw ? 'Match Draw' : (isRed ? '8 / 8 Red Telepastones' : (koCause && koCause.weaponName ? `Finished by ${esc(koCause.weaponName)}` : 'Critical Hero KO'));
+    const chipKinds = { ejected: 1, shrapnel: 1, static_discharge: 1, swarm: 1 };
+    const finishVerb = (koCause && koCause.isChip && !chipKinds[koKind]) ? 'Finished off by' : 'Finished by';
+    const subBadge = isDraw ? 'Match Draw' : (isRed ? '8 / 8 Red Telepastones' : (koCause && koCause.weaponName ? `${finishVerb} ${esc(koCause.weaponName)}` : 'Critical Hero KO'));
     const headlineGlow = isRed ? 'rgba(251,191,36,0.85)' : koMeta.glow;
-    const pips = isRed ? `<div class="aaa-stone-pips">${Array.from({ length: 8 }, (_, i) => `<span class="aaa-stone-pip" style="animation-delay:${i * 55}ms"></span>`).join('')}</div>` : '';
+    const flairTags = [];
+    if (!isDraw && !isRed && koCause) {
+      if (koIsOverkill) flairTags.push(koCause.overkill > 0 ? `OVERKILL +${koCause.overkill}` : 'HEAVY BLOW');
+      if (koCause.bypassedShield) flairTags.push('BYPASSED SHIELD');
+      if (koCause.isDeathrattle) flairTags.push('PAYBACK KO');
+      if (typeof koCause.victorHp === 'number' && koCause.victorHp <= 2) flairTags.push('CLUTCH FINISH');
+      else if (typeof koCause.victorHp === 'number' && koCause.victorHp >= (koCause.victorMaxHp || 20)) flairTags.push('UNTOUCHED');
+      if (koCause.victimEp === 0) flairTags.push('NO EP TO DEFEND');
+    }
+    const flairHtml = flairTags.length
+      ? `<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:7px;">${flairTags.slice(0, 2).map(t => `<span style="font-family:ui-monospace,monospace;font-size:9px;font-weight:900;letter-spacing:0.12em;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.72);border:1px solid rgba(255,255,255,0.22);color:#e2e8f0;">${esc(t)}</span>`).join('')}</div>`
+      : '';
+    const pips = isRed ? `<div class="aaa-stone-pips">${Array.from({ length: 8 }, (_, i) => `<span class="aaa-stone-pip" style="animation-delay:${i * 55}ms"></span>`).join('')}</div>` : flairHtml;
     const preDelayMs = tdPrefersReducedMotion() ? 650 : 2100;
     let finished = false;
     const finish = () => {
