@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=37" />
+  <link rel="stylesheet" href="styles.css?v=38" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1563,12 +1563,17 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=37"></script>
-  <script src="audio.js?v=37"></script>
-  <script src="ai.js?v=37"></script>
-  <script src="ui.js?v=37"></script>
+  <script src="engine.js?v=38"></script>
+  <script src="audio.js?v=38"></script>
+  <script src="ai.js?v=38"></script>
+  <script src="ui.js?v=38"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.26.4", date: "2026-12-29", tag: "AI", changes: [
+        "Completed AI transposition and eval cache keys (Master V2 ttKey, Masochist/Final Boss ck) with sorted nodes, hand IDs, dock bays, stone pool, and energy banks.",
+        "Skipped idle out-of-range home-row anchor lateral shuffles and non-tactical Ace Pilot same-Rect deck-pacing across high-rank AIs while tightening deck-step bias (-35 to -60).",
+        "Updated classifyBlueprintKOKind to prefer pl.bpId lookup with fallback."
+      ]},
       { version: "v0.26.3", date: "2026-12-29", tag: "Fix", changes: [
         "Fixed Hero hit-source tracking in recordHeroHitSource and applyHeroDamageWithPlatformShield to read .bpId instead of .unitId.",
         "Unified AI search-sim platform kills through simDestroyPlat for dock-bay clearing and -1 riding Hero ejection parity across AoE, displacement, split, and reaction kills."
@@ -1733,7 +1738,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.26.3";
+      window.__TD_VERSION__ = "v0.26.4";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

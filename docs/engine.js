@@ -1187,7 +1187,7 @@
 
     function classifyBlueprintKOKind(pl) {
       if (!pl) return 'ko';
-      const id = pl.blueprintId || pl.id || '';
+      const id = pl.bpId || pl.blueprintId || pl.id || '';
       if (HERO_KO_BLUEPRINT_KIND[id]) return HERO_KO_BLUEPRINT_KIND[id];
       const nm = String(pl.name || '').toLowerCase();
       if (/mortar|siege|dreadnought|tectonic|breaker|rampart|bomb/.test(nm)) return 'explosion';
