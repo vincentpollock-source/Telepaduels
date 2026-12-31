@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=45" />
+  <link rel="stylesheet" href="styles.css?v=46" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1529,12 +1529,17 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=45"></script>
-  <script src="audio.js?v=45"></script>
-  <script src="ai.js?v=45"></script>
-  <script src="ui.js?v=45"></script>
+  <script src="engine.js?v=46"></script>
+  <script src="audio.js?v=46"></script>
+  <script src="ai.js?v=46"></script>
+  <script src="ui.js?v=46"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.30.0", date: "2026-12-30", tag: "UX", changes: [
+        "Restored the 11-Gate progressive unlock structure across Campaign Ranks 1–8 (Star Vault at Gate 4, 99★ Deck Builder at Gate 5, Tournaments at Gate 6, Card Lab at Gate 7, Ranked Ladder at Gate 8, AI Spectator at Gate 9, Elite Gauntlet at Gate 10, Final Mastery at Gate 11).",
+        "Opened all 4 Academy Acts (I–IV) and the Field Manual at Gate 1 and required full Academy graduation before unlocking Gate 2 (Rookie Match, Practice & 2P Local).",
+        "Added clean save migration from 4-gate (v3) profiles into the 11-gate (v4) ladder while preserving veteran Unlock Full Arena access."
+      ]},
       { version: "v0.29.1", date: "2026-12-30", tag: "UX", changes: [
         "Fixed Field Manual visibility at Gate 1 and wired Practice wins to advance Gate 2 -> Gate 3.",
         "Revived Rookie Match Turn 1-2 reinforcement coaching and added 1-tap Academy Act I bridges before Campaign Rank 1.",
@@ -1735,7 +1740,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.29.1";
+      window.__TD_VERSION__ = "v0.30.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
