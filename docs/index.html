@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=50" />
+  <link rel="stylesheet" href="styles.css?v=51" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1529,12 +1529,16 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=50"></script>
-  <script src="audio.js?v=50"></script>
-  <script src="ai.js?v=50"></script>
-  <script src="ui.js?v=50"></script>
+  <script src="engine.js?v=51"></script>
+  <script src="audio.js?v=51"></script>
+  <script src="ai.js?v=51"></script>
+  <script src="ui.js?v=51"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.33.1", date: "2026-12-31", tag: "Balance", changes: [
+        "Reduced Red Telepastone Ascension victory threshold from 8 to 6 Red Stones (8-slot Orbit capacity and Lv 2/3/4 Pilot milestones remain unchanged).",
+        "Tuned all AI tiers, Web Worker IS-MCTS search, and Telepastone Duel bidding for 6-stone Ascension race and match-point blocking."
+      ]},
       { version: "v0.33.0", date: "2026-12-30", tag: "Balance", changes: [
         "Economy & Progression Overhaul: Gated Star Vault packs, pre-builts, and Apex Blanks behind Campaign, Tournament, Gauntlet, and Ranked milestones.",
         "Rebalanced Star payouts across all modes and moved Square/Rectangle Design Lab chassis & endgame hulls to Campaign, Tournament, and Ranked milestones.",
@@ -1760,7 +1764,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.33.0";
+      window.__TD_VERSION__ = "v0.33.1";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

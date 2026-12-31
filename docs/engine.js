@@ -1251,22 +1251,22 @@
       if (G.winner) return true;
       const p1KO = G.players[1].hp <= 0;
       const p2KO = G.players[2].hp <= 0;
-      const p1Red = countOrbit(G.players[1], 'red') >= 8;
-      const p2Red = countOrbit(G.players[2], 'red') >= 8;
+      const p1Red = countOrbit(G.players[1], 'red') >= RED_WIN_TARGET;
+      const p2Red = countOrbit(G.players[2], 'red') >= RED_WIN_TARGET;
       const _ko1 = (G.lastHeroHit && G.lastHeroHit[1]) || null;
       const _ko2 = (G.lastHeroHit && G.lastHeroHit[2]) || null;
       if (p1KO && p2KO) {
         G.winner = { pid: 0, reason: 'Simultaneous KO — Match ends in a Draw!', winType: 'draw', koCause: _ko2 || _ko1, koCauses: { 1: _ko1, 2: _ko2 } };
       } else if (p1Red && p2Red) {
-        G.winner = { pid: 0, reason: 'Both players reached 8 Red Telepastones — Match ends in a Draw!', winType: 'draw' };
+        G.winner = { pid: 0, reason: `Both players reached ${RED_WIN_TARGET} Red Telepastones — Match ends in a Draw!`, winType: 'draw' };
       } else if (p2KO) {
         G.winner = { pid: 1, reason: _ko2 && _ko2.weaponName ? `KO'd enemy Hero with ${_ko2.weaponName}!` : 'Reduced enemy Hero to 0 HP!', winType: 'ko', koCause: _ko2, victimPid: 2 };
       } else if (p1KO) {
         G.winner = { pid: 2, reason: _ko1 && _ko1.weaponName ? `KO'd enemy Hero with ${_ko1.weaponName}!` : 'Reduced enemy Hero to 0 HP!', winType: 'ko', koCause: _ko1, victimPid: 1 };
       } else if (p1Red) {
-        G.winner = { pid: 1, reason: 'Filled Hero Orbit with 8 Red Telepastones!', winType: 'ascension' };
+        G.winner = { pid: 1, reason: `Ascended with ${RED_WIN_TARGET} Red Telepastones!`, winType: 'ascension' };
       } else if (p2Red) {
-        G.winner = { pid: 2, reason: 'Filled Hero Orbit with 8 Red Telepastones!', winType: 'ascension' };
+        G.winner = { pid: 2, reason: `Ascended with ${RED_WIN_TARGET} Red Telepastones!`, winType: 'ascension' };
       }
       if (G.winner) {
         if (!(typeof EngineBridge !== 'undefined' && EngineBridge.headless) && typeof SaveManager !== 'undefined' && !G.isTutorial && !G.aiVsAI && !G.rankedSpectate) {
@@ -1299,6 +1299,7 @@
       return false;
     }
 
+    const RED_WIN_TARGET = 6;
     const MAX_RED_STONES_IN_PLAY = 18;
 
     function countRedStonesInPlay(state = (typeof G !== 'undefined' ? G : null)) {
@@ -4838,8 +4839,10 @@
         const oppDist = spaceToNodeDist(oppPlayer.hero.row, oppPlayer.hero.col, nr, nc);
         const aiDist = spaceToNodeDist(aiPlayer.hero.row, aiPlayer.hero.col, nr, nc);
         const oppRedCount = countOrbit(oppPlayer, 'red');
+        const aiRedCount = countOrbit(aiPlayer, 'red');
         const oppCanCatch = oppPlayer.energyPool >= 2;
-        const oppOrbitDanger = oppRedCount >= 4 || oppPlayer.orbit.length >= 6;
+        const oppOrbitDanger = oppRedCount >= (RED_WIN_TARGET - 2) || oppPlayer.orbit.length >= 6;
+        const aiOrbitClose = aiRedCount >= (RED_WIN_TARGET - 2);
         if (lvl === 'masochist' || lvl === 'final_boss' || lvl === 'alphatron') {
           const oppModel = (G.oppModel && G.oppModel[oppPlayer.id]) || { duelTotal: 0, duelPush: 0, duelPull: 0, dangerPush: 0, dangerTotal: 0 };
           const myModel = (G.oppModel && G.oppModel[aiPlayer.id]) || { duelTotal: 0, duelPush: 0, duelPull: 0, dangerPush: 0, dangerTotal: 0 };
@@ -4872,7 +4875,7 @@
 
           const aiRide = G.platforms.find(x => x.owner === aiPlayer.id && isHeroRiding(aiPlayer, x));
           const opRide = G.platforms.find(x => x.owner === oppPlayer.id && isHeroRiding(oppPlayer, x));
-          const isHighStakes = oppOrbitDanger || aiDist <= 2 || oppDist <= 2 || oppPlayer.hp <= 8 || aiPlayer.hp <= 8;
+          const isHighStakes = oppOrbitDanger || aiOrbitClose || aiDist <= 2 || oppDist <= 2 || oppPlayer.hp <= 8 || aiPlayer.hp <= 8;
 
           const evalBossDuel = (bAI, bOpp) => {
             const rAI = bAI.ep * 2.5;
@@ -4904,7 +4907,7 @@
               const opCatchEP = Math.min(4, Math.max(0, opRemEP));
               const netDmg = Math.max(0, payload - opCatchEP * 2.15);
               if (opCatchEP > 0 && payload <= opCatchEP * 2.25 && oppPlayer.orbit.length < 8) {
-                u -= oppRedCount >= 5 ? 26 : 12;
+                u -= oppRedCount >= (RED_WIN_TARGET - 1) ? 160 : (oppRedCount >= (RED_WIN_TARGET - 2) ? 34 : 14);
               } else {
                 const shieldAbsorb = opRide ? Math.min(opRide.hp, netDmg) : 0;
                 const heroDmg = Math.max(0, netDmg - shieldAbsorb) + (opRide && netDmg >= opRide.hp ? 1 : 0);
@@ -4918,7 +4921,7 @@
               const aiCatchEP = Math.min(4, Math.max(0, aiRemEP));
               const catchPower = aiCatchEP * 2.5;
               if (aiCatchEP > 0 && payload <= catchPower && aiPlayer.orbit.length < 8) {
-                u += 11 - aiCatchEP * 1.05;
+                u += (aiRedCount >= (RED_WIN_TARGET - 1) ? 130 : (aiRedCount >= (RED_WIN_TARGET - 2) ? 26 : 12)) - aiCatchEP * 1.05;
               } else {
                 const netDmg = Math.max(0, payload - catchPower);
                 const shieldAbsorb = aiRide ? Math.min(aiRide.hp, netDmg) : 0;
@@ -5015,7 +5018,7 @@
               const opCatchEP = Math.min(4, Math.max(0, opRemEP));
               const netDmg = Math.max(0, payload - opCatchEP * 2.1);
               if (opCatchEP > 0 && payload <= opCatchEP * 2.2 && oppPlayer.orbit.length < 8) {
-                u -= oppRedCount >= 5 ? 24 : 11;
+                u -= oppRedCount >= (RED_WIN_TARGET - 1) ? 150 : (oppRedCount >= (RED_WIN_TARGET - 2) ? 32 : 13);
               } else {
                 const shieldAbsorb = opRide ? Math.min(opRide.hp, netDmg) : 0;
                 const heroDmg = Math.max(0, netDmg - shieldAbsorb) + (opRide && netDmg >= opRide.hp ? 1 : 0);
@@ -5029,7 +5032,7 @@
               const aiCatchEP = Math.min(4, Math.max(0, aiRemEP));
               const catchPower = aiCatchEP * 2.5;
               if (aiCatchEP > 0 && payload <= catchPower && aiPlayer.orbit.length < 8) {
-                u += 10 - aiCatchEP * 1.1;
+                u += (aiRedCount >= (RED_WIN_TARGET - 1) ? 120 : (aiRedCount >= (RED_WIN_TARGET - 2) ? 24 : 11)) - aiCatchEP * 1.1;
               } else {
                 const netDmg = Math.max(0, payload - catchPower);
                 const shieldAbsorb = aiRide ? Math.min(aiRide.hp, netDmg) : 0;
@@ -5118,7 +5121,7 @@
               const opCatchEP = Math.min(4, Math.max(0, opRemEP));
               const netDmg = Math.max(0, payload - opCatchEP * 2.15);
               if (opCatchEP > 0 && payload <= opCatchEP * 2.25 && oppPlayer.orbit.length < 8) {
-                u -= oppRedCount >= 5 ? 20 : 9;
+                u -= oppRedCount >= (RED_WIN_TARGET - 1) ? 140 : (oppRedCount >= (RED_WIN_TARGET - 2) ? 28 : 11);
               } else {
                 const shieldAbsorb = opRide ? Math.min(opRide.hp, netDmg) : 0;
                 const heroDmg = Math.max(0, netDmg - shieldAbsorb) + (opRide && netDmg >= opRide.hp ? 1 : 0);
@@ -5132,7 +5135,7 @@
               const aiCatchEP = Math.min(4, Math.max(0, aiRemEP));
               const catchPower = aiCatchEP * 2.25;
               if (aiCatchEP > 0 && payload <= catchPower && aiPlayer.orbit.length < 8) {
-                u += 9 - aiCatchEP * 1.1;
+                u += (aiRedCount >= (RED_WIN_TARGET - 1) ? 110 : (aiRedCount >= (RED_WIN_TARGET - 2) ? 22 : 10)) - aiCatchEP * 1.1;
               } else {
                 const netDmg = Math.max(0, payload - catchPower);
                 const shieldAbsorb = aiRide ? Math.min(aiRide.hp, netDmg) : 0;
@@ -5678,7 +5681,7 @@
         if (p1.hp <= 0 || p2.hp <= 0) return true;
         const p1Red = Array.isArray(p1.orbit) ? p1.orbit.filter(s => s === 'red').length : 0;
         const p2Red = Array.isArray(p2.orbit) ? p2.orbit.filter(s => s === 'red').length : 0;
-        if (p1Red >= 8 || p2Red >= 8) return true;
+        if (p1Red >= RED_WIN_TARGET || p2Red >= RED_WIN_TARGET) return true;
         return false;
       };
 

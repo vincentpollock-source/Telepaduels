@@ -5055,7 +5055,7 @@
             ? 'Circles need 1 touching Grey Stone on any corner of the square to deploy.'
             : 'Circles need 1 touching stone, Squares need 2, and Rectangles need 3.'
         };
-        if (mt === 'absorb_telepa') return { badge: `ROUND ${G.round} • ABSORB`, title: 'Absorb Red Stone', goal: 'Tap the glowing Red Telepastone to pull it into your Orbit.', why: 'Each Red Stone grants +2 EP/round, raises your Pilot Level, and 8 Red Stones wins the match immediately!' };
+        if (mt === 'absorb_telepa') return { badge: `ROUND ${G.round} • ABSORB`, title: 'Absorb Red Stone', goal: 'Tap the glowing Red Telepastone to pull it into your Orbit.', why: 'Each Red Stone grants +2 EP/round, raises your Pilot Level, and 6 Red Stones wins the match immediately!' };
         if (mt === 'telepathrow_target') return { badge: `ROUND ${G.round} • THROW`, title: 'Aim Telepathrow', goal: 'Tap an enemy unit or Hero (H2) to launch your Red Stone!', why: 'Telepathrow deals Force minus Distance damage from afar.' };
       }
 
@@ -5092,7 +5092,7 @@
       }
 
       // 4. Immediate Win Opportunities
-      if (redCount >= 7) {
+      if (redCount >= 5) {
         const redEntry = Object.entries(G.nodes).find(([k, v]) => {
           if (v.type !== 'red') return false;
           const [nr, nc] = k.split(',').map(Number);
@@ -5102,9 +5102,9 @@
           const [nr, nc] = redEntry[0].split(',').map(Number);
           return {
             badge: `ROUND ${G.round} • MATCH POINT`,
-            title: 'Win With 8 Red Stones!',
-            goal: `Tap the Red Stone at (${nr},${nc}) → Absorb Stone to hit 8 Red Stones and WIN!`,
-            why: 'Collecting 8 Red Telepastones in your Orbit wins the match immediately.'
+            title: 'Win With 6 Red Stones!',
+            goal: `Tap the Red Stone at (${nr},${nc}) → Absorb Stone to hit 6 Red Stones and WIN!`,
+            why: 'Collecting 6 Red Telepastones in your Orbit wins the match immediately.'
           };
         }
       }
@@ -5195,7 +5195,7 @@
             goal: `Tap Red Stone (${best.nr},${best.nc}) → Absorb (${best.cost} EP)${lvUpRed ? ` for Lv ${curLv + 1}` : ''}.`,
             why: lvUpRed
               ? `Hitting ${nextLvReq} total Orbit stones immediately promotes you to Pilot Lv ${curLv + 1} (${nextLvUnlock}) — plus each Red Stone grants +2 EP/round!`
-              : `Red Stones give +2 EP/round and add to your Orbit (currently ${orbitCount} stones, Pilot Lv ${curLv}; 3 = Lv 2 Squares, 6 = Lv 3 Rectangles, 8 Red = Ascension win).`
+              : `Red Stones give +2 EP/round and add to your Orbit (currently ${orbitCount} stones, Pilot Lv ${curLv}; 3 = Lv 2 Squares, 6 = Lv 3 Rectangles, 6 Red = Ascension win).`
           };
         }
       }
@@ -8727,18 +8727,18 @@
           reason: 'At 0 EP — Hold to yield cleanly and save Energy.'
         };
       }
-      if (oppRed >= 6) {
+      if (oppRed >= 4) {
         const bid = Math.min(myMax, Math.max(1, oppMax));
         return {
           rec: `Pull (${bid} EP)`,
-          reason: `Opp has ${oppRed}/8 Red — Pull to block Ascension (wins ties at ${oppPool}+ EP).`
+          reason: `Opp has ${oppRed}/6 Red — Pull to block Ascension (wins ties at ${oppPool}+ EP).`
         };
       }
-      if (myRed >= 6) {
+      if (myRed >= 4) {
         const bid = Math.min(myMax, Math.max(2, Math.min(myMax, oppMax + 1)));
         return {
           rec: `Pull (${bid} EP)`,
-          reason: `You have ${myRed}/8 Red — Pull to steal toward Ascension${myMax > oppMax ? ' (EP tie edge)' : ''}.`
+          reason: `You have ${myRed}/6 Red — Pull to steal toward Ascension${myMax > oppMax ? ' (EP tie edge)' : ''}.`
         };
       }
       if (oppHp <= 6 && myMax >= 2) {
@@ -9263,7 +9263,7 @@
       const lP = isDraw ? G.players[2] : G.players[G.winner.pid === 1 ? 2 : 1];
       const isForfeit = !!(G && G.winner && (G.winner.winType === 'forfeit' || /forfeit/i.test(G.winner.reason || '')));
       const wRed = isDraw ? 0 : countOrbit(wP, 'red');
-      const winBadge = isDraw ? 'Draw' : (isForfeit ? 'Forfeit' : ((wRed >= 8 || /8 Red/i.test(G.winner.reason || '')) ? '8 Red Telepastones' : 'Hero KO'));
+      const winBadge = isDraw ? 'Draw' : (isForfeit ? 'Forfeit' : ((wRed >= 6 || /6 Red|Ascended/i.test(G.winner.reason || '')) ? '6 Red Telepastones' : 'Hero KO'));
       let ladderHtml = '';
       let gauntletHtml = '';
       let vsUnlockBanner = '';
@@ -10405,7 +10405,7 @@
         bullets: [
           '<strong>+2 EP &amp; Level:</strong> Each Red Stone grants +2 EP/round and raises Level.',
           '<strong>Telepaduels:</strong> Contested Red Stones trigger a Push / Pull / Hold bid.',
-          '<strong>Ascension Win:</strong> Collect 8 Red Stones in Orbit to win immediately.'
+          '<strong>Ascension Win:</strong> Collect 6 Red Stones in Orbit to win immediately.'
         ],
         footer: 'Replay Act 4 anytime in Tutorials.'
       }
@@ -10537,7 +10537,7 @@
           <div class="text-center space-y-2">
             <span class="inline-block mono text-xs sm:text-sm font-extrabold tracking-widest uppercase px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-200">Tactical Psychic Arena</span>
             <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">Welcome to Telepa<span class="text-cyan-300">DUELS</span></h2>
-            <p class="text-base sm:text-lg text-slate-200 leading-relaxed">Command your Hero, summon modular platforms, and win by <strong class="text-white">Hero KO</strong> or <strong class="text-rose-300">8 Red Telepastones</strong>.</p>
+            <p class="text-base sm:text-lg text-slate-200 leading-relaxed">Command your Hero, summon modular platforms, and win by <strong class="text-white">Hero KO</strong> or <strong class="text-rose-300">6 Red Telepastones</strong>.</p>
           </div>
           <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
             <div class="bg-slate-900/95 border border-cyan-400/35 rounded-xl p-4">
@@ -11551,7 +11551,7 @@
             badge: 'Act 1 Finale',
             headline: `Pilot Level Up — Lv ${o.lvAfter ?? 2}!`,
             detail: `Red Stone absorbed! Orbit ${o.orbitBefore ?? 2} → ${o.orbitAfter ?? 3}/8 • Pilot Lv ${o.lvBefore ?? 1} → ${o.lvAfter ?? 2} (+2 EP/rnd, Squares unlocked!)`,
-            takeaway: '3 stones in Orbit promote you to Lv 2 (Squares). 6 = Lv 3 (Rects). 8 Red Stones = Instant Win!'
+            takeaway: '3 stones in Orbit promote you to Lv 2 (Squares). 6 = Lv 3 (Rects). 6 Red Stones = Instant Win!'
           };
         case 'exhaust_ep': {
           const log = Array.isArray(G && G.tutorialBarrageLog) && G.tutorialBarrageLog.length ? G.tutorialBarrageLog : (o.kind === 'attack' ? [o] : []);
@@ -11920,7 +11920,7 @@
             : (_practiceOpen
               ? { sub: 'Academy Graduated — Gate 2 Open!', desc: 'Practice vs. AI &amp; 2P Local are open. Win a Practice match to enter Campaign!', btnLabel: 'Enter Practice vs. AI &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }
               : { sub: 'Final Academy Exam Ready!', desc: 'Defeat Pip Vance in the Live Coached Match (with a Round 3 Telepastone Duel) to graduate and unlock Gate 2!', btnLabel: 'Start Live Coached Graduation Match &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }))
-      }[partNum] || { sub: 'You&rsquo;re ready to play!', desc: 'Drop the enemy Hero to 0 HP or collect 8 Red Stones to win.', btnLabel: 'Back to Arena Menu &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' };
+      }[partNum] || { sub: 'You&rsquo;re ready to play!', desc: 'Drop the enemy Hero to 0 HP or collect 6 Red Stones to win.', btnLabel: 'Back to Arena Menu &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' };
 
       showModal(`
         <div class="flex-1 flex flex-col items-center justify-center text-center gap-6 sm:gap-8 max-w-lg mx-auto px-4">
@@ -12705,7 +12705,7 @@
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border border-amber-400/40">
               <div class="text-lg sm:text-2xl font-extrabold text-amber-300 mb-1">Two Ways to Win</div>
-              <p>Knock out the enemy Hero (drop their health to zero), <b>or</b> collect <b>8 Red stones</b> in your Orbit.</p>
+              <p>Knock out the enemy Hero (drop their health to zero), <b>or</b> collect <b>6 Red stones</b> in your Orbit.</p>
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-cyan-500/10 border border-cyan-400/40 space-y-2 text-sm sm:text-base">
               <div class="text-lg sm:text-xl font-extrabold text-cyan-300">36-Blueprint Overhaul &amp; Advanced Rules</div>
@@ -13415,7 +13415,7 @@
           step: 3, badge: 'Gate 3 of 11 Unlocked', icon: '🛡️', tone: 'amber',
           title: 'Campaign Circuit & Full 20-HP Arena',
           unlockedBy: 'Practice match conquered!',
-          subtitle: 'Full 20-HP combat, 8 Red Telepastone Ascension, and the 8-Rank Campaign are now live.',
+          subtitle: 'Full 20-HP combat, 6 Red Telepastone Ascension, and the 8-Rank Campaign are now live.',
           bullets: [
             { title: 'Campaign: Rank 1 (Initiate)', text: 'Defeat 3 rivals and the Rank 1 Gatekeeper to unlock the Star Vault.' },
             { title: 'Mid-Match Saves Active', text: 'Resume Match and full Arena telemetry are now live on your Arena Menu.' },
@@ -21039,7 +21039,7 @@
     const ov = document.getElementById('aaaCinematicOverlay');
     if (!ov || !winner) { if (onDone) onDone(); return; }
     const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const isRed = /8 Red/i.test(winner.reason || '');
+    const isRed = winner.winType === 'ascension' || /6 Red|Ascended/i.test(winner.reason || '');
     const isDraw = winner.pid === 0;
     const victorName = (!isDraw && G && G.players && G.players[winner.pid]) ? G.players[winner.pid].name : 'DRAW';
     const koCause = winner.koCause || null;
@@ -21068,7 +21068,7 @@
     const headline = isDraw ? 'MUTUAL ANNIHILATION' : (isRed ? 'PSYCHIC ASCENSION' : koMeta.headline);
     const chipKinds = { ejected: 1, shrapnel: 1, static_discharge: 1, swarm: 1 };
     const finishVerb = (koCause && koCause.isChip && !chipKinds[koKind]) ? 'Finished off by' : 'Finished by';
-    const subBadge = isDraw ? 'Match Draw' : (isRed ? '8 / 8 Red Telepastones' : (koCause && koCause.weaponName ? `${finishVerb} ${esc(koCause.weaponName)}` : 'Critical Hero KO'));
+    const subBadge = isDraw ? 'Match Draw' : (isRed ? '6 / 6 Red Telepastones' : (koCause && koCause.weaponName ? `${finishVerb} ${esc(koCause.weaponName)}` : 'Critical Hero KO'));
     const headlineGlow = isRed ? 'rgba(251,191,36,0.85)' : koMeta.glow;
     const flairTags = [];
     if (!isDraw && !isRed && koCause) {

@@ -511,7 +511,8 @@
         } else if (archId === 'orb_reaper') {
           const myRed = countOrbit(p, 'red');
           const oppRed = countOrbit(st.players[pid === 1 ? 2 : 1], 'red');
-          bonus += myRed * 18 + (myRed >= 5 ? (myRed - 4) * 20 : 0) - oppRed * 6;
+          const _rw = (typeof RED_WIN_TARGET !== 'undefined' ? RED_WIN_TARGET : 6);
+          bonus += myRed * 18 + (myRed >= (_rw - 2) ? (myRed - (_rw - 3)) * 18 : 0) - oppRed * 6;
           bonus += (p.orbit || []).length * 2.5;
         } else if (archId === 'telepa_sniper') {
           const op = st.players[pid === 1 ? 2 : 1];
@@ -787,7 +788,7 @@
           || (ai.id === 2 ? opp.hero.row <= oppThreatRow : opp.hero.row >= oppThreatRow);
 
         // Phase 2 Boss / Desperation trigger (sticky once entered)
-        if (curState === 'DESPERATION' || ai.hp <= 7 || countOrbit(opp, 'red') >= 6) {
+        if (curState === 'DESPERATION' || ai.hp <= 7 || countOrbit(opp, 'red') >= (RED_WIN_TARGET - 2)) {
           return 'DESPERATION';
         }
         // Defensive reaction when hurt or rushed
@@ -1402,6 +1403,7 @@
           case 'TELEPATHROW_SNIPE': {
             // Telepathrow Artillery: throws a Red Orbit stone at an unmounted Hero when affordable
             if (countOrbit(ai, 'red') <= 0 || typeof resolveTelepathrow !== 'function') return false;
+            if (countOrbit(ai, 'red') >= (RED_WIN_TARGET - 2) && opp.hp > 5) return false;
             const oppMounted = oppPlats.some(op => isHeroRiding(opp, op));
             if (oppMounted) return false;
             const dist = boardDist(ai.hero.row, ai.hero.col, opp.hero.row, opp.hero.col);
@@ -1866,7 +1868,7 @@
       if (AIActionHelpers.tryPointDefenseBasic(ai, opp)) return;
 
       // 4. Telepathrow finisher/snipe from Orbit when holding Red TJ and target is within effective range
-      if (countOrbit(ai, 'red') > 0 && ai.energyPool >= 4) {
+      if (countOrbit(ai, 'red') > 0 && (countOrbit(ai, 'red') < (RED_WIN_TARGET - 2) || opp.hp <= 5) && ai.energyPool >= 4) {
         const lowPlat = G.platforms.filter(x => x.owner === oppId && x.hp <= 3).sort((a, b) => a.hp - b.hp)[0];
         const oppExposed = !G.platforms.some(x => x.owner === oppId && isHeroRiding(opp, x));
         if (lowPlat || (oppExposed && opp.hp <= 5)) {
@@ -2099,7 +2101,7 @@
       if (AIActionHelpers.tryPointDefenseBasic(ai, opp)) return;
 
       // 5. Telepathrow finisher/snipe targeting oppRiding, enemy platform, or opp Hero within effective range
-      if (countOrbit(ai, 'red') > 0 && ai.energyPool >= 4) {
+      if (countOrbit(ai, 'red') > 0 && (countOrbit(ai, 'red') < (RED_WIN_TARGET - 2) || opp.hp <= 5) && ai.energyPool >= 4) {
         const targetP = oppRiding || G.platforms.filter(x => x.owner === oppId).sort((a, b) => a.hp - b.hp)[0];
         if (targetP || !oppRiding) {
           const forceEP = Math.min(ai.energyPool >= 10 ? 5 : 4, ai.energyPool - 1);
@@ -2539,7 +2541,7 @@
       if (AIActionHelpers.tryKineticSiphon(ai, opp, spendableEP, true)) return;
 
       // 5. Telepathrow when enemy is low on EP or low HP
-      if ((opp.energyPool <= 1 || opp.hp <= 4) && countOrbit(ai, 'red') > 0 && ai.energyPool >= 3) {
+      if ((opp.energyPool <= 1 || opp.hp <= 4) && countOrbit(ai, 'red') > 0 && (countOrbit(ai, 'red') < (RED_WIN_TARGET - 2) || opp.hp <= 4) && ai.energyPool >= 3) {
         const targetP = oppRiding || G.platforms.filter(x => x.owner === oppId).sort((a, b) => a.hp - b.hp)[0];
         const tr = targetP ? targetP.row : opp.hero.row;
         const tc = targetP ? targetP.col : opp.hero.col;
@@ -3957,7 +3959,7 @@
             }
 
             let rPlies = 0;
-            while (rPlies < rolloutPlies && sim.players[1].hp > 0 && sim.players[2].hp > 0 && countOrbit(sim.players[1], 'red') < 8 && countOrbit(sim.players[2], 'red') < 8) {
+            while (rPlies < rolloutPlies && sim.players[1].hp > 0 && sim.players[2].hp > 0 && countOrbit(sim.players[1], 'red') < RED_WIN_TARGET && countOrbit(sim.players[2], 'red') < RED_WIN_TARGET) {
               const legal = genActions(sim, curPid, false);
               const pickIdx = Math.random() < rolloutBias ? 0 : Math.min(legal.length - 1, Math.floor(Math.random() * Math.min(3, legal.length)));
               applyAction(sim, curPid, legal[pickIdx], true);
@@ -4187,6 +4189,7 @@ if (chosen.type === 'atk_plat') {
           hasLegalLaunchAttack.toString(),
           `const cloneSim = ${cloneSim.toString()};`,
           `const simPlatCells = ${simPlatCells.toString()};`,
+          `const RED_WIN_TARGET = ${typeof RED_WIN_TARGET !== 'undefined' ? RED_WIN_TARGET : 6};`,
           `const simPlatAt = ${simPlatAt.toString()};`,
           `const simHeroAt = ${simHeroAt.toString()};`,
           `const simRiding = ${simRiding.toString()};`,
@@ -4386,8 +4389,8 @@ if (chosen.type === 'atk_plat') {
 
       const evaluate = (st, pid) => {
         const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1], w = MASTER_WEIGHTS;
-        if (op.hp <= 0 || countOrbit(p, 'red') >= 8) return 10000;
-        if (p.hp <= 0 || countOrbit(op, 'red') >= 8) return -10000;
+        if (op.hp <= 0 || countOrbit(p, 'red') >= RED_WIN_TARGET) return 10000;
+        if (p.hp <= 0 || countOrbit(op, 'red') >= RED_WIN_TARGET) return -10000;
         const lateRamp = st.round >= 16 ? Math.min(2.2, 1.0 + (st.round - 15) * 0.12) : 1.0;
         const epDamp = st.round >= 16 ? 0.55 : 1.0;
         let sc = (p.hp - op.hp) * w.hpDiff * lateRamp + (p.energyPool - op.energyPool) * w.epDiff * epDamp + ((p.energyBank || 0) - (op.energyBank || 0)) * (w.epBank || 0) * epDamp + (p.regen - op.regen) * w.regenDiff;
@@ -4431,8 +4434,8 @@ if (chosen.type === 'atk_plat') {
         const enemyCanStrike = st.platforms.some(x => x.owner !== pid && !x.disabledThisRound && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(op, x)) && op.energyPool >= SHAPE_COST[x.shape]);
         if (enemyCanStrike && p.energyPool >= 2 && !p.passed) sc += 3.0;
         if (p.passed && p.energyPool >= 6) sc -= (p.energyPool - 5) * 0.8;
-        if (countOrbit(p, 'red') >= 6) sc += countOrbit(p, 'red') * 10;
-        if (countOrbit(op, 'red') >= 6) sc -= countOrbit(op, 'red') * 12;
+        if (countOrbit(p, 'red') >= (RED_WIN_TARGET - 2)) sc += countOrbit(p, 'red') * 12 + (countOrbit(p, 'red') >= (RED_WIN_TARGET - 1) ? 55 : 0);
+        if (countOrbit(op, 'red') >= (RED_WIN_TARGET - 2)) sc -= countOrbit(op, 'red') * 14 + (countOrbit(op, 'red') >= (RED_WIN_TARGET - 1) ? 70 : 0);
         sc -= Math.abs(p.hero.row - 2.5) * (w.center * 0.6);
         sc += p.dock.filter(b => b.status === 'equipped').length * w.research + p.hand.length * w.handCard;
         let myStones = 0;
@@ -5035,13 +5038,13 @@ if (chosen.type === 'atk_plat') {
     // League + Self-Play Final Form Genome (trained vs Easy/Medium/Hard/Extreme, then Self-Play League)
     const MASTER_V2_GENOME = {
       early: { hpDiff: 11.45, epDiff: 0.94, epBank: 0.75, regenDiff: 1.05, redOrb: 20.49, blueOrb: 4.43, greyOrb: 3.32, pilotLv: 30.04, homeAdv: 7.58, platHP: 4.68, platATK: 4.24, sqBonus: 21.64, rectBonus: 10.47, riding: 10.21, center: 3.29, research: 7.47, handCard: 5.0, stoneCluster: 3.1, threatRange: 6.27 },
-      mid:   { hpDiff: 12.68, epDiff: 1.07, epBank: 0.90, regenDiff: 1.3, redOrb: 18.15, blueOrb: 9.6, greyOrb: 3.61, pilotLv: 18.2, homeAdv: 5.79, platHP: 4.48, platATK: 1.68, sqBonus: 13.9, rectBonus: 10.76, riding: 11.8, center: 2.36, research: 11.94, handCard: 4.2, stoneCluster: 2.83, threatRange: 4.64 },
+      mid:   { hpDiff: 12.68, epDiff: 1.07, epBank: 0.90, regenDiff: 1.3, redOrb: 21.5, blueOrb: 9.6, greyOrb: 3.61, pilotLv: 18.2, homeAdv: 5.79, platHP: 4.48, platATK: 1.68, sqBonus: 13.9, rectBonus: 10.76, riding: 11.8, center: 2.36, research: 11.94, handCard: 4.2, stoneCluster: 2.83, threatRange: 4.64 },
       late:  { hpDiff: 15.22, epDiff: 1.45, epBank: 1.10, regenDiff: 1.5, redOrb: 35.37, blueOrb: 8.08, greyOrb: 4.05, pilotLv: 22.61, homeAdv: 9.5, platHP: 2.33, platATK: 6.1, sqBonus: 14.49, rectBonus: 11.36, riding: 5.19, center: 2.3, research: 16.41, handCard: 3.8, stoneCluster: 1.57, threatRange: 11.05 }
     };
 
     const GRANDMASTER_GENOME = {
       early: { hpDiff: 13.6, epDiff: 1.45, epBank: 0.90, regenDiff: 1.65, redOrb: 22.2, blueOrb: 5.2, greyOrb: 2.9, pilotLv: 27.5, homeAdv: 9.8, platHP: 5.3, platATK: 6.2, sqBonus: 18.0, rectBonus: 10.6, riding: 11.8, center: 4.1, research: 7.6, handCard: 5.3, stoneCluster: 2.3, threatRange: 8.4 },
-      mid:   { hpDiff: 14.8, epDiff: 1.48, epBank: 1.05, regenDiff: 1.68, redOrb: 22.2, blueOrb: 7.9, greyOrb: 3.4, pilotLv: 20.2, homeAdv: 9.0, platHP: 5.0, platATK: 4.3, sqBonus: 15.4, rectBonus: 12.1, riding: 13.1, center: 3.4, research: 12.2, handCard: 4.5, stoneCluster: 2.2, threatRange: 7.5 },
+      mid:   { hpDiff: 14.8, epDiff: 1.48, epBank: 1.05, regenDiff: 1.68, redOrb: 26.0, blueOrb: 7.9, greyOrb: 3.4, pilotLv: 20.2, homeAdv: 9.0, platHP: 5.0, platATK: 4.3, sqBonus: 15.4, rectBonus: 12.1, riding: 13.1, center: 3.4, research: 12.2, handCard: 4.5, stoneCluster: 2.2, threatRange: 7.5 },
       late:  { hpDiff: 18.2, epDiff: 1.70, epBank: 1.25, regenDiff: 1.50, redOrb: 38.5, blueOrb: 6.8, greyOrb: 3.7, pilotLv: 23.0, homeAdv: 11.5, platHP: 3.3, platATK: 7.7, sqBonus: 15.5, rectBonus: 12.5, riding: 7.2, center: 3.0, research: 16.5, handCard: 4.1, stoneCluster: 1.4, threatRange: 13.2 }
     };
 
@@ -5049,14 +5052,14 @@ if (chosen.type === 'atk_plat') {
     // Evolved via headless Node.js gauntlet vs Master AI (score -38.48 -> -8.36, redDiff -0.75 -> +0.50)
     const SOVEREIGN_ZERO_GENOME = {
       early: {"hpDiff": 12.68, "epDiff": 0.77, "epBank": 0.75, "regenDiff": 0.78, "redOrb": 16.84, "blueOrb": 3.67, "greyOrb": 3.32, "pilotLv": 30.04, "homeAdv": 7.58, "platHP": 4.89, "platATK": 3.46, "sqBonus": 21.64, "rectBonus": 11.75, "riding": 6.46, "center": 3.29, "research": 8.82, "handCard": 6.11, "stoneCluster": 3.1, "threatRange": 7.58},
-      mid:   {"hpDiff": 13.13, "epDiff": 1.07, "epBank": 1.11, "regenDiff": 1.29, "redOrb": 16.08, "blueOrb": 10.14, "greyOrb": 3.61, "pilotLv": 18.19, "homeAdv": 5.89, "platHP": 4.96, "platATK": 1.35, "sqBonus": 15.47, "rectBonus": 7.58, "riding": 14.58, "center": 2.36, "research": 11.94, "handCard": 6.28, "stoneCluster": 2.83, "threatRange": 4.17},
+      mid:   {"hpDiff": 13.13, "epDiff": 1.07, "epBank": 1.11, "regenDiff": 1.29, "redOrb": 19.2, "blueOrb": 10.14, "greyOrb": 3.61, "pilotLv": 18.19, "homeAdv": 5.89, "platHP": 4.96, "platATK": 1.35, "sqBonus": 15.47, "rectBonus": 7.58, "riding": 14.58, "center": 2.36, "research": 11.94, "handCard": 6.28, "stoneCluster": 2.83, "threatRange": 4.17},
       late:  {"hpDiff": 17.07, "epDiff": 1.24, "epBank": 1.36, "regenDiff": 1.64, "redOrb": 32.81, "blueOrb": 9.96, "greyOrb": 4.05, "pilotLv": 28.09, "homeAdv": 11.18, "platHP": 2.64, "platATK": 6.1, "sqBonus": 14.49, "rectBonus": 13.76, "riding": 4.2, "center": 2.3, "research": 16.07, "handCard": 3.8, "stoneCluster": 1.57, "threatRange": 13.2}
     };
 
     // Alphatron V3 Apex Genome (57 phase-aware weights, evolved across 324 headless matches to 85% gauntlet win rate)
     const ALPHATRON_V3_GENOME = {
       early: { hpDiff: 15.78, epDiff: 0.74, epBank: 0.55, regenDiff: 1.65, redOrb: 19.56, blueOrb: 4.44, greyOrb: 2.4, pilotLv: 24, homeAdv: 11.98, platHP: 6.6, platATK: 5, sqBonus: 21.64, rectBonus: 10.94, riding: 12.5, center: 3.29, research: 7.28, handCard: 3.99, stoneCluster: 1.2, threatRange: 9.5 },
-      mid:   { hpDiff: 14.81, epDiff: 0.95, epBank: 0.92, regenDiff: 1.42, redOrb: 17.39, blueOrb: 9.81, greyOrb: 3.98, pilotLv: 20.29, homeAdv: 9.6, platHP: 5.14, platATK: 4.89, sqBonus: 14.15, rectBonus: 9.81, riding: 14.37, center: 2.34, research: 10.91, handCard: 3.67, stoneCluster: 2.84, threatRange: 8.6 },
+      mid:   { hpDiff: 14.81, epDiff: 0.95, epBank: 0.92, regenDiff: 1.42, redOrb: 20.8, blueOrb: 9.81, greyOrb: 3.98, pilotLv: 20.29, homeAdv: 9.6, platHP: 5.14, platATK: 4.89, sqBonus: 14.15, rectBonus: 9.81, riding: 14.37, center: 2.34, research: 10.91, handCard: 3.67, stoneCluster: 2.84, threatRange: 8.6 },
       late:  { hpDiff: 19, epDiff: 1.65, epBank: 1.43, regenDiff: 1.29, redOrb: 39.32, blueOrb: 5.26, greyOrb: 3.6, pilotLv: 20.87, homeAdv: 11.12, platHP: 4.09, platATK: 5.69, sqBonus: 13.74, rectBonus: 12.39, riding: 7.08, center: 4.08, research: 18.58, handCard: 4.25, stoneCluster: 1.94, threatRange: 13.56 }
     };
 
@@ -5085,7 +5088,7 @@ if (chosen.type === 'atk_plat') {
             return false;
           });
           const unlocksCenterRed = G.nodes['3,2'] && G.nodes['3,2'].type === 'red' && (1 + getEffectiveNodeDist(ai, 3, 2)) === ep1 && ai.orbit.length < 8;
-          const isLateFinish = G.round >= 11 && (opp.hp <= 8 || countOrbit(ai, 'red') >= 5) && ai.energyPool < 5;
+          const isLateFinish = G.round >= 11 && (opp.hp <= 8 || countOrbit(ai, 'red') >= (RED_WIN_TARGET - 2)) && ai.energyPool < 5;
           const isEmergencyCash = ai.hp <= 6 && ai.energyPool < 3;
           const isOrbitFullCash = ai.orbit.length >= 8 && ai.energyPool < 7;
           if (unlocksEquip || unlocksSummon || unlocksCenterRed || isLateFinish || isEmergencyCash || isOrbitFullCash) {
@@ -5093,7 +5096,7 @@ if (chosen.type === 'atk_plat') {
           }
         }
       } else {
-        const isLateFinish = G.round >= 13 && (opp.hp <= 6 || countOrbit(ai, 'red') >= 6) && ai.energyPool < 4;
+        const isLateFinish = G.round >= 13 && (opp.hp <= 6 || countOrbit(ai, 'red') >= (RED_WIN_TARGET - 2)) && ai.energyPool < 4;
         const isEmergencyCash = ai.hp <= 5 && ai.energyPool < 2;
         const isOrbitFullCash = ai.orbit.length >= 8 && ai.energyPool < 6;
         if (isLateFinish || isEmergencyCash || isOrbitFullCash) {
@@ -5290,8 +5293,8 @@ if (chosen.type === 'atk_plat') {
 
         const evaluate = (st, pid) => {
           const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
-          if (op.hp <= 0 || countOrbit(p, 'red') >= 8) return 10000;
-          if (p.hp <= 0 || countOrbit(op, 'red') >= 8) return -10000;
+          if (op.hp <= 0 || countOrbit(p, 'red') >= RED_WIN_TARGET) return 10000;
+          if (p.hp <= 0 || countOrbit(op, 'red') >= RED_WIN_TARGET) return -10000;
           let lethalUrgency = 0;
           if (op.hp <= 4) lethalUrgency += (5 - op.hp) * 18;
           if (p.hp <= 4) lethalUrgency -= (5 - p.hp) * 18;
@@ -5395,9 +5398,9 @@ if (chosen.type === 'atk_plat') {
           if (p.passed && countOrbit(p, 'blue') === 0 && p.regen < 6 && p.orbit.length < 8 && (p.stonePool > 0 || p.energyBank > 0)) {
             sc -= 6;
           }
-          // Orbit race awareness (closing out 8 Red Stones or stopping opponent)
-          if (countOrbit(p, 'red') >= 6) sc += countOrbit(p, 'red') * 12;
-          if (countOrbit(op, 'red') >= 6) sc -= countOrbit(op, 'red') * 14;
+          // Orbit race awareness (closing out 6 Red Stones or stopping opponent)
+          if (countOrbit(p, 'red') >= (RED_WIN_TARGET - 2)) sc += countOrbit(p, 'red') * 14 + (countOrbit(p, 'red') >= (RED_WIN_TARGET - 1) ? 60 : 0);
+          if (countOrbit(op, 'red') >= (RED_WIN_TARGET - 2)) sc -= countOrbit(op, 'red') * 16 + (countOrbit(op, 'red') >= (RED_WIN_TARGET - 1) ? 75 : 0);
           if ((p.hand.length + (p.virtualDraws || 0)) < 3) sc -= (3 - (p.hand.length + (p.virtualDraws || 0))) * 3.0;
           sc -= Math.abs(p.hero.row - 2.5) * (w.center * 0.6);
           sc += p.dock.filter(b => b.status === 'equipped').length * w.research + (p.hand.length + (p.virtualDraws || 0)) * w.handCard;
@@ -6139,8 +6142,8 @@ if (chosen.type === 'atk_plat') {
 
         const evaluateGM = (st, pid) => {
           const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
-          if (op.hp <= 0 || countOrbit(p, 'red') >= 8) return 10000;
-          if (p.hp <= 0 || countOrbit(op, 'red') >= 8) return -10000;
+          if (op.hp <= 0 || countOrbit(p, 'red') >= RED_WIN_TARGET) return 10000;
+          if (p.hp <= 0 || countOrbit(op, 'red') >= RED_WIN_TARGET) return -10000;
           const _isSZ = st.aiPersonalities && st.aiPersonalities[pid] && st.aiPersonalities[pid].id === 'sovereign_zero';
           const _gmGen = (_isSZ && typeof SOVEREIGN_ZERO_GENOME !== 'undefined') ? SOVEREIGN_ZERO_GENOME : GRANDMASTER_GENOME;
           const w = st.round <= 5 ? _gmGen.early : (st.round <= 11 ? _gmGen.mid : _gmGen.late);
@@ -6149,8 +6152,8 @@ if (chosen.type === 'atk_plat') {
           if (p.hp <= 6) sc -= (7 - p.hp) * 32;
           const myRed = countOrbit(p, 'red');
           const opRed = countOrbit(op, 'red');
-          if (myRed >= 5) sc += (myRed - 4) * 34;
-          if (opRed >= 5) sc -= (opRed - 4) * 42;
+          if (myRed >= (RED_WIN_TARGET - 2)) sc += (myRed - (RED_WIN_TARGET - 3)) * 34 + (myRed >= (RED_WIN_TARGET - 1) ? 45 : 0);
+          if (opRed >= (RED_WIN_TARGET - 2)) sc -= (opRed - (RED_WIN_TARGET - 3)) * 42 + (opRed >= (RED_WIN_TARGET - 1) ? 55 : 0);
           sc += (p.hp - op.hp) * w.hpDiff + (p.energyPool - op.energyPool) * w.epDiff + ((p.energyBank || 0) - (op.energyBank || 0)) * (w.epBank || 0) + (p.regen - op.regen) * w.regenDiff;
           sc += (countOrbit(p, 'red') - countOrbit(op, 'red')) * w.redOrb + (countOrbit(p, 'blue') - countOrbit(op, 'blue')) * w.blueOrb + (countOrbit(p, 'grey') - countOrbit(op, 'grey')) * w.greyOrb;
           sc += (getPilotLevel(p) - getPilotLevel(op)) * w.pilotLv;
@@ -6214,8 +6217,8 @@ if (chosen.type === 'atk_plat') {
           if (p.passed && p.energyPool >= 4 && p.orbit.length < 8 && (p.stonePool > 0 || p.energyBank > 0)) sc -= 8;
           if (p.passed && p.energyPool >= 6) sc -= (p.energyPool - 5) * 0.9;
           if (countOrbit(op, 'red') > 0 && op.energyPool >= 4 && p.energyPool < 2) sc -= 12;
-          if (countOrbit(p, 'red') >= 6) sc += countOrbit(p, 'red') * 12;
-          if (countOrbit(op, 'red') >= 6) sc -= countOrbit(op, 'red') * 14;
+          if (countOrbit(p, 'red') >= (RED_WIN_TARGET - 2)) sc += countOrbit(p, 'red') * 14;
+          if (countOrbit(op, 'red') >= (RED_WIN_TARGET - 2)) sc -= countOrbit(op, 'red') * 16;
           const enemyCanStrikeGM = st.platforms.some(x => x.owner !== pid && ((x.actionsUsedThisRound || 0) < (SHAPE_MAX_ACTIONS[x.shape] || 1) || simRiding(op, x)) && op.energyPool >= SHAPE_COST[x.shape]);
           if (enemyCanStrikeGM && p.energyPool >= 2 && !p.passed) sc += 4.5;
           sc -= Math.abs(p.hero.row - 2.5) * (w.center * 0.6);
@@ -6334,8 +6337,9 @@ if (chosen.type === 'atk_plat') {
                 const oppCanContest = op.energyPool >= (1 + oppDistToNode);
                 const pushRisk = oppModel.dangerTotal > 0 ? oppModel.dangerPush / oppModel.dangerTotal : 0.5;
                 const gmMyRed = countOrbit(p, 'red');
-                if (gmMyRed >= 5 || !oppCanContest || (p.energyPool - cost) >= op.energyPool - (pushRisk > 0.6 ? 0 : 1)) {
-                  const absPri = gmMyRed >= 7 ? 225 : (gmMyRed >= 6 ? 195 : (gmMyRed >= 5 ? 145 : (gmMyRed >= 4 ? 118 : Math.max(88, 106 - cost * 4))));
+                const gmOpRed = countOrbit(op, 'red');
+                if (gmMyRed >= (RED_WIN_TARGET - 2) || gmOpRed >= (RED_WIN_TARGET - 1) || !oppCanContest || (p.energyPool - cost) >= op.energyPool - (pushRisk > 0.6 ? 0 : 1)) {
+                  const absPri = gmMyRed >= (RED_WIN_TARGET - 1) ? 225 : (gmOpRed >= (RED_WIN_TARGET - 1) ? 210 : (gmMyRed >= (RED_WIN_TARGET - 2) ? 195 : (gmMyRed >= (RED_WIN_TARGET - 3) ? 145 : (gmMyRed >= 2 ? 118 : Math.max(88, 106 - cost * 4)))));
                   acts.push({ type: 'absorb', key: k, nr, nc, cost, pri: absPri });
                 }
               }
@@ -6534,7 +6538,7 @@ if (chosen.type === 'atk_plat') {
                 if (v.type !== 'red') continue;
                 const [nr, nc] = k.split(',').map(Number);
                 if (simPlatCells(pl).some(([pr, pc]) => spaceToNodeDist(pr, pc, nr, nc) <= 2)) {
-                  acts.push({ type: 'siphon', platId: pl.id, key: k, cost: 2, pri: 112 + (countOrbit(p, 'red') >= 6 ? 45 : 0) });
+                  acts.push({ type: 'siphon', platId: pl.id, key: k, cost: 2, pri: 112 + (countOrbit(p, 'red') >= (RED_WIN_TARGET - 1) ? 75 : (countOrbit(p, 'red') >= (RED_WIN_TARGET - 2) || countOrbit(op, 'red') >= (RED_WIN_TARGET - 1) ? 48 : 0)) });
                   break;
                 }
               }
@@ -6619,7 +6623,7 @@ if (chosen.type === 'atk_plat') {
     // =========================================================================
     const MASOCHIST_GENOME = {
       early: { hpDiff: 12.8, epDiff: 1.35, epBank: 0.85, regenDiff: 1.55, redOrb: 22.5, blueOrb: 6.2, greyOrb: 3.5, pilotLv: 31.0, homeAdv: 9.5, platHP: 4.9, platATK: 5.1, sqBonus: 23.0, rectBonus: 11.5, riding: 11.0, center: 3.8, research: 8.2, handCard: 5.2, stoneCluster: 3.4, threatRange: 7.4 },
-      mid:   { hpDiff: 14.2, epDiff: 1.40, epBank: 1.00, regenDiff: 1.65, redOrb: 21.5, blueOrb: 8.8, greyOrb: 3.8, pilotLv: 20.5, homeAdv: 8.5, platHP: 4.7, platATK: 3.4, sqBonus: 15.8, rectBonus: 12.2, riding: 12.6, center: 3.1, research: 12.8, handCard: 4.4, stoneCluster: 3.1, threatRange: 6.5 },
+      mid:   { hpDiff: 14.2, epDiff: 1.40, epBank: 1.00, regenDiff: 1.65, redOrb: 25.5, blueOrb: 8.8, greyOrb: 3.8, pilotLv: 20.5, homeAdv: 8.5, platHP: 4.7, platATK: 3.4, sqBonus: 15.8, rectBonus: 12.2, riding: 12.6, center: 3.1, research: 12.8, handCard: 4.4, stoneCluster: 3.1, threatRange: 6.5 },
       late:  { hpDiff: 17.5, epDiff: 1.65, epBank: 1.20, regenDiff: 1.50, redOrb: 38.0, blueOrb: 7.5, greyOrb: 4.2, pilotLv: 24.0, homeAdv: 11.0, platHP: 3.0, platATK: 7.2, sqBonus: 15.5, rectBonus: 12.5, riding: 6.5, center: 2.8, research: 17.0, handCard: 4.0, stoneCluster: 1.8, threatRange: 12.5 }
     };
 
@@ -6639,8 +6643,8 @@ if (chosen.type === 'atk_plat') {
 
         const evaluateBoss = (st, pid) => {
           const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
-          if (op.hp <= 0 || countOrbit(p, 'red') >= 8) return 10000;
-          if (p.hp <= 0 || countOrbit(op, 'red') >= 8) return -10000;
+          if (op.hp <= 0 || countOrbit(p, 'red') >= RED_WIN_TARGET) return 10000;
+          if (p.hp <= 0 || countOrbit(op, 'red') >= RED_WIN_TARGET) return -10000;
 
           const _nodesCk = Object.keys(st.nodes).sort().map(k => { const nd = st.nodes[k]; return `${k}:${nd&&nd.type?`${nd.type[0]}${nd.owner||0}`:''}`; }).join(';');
           const _pHandCk = p.hand.map(b => b.id || b.shape).sort().join(',');
@@ -6651,7 +6655,7 @@ if (chosen.type === 'atk_plat') {
 
           const w = st.round <= 5 ? MASOCHIST_GENOME.early : (st.round <= 11 ? MASOCHIST_GENOME.mid : MASOCHIST_GENOME.late);
           const opHasRectPlan = op.hand.some(b => b.shape === 'rect') || op.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'rect');
-          const opOrbitRace = countOrbit(op, 'red') >= 4;
+          const opOrbitRace = countOrbit(op, 'red') >= (RED_WIN_TARGET - 3);
           const aggroMult = (opHasRectPlan && !st.platforms.some(x => x.owner !== pid && x.shape === 'rect')) ? 1.28 : 1.0;
           const orbitMult = opOrbitRace ? 1.25 : 1.0;
 
@@ -6742,8 +6746,8 @@ if (chosen.type === 'atk_plat') {
           if (p.passed && p.energyPool >= 4 && p.orbit.length < 8 && (p.stonePool > 0 || p.energyBank > 0)) sc -= 8;
           if (p.passed && p.energyPool >= 6) sc -= (p.energyPool - 5) * 1.0;
           if (countOrbit(op, 'red') > 0 && op.energyPool >= 4 && p.energyPool < 2) sc -= 14;
-          if (countOrbit(p, 'red') >= 6) sc += countOrbit(p, 'red') * 14;
-          if (countOrbit(op, 'red') >= 6) sc -= countOrbit(op, 'red') * 16;
+          if (countOrbit(p, 'red') >= (RED_WIN_TARGET - 2)) sc += countOrbit(p, 'red') * 16 + (countOrbit(p, 'red') >= (RED_WIN_TARGET - 1) ? 65 : 0);
+          if (countOrbit(op, 'red') >= (RED_WIN_TARGET - 2)) sc -= countOrbit(op, 'red') * 18 + (countOrbit(op, 'red') >= (RED_WIN_TARGET - 1) ? 80 : 0);
           sc += (p.hand.length + (p.virtualDraws || 0)) * w.handCard;
           if ((p.hand.length + (p.virtualDraws || 0)) < 3) sc -= (3 - (p.hand.length + (p.virtualDraws || 0))) * 3.0;
           const lsInDock = p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.id === 'longshot');
@@ -6860,8 +6864,9 @@ if (chosen.type === 'atk_plat') {
                 const oppCanContest = op.energyPool >= (1 + oppDistToNode);
                 const pushRisk = oppModel.dangerTotal > 0 ? oppModel.dangerPush / oppModel.dangerTotal : 0.5;
                 const mMyRed = countOrbit(p, 'red');
-                if (mMyRed >= 6 || !oppCanContest || (p.energyPool - cost) >= op.energyPool - (pushRisk > 0.6 ? 0 : 1)) {
-                  const mAbsPri = mMyRed >= 7 ? 205 : (mMyRed >= 6 ? 175 : (mMyRed >= 5 ? 128 : 88));
+                const mOpRed = countOrbit(op, 'red');
+                if (mMyRed >= (RED_WIN_TARGET - 2) || mOpRed >= (RED_WIN_TARGET - 1) || !oppCanContest || (p.energyPool - cost) >= op.energyPool - (pushRisk > 0.6 ? 0 : 1)) {
+                  const mAbsPri = mMyRed >= (RED_WIN_TARGET - 1) ? 205 : (mOpRed >= (RED_WIN_TARGET - 1) ? 195 : (mMyRed >= (RED_WIN_TARGET - 2) ? 175 : (mMyRed >= (RED_WIN_TARGET - 3) ? 128 : 88)));
                   acts.push({ type: 'absorb', key: k, nr, nc, cost, pri: mAbsPri });
                 }
               }
@@ -7057,7 +7062,7 @@ if (chosen.type === 'atk_plat') {
                 if (v.type !== 'red') continue;
                 const [nr, nc] = k.split(',').map(Number);
                 if (simPlatCells(pl).some(([pr, pc]) => spaceToNodeDist(pr, pc, nr, nc) <= 2)) {
-                  acts.push({ type: 'siphon', platId: pl.id, key: k, cost: 2, pri: 118 + (countOrbit(p, 'red') >= 5 ? 48 : 0) });
+                  acts.push({ type: 'siphon', platId: pl.id, key: k, cost: 2, pri: 118 + (countOrbit(p, 'red') >= (RED_WIN_TARGET - 1) ? 75 : (countOrbit(p, 'red') >= (RED_WIN_TARGET - 2) || countOrbit(op, 'red') >= (RED_WIN_TARGET - 1) ? 48 : 0)) });
                   break;
                 }
               }
@@ -7131,7 +7136,7 @@ if (chosen.type === 'atk_plat') {
 
     const FINAL_BOSS_GENOME = {
       early: { hpDiff: 14.5, epDiff: 1.55, epBank: 0.95, regenDiff: 1.80, redOrb: 22.0, blueOrb: 4.0, greyOrb: 2.2, pilotLv: 24.0, homeAdv: 10.0, platHP: 5.8, platATK: 7.4, sqBonus: 12.5, rectBonus: 9.5, riding: 12.5, center: 4.5, research: 7.0, handCard: 5.5, stoneCluster: 1.2, threatRange: 9.5 },
-      mid:   { hpDiff: 15.5, epDiff: 1.55, epBank: 1.10, regenDiff: 1.70, redOrb: 23.0, blueOrb: 7.0, greyOrb: 3.0, pilotLv: 20.0, homeAdv: 9.5, platHP: 5.2, platATK: 5.2, sqBonus: 15.0, rectBonus: 12.0, riding: 13.5, center: 3.8, research: 11.5, handCard: 4.6, stoneCluster: 1.4, threatRange: 8.5 },
+      mid:   { hpDiff: 15.5, epDiff: 1.55, epBank: 1.10, regenDiff: 1.70, redOrb: 27.0, blueOrb: 7.0, greyOrb: 3.0, pilotLv: 20.0, homeAdv: 9.5, platHP: 5.2, platATK: 5.2, sqBonus: 15.0, rectBonus: 12.0, riding: 13.5, center: 3.8, research: 11.5, handCard: 4.6, stoneCluster: 1.4, threatRange: 8.5 },
       late:  { hpDiff: 19.0, epDiff: 1.75, epBank: 1.30, regenDiff: 1.50, redOrb: 39.0, blueOrb: 6.0, greyOrb: 3.2, pilotLv: 22.0, homeAdv: 12.0, platHP: 3.6, platATK: 8.2, sqBonus: 15.5, rectBonus: 12.5, riding: 8.0, center: 3.2, research: 16.0, handCard: 4.2, stoneCluster: 1.0, threatRange: 14.0 }
     };
 
@@ -7151,8 +7156,8 @@ if (chosen.type === 'atk_plat') {
 
         const evaluateBoss = (st, pid) => {
           const p = st.players[pid], op = st.players[pid === 1 ? 2 : 1];
-          if (op.hp <= 0 || countOrbit(p, 'red') >= 8) return 10000;
-          if (p.hp <= 0 || countOrbit(op, 'red') >= 8) return -10000;
+          if (op.hp <= 0 || countOrbit(p, 'red') >= RED_WIN_TARGET) return 10000;
+          if (p.hp <= 0 || countOrbit(op, 'red') >= RED_WIN_TARGET) return -10000;
 
           const _nodesCk = Object.keys(st.nodes).sort().map(k => { const nd = st.nodes[k]; return `${k}:${nd&&nd.type?`${nd.type[0]}${nd.owner||0}`:''}`; }).join(';');
           const _pHandCk = p.hand.map(b => b.id || b.shape).sort().join(',');
@@ -7163,7 +7168,7 @@ if (chosen.type === 'atk_plat') {
 
           const w = st.round <= 5 ? FINAL_BOSS_GENOME.early : (st.round <= 11 ? FINAL_BOSS_GENOME.mid : FINAL_BOSS_GENOME.late);
           const opHasRectPlan = op.hand.some(b => b.shape === 'rect') || op.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.shape === 'rect');
-          const opOrbitRace = countOrbit(op, 'red') >= 4;
+          const opOrbitRace = countOrbit(op, 'red') >= (RED_WIN_TARGET - 3);
           const aggroMult = (opHasRectPlan && !st.platforms.some(x => x.owner !== pid && x.shape === 'rect')) ? 1.28 : 1.0;
           const orbitMult = opOrbitRace ? 1.25 : 1.0;
 
@@ -7252,8 +7257,8 @@ if (chosen.type === 'atk_plat') {
           if (p.passed && p.energyPool >= 4 && p.orbit.length < 8 && (p.stonePool > 0 || p.energyBank > 0)) sc -= 8;
           if (p.passed && p.energyPool >= 6) sc -= (p.energyPool - 5) * 1.0;
           if (countOrbit(op, 'red') > 0 && op.energyPool >= 4 && p.energyPool < 2) sc -= 14;
-          if (countOrbit(p, 'red') >= 6) sc += countOrbit(p, 'red') * 14;
-          if (countOrbit(op, 'red') >= 6) sc -= countOrbit(op, 'red') * 16;
+          if (countOrbit(p, 'red') >= (RED_WIN_TARGET - 2)) sc += countOrbit(p, 'red') * 16 + (countOrbit(p, 'red') >= (RED_WIN_TARGET - 1) ? 65 : 0);
+          if (countOrbit(op, 'red') >= (RED_WIN_TARGET - 2)) sc -= countOrbit(op, 'red') * 18 + (countOrbit(op, 'red') >= (RED_WIN_TARGET - 1) ? 80 : 0);
           sc += (p.hand.length + (p.virtualDraws || 0)) * w.handCard;
           if ((p.hand.length + (p.virtualDraws || 0)) < 3) sc -= (3 - (p.hand.length + (p.virtualDraws || 0))) * 3.0;
           const lsInDock = p.dock.some(b => b.status === 'equipped' && b.blueprint && b.blueprint.id === 'longshot');
@@ -7370,8 +7375,9 @@ if (chosen.type === 'atk_plat') {
                 const oppCanContest = op.energyPool >= (1 + oppDistToNode);
                 const pushRisk = oppModel.dangerTotal > 0 ? oppModel.dangerPush / oppModel.dangerTotal : 0.5;
                 const fbMyRed = countOrbit(p, 'red');
-                if (fbMyRed >= 5 || !oppCanContest || (p.energyPool - cost) >= op.energyPool - (pushRisk > 0.6 ? 0 : 1)) {
-                  const fbAbsPri = fbMyRed >= 7 ? 235 : (fbMyRed >= 6 ? 205 : (fbMyRed >= 5 ? 155 : (fbMyRed >= 4 ? 124 : Math.max(92, 110 - cost * 3))));
+                const fbOpRed = countOrbit(op, 'red');
+                if (fbMyRed >= (RED_WIN_TARGET - 2) || fbOpRed >= (RED_WIN_TARGET - 1) || !oppCanContest || (p.energyPool - cost) >= op.energyPool - (pushRisk > 0.6 ? 0 : 1)) {
+                  const fbAbsPri = fbMyRed >= (RED_WIN_TARGET - 1) ? 235 : (fbOpRed >= (RED_WIN_TARGET - 1) ? 220 : (fbMyRed >= (RED_WIN_TARGET - 2) ? 205 : (fbMyRed >= (RED_WIN_TARGET - 3) ? 155 : (fbMyRed >= 2 ? 124 : Math.max(92, 110 - cost * 3)))));
                   acts.push({ type: 'absorb', key: k, nr, nc, cost, pri: fbAbsPri });
                 }
               }
@@ -7571,7 +7577,7 @@ if (chosen.type === 'atk_plat') {
                 if (v.type !== 'red') continue;
                 const [nr, nc] = k.split(',').map(Number);
                 if (simPlatCells(pl).some(([pr, pc]) => spaceToNodeDist(pr, pc, nr, nc) <= 2)) {
-                  acts.push({ type: 'siphon', platId: pl.id, key: k, cost: 2, pri: 118 + (countOrbit(p, 'red') >= 5 ? 48 : 0) });
+                  acts.push({ type: 'siphon', platId: pl.id, key: k, cost: 2, pri: 118 + (countOrbit(p, 'red') >= (RED_WIN_TARGET - 1) ? 75 : (countOrbit(p, 'red') >= (RED_WIN_TARGET - 2) || countOrbit(op, 'red') >= (RED_WIN_TARGET - 1) ? 48 : 0)) });
                   break;
                 }
               }
