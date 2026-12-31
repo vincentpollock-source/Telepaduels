@@ -18671,6 +18671,10 @@
             const parcelCards = pendingRewards.map((rw) => {
               const tier = rw.tier || 'standard';
               const tierTag = tier === 'apex' ? 'APEX CACHE' : (tier === 'rare' ? 'RARE CACHE' : 'MATCH CACHE');
+              const choiceCount = (typeof SaveManager !== 'undefined' && typeof SaveManager.getRewardChoices === 'function')
+                ? SaveManager.getRewardChoices(rw.payload).length
+                : 1;
+              const ctaText = choiceCount > 1 ? `Pick 1 of ${choiceCount} Rewards &rsaquo;` : 'Tap to Unwrap &rsaquo;';
               return `<button type="button" class="td-vault-parcel-card tier-${tier} td-tactile-btn" data-vault-unwrap-id="${escHtml(rw.id)}">
                 <div class="td-sealed-debrief-emblem" style="width:42px;height:42px;" aria-hidden="true">
                   <div class="td-sealed-debrief-ribbon-h"></div>
@@ -18680,7 +18684,7 @@
                 <div style="min-width:0;flex:1;">
                   <div class="td-sealed-debrief-eyebrow" style="font-size:8.5px;">${tierTag}</div>
                   <div class="td-vault-parcel-title">${escHtml(rw.source || 'Sealed Match Reward')}</div>
-                  <div class="td-vault-parcel-cta">Tap to Unwrap &rsaquo;</div>
+                  <div class="td-vault-parcel-cta">${ctaText}</div>
                 </div>
               </button>`;
             }).join('');
@@ -22989,91 +22993,199 @@ window.TDUnwrapCeremony = (() => {
     if (!sealedCapsule || !sealedCapsule.id) return;
     const tier = sealedCapsule.tier || 'standard';
     const tierLabel = tier === 'apex' ? 'APEX SEALED REWARD' : (tier === 'rare' ? 'RARE SEALED REWARD' : 'MATCH REWARD CACHE');
+    const preChoices = (typeof SaveManager !== 'undefined' && typeof SaveManager.getRewardChoices === 'function')
+      ? SaveManager.getRewardChoices(sealedCapsule.payload)
+      : [];
+    const hasInitialChoice = preChoices.length > 1;
 
     runTactileSealStage({
       tierClass: `tier-${tier}`,
-      eyebrow: tierLabel,
-      headline: 'Unwrap Your Reward',
+      eyebrow: hasInitialChoice ? `${tierLabel} • PICK 1 OF ${preChoices.length}` : tierLabel,
+      headline: hasInitialChoice ? 'Unwrap & Choose a Reward' : 'Unwrap Your Reward',
       sourceText: `Earned from: ${sealedCapsule.source || 'Arena Victory'}`,
       sealSymbol: '★',
       allowDefer: true,
       deferLabel: 'Save & Open Later in Star Vault',
       onDefer: opts.onClose,
       onUnwrapped: (ov, shell) => {
-        const claimed = (typeof SaveManager !== 'undefined' && typeof SaveManager.claimSealedReward === 'function')
-          ? SaveManager.claimSealedReward(sealedCapsule.id)
-          : null;
-        if (!claimed) {
-          closeOverlay();
-          if (typeof opts.onClose === 'function') opts.onClose();
-          return;
-        }
-        const lootCards = buildRewardLootCards(claimed);
-        const remaining = (typeof SaveManager !== 'undefined' && typeof SaveManager.getPendingRewards === 'function')
-          ? SaveManager.getPendingRewards()
-          : [];
-
-        if (lootCards.length >= 3 && shell) shell.classList.add('is-wide');
         const eyebrowEl = document.getElementById('tdUnwrapEyebrow');
         const headEl = document.getElementById('tdUnwrapHeadline');
         const srcEl = document.getElementById('tdUnwrapSource');
         const stageEl = document.getElementById('tdUnwrapStage');
         const footerEl = document.getElementById('tdUnwrapFooter');
 
-        if (eyebrowEl) eyebrowEl.textContent = 'REWARD UNWRAPPED';
-        if (headEl) headEl.textContent = claimed.source || claimed.label || 'Arena Reward Claimed!';
-        if (srcEl) srcEl.textContent = 'Added to your active TelepaDUELS profile';
+        const renderClaimedReveal = (claimed) => {
+          if (!claimed) {
+            closeOverlay();
+            if (typeof opts.onClose === 'function') opts.onClose();
+            return;
+          }
+          const lootCards = buildRewardLootCards(claimed);
+          const remaining = (typeof SaveManager !== 'undefined' && typeof SaveManager.getPendingRewards === 'function')
+            ? SaveManager.getPendingRewards()
+            : [];
 
-        const cardsHtml = lootCards.map((c, idx) => `
-          <div class="td-unwrap-loot-card" style="--card-accent:${c.accent};--stagger:${idx * 120}ms;">
-            <div class="td-unwrap-loot-icon">${c.icon}</div>
-            <div class="td-unwrap-loot-tag">${esc(c.tag)}</div>
-            <div class="td-unwrap-loot-name">${esc(c.name)}</div>
-            <div class="td-unwrap-loot-sub">${esc(c.sub)}</div>
-          </div>`).join('');
+          if (shell) shell.classList.toggle('is-wide', lootCards.length >= 3);
+          if (eyebrowEl) eyebrowEl.textContent = claimed.wasChoice ? 'REWARD CHOSEN' : 'REWARD UNWRAPPED';
+          if (headEl) headEl.textContent = claimed.source || claimed.label || 'Arena Reward Claimed!';
+          if (srcEl) srcEl.textContent = 'Added to your active TelepaDUELS profile';
+
+          const cardsHtml = lootCards.map((c, idx) => `
+            <div class="td-unwrap-loot-card" style="--card-accent:${c.accent};--stagger:${idx * 120}ms;">
+              <div class="td-unwrap-loot-icon">${c.icon}</div>
+              <div class="td-unwrap-loot-tag">${esc(c.tag)}</div>
+              <div class="td-unwrap-loot-name">${esc(c.name)}</div>
+              <div class="td-unwrap-loot-sub">${esc(c.sub)}</div>
+            </div>`).join('');
+
+          if (stageEl) {
+            stageEl.innerHTML = `
+              <div class="td-unwrap-reveal-wrap">
+                <div class="td-unwrap-loot-grid" ${lootCards.length === 1 ? 'style="max-width:260px;margin:14px auto 0;"' : ''}>${cardsHtml}</div>
+                <div class="td-unwrap-balance-pill">
+                  <span style="color:#94a3b8;">Star Bank:</span>
+                  <span style="color:#fde68a;">★ ${claimed.totalBanked}</span>
+                </div>
+              </div>`;
+          }
+
+          // Play sequential item reveal chimes
+          lootCards.forEach((_, idx) => {
+            setTimeout(() => playSfx('unwrap_item'), 110 + idx * 120);
+          });
+
+          if (footerEl) {
+            footerEl.innerHTML = `
+              <div class="td-unwrap-actions">
+                <button type="button" id="tdUnwrapDoneBtn" class="td-unwrap-btn-primary td-tactile-btn">Collect &amp; Continue</button>
+                ${remaining.length > 0 ? `<button type="button" id="tdUnwrapNextBtn" class="td-unwrap-btn-secondary td-tactile-btn">Unwrap Next (${remaining.length} left) &rarr;</button>` : ''}
+              </div>`;
+            const doneBtn = document.getElementById('tdUnwrapDoneBtn');
+            const nextBtn = document.getElementById('tdUnwrapNextBtn');
+            if (doneBtn) {
+              doneBtn.onclick = () => {
+                playSfx('vault_tap');
+                closeOverlay();
+                if (typeof opts.onClose === 'function') opts.onClose();
+              };
+              doneBtn.focus();
+            }
+            if (nextBtn && remaining.length > 0) {
+              nextBtn.onclick = () => {
+                playSfx('vault_tap');
+                openForReward(remaining[0], opts);
+              };
+            }
+          }
+
+          if (typeof opts.onClaimed === 'function') opts.onClaimed(claimed);
+          if (typeof window.tdSyncPilotRibbon === 'function') window.tdSyncPilotRibbon();
+        };
+
+        const choices = (typeof SaveManager !== 'undefined' && typeof SaveManager.getRewardChoices === 'function')
+          ? SaveManager.getRewardChoices(sealedCapsule.payload)
+          : [];
+        const choiceItems = choices
+          .map((ch) => ({ choice: ch, card: buildRewardLootCards(ch.payload)[0] || null }))
+          .filter((entry) => !!entry.card);
+
+        // Single-reward (or fallback) capsule: claim immediately with no extra step
+        if (choiceItems.length <= 1 || typeof SaveManager.claimSealedRewardChoice !== 'function') {
+          const claimed = (typeof SaveManager !== 'undefined' && typeof SaveManager.claimSealedReward === 'function')
+            ? SaveManager.claimSealedReward(sealedCapsule.id)
+            : null;
+          renderClaimedReveal(claimed);
+          return;
+        }
+
+        // Multi-reward capsule: keep sealed in pendingRewards until the player picks & confirms 1 reward
+        if (choiceItems.length >= 3 && shell) shell.classList.add('is-wide');
+        if (eyebrowEl) eyebrowEl.textContent = 'CHOOSE YOUR REWARD';
+        if (headEl) headEl.textContent = `Pick 1 of ${choiceItems.length} Rewards`;
+        if (srcEl) srcEl.textContent = `${sealedCapsule.source || 'Arena Victory'} • Select one reward to claim`;
+
+        const cardsHtml = choiceItems.map(({ choice, card }, idx) => `
+          <button type="button" class="td-unwrap-loot-card is-selectable" data-choice-id="${esc(choice.id)}" aria-pressed="false" style="--card-accent:${card.accent};--stagger:${idx * 95}ms;">
+            <span class="td-unwrap-choice-badge">PICK</span>
+            <div class="td-unwrap-loot-icon">${card.icon}</div>
+            <div class="td-unwrap-loot-tag">${esc(card.tag)}</div>
+            <div class="td-unwrap-loot-name">${esc(card.name)}</div>
+            <div class="td-unwrap-loot-sub">${esc(card.sub)}</div>
+          </button>`).join('');
 
         if (stageEl) {
           stageEl.innerHTML = `
             <div class="td-unwrap-reveal-wrap">
-              <div class="td-unwrap-loot-grid">${cardsHtml}</div>
-              <div class="td-unwrap-balance-pill">
-                <span style="color:#94a3b8;">Star Bank:</span>
-                <span style="color:#fde68a;">★ ${claimed.totalBanked}</span>
-              </div>
+              <div class="td-unwrap-loot-grid td-unwrap-choice-grid" role="radiogroup" aria-label="Choose one reward">${cardsHtml}</div>
             </div>`;
         }
 
-        // Play sequential item reveal chimes
-        lootCards.forEach((_, idx) => {
-          setTimeout(() => playSfx('unwrap_item'), 110 + idx * 120);
+        choiceItems.forEach((_, idx) => {
+          setTimeout(() => playSfx('unwrap_item'), 100 + idx * 95);
         });
 
         if (footerEl) {
           footerEl.innerHTML = `
             <div class="td-unwrap-actions">
-              <button type="button" id="tdUnwrapDoneBtn" class="td-unwrap-btn-primary td-tactile-btn">Collect &amp; Continue</button>
-              ${remaining.length > 0 ? `<button type="button" id="tdUnwrapNextBtn" class="td-unwrap-btn-secondary td-tactile-btn">Unwrap Next (${remaining.length} left) &rarr;</button>` : ''}
+              <button type="button" id="tdUnwrapConfirmChoiceBtn" class="td-unwrap-btn-primary td-tactile-btn" disabled>Select a Reward Above</button>
+              <button type="button" id="tdUnwrapChoiceDeferBtn" class="td-unwrap-btn-secondary td-tactile-btn">Choose Later</button>
             </div>`;
-          const doneBtn = document.getElementById('tdUnwrapDoneBtn');
-          const nextBtn = document.getElementById('tdUnwrapNextBtn');
-          if (doneBtn) {
-            doneBtn.onclick = () => {
-              playSfx('vault_tap');
-              closeOverlay();
-              if (typeof opts.onClose === 'function') opts.onClose();
-            };
-            doneBtn.focus();
-          }
-          if (nextBtn && remaining.length > 0) {
-            nextBtn.onclick = () => {
-              playSfx('vault_tap');
-              openForReward(remaining[0], opts);
-            };
-          }
         }
 
-        if (typeof opts.onClaimed === 'function') opts.onClaimed(claimed);
-        if (typeof window.tdSyncPilotRibbon === 'function') window.tdSyncPilotRibbon();
+        let selectedChoiceId = null;
+        let confirming = false;
+        const confirmBtn = document.getElementById('tdUnwrapConfirmChoiceBtn');
+        const deferChoiceBtn = document.getElementById('tdUnwrapChoiceDeferBtn');
+        const cardButtons = stageEl ? Array.from(stageEl.querySelectorAll('[data-choice-id]')) : [];
+
+        const applySelection = (choiceId) => {
+          selectedChoiceId = choiceId;
+          const matched = choiceItems.find(x => x.choice.id === choiceId);
+          cardButtons.forEach((btn) => {
+            const isSel = btn.dataset.choiceId === choiceId;
+            btn.classList.toggle('is-selected', isSel);
+            btn.classList.toggle('is-dimmed', !isSel);
+            btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+            const badge = btn.querySelector('.td-unwrap-choice-badge');
+            if (badge) badge.textContent = isSel ? '✓ SELECTED' : 'PICK';
+          });
+          if (confirmBtn && matched) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = `Claim ${matched.card.name}`;
+          }
+          playSfx('vault_tap');
+          buzz(12);
+        };
+
+        cardButtons.forEach((btn) => {
+          btn.onclick = () => applySelection(btn.dataset.choiceId);
+        });
+
+        if (deferChoiceBtn) {
+          deferChoiceBtn.onclick = () => {
+            playSfx('vault_tap');
+            closeOverlay();
+            if (typeof opts.onClose === 'function') opts.onClose();
+          };
+        }
+
+        if (confirmBtn) {
+          confirmBtn.onclick = () => {
+            if (!selectedChoiceId || confirming) return;
+            confirming = true;
+            const claimed = SaveManager.claimSealedRewardChoice(sealedCapsule.id, selectedChoiceId);
+            if (!claimed) {
+              confirming = false;
+              closeOverlay();
+              if (typeof opts.onClose === 'function') opts.onClose();
+              return;
+            }
+            playSfx('unwrap_burst');
+            buzz([22, 18, 40]);
+            spawnBurstParticles(document.getElementById('tdUnwrapParticles'), tier);
+            renderClaimedReveal(claimed);
+          };
+        }
       }
     });
   };

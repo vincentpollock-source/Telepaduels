@@ -6282,6 +6282,93 @@
         };
       };
 
+      const getRewardChoices = (payload, slotId = PROFILE_ID) => {
+        if (!payload || typeof payload !== 'object') return [];
+        const prog = getSlotProgression(slotId);
+        const unlocks = (prog && prog.unlocks) ? prog.unlocks : {};
+        const ownedShapes = Array.isArray(unlocks.shapes) ? unlocks.shapes : [];
+        const ownedBlocks = Array.isArray(unlocks.statBlocks) ? unlocks.statBlocks : [];
+        const ownedAbils = Array.isArray(unlocks.abilities) ? unlocks.abilities : [];
+        const ownedBps = Array.isArray(unlocks.ownedBlueprints) ? unlocks.ownedBlueprints : [];
+        const label = String(payload.label || 'Match Reward');
+        const choices = [];
+        const stars = Math.max(0, Math.floor(payload.stars || 0));
+        if (stars > 0) {
+          choices.push({ id: 'stars', kind: 'stars', payload: { label, stars } });
+        }
+        if (Array.isArray(payload.unlockedBlueprints)) {
+          payload.unlockedBlueprints.forEach((bpId, idx) => {
+            if (bpId && !ownedBps.includes(bpId)) {
+              choices.push({ id: `bp_${idx}_${bpId}`, kind: 'unlockedBlueprint', value: bpId, payload: { label, unlockedBlueprints: [bpId] } });
+            }
+          });
+        }
+        if (Array.isArray(payload.bonusCopies)) {
+          payload.bonusCopies.forEach((bpId, idx) => {
+            if (bpId) {
+              choices.push({ id: `copy_${idx}_${bpId}`, kind: 'bonusCopy', value: bpId, payload: { label, bonusCopies: [bpId] } });
+            }
+          });
+        }
+        const stdBlanks = Math.max(0, Math.floor(payload.standardBlanks || 0));
+        if (stdBlanks > 0) {
+          choices.push({ id: 'std_blanks', kind: 'standardBlanks', count: stdBlanks, payload: { label, standardBlanks: stdBlanks } });
+        }
+        const apexBlanks = Math.max(0, Math.floor(payload.apexBlanks || 0));
+        if (apexBlanks > 0) {
+          choices.push({ id: 'apex_blanks', kind: 'apexBlanks', count: apexBlanks, payload: { label, apexBlanks } });
+        }
+        if (Array.isArray(payload.shapes)) {
+          payload.shapes.forEach((sh, idx) => {
+            if (sh && !ownedShapes.includes(sh)) {
+              choices.push({ id: `shape_${idx}_${sh}`, kind: 'shape', value: sh, payload: { label, shapes: [sh] } });
+            }
+          });
+        }
+        if (Array.isArray(payload.statBlocks)) {
+          payload.statBlocks.forEach((sb, idx) => {
+            if (sb && !ownedBlocks.includes(sb)) {
+              choices.push({ id: `stat_${idx}_${sb}`, kind: 'statBlock', value: sb, payload: { label, statBlocks: [sb] } });
+            }
+          });
+        }
+        if (Array.isArray(payload.abilities)) {
+          payload.abilities.forEach((ab, idx) => {
+            if (ab && !ownedAbils.includes(ab)) {
+              choices.push({ id: `abil_${idx}_${ab}`, kind: 'ability', value: ab, payload: { label, abilities: [ab] } });
+            }
+          });
+        }
+        return choices;
+      };
+
+      const claimSealedRewardChoice = (rewardId, choiceId, slotId = PROFILE_ID) => {
+        const prog = getSlotProgression(slotId);
+        const list = Array.isArray(prog.pendingRewards) ? prog.pendingRewards : [];
+        const idx = list.findIndex(r => r && r.id === rewardId);
+        if (idx < 0) return null;
+        const capsule = list[idx];
+        const choices = getRewardChoices(capsule.payload, slotId);
+        const chosen = choices.find(c => c.id === choiceId);
+        if (!chosen) return null;
+        list.splice(idx, 1);
+        prog.pendingRewards = list;
+        saveSlotProgression(slotId, prog);
+        const claimed = awardReward(chosen.payload, slotId);
+        if (!claimed) return null;
+        return {
+          ...claimed,
+          id: capsule.id,
+          tier: capsule.tier || classifyRewardTier(claimed),
+          source: capsule.source || claimed.label,
+          isSealed: false,
+          wasChoice: true,
+          chosenRewardId: chosen.id,
+          choiceCount: choices.length,
+          remainingCount: list.length
+        };
+      };
+
       const recordTutorialComplete = (partNum, slotId = PROFILE_ID) => {
         const act = Math.floor(Number(partNum) || 0);
         if (act < 1 || act > 4) return null;
@@ -6389,7 +6476,7 @@
         snapshotState, restoreState, saveToSlot, flushProfile, loadFromSlot,
         deleteMatchSave, clearSlot, clearAllData, getLatestSave, getSlotSummaries,
         getModeKey, createDefaultProgression, getSlotProgression, saveSlotProgression,
-        awardReward, queueSealedReward, getPendingRewards, claimSealedReward, spendStars, recordTutorialComplete
+        awardReward, queueSealedReward, getPendingRewards, claimSealedReward, getRewardChoices, claimSealedRewardChoice, spendStars, recordTutorialComplete
       };
     })();
 
@@ -6616,6 +6703,15 @@
           const tierLabel = tier === 'apex' ? 'APEX SEALED CACHE' : (tier === 'rare' ? 'RARE SEALED CACHE' : 'SEALED MATCH REWARD');
           const safeSource = String(rw.source || rw.label || 'Match Victory').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
           const safeId = String(rw.id || '').replace(/"/g, '&quot;');
+          const choices = (typeof SaveManager !== 'undefined' && typeof SaveManager.getRewardChoices === 'function')
+            ? SaveManager.getRewardChoices(rw.payload)
+            : [];
+          const isMultiChoice = choices.length > 1;
+          const titleText = isMultiChoice ? `Reward Choice (${choices.length} Options)` : 'Mystery Reward Earned';
+          const subText = isMultiChoice
+            ? `${safeSource} &bull; Pick 1 of ${choices.length} rewards when unwrapped`
+            : `${safeSource} &bull; Contents sealed until unwrapped`;
+          const btnText = isMultiChoice ? 'Unwrap &amp; Choose' : 'Unwrap Now';
           return `<div id="winSealedRewardCard" class="td-sealed-debrief-card tier-${tier}" data-reward-id="${safeId}">
             <div class="td-sealed-debrief-emblem" aria-hidden="true">
               <div class="td-sealed-debrief-ribbon-h"></div>
@@ -6624,11 +6720,11 @@
             </div>
             <div class="td-sealed-debrief-copy">
               <div class="td-sealed-debrief-eyebrow">${tierLabel}</div>
-              <div class="td-sealed-debrief-title">Mystery Reward Earned</div>
-              <div class="td-sealed-debrief-sub">${safeSource} &bull; Contents sealed until unwrapped</div>
+              <div class="td-sealed-debrief-title">${titleText}</div>
+              <div class="td-sealed-debrief-sub">${subText}</div>
             </div>
             <button type="button" id="winUnwrapRewardBtn" class="td-sealed-debrief-btn td-tactile-btn" data-unwrap-id="${safeId}">
-              <span>Unwrap Now</span>
+              <span>${btnText}</span>
               <span aria-hidden="true">&rsaquo;</span>
             </button>
           </div>`;

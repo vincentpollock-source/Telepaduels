@@ -2426,7 +2426,68 @@
   }
 
   /* Respect OS reduced-motion preference */
-  @media (prefers-reduced-motion: reduce) {
+  .td-unwrap-loot-card.is-selectable {
+  cursor: pointer;
+  width: 100%;
+  font: inherit;
+  text-align: center;
+  padding-top: 26px;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
+}
+.td-unwrap-loot-card.is-selectable:hover,
+.td-unwrap-loot-card.is-selectable:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--card-accent, var(--uw-accent)) 92%, #fff);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48), 0 0 22px color-mix(in srgb, var(--card-accent, var(--uw-accent)) 42%, transparent);
+  transform: translateY(-3px) scale(1.02);
+}
+.td-unwrap-loot-card.is-selectable.is-selected {
+  animation: none;
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--card-accent, var(--uw-accent)) 95%, #fff);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), 0 0 28px color-mix(in srgb, var(--card-accent, var(--uw-accent)) 58%, transparent), inset 0 0 18px color-mix(in srgb, var(--card-accent, var(--uw-accent)) 22%, transparent);
+  transform: translateY(-4px) scale(1.03);
+  opacity: 1;
+  filter: none;
+}
+.td-unwrap-loot-card.is-selectable.is-dimmed {
+  animation: none;
+  opacity: 0.54;
+  filter: saturate(0.72);
+}
+.td-unwrap-loot-card.is-selectable.is-dimmed:hover,
+.td-unwrap-loot-card.is-selectable.is-dimmed:focus-visible {
+  opacity: 0.88;
+  filter: saturate(0.95);
+}
+.td-unwrap-choice-badge {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.td-unwrap-loot-card.is-selectable.is-selected .td-unwrap-choice-badge {
+  background: var(--card-accent, var(--uw-accent));
+  color: #020617;
+  border-color: rgba(255, 255, 255, 0.65);
+}
+.td-unwrap-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  filter: grayscale(0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
     .board-wrap.fx-shake,
     .cell.valid-target,
     .cell.attack-target,
