@@ -17746,17 +17746,17 @@
         { id: 'c_scout', shape: 'circle', name: 'Scout Frame', hp: 1, move: 1, range: 1, atk: 1, atkBonus: 0, def: 1, val: 1, req: 'Starter' },
         { id: 'c_balanced', shape: 'circle', name: 'Harmonic Core', hp: 2, move: 1, range: 1, atk: 2, atkBonus: 0, def: 2, val: 2, req: 'Starter' },
         { id: 'c_vanguard', shape: 'circle', name: 'Vanguard Core', hp: 2, move: 1, range: 1, atk: 1, atkBonus: 1, def: 2, val: 2, req: 'Starter' },
-        { id: 'c_bulwark', shape: 'circle', name: 'Iron Guard', hp: 3, move: 1, range: 1, atk: 2, atkBonus: 0, def: 4, val: 3 },
-        { id: 'c_optic', shape: 'circle', name: 'Vector Optic', hp: 2, move: 2, range: 2, atk: 4, atkBonus: 0, def: 1, val: 3 },
-        { id: 'c_phalanx', shape: 'circle', name: 'Phalanx Core', hp: 4, move: 1, range: 1, atk: 2, atkBonus: 0, def: 4, val: 3 },
-        { id: 's_blitz', shape: 'square', name: 'Volt Frame', hp: 4, move: 2, range: 1, atk: 4, atkBonus: 0, def: 3, val: 3 },
-        { id: 's_bulwark', shape: 'square', name: 'Bulwark Core', hp: 5, move: 1, range: 1, atk: 2, atkBonus: 0, def: 5, val: 3 },
-        { id: 's_executioner', shape: 'square', name: 'Apex Core', hp: 5, move: 2, range: 1, atk: 4, atkBonus: 1, def: 4, val: 4 },
-        { id: 's_siege', shape: 'square', name: 'Siege Core', hp: 6, move: 2, range: 2, atk: 5, atkBonus: 0, def: 4, val: 4 },
-        { id: 'r_bastion', shape: 'rect', name: 'Titan Hull', hp: 8, move: 1, range: 2, atk: 5, atkBonus: 0, def: 8, val: 4 },
-        { id: 'r_dread', shape: 'rect', name: 'Dread Hull', hp: 6, move: 2, range: 3, atk: 6, atkBonus: 0, def: 6, val: 4 },
-        { id: 'r_sovereign', shape: 'rect', name: 'Rift Hull', hp: 7, move: 2, range: 3, atk: 7, atkBonus: 0, def: 7, val: 5 },
-        { id: 'r_apex', shape: 'rect', name: 'Omega Hull', hp: 8, move: 2, range: 3, atk: 8, atkBonus: 0, def: 8, val: 5 }
+        { id: 'c_bulwark', shape: 'circle', name: 'Iron Guard', hp: 3, move: 1, range: 1, atk: 2, atkBonus: 0, def: 4, val: 3, req: 'VS Comp Easy' },
+        { id: 'c_optic', shape: 'circle', name: 'Vector Optic', hp: 2, move: 2, range: 2, atk: 4, atkBonus: 0, def: 1, val: 3, req: 'VS Comp Medium' },
+        { id: 'c_phalanx', shape: 'circle', name: 'Phalanx Core', hp: 4, move: 1, range: 1, atk: 2, atkBonus: 0, def: 4, val: 3, req: 'VS Comp Hard' },
+        { id: 's_blitz', shape: 'square', name: 'Volt Frame', hp: 4, move: 2, range: 1, atk: 4, atkBonus: 0, def: 3, val: 3, req: 'Normal Act II / Tourn T1' },
+        { id: 's_bulwark', shape: 'square', name: 'Bulwark Core', hp: 5, move: 1, range: 1, atk: 2, atkBonus: 0, def: 5, val: 3, req: 'Normal Act II / Ranked Gold' },
+        { id: 's_executioner', shape: 'square', name: 'Apex Core', hp: 5, move: 2, range: 1, atk: 4, atkBonus: 1, def: 4, val: 4, req: 'Normal Act III / Tourn T2' },
+        { id: 's_siege', shape: 'square', name: 'Siege Core', hp: 6, move: 2, range: 2, atk: 5, atkBonus: 0, def: 4, val: 4, req: 'Normal Act III / Ranked Gold' },
+        { id: 'r_bastion', shape: 'rect', name: 'Titan Hull', hp: 8, move: 1, range: 2, atk: 5, atkBonus: 0, def: 8, val: 4, req: 'Hard Act II / Tourn T3 / Diamond' },
+        { id: 'r_dread', shape: 'rect', name: 'Dread Hull', hp: 6, move: 2, range: 3, atk: 6, atkBonus: 0, def: 6, val: 4, req: 'Hard Clear / Tourn T3' },
+        { id: 'r_sovereign', shape: 'rect', name: 'Rift Hull', hp: 7, move: 2, range: 3, atk: 7, atkBonus: 0, def: 7, val: 5, req: 'Extreme Act II / Ranked Master' },
+        { id: 'r_apex', shape: 'rect', name: 'Omega Hull', hp: 8, move: 2, range: 3, atk: 8, atkBonus: 0, def: 8, val: 5, req: 'Extreme Clear / Gauntlet / Apex' }
       ];
       const ABILITIES = [
         { id: 'none', name: 'No Special Ability', mod: 0, apex: false, cat: 'vanilla', desc: 'Pure stat platform — keeps Star cost low for extra copies.' },
@@ -17769,8 +17769,8 @@
         { id: 'terrifying_presence', bpMap: 'apex', req: 'VS Comp Master', name: 'Terrifying Presence', mod: 1, apex: false, cat: 'burn', desc: 'On enemy platform kill, opponent loses 2 EP.' },
         { id: 'aegis_overdrive', bpMap: 'phalanx', req: 'Tournament T2', name: 'Aegis Overdrive', mod: 1, apex: false, cat: 'defense', desc: 'Reaction (3 EP): Roll 8d4 DEF instead of 4d4.' },
         { id: 'explosive', bpMap: 'siege_sentinel', req: 'VS Comp Masochist', name: 'Explosive', mod: 1, apex: false, cat: 'burn', flag: 'explosive', desc: 'Attack rolls of 4 deal 2 damage.' },
-        { id: 'heavy_plating', bpMap: 'dreadnought', req: 'VS Comp Grandmaster', name: 'Heavy Plating', mod: 2, apex: false, cat: 'defense', flag: 'armor', desc: 'Reduces incoming damage by 1 (min 0).' },
-        { id: 'spatial_phase', bpMap: 'tectonic_sovereign', req: 'VS Comp Final Boss', name: 'Spatial Phase', mod: 2, apex: false, cat: 'mobility', flag: 'phase', desc: 'Pass through enemy units when moving.' },
+        { id: 'heavy_plating', bpMap: 'dreadnought', req: 'Hard Act II / Ranked Diamond', name: 'Heavy Plating', mod: 2, apex: false, cat: 'defense', flag: 'armor', desc: 'Reduces incoming damage by 1 (min 0).' },
+        { id: 'spatial_phase', bpMap: 'tectonic_sovereign', req: 'Hard Campaign Clear', name: 'Spatial Phase', mod: 2, apex: false, cat: 'mobility', flag: 'phase', desc: 'Pass through enemy units when moving.' },
         { id: 'shrapnel_mortar', bpMap: 'siege_sentinel', req: 'Tournament T2', name: 'Shrapnel Mortar', mod: 2, apex: false, cat: 'burn', desc: 'Active (3 EP): Dist 2 tile splash (3–4 on 1d4 = 1 dmg).' },
         { id: 'reactive_plating', bpMap: 'dreadnought', req: 'Tournament T3', name: 'Reactive Plating', mod: 2, apex: false, cat: 'defense', desc: 'Reaction (1–3 EP): Roll 3d4 DEF per EP spent (max 9d4).' },
         { id: 'kinetic_siphon', bpMap: 'tectonic_sovereign', req: 'Tournament T3', name: 'Kinetic Siphon', mod: 2, apex: false, cat: 'mobility', desc: 'Active (2 EP): Pull unprotected Red Telepastone within dist 2.' },
@@ -17813,23 +17813,26 @@
       };
 
       const VAULT_ITEMS = [
-        // Featured Expansion Arsenals (Sets I–III)
+        // Featured Expansion Arsenals (Sets I–III — Progression-Gated)
         {
-          id: 'bundle_b1_vanguard', name: 'Aether Vanguard Arsenal', cost: 28, tag: 'Set I Arsenal', category: 'packs', tier: 'tier-vanguard', featured: true,
+          id: 'bundle_b1_vanguard', name: 'Aether Vanguard Arsenal', cost: 36, tag: 'Set I Arsenal', category: 'packs', tier: 'tier-vanguard', featured: true,
+          gate: 'norm_act2',
           bpIds: ['conduit_wisp','prism_weaver','chrono_skiff','arc_harrier','bastion_pylon','volt_skirmisher','rift_artillery','astral_citadel'],
-          dupRefundPerOwned: 2,
-          desc: 'Unlocks all 8 Aether Vanguard blueprints + starter copies. Refunds 2★ per already-owned blueprint.',
-          apply: p => unlockVaultBundle(p, ['conduit_wisp','prism_weaver','chrono_skiff','arc_harrier','bastion_pylon','volt_skirmisher','rift_artillery','astral_citadel'], 2)
+          dupRefundPerOwned: 3,
+          desc: 'Unlocks all 8 Aether Vanguard blueprints + starter copies. Refunds 3★ per already-owned blueprint.',
+          apply: p => unlockVaultBundle(p, ['conduit_wisp','prism_weaver','chrono_skiff','arc_harrier','bastion_pylon','volt_skirmisher','rift_artillery','astral_citadel'], 3)
         },
         {
-          id: 'bundle_b2_relay', name: 'Psionic Conduit Command Pack', cost: 40, tag: 'Set II Arsenal', category: 'packs', tier: 'tier-conduit', featured: true,
+          id: 'bundle_b2_relay', name: 'Psionic Conduit Command Pack', cost: 44, tag: 'Set II Arsenal', category: 'packs', tier: 'tier-conduit', featured: true,
+          gate: 'hard_act2_or_plat',
           bpIds: ['pulse_relay','siphon_mote','relay_beacon','null_beacon','pulse_medic','bastion_breaker','rampart_carrier','monolith_carrier'],
           dupRefundPerOwned: 3,
           desc: 'Unlocks all 8 Psionic Conduit blueprints + starter copies. Refunds 3★ per already-owned blueprint.',
           apply: p => unlockVaultBundle(p, ['pulse_relay','siphon_mote','relay_beacon','null_beacon','pulse_medic','bastion_breaker','rampart_carrier','monolith_carrier'], 3)
         },
         {
-          id: 'bundle_b3_apex', name: 'Event Horizon Singularity Pack', cost: 56, tag: 'Set III Arsenal', category: 'packs', tier: 'tier-horizon', featured: true,
+          id: 'bundle_b3_apex', name: 'Event Horizon Singularity Pack', cost: 60, tag: 'Set III Arsenal', category: 'packs', tier: 'tier-horizon', featured: true,
+          gate: 'ext_act2_or_diamond',
           bpIds: ['prism_intercept','grav_puller','mag_warden','overclock_forge','orbit_shredder','vortex_cruiser','singularity_ark','omega_behemoth'],
           dupRefundPerOwned: 4,
           desc: 'Unlocks all 8 Event Horizon blueprints + starter copies. Refunds 4★ per already-owned blueprint.',
@@ -17837,49 +17840,128 @@
         },
         // Lab Chassis & Blank Cards
         {
-          id: 'std_blank', name: 'Standard Blank Card', cost: 6, tag: 'Lab Chassis', category: 'chassis', tier: 'tier-chassis', chassisKind: 'standard', qtyGrant: 1,
+          id: 'std_blank', name: 'Standard Blank Card', cost: 8, tag: 'Lab Chassis', category: 'chassis', tier: 'tier-chassis', chassisKind: 'standard', qtyGrant: 1,
+          gate: 'norm_act1',
           desc: 'Forge 1 custom blueprint in the Design Lab (Tier 0–3 abilities).',
           apply: p => { p.unlocks.blankCards.standard += 1; return { kind: 'chassis', summary: '+1 Standard Blank Card added to your Design Lab', detail: `You now hold ${p.unlocks.blankCards.standard} Standard Blank Card${p.unlocks.blankCards.standard === 1 ? '' : 's'}.`, refund: 0, ctaTab: 'lab', ctaLabel: 'Open Design Lab →' }; }
         },
         {
-          id: 'bundle_3', name: 'Architect 3-Pack', cost: 15, tag: 'Chassis Bundle', category: 'chassis', tier: 'tier-chassis', chassisKind: 'bundle3', qtyGrant: 3,
-          desc: '3× Standard Blank Cards for the Design Lab (save 3★ vs. buying individually).',
-          apply: p => { p.unlocks.blankCards.standard += 3; return { kind: 'chassis', summary: '+3 Standard Blank Cards added to your Design Lab', detail: `Saved 3★! You now hold ${p.unlocks.blankCards.standard} Standard Blank Cards.`, refund: 0, ctaTab: 'lab', ctaLabel: 'Open Design Lab →' }; }
+          id: 'bundle_3', name: 'Architect 3-Pack', cost: 20, tag: 'Chassis Bundle', category: 'chassis', tier: 'tier-chassis', chassisKind: 'bundle3', qtyGrant: 3,
+          gate: 'norm_act1',
+          desc: '3× Standard Blank Cards for the Design Lab (save 4★ vs. buying individually).',
+          apply: p => { p.unlocks.blankCards.standard += 3; return { kind: 'chassis', summary: '+3 Standard Blank Cards added to your Design Lab', detail: `Saved 4★! You now hold ${p.unlocks.blankCards.standard} Standard Blank Cards.`, refund: 0, ctaTab: 'lab', ctaLabel: 'Open Design Lab →' }; }
         },
         {
-          id: 'apex_blank', name: 'Apex Blank Card', cost: 20, tag: 'Apex Chassis', category: 'chassis', tier: 'tier-horizon', chassisKind: 'apex', qtyGrant: 1,
+          id: 'apex_blank', name: 'Apex Blank Card', cost: 25, tag: 'Apex Chassis', category: 'chassis', tier: 'tier-horizon', chassisKind: 'apex', qtyGrant: 1,
+          gate: 'ext_or_gauntlet_or_master',
           desc: 'Forge 1 custom blueprint equipped with Tier 4 Boss & Singularity abilities.',
           apply: p => { p.unlocks.blankCards.apex += 1; return { kind: 'chassis', summary: '+1 Apex Blank Card added to your Design Lab', detail: `Ready for Tier 4 Boss forging (${p.unlocks.blankCards.apex} Apex Blank held).`, refund: 0, ctaTab: 'lab', ctaLabel: 'Forge Apex Unit →' }; }
         },
         // Pre-Built Combat Units
         {
           id: 'pb_vector', name: 'Vector Optic (4★)', cost: 8, tag: 'Pre-Built Circle', category: 'prebuilt', tier: 'tier-prebuilt',
+          gate: 'tourn1_or_silver',
           preBuilt: { id: 'vault_vector_optic', abilityId: 'longshot', abilityIds: ['focal_flare'], name: 'Vector Optic (Circle)', stars: 4, shape: 'circle', hp: 2, move: 2, range: 2, atk: 4, atkBonus: 0, def: 1, ability: 'Focal Flare (Passive): Automatically rerolls 1 blank die (1–2) if rolled (0 EP).' },
           desc: 'Ranged Circle sniper with Focal Flare precision rerolls. Grants +1 playable copy.',
           apply: p => addCustomUnique(p, { id: 'vault_vector_optic', abilityId: 'longshot', abilityIds: ['focal_flare'], name: 'Vector Optic (Circle)', stars: 4, shape: 'circle', hp: 2, move: 2, range: 2, atk: 4, atkBonus: 0, def: 1, ability: 'Focal Flare (Passive): Automatically rerolls 1 blank die (1–2) if rolled (0 EP).' })
         },
         {
           id: 'pb_volt', name: 'Volt Striker (5★)', cost: 10, tag: 'Pre-Built Square', category: 'prebuilt', tier: 'tier-prebuilt',
+          gate: 'tourn2_or_gold',
           preBuilt: { id: 'vault_volt_striker', abilityId: 'shock_vanguard', abilityIds: ['blitz_maneuver'], name: 'Volt Striker (Square)', stars: 5, shape: 'square', hp: 4, move: 2, range: 1, atk: 4, atkBonus: 0, def: 3, ability: 'Blitz Maneuver (Active 2 EP): Move up to Move stat and immediately attack.' },
           desc: 'Ready-made blitz Square with Blitz Maneuver strike-on-move. Grants +1 playable copy.',
           apply: p => addCustomUnique(p, { id: 'vault_volt_striker', abilityId: 'shock_vanguard', abilityIds: ['blitz_maneuver'], name: 'Volt Striker (Square)', stars: 5, shape: 'square', hp: 4, move: 2, range: 1, atk: 4, atkBonus: 0, def: 3, ability: 'Blitz Maneuver (Active 2 EP): Move up to Move stat and immediately attack.' })
         },
         {
           id: 'pb_titan', name: 'Titan Bastion (8★)', cost: 16, tag: 'Pre-Built Rect', category: 'prebuilt', tier: 'tier-prebuilt',
+          gate: 'hard_clear_or_tourn3',
           preBuilt: { id: 'vault_titan_bastion', abilityId: 'dreadnought', abilityIds: ['heavy_plating'], name: 'Titan Bastion (Rectangle)', stars: 8, shape: 'rect', hp: 8, move: 1, range: 2, atk: 5, atkBonus: 0, def: 8, armor: 1, ability: 'Heavy Plating (Passive): Reduces incoming damage by 1 (min 0).' },
           desc: 'Armored juggernaut Rectangle with Heavy Plating (Armor 1). Grants +1 playable copy.',
           apply: p => addCustomUnique(p, { id: 'vault_titan_bastion', abilityId: null, abilityIds: ['heavy_plating'], name: 'Titan Bastion (Rectangle)', stars: 8, shape: 'rect', hp: 8, move: 1, range: 2, atk: 5, atkBonus: 0, def: 8, armor: 1, ability: 'Heavy Plating (Passive): Reduces incoming damage by 1 (min 0).' })
         },
-        // Direct Star Vault Blueprint Unlocks (Aether Vanguard, Psionic Conduit, Event Horizon)
-        { id: 'unlock_conduit_wisp', name: 'Conduit Wisp (1★)', cost: 4, tag: 'Aether Vanguard', category: 'blueprints', tier: 'tier-vanguard', bpId: 'conduit_wisp', copies: 2, dupRefund: 2, desc: 'Unlocks Conduit Wisp + 2 starter copies (2★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'conduit_wisp', 2, 2) },
-        { id: 'unlock_volt_skirmisher', name: 'Volt Skirmisher (5★)', cost: 9, tag: 'Aether Vanguard', category: 'blueprints', tier: 'tier-vanguard', bpId: 'volt_skirmisher', copies: 2, dupRefund: 4, desc: 'Unlocks Volt Skirmisher + 2 starter copies (4★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'volt_skirmisher', 2, 4) },
-        { id: 'unlock_astral_citadel', name: 'Astral Citadel (8★)', cost: 14, tag: 'Aether Vanguard', category: 'blueprints', tier: 'tier-vanguard', bpId: 'astral_citadel', copies: 1, dupRefund: 6, desc: 'Unlocks Astral Citadel + 1 starter copy (6★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'astral_citadel', 1, 6) },
-        { id: 'unlock_pulse_medic', name: 'Pulse Medic (4★)', cost: 9, tag: 'Psionic Conduit', category: 'blueprints', tier: 'tier-conduit', bpId: 'pulse_medic', copies: 2, dupRefund: 4, desc: 'Unlocks Pulse Medic + 2 starter copies (4★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'pulse_medic', 2, 4) },
-        { id: 'unlock_monolith_carrier', name: 'Monolith Carrier (6★)', cost: 13, tag: 'Psionic Conduit', category: 'blueprints', tier: 'tier-conduit', bpId: 'monolith_carrier', copies: 1, dupRefund: 5, desc: 'Unlocks Monolith Carrier + 1 starter copy (5★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'monolith_carrier', 1, 5) },
-        { id: 'unlock_overclock_forge', name: 'Overclock Forge (6★)', cost: 14, tag: 'Event Horizon', category: 'blueprints', tier: 'tier-horizon', bpId: 'overclock_forge', copies: 2, dupRefund: 6, desc: 'Unlocks Overclock Forge + 2 starter copies (6★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'overclock_forge', 2, 6) },
-        { id: 'unlock_singularity_ark', name: 'Singularity Ark (9★)', cost: 18, tag: 'Event Horizon', category: 'blueprints', tier: 'tier-horizon', bpId: 'singularity_ark', copies: 1, dupRefund: 8, desc: 'Unlocks Singularity Ark + 1 starter copy (8★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'singularity_ark', 1, 8) },
-        { id: 'unlock_omega_behemoth', name: 'Omega Behemoth (9★)', cost: 18, tag: 'Event Horizon', category: 'blueprints', tier: 'tier-horizon', bpId: 'omega_behemoth', copies: 1, dupRefund: 8, desc: 'Unlocks Omega Behemoth + 1 starter copy (8★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'omega_behemoth', 1, 8) }
+        // Direct Star Vault Blueprint Unlocks (Progression-Gated; net dup cost >= craft cost)
+        { id: 'unlock_conduit_wisp', name: 'Conduit Wisp (1★)', cost: 4, tag: 'Aether Vanguard', category: 'blueprints', tier: 'tier-vanguard', gate: 'norm_act2', bpId: 'conduit_wisp', copies: 2, dupRefund: 2, desc: 'Unlocks Conduit Wisp + 2 starter copies (2★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'conduit_wisp', 2, 2) },
+        { id: 'unlock_volt_skirmisher', name: 'Volt Skirmisher (5★)', cost: 10, tag: 'Aether Vanguard', category: 'blueprints', tier: 'tier-vanguard', gate: 'norm_act2', bpId: 'volt_skirmisher', copies: 2, dupRefund: 3, desc: 'Unlocks Volt Skirmisher + 2 starter copies (3★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'volt_skirmisher', 2, 3) },
+        { id: 'unlock_astral_citadel', name: 'Astral Citadel (8★)', cost: 15, tag: 'Aether Vanguard', category: 'blueprints', tier: 'tier-vanguard', gate: 'norm_act2', bpId: 'astral_citadel', copies: 1, dupRefund: 3, desc: 'Unlocks Astral Citadel + 1 starter copy (max 1× Rect).', apply: p => unlockVaultBlueprint(p, 'astral_citadel', 1, 3) },
+        { id: 'unlock_pulse_medic', name: 'Pulse Medic (4★)', cost: 9, tag: 'Psionic Conduit', category: 'blueprints', tier: 'tier-conduit', gate: 'hard_act2_or_plat', bpId: 'pulse_medic', copies: 2, dupRefund: 4, desc: 'Unlocks Pulse Medic + 2 starter copies (4★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'pulse_medic', 2, 4) },
+        { id: 'unlock_monolith_carrier', name: 'Monolith Carrier (6★)', cost: 14, tag: 'Psionic Conduit', category: 'blueprints', tier: 'tier-conduit', gate: 'hard_act2_or_plat', bpId: 'monolith_carrier', copies: 1, dupRefund: 5, desc: 'Unlocks Monolith Carrier + 1 starter copy (max 1× Rect).', apply: p => unlockVaultBlueprint(p, 'monolith_carrier', 1, 5) },
+        { id: 'unlock_overclock_forge', name: 'Overclock Forge (6★)', cost: 14, tag: 'Event Horizon', category: 'blueprints', tier: 'tier-horizon', gate: 'ext_act2_or_diamond', bpId: 'overclock_forge', copies: 2, dupRefund: 6, desc: 'Unlocks Overclock Forge + 2 starter copies (6★ refund + 1 copy if already owned).', apply: p => unlockVaultBlueprint(p, 'overclock_forge', 2, 6) },
+        { id: 'unlock_singularity_ark', name: 'Singularity Ark (9★)', cost: 20, tag: 'Event Horizon', category: 'blueprints', tier: 'tier-horizon', gate: 'ext_clear_or_apex', bpId: 'singularity_ark', copies: 1, dupRefund: 6, desc: 'Unlocks Singularity Ark + 1 starter copy (max 1× Rect).', apply: p => unlockVaultBlueprint(p, 'singularity_ark', 1, 6) },
+        { id: 'unlock_omega_behemoth', name: 'Omega Behemoth (9★)', cost: 20, tag: 'Event Horizon', category: 'blueprints', tier: 'tier-horizon', gate: 'ext_clear_or_apex', bpId: 'omega_behemoth', copies: 1, dupRefund: 6, desc: 'Unlocks Omega Behemoth + 1 starter copy (max 1× Rect).', apply: p => unlockVaultBlueprint(p, 'omega_behemoth', 1, 6) }
       ];
+
+      function getVaultGateStatus(it, prog) {
+        if (!it || !it.gate) return { unlocked: true, reqLabel: '' };
+        const camp = (prog && prog.campaign) || {};
+        const normTiers = Array.isArray(camp.completedTiers) ? camp.completedTiers : [];
+        const hardTiers = Array.isArray(camp.hard && camp.hard.completedTiers) ? camp.hard.completedTiers : [];
+        const extTiers = Array.isArray(camp.extreme && camp.extreme.completedTiers) ? camp.extreme.completedTiers : [];
+        const trophies = (prog && prog.tournaments && prog.tournaments.trophies) || {};
+        const ms = (prog && prog.unlocks && prog.unlocks.milestones) || {};
+        const DIV_ORDER = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'master', 'apex'];
+        let curRankedIdx = 0;
+        try {
+          const rs = window.RankedLadder && typeof window.RankedLadder.getState === 'function' ? window.RankedLadder.getState() : null;
+          if (rs && rs.division) {
+            const rawD = typeof rs.division === 'object' ? (rs.division.id || rs.division.name) : rs.division;
+            curRankedIdx = Math.max(curRankedIdx, DIV_ORDER.indexOf(String(rawD || '').toLowerCase()));
+          }
+        } catch (e) {}
+        const hasRank = (minDiv) => {
+          const targetIdx = DIV_ORDER.indexOf(minDiv);
+          if (targetIdx <= 0) return true;
+          if (curRankedIdx >= targetIdx) return true;
+          for (let i = targetIdx; i < DIV_ORDER.length; i++) {
+            if (ms[`ranked_promo_${DIV_ORDER[i]}`]) return true;
+          }
+          return false;
+        };
+        const hasNormAct1 = normTiers.includes('medium') || !!(camp.actChests && camp.actChests.act1);
+        const hasNormAct2 = normTiers.includes('extreme') || !!(camp.actChests && camp.actChests.act2);
+        const hasHardAct2 = hardTiers.includes('extreme') || !!(camp.hard && camp.hard.actChests && camp.hard.actChests.act2);
+        const hasHardClear = hardTiers.includes('final_boss');
+        const hasExtAct2 = extTiers.includes('extreme') || !!(camp.extreme && camp.extreme.actChests && camp.extreme.actChests.act2);
+        const hasExtClear = extTiers.includes('final_boss') || !!ms.extreme_conqueror;
+        const hasTourn1 = (trophies.tier1 || 0) > 0 || !!ms.tourn_tier1_win;
+        const hasTourn2 = (trophies.tier2 || 0) > 0 || !!ms.tourn_tier2_win;
+        const hasTourn3 = (trophies.tier3 || 0) > 0 || !!ms.tourn_tier3_win;
+        const hasGauntlet = !!ms.gauntlet_boss_3;
+
+        switch (it.gate) {
+          case 'norm_act1': return { unlocked: hasNormAct1, reqLabel: 'Clear Normal Act I' };
+          case 'norm_act2': return { unlocked: hasNormAct2, reqLabel: 'Clear Normal Act II' };
+          case 'tourn1_or_silver': return { unlocked: hasTourn1 || hasRank('silver'), reqLabel: 'Win Tourn T1 or Ranked Silver' };
+          case 'tourn2_or_gold': return { unlocked: hasTourn2 || hasRank('gold'), reqLabel: 'Win Tourn T2 or Ranked Gold' };
+          case 'hard_act2_or_plat': return { unlocked: hasHardAct2 || hasRank('platinum'), reqLabel: 'Hard Act II or Ranked Platinum' };
+          case 'hard_clear_or_tourn3': return { unlocked: hasHardClear || hasTourn3, reqLabel: 'Clear Hard Campaign or Tourn T3' };
+          case 'ext_act2_or_diamond': return { unlocked: hasExtAct2 || hasRank('diamond'), reqLabel: 'Extreme Act II or Ranked Diamond' };
+          case 'ext_or_gauntlet_or_master': return { unlocked: hasExtClear || hasGauntlet || hasRank('master'), reqLabel: 'Extreme Clear, Gauntlet, or Master' };
+          case 'ext_clear_or_apex': return { unlocked: hasExtClear || hasRank('apex'), reqLabel: 'Clear Extreme Campaign or Ranked Apex' };
+          default: return { unlocked: true, reqLabel: '' };
+        }
+      }
+
+      function isVaultItemMaxed(it, prog, bpMap) {
+        if (!it) return false;
+        const col = (prog && prog.collection) || {};
+        const capOf = (bp) => (typeof getBlueprintCopyCap === 'function')
+          ? getBlueprintCopyCap(bp)
+          : ({ circle: 3, square: 2, rect: 1 }[(bp && bp.shape) || 'circle'] || 3);
+        if (it.bpIds && Array.isArray(it.bpIds) && it.bpIds.length > 0) {
+          return it.bpIds.every(id => {
+            const bp = bpMap.get(id);
+            return Math.max(0, Math.floor(col[id] || 0)) >= capOf(bp);
+          });
+        }
+        if (it.bpId) {
+          const bp = bpMap.get(it.bpId);
+          return Math.max(0, Math.floor(col[it.bpId] || 0)) >= capOf(bp);
+        }
+        if (it.preBuilt) {
+          return Math.max(0, Math.floor(col[it.preBuilt.id] || 0)) >= capOf(it.preBuilt);
+        }
+        return false;
+      }
 
       function playVaultSfx(kind) {
         try {
@@ -18321,7 +18403,7 @@
 
         const unlockedShapes = new Set(p.unlocks.shapes || ['circle']);
         if (!ui.sandboxAll && !unlockedShapes.has(ui.shape)) ui.shape = 'circle';
-        const shapeReq = { circle: 'Unlocked', square: 'VS Comp Medium', rect: 'VS Comp Extreme' };
+        const shapeReq = { circle: 'Unlocked', square: 'Normal Act II / Tourn T1', rect: 'Normal Clear / Ranked Plat' };
         document.getElementById('tdLabSlotShape').innerHTML = Object.values(SHAPES).map(s => {
           const locked = !ui.sandboxAll && !unlockedShapes.has(s.id);
           return `<button type="button" class="td-shape-opt" data-v="${s.id}" ${locked ? 'disabled' : ''} style="${btnStyle(ui.shape === s.id, locked)}"><div style="font-weight:800;color:#fff;">${s.label}${locked ? ' 🔒' : ''}</div><div style="font-size:10px;color:${locked ? '#94a3b8' : '#67e8f9'};">${locked ? shapeReq[s.id] : `${s.ep} EP • ${s.minStar}–${s.maxStar}★`}</div></button>`;
@@ -18333,7 +18415,7 @@
         if (!blocks.some(b => b.id === ui.blockId && (ui.sandboxAll || unlockedBlocks.has(b.id)))) ui.blockId = firstOpenBlk.id;
         document.getElementById('tdLabSlotBlock').innerHTML = blocks.map(b => {
           const locked = !ui.sandboxAll && !unlockedBlocks.has(b.id);
-          return `<button type="button" class="td-blk-opt" data-v="${b.id}" ${locked ? 'disabled' : ''} style="${btnStyle(ui.blockId === b.id, locked)}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-weight:800;color:#fff;"><span style="min-width:0;line-height:1.2;">${b.name}${locked ? ' 🔒' : ''}</span><span style="color:#fcd34d;flex-shrink:0;white-space:nowrap;">+${b.val}★</span></div><div style="font-size:10px;color:#94a3b8;margin-top:3px;">HP:${b.hp} MV:${b.move} RNG:${b.range} ATK:${b.atk}+${b.atkBonus ?? 0} DEF:${b.def}</div></button>`;
+          return `<button type="button" class="td-blk-opt" data-v="${b.id}" ${locked ? 'disabled' : ''} style="${btnStyle(ui.blockId === b.id, locked)}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-weight:800;color:#fff;"><span style="min-width:0;line-height:1.2;">${b.name}${locked ? ' 🔒' : ''}</span><span style="color:#fcd34d;flex-shrink:0;white-space:nowrap;">+${b.val}★</span></div><div style="font-size:10px;color:#94a3b8;margin-top:3px;">${locked && b.req ? `🔒 ${b.req}` : `HP:${b.hp} MV:${b.move} RNG:${b.range} ATK:${b.atk}+${b.atkBonus ?? 0} DEF:${b.def}`}</div></button>`;
         }).join('');
 
         const isApex = ui.cardType === 'apex';
@@ -18823,7 +18905,9 @@
           if (showFeatured) {
             const packs = VAULT_ITEMS.filter(x => x.featured);
             featGrid.innerHTML = packs.map(it => {
-              const ok = p.economy.bankedStars >= it.cost;
+              const gateInfo = getVaultGateStatus(it, p);
+              const isMaxed = isVaultItemMaxed(it, p, bpMap);
+              const ok = gateInfo.unlocked && !isMaxed && p.economy.bankedStars >= it.cost;
               const ownedCount = (it.bpIds || []).filter(id => ownedSet.has(id)).length;
               const totalCount = (it.bpIds || []).length || 8;
               const pct = Math.round((ownedCount / totalCount) * 100);
@@ -18851,7 +18935,7 @@
                   </div>
                   <div class="aaa-vault-progress-track"><div class="aaa-vault-progress-fill" style="width:${pct}%;"></div></div>
                 </div>
-                <button type="button" class="td-buy-btn td-tactile-btn aaa-vault-buy ${ok ? 'ready' : 'locked'}" data-id="${it.id}">${ok ? (ownedCount === totalCount ? `Buy Bonus Copies (${it.cost}★ • +${estRefund}★ Back)` : `Unlock Pack for ${it.cost}★`) : `Need ${it.cost - p.economy.bankedStars}★ More`}</button>
+                <button type="button" class="td-buy-btn td-tactile-btn aaa-vault-buy ${ok ? 'ready' : 'locked'}" data-id="${it.id}" ${(!gateInfo.unlocked || isMaxed) ? 'disabled' : ''}>${!gateInfo.unlocked ? `🔒 ${escHtml(gateInfo.reqLabel)}` : (isMaxed ? '✓ MAXED OUT' : (ok ? (ownedCount === totalCount ? `Buy Bonus Copies (${it.cost}★ • +${estRefund}★ Back)` : `Unlock Pack for ${it.cost}★`) : `Need ${it.cost - p.economy.bankedStars}★ More`))}</button>
               </div>`;
             }).join('');
           }
@@ -18872,7 +18956,9 @@
           if (catTitle) catTitle.textContent = titleMap[ui.vaultFilter] || titleMap.all;
           const items = VAULT_ITEMS.filter(x => !x.featured && (ui.vaultFilter === 'all' || x.category === ui.vaultFilter));
           document.getElementById('tdVaultGrid').innerHTML = items.map(it => {
-            const ok = p.economy.bankedStars >= it.cost;
+            const gateInfo = getVaultGateStatus(it, p);
+            const isMaxed = isVaultItemMaxed(it, p, bpMap);
+            const ok = gateInfo.unlocked && !isMaxed && p.economy.bankedStars >= it.cost;
             const bp = it.bpId ? bpMap.get(it.bpId) : (it.preBuilt || null);
             const isBpOwned = it.bpId ? ownedSet.has(it.bpId) : false;
             const copiesOwned = it.bpId ? (col[it.bpId] || 0) : (it.preBuilt ? (col[it.preBuilt.id] || 0) : 0);
@@ -18899,9 +18985,13 @@
               <span class="aaa-vault-stat-chip">DEF ${bp.def}</span>
             </div>` : '';
 
-            const btnText = !ok
-              ? `Need ${it.cost - p.economy.bankedStars}★ More`
-              : (isBpOwned ? `Buy +1 Copy (${it.cost}★ • +${it.dupRefund}★ Back)` : (it.cost > VAULT_CONFIRM_THRESHOLD ? `Unlock for ${it.cost}★` : `Instant Unlock (${it.cost}★)`));
+            const btnText = !gateInfo.unlocked
+              ? `🔒 ${escHtml(gateInfo.reqLabel)}`
+              : (isMaxed
+                ? '✓ MAXED OUT'
+                : (!ok
+                  ? `Need ${it.cost - p.economy.bankedStars}★ More`
+                  : (isBpOwned ? `Buy +1 Copy (${it.cost}★ • +${it.dupRefund}★ Back)` : (it.cost > VAULT_CONFIRM_THRESHOLD ? `Unlock for ${it.cost}★` : `Instant Unlock (${it.cost}★)`))));
 
             return `<div class="aaa-vault-card ${it.tier || 'tier-chassis'} ${ok ? 'can-buy' : ''}">
               <div>
@@ -18919,13 +19009,23 @@
                 <div style="font-size:11px;color:#94a3b8;margin-top:7px;line-height:1.36;">${escHtml(it.desc)}</div>
                 ${statsHtml}
               </div>
-              <button type="button" class="td-buy-btn td-tactile-btn aaa-vault-buy ${ok ? 'ready' : 'locked'}" data-id="${it.id}">${btnText}</button>
+              <button type="button" class="td-buy-btn td-tactile-btn aaa-vault-buy ${ok ? 'ready' : 'locked'}" data-id="${it.id}" ${(!gateInfo.unlocked || isMaxed) ? 'disabled' : ''}>${btnText}</button>
             </div>`;
           }).join('');
         }
 
         const executeVaultPurchase = (it, triggerBtn) => {
-          const prevStars = getProg().economy.bankedStars;
+          const curCheckProg = getProg();
+          const gateCheck = getVaultGateStatus(it, curCheckProg);
+          if (!gateCheck.unlocked) {
+            playVaultSfx('vault_error');
+            return toast(`Locked: ${gateCheck.reqLabel}`);
+          }
+          if (isVaultItemMaxed(it, curCheckProg, bpMap)) {
+            playVaultSfx('vault_error');
+            return toast('Already owned at maximum copy cap!');
+          }
+          const prevStars = curCheckProg.economy.bankedStars;
           const res = SaveManager.spendStars(it.cost);
           if (!res.ok) {
             playVaultSfx('vault_error');
@@ -18952,6 +19052,15 @@
           const it = VAULT_ITEMS.find(x => x.id === btn.dataset.id);
           if (!it) return;
           const curProg = getProg();
+          const gateCheck = getVaultGateStatus(it, curProg);
+          if (!gateCheck.unlocked) {
+            playVaultSfx('vault_error');
+            return toast(`Locked: ${gateCheck.reqLabel}`);
+          }
+          if (isVaultItemMaxed(it, curProg, bpMap)) {
+            playVaultSfx('vault_error');
+            return toast('Already owned at maximum copy cap!');
+          }
           if (curProg.economy.bankedStars < it.cost) {
             playVaultSfx('vault_error');
             btn.classList.remove('td-btn-shake');

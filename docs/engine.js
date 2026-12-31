@@ -5492,6 +5492,7 @@
       };
 
       const getCopySalvageRefund = (bp) => {
+        if (bp && String(bp.id || '').startsWith('custom_')) return 2; // Cap custom forged salvage below Blank Card cost
         const cost = getCopyCraftCost(bp);
         return Math.max(1, Math.floor(cost * 0.5));
       };
@@ -6158,13 +6159,24 @@
           }
         }
         const bonusCopies = [];
+        let bonusCopyDupRefund = 0;
         if (Array.isArray(reward.bonusCopies)) {
           if (!prog.collection || typeof prog.collection !== 'object') prog.collection = { ...STARTER_COLLECTION };
+          const bpLookupBonus = (typeof BLUEPRINTS !== 'undefined') ? new Map(BLUEPRINTS.map(x => [x.id, x])) : new Map();
           for (const bpId of reward.bonusCopies) {
             if (!bpId) continue;
             if (!prog.unlocks.ownedBlueprints.includes(bpId)) prog.unlocks.ownedBlueprints.push(bpId);
-            prog.collection[bpId] = Math.max(0, Math.floor(prog.collection[bpId] || 0)) + 1;
-            bonusCopies.push(bpId);
+            const bpObj = bpLookupBonus.get(bpId);
+            const cap = getBlueprintCopyCap(bpObj);
+            const curQty = Math.max(0, Math.floor(prog.collection[bpId] || 0));
+            if (curQty < cap) {
+              prog.collection[bpId] = curQty + 1;
+              bonusCopies.push(bpId);
+            } else {
+              prog.economy.bankedStars += 3;
+              prog.economy.totalStarsEarned += 3;
+              bonusCopyDupRefund += 3;
+            }
           }
         }
         const stdBlanks = Math.max(0, Math.floor(reward.standardBlanks || 0));
@@ -6179,7 +6191,8 @@
         }
         saveSlotProgression(slotId, prog);
         return {
-          stars,
+          stars: stars + bonusCopyDupRefund,
+          dupRefundStars: bonusCopyDupRefund,
           totalBanked: prog.economy.bankedStars,
           shapes: newShapes,
           statBlocks: newBlocks,
@@ -6284,6 +6297,8 @@
 
       const getRewardChoices = (payload, slotId = PROFILE_ID) => {
         if (!payload || typeof payload !== 'object') return [];
+        // Never force Pick-1 on milestone capsules with permanent unlocks; only offer Pick-1 when explicitly flagged
+        if (!payload.isChoice) return [];
         const prog = getSlotProgression(slotId);
         const unlocks = (prog && prog.unlocks) ? prog.unlocks : {};
         const ownedShapes = Array.isArray(unlocks.shapes) ? unlocks.shapes : [];
@@ -6457,6 +6472,24 @@
         if (current < qty) return { ok: false, error: `Only own ${current} copy/copies.` };
         const refund = getCopySalvageRefund(bp) * qty;
         const nextOwned = current - qty;
+        // Guardrail: never allow salvaging below 99★ total owned collection value (needed for a legal deck)
+        let totalColStarsAfter = 0;
+        const allColBps = new Map();
+        if (typeof BLUEPRINTS !== 'undefined' && Array.isArray(BLUEPRINTS)) {
+          for (const b of BLUEPRINTS) allColBps.set(b.id, b);
+        }
+        for (const cb of (prog.customBlueprints || [])) {
+          if (cb && cb.id) allColBps.set(cb.id, cb);
+        }
+        for (const [cid, cqty] of Object.entries(prog.collection)) {
+          const qAfter = cid === bpId ? nextOwned : Math.max(0, Math.floor(cqty || 0));
+          if (qAfter <= 0) continue;
+          const cbp = allColBps.get(cid);
+          totalColStarsAfter += qAfter * Math.max(1, Number((cbp && (cbp.stars ?? cbp.star)) || 1));
+        }
+        if (totalColStarsAfter < 99) {
+          return { ok: false, error: 'Cannot salvage below 99★ total collection value (needed for a legal deck).' };
+        }
         const affectedDecks = (prog.decks || [])
           .filter(d => d && Array.isArray(d.entries) && d.entries.some(e => e.blueprintId === bpId && e.qty > nextOwned))
           .map(d => d.name);
@@ -6483,34 +6516,34 @@
     // Phase 1 Progression Rewards Engine (mirrors Design Plan & Balancing Sheet)
     const RewardEngine = (() => {
       const VS_COMP_PAYOUTS = {
-        easy:        { first: 3, repeat: 1, shapes: [], statBlocks: ['c_bulwark'], abilities: ['Split Focus'], apexBlanks: 0 },
-        medium:      { first: 4, repeat: 1, shapes: ['square'], statBlocks: ['s_blitz', 'c_optic'], abilities: ['Recoil Slide'], apexBlanks: 0 },
-        hard:        { first: 5, repeat: 2, shapes: [], statBlocks: ['c_phalanx', 's_bulwark'], abilities: ['Grid Defense'], apexBlanks: 0 },
-        extreme:     { first: 7, repeat: 2, shapes: ['rect'], statBlocks: ['r_bastion', 's_executioner'], abilities: ['Blitz Maneuver'], apexBlanks: 0 },
-        master:      { first: 9, repeat: 2, shapes: [], statBlocks: ['s_siege'], abilities: ['Terrifying Presence'], apexBlanks: 0 },
-        masochist:   { first: 11, repeat: 3, shapes: [], statBlocks: ['r_dread'], abilities: ['Explosive'], apexBlanks: 0 },
-        grandmaster: { first: 14, repeat: 3, shapes: [], statBlocks: ['r_sovereign'], abilities: ['Heavy Plating'], apexBlanks: 0 },
-        final_boss:  { first: 20, repeat: 4, shapes: [], statBlocks: ['r_apex'], abilities: ['Spatial Phase'], apexBlanks: 1 }
+        easy:        { first: 2, repeat: 1, shapes: [], statBlocks: ['c_bulwark'], abilities: ['Split Focus'], apexBlanks: 0 },
+        medium:      { first: 2, repeat: 1, shapes: [], statBlocks: ['c_optic'], abilities: ['Recoil Slide'], apexBlanks: 0 },
+        hard:        { first: 3, repeat: 1, shapes: [], statBlocks: ['c_phalanx'], abilities: ['Grid Defense'], apexBlanks: 0 },
+        extreme:     { first: 4, repeat: 2, shapes: [], statBlocks: [], abilities: ['Blitz Maneuver'], apexBlanks: 0 },
+        master:      { first: 5, repeat: 2, shapes: [], statBlocks: [], abilities: ['Terrifying Presence'], apexBlanks: 0 },
+        masochist:   { first: 6, repeat: 2, shapes: [], statBlocks: [], abilities: ['Explosive'], apexBlanks: 0 },
+        grandmaster: { first: 8, repeat: 3, shapes: [], statBlocks: [], abilities: [], apexBlanks: 0 },
+        final_boss:  { first: 10, repeat: 3, shapes: [], statBlocks: [], abilities: [], apexBlanks: 1 }
       };
       const TOURNAMENT_PAYOUTS = {
-        tier1: { first: 10, repeat: 5, stdBlanks: 1, abilities: ['Focal Flare'], bonusCopyPool: ['conduit_wisp', 'prism_weaver', 'chrono_skiff'] },
-        tier2: { first: 18, repeat: 9, stdBlanks: 2, abilities: ['Aegis Overdrive', 'Shrapnel Mortar'], bonusCopyPool: ['pulse_relay', 'siphon_mote', 'pulse_medic', 'bastion_breaker'] },
-        tier3: { first: 30, repeat: 15, stdBlanks: 3, abilities: ['Reactive Plating', 'Kinetic Siphon'], bonusCopyPool: ['prism_intercept', 'grav_puller', 'overclock_forge', 'singularity_ark'] }
+        tier1: { first: 6, repeat: 2, stdBlanks: 1, shapes: ['square'], statBlocks: ['s_blitz'], abilities: ['Focal Flare'], bonusCopyPool: ['conduit_wisp', 'prism_weaver', 'chrono_skiff'] },
+        tier2: { first: 10, repeat: 4, stdBlanks: 2, shapes: [], statBlocks: ['s_executioner'], abilities: ['Aegis Overdrive', 'Shrapnel Mortar'], bonusCopyPool: ['pulse_relay', 'siphon_mote', 'pulse_medic', 'bastion_breaker'] },
+        tier3: { first: 16, repeat: 6, stdBlanks: 3, shapes: [], statBlocks: ['r_bastion', 'r_dread'], abilities: ['Reactive Plating', 'Kinetic Siphon'], bonusCopyPool: ['prism_intercept', 'grav_puller', 'overclock_forge', 'singularity_ark'] }
       };
       const GAUNTLET_BOSSES = [
-        { stars: 6, abilities: ['Obliteration Beam'], apexBlanks: 0 },
-        { stars: 8, abilities: ['Point-Defense Swarm'], apexBlanks: 0 },
-        { stars: 10, abilities: ['Retaliatory Judgement'], apexBlanks: 0 },
-        { stars: 20, abilities: [], apexBlanks: 2 }
+        { stars: 3, abilities: ['Obliteration Beam'], statBlocks: [], apexBlanks: 0 },
+        { stars: 5, abilities: ['Point-Defense Swarm'], statBlocks: [], apexBlanks: 0 },
+        { stars: 7, abilities: ['Retaliatory Judgement'], statBlocks: [], apexBlanks: 0 },
+        { stars: 12, abilities: [], statBlocks: ['r_apex'], apexBlanks: 2 }
       ];
-      const RANKED_DIV_REWARD = { bronze: 1, silver: 1, gold: 2, platinum: 2, diamond: 3, master: 4, apex: 4 };
+      const RANKED_DIV_REWARD = { bronze: 1, silver: 1, gold: 1, platinum: 2, diamond: 2, master: 3, apex: 3 };
       const RANKED_PROMO = {
-        silver: { stars: 5, apexBlanks: 0 },
-        gold: { stars: 8, apexBlanks: 0 },
-        platinum: { stars: 12, apexBlanks: 0 },
-        diamond: { stars: 16, apexBlanks: 0 },
-        master: { stars: 22, apexBlanks: 0 },
-        apex: { stars: 30, apexBlanks: 1 }
+        silver:   { stars: 3,  apexBlanks: 0, shapes: [], statBlocks: [], abilities: [] },
+        gold:     { stars: 5,  apexBlanks: 0, shapes: [], statBlocks: ['s_bulwark', 's_siege'], abilities: [] },
+        platinum: { stars: 7,  apexBlanks: 0, shapes: ['rect'], statBlocks: [], abilities: [] },
+        diamond:  { stars: 10, apexBlanks: 0, shapes: [], statBlocks: ['r_bastion'], abilities: ['Heavy Plating'] },
+        master:   { stars: 14, apexBlanks: 0, shapes: [], statBlocks: ['r_sovereign'], abilities: [] },
+        apex:     { stars: 20, apexBlanks: 1, shapes: [], statBlocks: ['r_apex'], abilities: [] }
       };
 
       const processMatchOutcome = (gameState, results = {}) => {
@@ -6530,11 +6563,12 @@
           const b = GAUNTLET_BOSSES[idx];
           const key = `gauntlet_boss_${idx}`;
           const isFirst = !ms[key];
-          let stars = isFirst ? b.stars : (idx === 3 ? 12 : 0);
-          if (results.gauntletResult.isNewBest && !ms[`${key}_pb`]) stars += 2;
+          let stars = isFirst ? b.stars : (idx === 3 ? 5 : 0);
+          if (results.gauntletResult.isNewBest && !ms[`${key}_pb`]) stars += 1;
           return SaveManager.queueSealedReward({
             label: isFirst ? `Gauntlet Stage ${idx + 1} First Clear` : `Gauntlet Stage ${idx + 1} Clear`,
             stars,
+            statBlocks: isFirst ? (b.statBlocks || []) : [],
             abilities: isFirst ? b.abilities : [],
             apexBlanks: isFirst ? b.apexBlanks : 0,
             milestoneKey: isFirst ? key : (results.gauntletResult.isNewBest ? `${key}_pb` : null)
@@ -6551,8 +6585,9 @@
             const key = `${campDiff}_camp_${tIdx}_${pId}`;
             const isFirst = !ms[key];
             const isGk = !!lr.isGatekeeper;
-            const bonusStars = Number(lr.masteryBonusStars || 0) + Number(lr.actChestStars || 0);
-            const stars = (isFirst ? (isGk ? 9 : 3) : 1) + bonusStars;
+            const masteryStars = Number(lr.masteryBonusStars || 0);
+            const actChestStars = Number(lr.actChestStars || 0);
+            const baseStars = (isFirst ? (isGk ? 3 : 1) : 1) + actChestStars;
             const CAMPAIGN_TIER_UNLOCK_MAP = {
               normal: {
                 easy: 'conduit_wisp', medium: 'prism_weaver', hard: 'chrono_skiff', extreme: 'arc_harrier',
@@ -6567,13 +6602,31 @@
                 master: 'orbit_shredder', masochist: 'vortex_cruiser', grandmaster: 'singularity_ark', final_boss: 'omega_behemoth'
               }
             };
+            const CAMPAIGN_MILESTONE_UNLOCKS = {
+              normal: {
+                extreme:   { shapes: ['square'], statBlocks: ['s_blitz', 's_bulwark'], abilities: [] },
+                masochist: { shapes: [], statBlocks: ['s_executioner', 's_siege'], abilities: [] },
+                final_boss:{ shapes: ['rect'], statBlocks: [], abilities: [] }
+              },
+              hard: {
+                extreme:   { shapes: [], statBlocks: ['r_bastion'], abilities: ['Heavy Plating'] },
+                final_boss:{ shapes: [], statBlocks: ['r_dread'], abilities: ['Spatial Phase'] }
+              },
+              extreme: {
+                extreme:   { shapes: [], statBlocks: ['r_sovereign'], abilities: [] },
+                final_boss:{ shapes: [], statBlocks: ['r_apex'], abilities: [] }
+              }
+            };
             const tierId = gameState.ladder?.tierId || '';
-            const diffMult = campDiff === 'extreme' ? 2.25 : (campDiff === 'hard' ? 1.5 : 1);
-            const scaledStars = Math.round(stars * diffMult);
+            const diffMult = campDiff === 'extreme' ? 1.5 : (campDiff === 'hard' ? 1.25 : 1);
+            const scaledStars = Math.round(baseStars * diffMult) + masteryStars;
             const unlockBpList = [];
             if (isGk && CAMPAIGN_TIER_UNLOCK_MAP[campDiff] && CAMPAIGN_TIER_UNLOCK_MAP[campDiff][tierId]) {
               unlockBpList.push(CAMPAIGN_TIER_UNLOCK_MAP[campDiff][tierId]);
             }
+            const gkExtra = (isGk && CAMPAIGN_MILESTONE_UNLOCKS[campDiff] && CAMPAIGN_MILESTONE_UNLOCKS[campDiff][tierId])
+              ? CAMPAIGN_MILESTONE_UNLOCKS[campDiff][tierId]
+              : { shapes: [], statBlocks: [], abilities: [] };
             const label = lr.actChestLabel
               ? `${lr.actChestLabel}!`
               : (isGk ? 'Campaign Gatekeeper Defeated' : (isFirst ? 'Campaign Rival Defeated' : 'Campaign Replay Clear'));
@@ -6589,6 +6642,9 @@
             return SaveManager.queueSealedReward({
               label: earnedExtConqueror ? '[EXTREME CONQUEROR] Apex Finale Cleared!' : (campDiff !== 'normal' ? `[${campDiff.toUpperCase()}] ${label}` : label),
               stars: scaledStars,
+              shapes: gkExtra.shapes,
+              statBlocks: gkExtra.statBlocks,
+              abilities: gkExtra.abilities,
               standardBlanks: ((isFirst && isGk) ? 1 : 0) + (lr.actChestLabel ? 1 : 0),
               apexBlanks: earnedExtConqueror && isFirst ? 2 : 0,
               unlockedBlueprints: unlockBpList,
@@ -6602,20 +6658,33 @@
             const isFirst = !ms[key];
             const pool = Array.isArray(tp.bonusCopyPool) ? tp.bonusCopyPool : [];
             let droppedBp = null;
+            let tournDupRefund = 0;
             if (pool.length > 0) {
               const col = prog.collection || {};
-              let minOwned = Infinity;
-              for (const bpId of pool) {
-                const qty = Math.max(0, Math.floor(col[bpId] || 0));
-                if (qty < minOwned) minOwned = qty;
+              const bpLookupT = (typeof BLUEPRINTS !== 'undefined') ? new Map(BLUEPRINTS.map(x => [x.id, x])) : new Map();
+              const eligible = pool.filter(bpId => {
+                const bpObj = bpLookupT.get(bpId);
+                const cap = getBlueprintCopyCap(bpObj);
+                return Math.max(0, Math.floor(col[bpId] || 0)) < cap;
+              });
+              if (eligible.length > 0) {
+                let minOwned = Infinity;
+                for (const bpId of eligible) {
+                  const qty = Math.max(0, Math.floor(col[bpId] || 0));
+                  if (qty < minOwned) minOwned = qty;
+                }
+                const candidates = eligible.filter(bpId => Math.max(0, Math.floor(col[bpId] || 0)) === minOwned);
+                droppedBp = candidates[Math.floor(Math.random() * candidates.length)] || eligible[0];
+              } else {
+                tournDupRefund = 3; // All pool blueprints maxed -> duplicate protection Star refund
               }
-              const candidates = pool.filter(bpId => Math.max(0, Math.floor(col[bpId] || 0)) === minOwned);
-              droppedBp = candidates[Math.floor(Math.random() * candidates.length)] || pool[0];
             }
             return SaveManager.queueSealedReward({
               label: isFirst ? 'Tournament Champion Purse' : 'Tournament Repeat Win',
-              stars: isFirst ? tp.first : tp.repeat,
+              stars: (isFirst ? tp.first : tp.repeat) + tournDupRefund,
               standardBlanks: isFirst ? tp.stdBlanks : 0,
+              shapes: isFirst ? (tp.shapes || []) : [],
+              statBlocks: isFirst ? (tp.statBlocks || []) : [],
               abilities: isFirst ? tp.abilities : [],
               bonusCopies: droppedBp ? [droppedBp] : [],
               milestoneKey: isFirst ? key : null
@@ -6637,22 +6706,44 @@
           const mKeys = [];
           const labelParts = [];
           if (won) labelParts.push(`Ranked Victory (${div.toUpperCase()})`);
+          const promoShapes = [];
+          const promoBlocks = [];
+          const promoAbils = [];
+          const DIV_ORDER = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'master', 'apex'];
+          const curDivIdx = DIV_ORDER.indexOf(div);
           if (placementsDone && !ms.ranked_placements) {
-            stars += 10;
+            stars += 6;
             stdBlanks += 1;
             mKeys.push('ranked_placements');
             labelParts.push('Placements Complete');
+            // Backfill division unlock milestones if player placed directly above Bronze
+            for (let di = 1; di <= curDivIdx; di++) {
+              const dName = DIV_ORDER[di];
+              const pr = RANKED_PROMO[dName];
+              if (pr && !ms[`ranked_promo_${dName}`]) {
+                mKeys.push(`ranked_promo_${dName}`);
+                if (pr.shapes) promoShapes.push(...pr.shapes);
+                if (pr.statBlocks) promoBlocks.push(...pr.statBlocks);
+                if (pr.abilities) promoAbils.push(...pr.abilities);
+              }
+            }
           }
           if (won && rr.promoted && RANKED_PROMO[div] && !ms[`ranked_promo_${div}`]) {
-            stars += RANKED_PROMO[div].stars;
-            apexBlanks += RANKED_PROMO[div].apexBlanks;
+            const pr = RANKED_PROMO[div];
+            stars += pr.stars;
+            apexBlanks += pr.apexBlanks;
+            if (pr.shapes) promoShapes.push(...pr.shapes);
+            if (pr.statBlocks) promoBlocks.push(...pr.statBlocks);
+            if (pr.abilities) promoAbils.push(...pr.abilities);
             mKeys.push(`ranked_promo_${div}`);
             labelParts.push(`${div.toUpperCase()} Promotion Bonus`);
           }
-          if (stars > 0 || stdBlanks > 0 || apexBlanks > 0) {
+          if (stars > 0 || stdBlanks > 0 || apexBlanks > 0 || promoShapes.length > 0 || promoBlocks.length > 0 || promoAbils.length > 0) {
             return SaveManager.queueSealedReward({
               label: labelParts.join(' • ') || `Ranked Reward (${div.toUpperCase()})`,
-              stars, standardBlanks: stdBlanks, apexBlanks, milestoneKeys: mKeys
+              stars, standardBlanks: stdBlanks, apexBlanks,
+              shapes: promoShapes, statBlocks: promoBlocks, abilities: promoAbils,
+              milestoneKeys: mKeys
             }, slotId);
           }
           return null;
@@ -6675,13 +6766,15 @@
               milestoneKey: key
             }, slotId);
           }
-          if (caps.practiceRepeatStars >= 6) return null; // Daily repeat soft cap
-          caps.practiceRepeatStars += cfg.repeat;
+          const PRACTICE_DAILY_CAP = 5;
+          const grant = Math.min(cfg.repeat, Math.max(0, PRACTICE_DAILY_CAP - caps.practiceRepeatStars));
+          if (grant <= 0) return null; // Hard daily repeat cap (5★/day)
+          caps.practiceRepeatStars += grant;
           prog.economy.dailyCaps = caps;
           SaveManager.saveSlotProgression(slotId, prog);
           return SaveManager.queueSealedReward({
             label: `Practice (${lvl.toUpperCase()}) Repeat`,
-            stars: cfg.repeat
+            stars: grant
           }, slotId);
         }
 
@@ -7249,6 +7342,8 @@
             }
           }
           if (!campBranch.missionStars || typeof campBranch.missionStars !== 'object') campBranch.missionStars = {};
+          if (!campBranch.missionObjCleared || typeof campBranch.missionObjCleared !== 'object') campBranch.missionObjCleared = {};
+          if (!campBranch.missionParCleared || typeof campBranch.missionParCleared !== 'object') campBranch.missionParCleared = {};
           if (!campBranch.actChests || typeof campBranch.actChests !== 'object') campBranch.actChests = {};
           let earnedStars = 0;
           let masteryBonusStars = 0;
@@ -7259,17 +7354,31 @@
             earnedStars = 1;
             const objMet = evaluateCampaignObjective(sc, state);
             const parMet = Number(state.round || 99) <= Number(sc.parRounds || 12);
-            if (objMet) { earnedStars++; masteryBonusStars += 2; }
-            if (parMet) { earnedStars++; masteryBonusStars += 1; }
             const prev = Number(campBranch.missionStars[ld.personalityId] || 0);
+            // Backfill legacy 3-star clears so existing saves don't double-claim
+            const alreadyObj = !!campBranch.missionObjCleared[ld.personalityId] || prev >= 3;
+            const alreadyPar = !!campBranch.missionParCleared[ld.personalityId] || prev >= 3;
+            if (objMet) {
+              earnedStars++;
+              if (!alreadyObj) {
+                campBranch.missionObjCleared[ld.personalityId] = true;
+                masteryBonusStars += 1;
+              }
+            }
+            if (parMet) {
+              earnedStars++;
+              if (!alreadyPar) {
+                campBranch.missionParCleared[ld.personalityId] = true;
+                masteryBonusStars += 1;
+              }
+            }
             if (earnedStars > prev) campBranch.missionStars[ld.personalityId] = earnedStars;
-            else masteryBonusStars = 0; // Only pay mastery bonus once per mission
 
             // Act Completion Chest when finishing the final Gatekeeper of an Act
             const actDef = getCampaignActForTier(ld.tierId);
             if (ld.isGatekeeper && actDef && actDef.tiers[actDef.tiers.length - 1] === ld.tierId && !campBranch.actChests[actDef.id]) {
               campBranch.actChests[actDef.id] = true;
-              actChestStars = 10;
+              actChestStars = 5;
               actChestLabel = `${actDef.label} Chest`;
             }
           }
