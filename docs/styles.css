@@ -1931,9 +1931,8 @@
     body.mobile-mode .smart-menu-card {
       max-width: calc(100vw - 24px);
       width: min(260px, calc(100vw - 24px)) !important;
-      left: 50% !important;
-      right: auto !important;
-      transform: translateX(-50%);
+      right: auto;
+      transform: none;
     }
     body.mobile-mode #bottomHud {
       padding: 0.35rem 0.45rem;
@@ -11715,9 +11714,7 @@ body.mobile-mode #tutorialBanner.td-docked-coach #tutResultContinueBtn {
 
 /* --- 5. Sleeker Floating On-Board Smart Action Menu --- */
 body.mobile-mode .smart-menu-card {
-  left: 0 !important;
-  right: 0 !important;
-  margin-inline: auto !important;
+  margin-inline: 0 !important;
   transform: none !important;
   width: min(276px, calc(100% - 12px)) !important;
   max-width: calc(100% - 12px) !important;

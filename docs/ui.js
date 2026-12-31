@@ -7274,6 +7274,93 @@
       return items;
     }
 
+    function getAnchorPixelBox(container, anchor) {
+      const cRect = container.getBoundingClientRect();
+      const w = cRect.width;
+      const h = cRect.height;
+      if (!w || !h || !anchor) {
+        return { left: w * 0.25, right: w * 0.75, top: h * 0.4, bottom: h * 0.6, cx: w * 0.5, cy: h * 0.5 };
+      }
+      if (anchor.isNode) {
+        const px = (anchor.col / 4) * w;
+        const py = (anchor.row / 6) * h;
+        const r = Math.min(16, Math.max(10, Math.min(w / 4, h / 6) * 0.16));
+        return { left: px - r, right: px + r, top: py - r, bottom: py + r, cx: px, cy: py };
+      }
+      const cells = Array.isArray(anchor.cells) && anchor.cells.length
+        ? anchor.cells
+        : [[anchor.row, anchor.col]];
+      let minR = 5, maxR = 0, minC = 3, maxC = 0;
+      for (const [r, c] of cells) {
+        if (r < minR) minR = r;
+        if (r > maxR) maxR = r;
+        if (c < minC) minC = c;
+        if (c > maxC) maxC = c;
+      }
+      const cellW = w / 4;
+      const cellH = h / 6;
+      const left = minC * cellW;
+      const right = (maxC + 1) * cellW;
+      const top = minR * cellH;
+      const bottom = (maxR + 1) * cellH;
+      return { left, right, top, bottom, cx: (left + right) / 2, cy: (top + bottom) / 2 };
+    }
+
+    function positionSmartCardNearAnchor(card, container, anchor) {
+      if (!card || !container) return;
+      const cRect = container.getBoundingClientRect();
+      if (!cRect.width || !cRect.height) return;
+      const pad = 6;
+      const gap = 8;
+      // Keep card within both the board container and visible viewport
+      const minTop = Math.max(pad, pad - cRect.top);
+      const maxBottom = Math.min(cRect.height - pad, window.innerHeight - pad - cRect.top);
+      const availH = Math.max(140, maxBottom - minTop);
+      card.style.overflowY = 'auto';
+      card.style.maxHeight = `${Math.floor(availH)}px`;
+      card.style.right = 'auto';
+      card.style.bottom = 'auto';
+      card.style.transform = 'none';
+
+      const aBox = getAnchorPixelBox(container, anchor);
+      const rect = card.getBoundingClientRect();
+      const cardW = rect.width || card.offsetWidth || 256;
+      const cardH = Math.min(rect.height || card.offsetHeight || 160, availH);
+
+      // Vertical: hug directly above or below the anchor with a tight 8px gap
+      const spaceAbove = aBox.top - gap - minTop;
+      const spaceBelow = maxBottom - (aBox.bottom + gap);
+      let top;
+      const fitsAbove = cardH <= spaceAbove;
+      const fitsBelow = cardH <= spaceBelow;
+      if (fitsAbove && fitsBelow) {
+        top = (aBox.cy >= cRect.height * 0.5)
+          ? (aBox.top - gap - cardH)
+          : (aBox.bottom + gap);
+      } else if (fitsAbove) {
+        top = aBox.top - gap - cardH;
+      } else if (fitsBelow) {
+        top = aBox.bottom + gap;
+      } else if (spaceAbove >= spaceBelow) {
+        top = Math.max(minTop, Math.min(aBox.top - gap - cardH, maxBottom - cardH));
+      } else {
+        top = Math.max(minTop, Math.min(aBox.bottom + gap, maxBottom - cardH));
+      }
+      card.style.top = `${Math.round(top)}px`;
+
+      // Horizontal: center directly on the anchor column(s), clamped within board & viewport
+      const minLeft = Math.max(pad, pad - cRect.left);
+      const maxRight = Math.min(cRect.width - pad, window.innerWidth - pad - cRect.left);
+      let left;
+      if (cardW >= (maxRight - minLeft)) {
+        left = Math.round((cRect.width - cardW) / 2);
+      } else {
+        const idealLeft = aBox.cx - cardW / 2;
+        left = Math.max(minLeft, Math.min(idealLeft, maxRight - cardW));
+      }
+      card.style.left = `${Math.round(left)}px`;
+    }
+
     function clampSmartCardInBounds(card, container) {
       if (!card || !container) return;
       const cRect = container.getBoundingClientRect();
@@ -7358,10 +7445,7 @@
         const card = document.createElement('div');
         card.className = `smart-menu-card ${defP.id === 1 ? 'glow-p1' : 'glow-p2'} space-y-1.5`;
         card.onclick = (e) => e.stopPropagation();
-        if (tp.row <= 2) card.style.top = `${Math.min(72, ((tp.row + 1) / 6) * 100 + 1.5)}%`;
-        else card.style.bottom = `${Math.min(72, ((6 - tp.row) / 6) * 100 + 1.5)}%`;
-        if (tp.col <= 1) card.style.left = `${Math.max(2, (tp.col / 4) * 100 + 1.5)}%`;
-        else card.style.right = `${Math.max(2, ((3 - tp.col) / 4) * 100 + 1.5)}%`;
+        const rxAnchor = { row: tp.row, col: tp.col, cells: typeof platCells === 'function' ? platCells(tp) : [[tp.row, tp.col]] };
         const titleColor = defP.id === 1 ? 'text-amber-300' : 'text-purple-300';
         if (rx.kind === 'phalanx_advance') {
           const tileBtns = (rx.tiles || []).map((t, idx) =>
@@ -7381,7 +7465,7 @@
               <button id="phxStayBtn" type="button" class="aaa-rx-btn slate">Stay Put</button>
             </div>
           `;
-          rm.appendChild(card); clampCardToViewport(card);
+          rm.appendChild(card); positionSmartCardNearAnchor(card, rm, rxAnchor);
           card.querySelectorAll('.phx-adv-btn').forEach(btn => {
             btn.onclick = () => rx.onSelect(rx.tiles[Number(btn.dataset.phxIdx)]);
           });
@@ -7410,7 +7494,7 @@
               <button id="smartReactDef" class="aaa-rx-btn purple">Defend (${curEP} EP)</button>
             </div>
           `;
-          rm.appendChild(card); clampCardToViewport(card);
+          rm.appendChild(card); positionSmartCardNearAnchor(card, rm, rxAnchor);
           const slider = card.querySelector('#smartReactSlider');
           const readout = card.querySelector('#smartReactReadout');
           const reactBtn = card.querySelector('#smartReactDef');
@@ -7441,7 +7525,7 @@
               <button id="smartSkipDef" class="aaa-rx-btn slate">Take Hit (0 EP)</button>
             </div>
           `;
-          rm.appendChild(card); clampCardToViewport(card);
+          rm.appendChild(card); positionSmartCardNearAnchor(card, rm, rxAnchor);
           card.querySelector('#smartSkipDef').onclick = () => rx.onSkip();
           if (rx.canStd) card.querySelector('#smartDoDef').onclick = () => rx.onDefend();
           if (rx.canOverdrive) card.querySelector('#smartOverdriveDef').onclick = () => rx.onOverdrive();
@@ -7463,10 +7547,7 @@
         const card = document.createElement('div');
         card.className = `smart-menu-card ${p.id === 1 ? 'glow-p1' : 'glow-p2'} space-y-1.5`;
         card.onclick = (e) => e.stopPropagation();
-        if (m.r <= 2) card.style.top = `${Math.min(72, ((m.r + 1) / 6) * 100 + 1.5)}%`;
-        else card.style.bottom = `${Math.min(72, ((6 - m.r) / 6) * 100 + 1.5)}%`;
-        if (m.c <= 1) card.style.left = `${Math.max(2, (m.c / 4) * 100 + 1.5)}%`;
-        else card.style.right = `${Math.max(2, ((3 - m.c) / 4) * 100 + 1.5)}%`;
+        const orientAnchor = { row: m.r, col: m.c, cells: [[m.r, m.c], [br, bc]] };
         const titleColor = p.id === 1 ? 'text-amber-300' : 'text-purple-300';
         card.innerHTML = `
           <div class="flex items-center justify-between gap-1 pb-1 border-b border-slate-700/80">
@@ -7480,7 +7561,7 @@
             
           </div>
         `;
-        rm.appendChild(card); clampCardToViewport(card);
+        rm.appendChild(card); positionSmartCardNearAnchor(card, rm, orientAnchor);
         card.querySelector('#smartOrientRotateBtn').onclick = () => {
           m.dirIdx = (m.dirIdx + 1) % m.dirs.length;
           SFX.play('click');
@@ -7499,6 +7580,7 @@
       }
 
       let anchorR = sel.row, anchorC = sel.col;
+      let anchorCells = null;
       let selPlat = null;
       let unitTitle = '';
       let switchBtnHtml = '';
@@ -7554,6 +7636,7 @@
         if (!anyPlat) { G.radialSubmenu = null; rm.classList.add('hidden'); return; }
         anchorR = anyPlat.row;
         anchorC = anyPlat.col;
+        anchorCells = typeof platCells === 'function' ? platCells(anyPlat) : [[anyPlat.row, anyPlat.col]];
         const ownerP = G.players[anyPlat.owner];
         const ridingPlat = isHeroRiding(ownerP, anyPlat);
         const maxActs = getMaxPlatActions(anyPlat);
@@ -7647,43 +7730,12 @@
       if (!useDockBar && (cardStatsHtml || (tileMode === 'enemy' && G.radialSubmenu === 'enemy_telepa'))) card.style.width = '248px';
       card.onclick = (e) => e.stopPropagation();
 
-      // Auto-Flipping Quadrant Positioning:
-      // Mobile centers horizontally and places card cleanly away from the selected unit + adjacent rows.
+      // Anchor-Hugging Positioning (Desktop & Mobile):
+      // Positioned directly adjacent to the selected Hero, Platform, Tile, or Node after DOM render.
       const isMobFloat = !useDockBar && document.body.classList.contains('mobile-mode');
-      if (isMobFloat) {
-        if (tileMode === 'node') {
-          if (anchorR >= 4) { card.style.top = '5%'; card.style.bottom = 'auto'; }
-          else if (anchorR <= 2) { card.style.bottom = '5%'; card.style.top = 'auto'; }
-          else { card.style.top = '56%'; card.style.bottom = 'auto'; }
-        } else {
-          if (anchorR >= 4) { card.style.top = '5%'; card.style.bottom = 'auto'; }
-          else if (anchorR <= 1) { card.style.bottom = '5%'; card.style.top = 'auto'; }
-          else if (anchorR === 2) { card.style.top = '55%'; card.style.bottom = 'auto'; }
-          else { card.style.bottom = '55%'; card.style.top = 'auto'; }
-        }
-      } else if (tileMode === 'node') {
-        if (anchorR <= 3) {
-          card.style.top = `${Math.min(72, (anchorR / 6) * 100 + 2)}%`;
-        } else {
-          card.style.bottom = `${Math.min(72, ((6 - anchorR) / 6) * 100 + 2)}%`;
-        }
-        if (anchorC <= 2) {
-          card.style.left = `${Math.max(2, Math.min(48, (anchorC / 4) * 100 + 1.5))}%`;
-        } else {
-          card.style.right = `${Math.max(2, Math.min(48, ((4 - anchorC) / 4) * 100 + 1.5))}%`;
-        }
-      } else {
-        if (anchorR <= 2) {
-          card.style.top = `${((anchorR + 1) / 6) * 100 + 1.5}%`;
-        } else {
-          card.style.bottom = `${((6 - anchorR) / 6) * 100 + 1.5}%`;
-        }
-        if (anchorC <= 1) {
-          card.style.left = `${Math.max(2, (anchorC / 4) * 100 + 1.5)}%`;
-        } else {
-          card.style.right = `${Math.max(2, ((3 - anchorC) / 4) * 100 + 1.5)}%`;
-        }
-      }
+      const smartAnchor = tileMode === 'node'
+        ? { row: anchorR, col: anchorC, isNode: true }
+        : { row: anchorR, col: anchorC, cells: anchorCells || [[anchorR, anchorC]] };
 
       const titleColor = p.id === 1 ? 'text-amber-300' : 'text-purple-300';
       const showCloseBtn = useDockBar || isMobFloat;
@@ -7730,7 +7782,7 @@
             </div>`;
           })()}
         `;
-        rm.appendChild(card); clampCardToViewport(card);
+        rm.appendChild(card);
         card.querySelector('#smartBackBtn').onclick = () => { G.radialSubmenu = null; render(); };
         card.querySelectorAll('.rf-btn').forEach(btn => {
           btn.onclick = () => { G.radialThrowForce = Number(btn.dataset.f); renderRadialMenu(); };
@@ -8134,7 +8186,7 @@
         if (useDockBar) {
           dockEl.appendChild(card);
         } else {
-          rm.appendChild(card); clampCardToViewport(card);
+          rm.appendChild(card);
         }
 
         if (inEnemyTelepaSub) {
@@ -8303,7 +8355,7 @@
         });
       }
 
-      if (!useDockBar) clampSmartCardInBounds(card, rm);
+      if (!useDockBar) positionSmartCardNearAnchor(card, rm, smartAnchor);
       const closeDockBtn = card.querySelector('#smartCloseDockBtn');
       if (closeDockBtn) {
         closeDockBtn.onclick = (e) => {
