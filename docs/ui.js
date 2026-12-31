@@ -6567,7 +6567,11 @@
             const rangeTag = pl.range > 1 ? `<span class="text-[7px] text-sky-300 font-bold">R${pl.range}</span>` : '';
             const traitTag = trait ? `<span class="text-[8px] leading-none" title="${trait.title}">${trait.icon}</span>` : '';
             const _tId = G.isTutorial ? getTutorialStepId() : null;
-            const tutPlatPulse = (G.isTutorial && !G.tutorialStepComplete && ((_tId === 'mount_platform' && pl.owner === 1 && !isHeroRiding(ownerP, pl)) || ((_tId === 'move_platform' || _tId === 'swarm_defense') && pl.owner === 1 && !mode && !G.selectedBoardItem) || ((_tId === 'micro_attack' || _tId === 'attack') && ((pl.owner === 1 && !mode && !G.selectedBoardItem) || (pl.owner === 2 && (Boolean(G.selectedBoardItem) || (mode && mode.type === 'attack'))))) || (_tId === 'exhaust_ep' && pl.owner === 2 && (!mode || mode.type === 'attack')) || (_tId === 'swarm_defense' && pl.owner === 2 && mode && mode.type === 'pds') || (_tId === 'finish_with_square' && pl.owner === 1 && pl.shape === 'square' && !mode && !G.selectedBoardItem) || ((_tId === 'telepathrow' || _tId === 'micro_telepathrow') && pl.owner === 2 && mode && mode.type === 'telepathrow_target'))) ? 'tutorial-pulse' : '';
+            const _tutCanHitEnemy = (pUnit) => {
+              const rng = typeof getEffectiveRange === 'function' ? getEffectiveRange(pUnit, G) : Math.max(1, pUnit.range || 1);
+              return G.platforms.some(ep => ep.owner === 2 && platDist(pUnit, ep.row, ep.col) <= rng);
+            };
+            const tutPlatPulse = (G.isTutorial && !G.tutorialStepComplete && ((_tId === 'mount_platform' && pl.owner === 1 && !isHeroRiding(ownerP, pl)) || ((_tId === 'move_platform' || _tId === 'swarm_defense') && pl.owner === 1 && !mode && !G.selectedBoardItem) || ((_tId === 'micro_attack' || _tId === 'attack') && ((pl.owner === 1 && !mode && !G.selectedBoardItem && _tutCanHitEnemy(pl)) || (pl.owner === 2 && (Boolean(G.selectedBoardItem) || (mode && mode.type === 'attack'))))) || (_tId === 'exhaust_ep' && pl.owner === 2 && (!mode || mode.type === 'attack')) || (_tId === 'swarm_defense' && pl.owner === 2 && mode && mode.type === 'pds') || (_tId === 'finish_with_square' && pl.owner === 1 && pl.shape === 'square' && !mode && !G.selectedBoardItem) || ((_tId === 'telepathrow' || _tId === 'micro_telepathrow') && pl.owner === 2 && mode && mode.type === 'telepathrow_target'))) ? 'tutorial-pulse' : '';
             const animObj = G.recentAnim && (Date.now() - G.recentAnim.ts < 650) ? G.recentAnim : null;
             const animCls = (animObj && animObj.platId === pl.id) ? (animObj.kind === 'summon' ? 'anim-summon' : 'anim-move') : '';
             const windupCls = (typeof CombatFX !== 'undefined' && CombatFX._windupPlatId === pl.id)
@@ -9618,7 +9622,7 @@
         // Part 2
         exhaust_ep: ['atk_plat', 'multi_atk_open', 'multi_atk', 'ma_all', 'ma_save1', 'ma_2'],
         place_stones_square: ['play_stone', 'summon_dock', 'hero_summon'],
-        finish_with_square: ['atk_plat', 'move_plat'],
+        finish_with_square: ['atk_plat'],
         // Part 3
         pilot_leviathan: ['mount_plat', 'move_hero'],
         swarm_defense: ['pds'],
@@ -9669,7 +9673,9 @@
         goal: () => {
           if (G && G.actionMode && G.actionMode.type === 'attack') return 'Tap the glowing Drone to fire!';
           if (G && G.selectedBoardItem && G.selectedBoardItem.type === 'platform') return 'Tap Attack.';
-          return 'Tap your Circle → Attack Drone.';
+          const inRangePlat = G && G.platforms ? G.platforms.find(pl => pl.owner === 1 && G.platforms.some(ep => ep.owner === 2 && platDist(pl, ep.row, ep.col) <= (typeof getEffectiveRange === 'function' ? getEffectiveRange(pl, G) : Math.max(1, pl.range || 1)))) : null;
+          const _pName = inRangePlat ? String(inRangePlat.name || 'Circle').replace(/\s*\([^)]*\)/, '') : '';
+          return _pName ? `Tap ${_pName} → Attack Drone.` : 'Tap your Circle → Attack Drone.';
         },
         focus: [],
         mobileTab: 'board'
@@ -9771,7 +9777,7 @@
         tag: 'MEDITATE',
         desc: 'Ends your turn, boosts Regen, adds Orbit stones, and refills EP next round.',
         goal: 'End Turn ▾ → Meditate.',
-        focus: ['#passTurnBtn', '#p1Sidebar'],
+        focus: ['#tutEndTurnBtn', '#passTurnBtn', '#p1Sidebar'],
         mobileTab: 'board'
       },
       {
@@ -9812,7 +9818,7 @@
           }
           return 'End Turn ▾ → Orbital Meditate.';
         },
-        focus: ['#p1Resources', '#passTurnBtn', '#mobTabP1'],
+        focus: ['#p1Resources', '#tutEndTurnBtn', '#passTurnBtn', '#mobTabP1'],
         mobileTab: 'board'
       },
       {
@@ -9845,13 +9851,8 @@
         tag: 'KO STRIKE',
         desc: 'Siege Sentinel fires 5 explosive dice at Range 2 (4s deal 2 dmg!).',
         goal: () => {
-          const sq = G && G.platforms ? G.platforms.find(pl => pl.owner === 1 && pl.shape === 'square') : null;
           const p2 = G && G.players ? G.players[2] : null;
-          if (G && G.actionMode && G.actionMode.type === 'move_platform') return 'Tap a glowing tile to close the distance.';
           if (G && G.actionMode && G.actionMode.type === 'attack') return 'Tap glowing Enemy Hero (H2) for KO!';
-          if (sq && p2 && platDist(sq, p2.hero.row, p2.hero.col) > sq.range) {
-            return 'Move Sentinel closer, then Attack H2!';
-          }
           if (p2 && p2.hp === 1) return 'Enemy Hero has 1 HP left — attack again for KO!';
           return 'Tap Sentinel → Attack H2 for KO!';
         },
@@ -10143,13 +10144,45 @@
       window.addEventListener('resize', _repositionTutArrow, { passive: true });
     }
 
+    function scrollTutorialDockToSummonUnit() {
+      try {
+        if (typeof document === 'undefined' || !G || !G.isTutorial || G.tutorialStepComplete) return;
+        if (!isTutorialActionAllowed('summon_dock')) return;
+        if (G.actionMode && G.actionMode.type === 'summon') return;
+        const sidebar = document.getElementById('p1Sidebar');
+        if (!sidebar) return;
+        const sumBtn = sidebar.querySelector('.sb-sum-btn.tutorial-pulse:not([disabled]), .sb-sum-btn:not([disabled])');
+        if (!sumBtn) return;
+        const card = sumBtn.closest('.td-bay-card') || sumBtn;
+        const bayId = sumBtn.dataset.bay || card.dataset.bay || 'summon';
+        const scrollKey = `${G.tutorialPart}:${G.tutorialStep}:${bayId}`;
+        if (G._lastTutDockScrollKey === scrollKey) return;
+        const scrollContainer = (sidebar.scrollHeight > sidebar.clientHeight + 2)
+          ? sidebar
+          : ((sidebar.parentElement && sidebar.parentElement.scrollHeight > sidebar.parentElement.clientHeight + 2) ? sidebar.parentElement : null);
+        if (scrollContainer && scrollContainer.offsetParent !== null) {
+          const cRect = scrollContainer.getBoundingClientRect();
+          const elRect = card.getBoundingClientRect();
+          const targetTop = scrollContainer.scrollTop + (elRect.top - cRect.top) - Math.max(8, (cRect.height - elRect.height) / 2);
+          scrollContainer.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+          G._lastTutDockScrollKey = scrollKey;
+        }
+      } catch (e) {}
+    }
+
     function applyTutorialHudFocus(step) {
       if (typeof document === 'undefined') return;
       clearTutorialHudFocus();
       if (!G || !G.isTutorial || !step) return;
-      requestAnimationFrame(() => renderTutorialHudArrows(step));
+      requestAnimationFrame(() => {
+        scrollTutorialDockToSummonUnit();
+        renderTutorialHudArrows(step);
+      });
       setTimeout(() => {
-        if (G && G.isTutorial && getTutorialSteps()[G.tutorialStep] === step) renderTutorialHudArrows(step);
+        if (G && G.isTutorial && getTutorialSteps()[G.tutorialStep] === step) {
+          scrollTutorialDockToSummonUnit();
+          renderTutorialHudArrows(step);
+        }
       }, 70);
     }
 
@@ -10818,6 +10851,7 @@
       G.tutorialLastOutcome = null;
       G.tutorialBarrageLog = [];
       G.tutorialShowWhy = false;
+      G._lastTutDockScrollKey = null;
       if (typeof UIState !== 'undefined') UIState.fxPaused = false;
       G.activeDuelNode = null;
       G.actionMode = null;
@@ -10868,13 +10902,29 @@
         myPlats.forEach(pl => { pl.atkBonus = Math.max(pl.atkBonus || 0, 4); });
         const targetRef = (myPlats.length ? myPlats[myPlats.length - 1] : null) || ensureTutorialFriendlyPlatform(false);
         const refRange = typeof getEffectiveRange === 'function' ? getEffectiveRange(targetRef, G) : Math.max(1, targetRef.range || 1);
+        const pickMicroDroneSpot = () => {
+          // Prefer an open tile in range of ALL P1 platforms so either Circle can attack cleanly
+          if (myPlats.length > 1) {
+            for (let rr = 0; rr < 6; rr++) {
+              for (let cc = 0; cc < 4; cc++) {
+                if (platformAt(rr, cc) || heroAt(rr, cc)) continue;
+                const allHit = myPlats.every(pl => {
+                  const r = typeof getEffectiveRange === 'function' ? getEffectiveRange(pl, G) : Math.max(1, pl.range || 1);
+                  return platDist(pl, rr, cc) <= r;
+                });
+                if (allHit) return [rr, cc];
+              }
+            }
+          }
+          return findTutorialAdjacentSpot(targetRef.row, targetRef.col, true);
+        };
         let enemyP = G.platforms.find(pl => pl.owner === 2);
         const needsMove = !enemyP || myPlats.some(pl => {
           const r = typeof getEffectiveRange === 'function' ? getEffectiveRange(pl, G) : Math.max(1, pl.range || 1);
           return platDist(pl, enemyP.row, enemyP.col) > r;
         });
         if (!enemyP) {
-          const [tr, tc] = findTutorialAdjacentSpot(targetRef.row, targetRef.col, true);
+          const [tr, tc] = pickMicroDroneSpot();
           enemyP = {
             id: G.nextPlatId++, owner: 2, dockBayId: 'C1', bpId: 'vanguard',
             name: 'Weakened Drone (Circle)', shape: 'circle', stars: 1,
@@ -10885,7 +10935,7 @@
           G.platforms.push(enemyP);
         } else {
           if (needsMove || platDist(targetRef, enemyP.row, enemyP.col) > refRange) {
-            const [tr, tc] = findTutorialAdjacentSpot(targetRef.row, targetRef.col, true);
+            const [tr, tc] = pickMicroDroneSpot();
             enemyP.row = tr;
             enemyP.col = tc;
           }
@@ -11057,7 +11107,15 @@
           G.platforms.push(sq);
         }
         sq.actionsUsedThisRound = 0; sq.usedThisRound = false;
-        p2.hero.row = 0; p2.hero.col = sq.col;
+        const sqRange = Math.max(1, sq.range || 2);
+        const targetRow = sq.row >= sqRange ? (sq.row - sqRange) : (sq.row === 0 ? Math.min(5, sqRange) : 0);
+        const targetCol = sq.col;
+        if (p1.hero.row === targetRow && p1.hero.col === targetCol) {
+          p1.hero.row = sq.row < 5 ? (sq.row + 1) : (sq.row - 1);
+          p1.hero.col = sq.col;
+        }
+        p2.hero.row = targetRow;
+        p2.hero.col = targetCol;
       }
 
       // Part 3 Steps: Judgement Leviathan
@@ -11158,7 +11216,8 @@
       if (!banner) return;
       const resultEl = document.getElementById('tutResultPanel');
       if (!G || !G.isTutorial) {
-        const wasVisible = !banner.classList.contains('hidden');
+        const wasVisible = !banner.classList.contains('hidden') || document.body.classList.contains('td-tutorial-active');
+        document.body.classList.remove('td-tutorial-active');
         banner.classList.add('hidden');
         banner.dataset.tutResult = '0';
         if (resultEl) { resultEl.classList.add('hidden'); resultEl.innerHTML = ''; }
@@ -11168,6 +11227,7 @@
         }
         return;
       }
+      document.body.classList.add('td-tutorial-active');
       banner.classList.remove('hidden');
       if (typeof hideJitCoachBar === 'function') hideJitCoachBar();
       const steps = getTutorialSteps();
@@ -11320,6 +11380,19 @@
             extraEl.classList.add('hidden');
             extraEl.innerHTML = '';
           }
+        } else if ((step.id === 'meditate' || step.id === 'cash_blue_meditate') && !isDone && !document.body.classList.contains('mobile-mode')) {
+          const p1 = G.players && G.players[1];
+          const readyToMed = step.id === 'meditate' || (p1 && (p1.cashedBlueThisTurn || p1.energyPool > 0));
+          if (readyToMed) {
+            extraEl.classList.remove('hidden');
+            const medLabel = step.id === 'cash_blue_meditate' ? 'End Turn ▾ (Orbital Meditate)' : 'End Turn ▾ (Meditate)';
+            extraEl.innerHTML = `<button id="tutEndTurnBtn" type="button" class="tutorial-pulse w-full py-1.5 rounded-xl bg-amber-500/30 hover:bg-amber-500/45 border border-amber-300/70 text-amber-100 text-xs font-extrabold">${medLabel}</button>`;
+            const etBtn = document.getElementById('tutEndTurnBtn');
+            if (etBtn) etBtn.onclick = (e) => { e.stopPropagation(); SFX.play('click'); openEndTurnSmartMenu(e.currentTarget, false); };
+          } else {
+            extraEl.classList.add('hidden');
+            extraEl.innerHTML = '';
+          }
         } else if (step.id === 'telepacatch' && !isDone && !G.tutorialDefendTimer) {
           const modalOpen = document.getElementById('modalBackdrop') && !document.getElementById('modalBackdrop').classList.contains('hidden');
           if (!modalOpen) {
@@ -11338,7 +11411,8 @@
       }
 
       document.getElementById('tutProgressBar').style.width = `${Math.round(((idx + 1) / steps.length) * 100)}%`;
-      document.getElementById('tutPrevBtn').disabled = idx === 0;
+      const prevBtn = document.getElementById('tutPrevBtn');
+      if (prevBtn) { prevBtn.disabled = true; prevBtn.classList.add('hidden'); }
 
       const nextBtn = document.getElementById('tutNextBtn');
       if (nextBtn) {
@@ -11367,14 +11441,8 @@
             : (completed
               ? 'w-2 h-2 rounded-full bg-emerald-400 hover:scale-125 transition'
               : 'w-2 h-2 rounded-full bg-slate-600 hover:bg-cyan-300 transition');
-          return `<button type="button" data-tut-pip="${i}" class="${cls}" title="Step ${i + 1}: ${st.title}"></button>`;
+          return `<span data-tut-pip="${i}" class="${cls}" title="Step ${i + 1}: ${st.title}"></span>`;
         }).join('');
-        pipsEl.querySelectorAll('button[data-tut-pip]').forEach(btn => {
-          btn.onclick = () => {
-            SFX.play('click');
-            setTutorialStep(Number(btn.dataset.tutPip));
-          };
-        });
       }
 
       if (isDone) clearTutorialHudFocus();
@@ -12818,6 +12886,9 @@
           p2Btn.firstElementChild.textContent = normalizedTab === 'p2' ? '↩ Back to Arena' : 'P2 Hand & Dock';
         }
         if (typeof renderMobileArenaHud === 'function') renderMobileArenaHud();
+        if (normalizedTab === 'p1' && typeof G !== 'undefined' && G && G.isTutorial && typeof scrollTutorialDockToSummonUnit === 'function') {
+          requestAnimationFrame(() => scrollTutorialDockToSummonUnit());
+        }
       };
       window.setMobileTab = setMobileTab;
       window.closeMobileSmartSheet = () => {
@@ -15357,11 +15428,8 @@
       }
       document.getElementById('quitReturnBtn').onclick = () => showStartMenu('root');
       setStartMenuView('title');
-      document.getElementById('tutPrevBtn').onclick = () => {
-        if (!G || !G.isTutorial || G.tutorialStep <= 0) return;
-        SFX.play('click');
-        setTutorialStep(G.tutorialStep - 1);
-      };
+      const _tutPrevEl = document.getElementById('tutPrevBtn');
+      if (_tutPrevEl) { _tutPrevEl.classList.add('hidden'); _tutPrevEl.disabled = true; _tutPrevEl.onclick = null; }
       document.getElementById('tutNextBtn').onclick = () => {
         if (!G || !G.isTutorial) return;
         SFX.play('click');
@@ -15725,15 +15793,16 @@
         const wrap = scrollArea ? scrollArea.querySelector('.board-wrap') : null;
         if (!scrollArea || !wrap) return;
         const isMob = document.body.classList.contains('mobile-mode');
+        const isTut = document.body.classList.contains('td-tutorial-active');
         const areaH = scrollArea.clientHeight;
         if (!areaH || areaH < 120) return;
-        // On ultra-short landscape phones (<264px height), keep scroll fallback so cells stay >= 54px
-        if (isMob && window.innerHeight <= 540 && window.innerWidth > window.innerHeight) {
+        // On ultra-short landscape phones (<264px height), keep scroll fallback so cells stay >= 54px (skip in tutorials)
+        if (!isTut && isMob && window.innerHeight <= 540 && window.innerWidth > window.innerHeight) {
           wrap.style.maxWidth = '';
           _lastBoardFitW = 0;
           return;
         }
-        const reserve = isMob ? 12 : 10;
+        const reserve = isTut ? 16 : (isMob ? 12 : 10);
         const availH = Math.max(180, areaH - reserve);
         const maxW = isMob
           ? Math.min(Math.max(180, scrollArea.clientWidth - 8), 460)

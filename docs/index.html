@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=48" />
+  <link rel="stylesheet" href="styles.css?v=49" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1529,12 +1529,19 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=48"></script>
-  <script src="audio.js?v=48"></script>
-  <script src="ai.js?v=48"></script>
-  <script src="ui.js?v=48"></script>
+  <script src="engine.js?v=49"></script>
+  <script src="audio.js?v=49"></script>
+  <script src="ai.js?v=49"></script>
+  <script src="ui.js?v=49"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.32.1", date: "2026-12-30", tag: "UX", changes: [
+        "Fixed Opening Trial (micro_attack) so tutorial targeting only highlights and points to units with the Weakened Drone in range (fixes Vanguard pointer bug after summoning Twin Needle).",
+        "Fixed Act 2 Step 4 (Square Finisher) so Enemy Hero always spawns within Siege Sentinel's attack range and never prompts to move the Square.",
+        "Removed the Go Back button and backward step-pip jumping during tutorials.",
+        "Hid top round and action tracking strips during tutorials only so the board fits with zero scrolling.",
+        "Added automatic Dock scrolling to the target unit on tutorial summon steps."
+      ]},
       { version: "v0.32.0", date: "2026-12-30", tag: "UX", changes: [
         "Added an interactive Reward Choice flow when unwrapping multi-reward caches so players pick one reward card before claiming.",
         "Added safe \"Choose Later\" deferral so unopened multi-reward capsules stay queued in the Star Vault Sealed Drops Bay."
@@ -1748,7 +1755,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.32.0";
+      window.__TD_VERSION__ = "v0.32.1";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

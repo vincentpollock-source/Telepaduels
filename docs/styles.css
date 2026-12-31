@@ -13356,3 +13356,28 @@ body.mobile-mode .aaa-debrief-cta-secondary {
     animation: none !important;
   }
 }
+
+/* ============================================================================
+   TUTORIAL NO-SCROLL VIEWPORT MODE (Hide Top Round & Action Strips Only in Tutorials)
+   ============================================================================ */
+body.td-tutorial-active #topHudRow,
+body.td-tutorial-active #lastActionStrip {
+  display: none !important;
+}
+body.td-tutorial-active #boardScrollArea,
+body.mobile-mode.td-tutorial-active #boardScrollArea {
+  overflow: hidden !important;
+  overflow-y: hidden !important;
+  overflow-x: hidden !important;
+  touch-action: manipulation !important;
+  justify-content: center !important;
+  align-items: center !important;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+}
+
+/* Remove Go Back button during tutorials */
+#tutorialBanner #tutPrevBtn,
+body.mobile-mode #tutorialBanner #tutPrevBtn {
+  display: none !important;
+}
