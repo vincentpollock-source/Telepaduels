@@ -14493,14 +14493,19 @@
         const prog = SaveManager.getSlotProgression(slotId);
         const activeDiff = (prog.campaign && prog.campaign.difficulty) || 'normal';
         const hardUnlocked = (prog.campaign.completedTiers || []).includes('final_boss');
-        const extremeUnlocked = ((prog.campaign.hard && prog.campaign.hard.completedTiers) || []).includes('final_boss');
+        const extremeUnlocked = ((prog.campaign.hard && prog.campaign.hard.completedTiers) || []).some(id => id === 'hard_r4' || id === 'final_boss');
+        const activeTierDefs = (activeDiff === 'normal' || typeof LadderManager === 'undefined' || !LadderManager.getCampaignTiers)
+          ? CAMPAIGN_TIER_DEFS
+          : LadderManager.getCampaignTiers(activeDiff);
+        const getTierRivalsUI = (tid) => (LadderManager.getCampaignRivalsForTier ? LadderManager.getCampaignRivalsForTier(tid, activeDiff) : getRivalsForTier(tid));
+        const getTierGkUI = (tid) => (LadderManager.getCampaignGatekeeperForTier ? LadderManager.getCampaignGatekeeperForTier(tid, activeDiff) : getGatekeeperForTier(tid));
         const camp = activeDiff === 'hard'
           ? (prog.campaign.hard || { unlockedTierIdx: 0, selectedTierIdx: 0, completedTiers: [], defeatedRivals: {}, gatekeeperWins: {}, missionStars: {}, actChests: {} })
           : (activeDiff === 'extreme'
               ? (prog.campaign.extreme || { unlockedTierIdx: 0, selectedTierIdx: 0, completedTiers: [], defeatedRivals: {}, gatekeeperWins: {}, missionStars: {}, actChests: {} })
               : prog.campaign);
 
-        const maxUnlockedIdx = Math.max(0, Math.min(CAMPAIGN_TIER_DEFS.length - 1, Number(camp.unlockedTierIdx || 0)));
+        const maxUnlockedIdx = Math.max(0, Math.min(activeTierDefs.length - 1, Number(camp.unlockedTierIdx || 0)));
         if (typeof camp.selectedTierIdx !== 'number' || camp.selectedTierIdx > maxUnlockedIdx || camp.selectedTierIdx < 0) {
           camp.selectedTierIdx = maxUnlockedIdx;
         }
@@ -14517,10 +14522,10 @@
         let totalRanksCleared = 0;
         let totalStarsEarned = 0;
         let totalStarsMax = 0;
-        CAMPAIGN_TIER_DEFS.forEach(t => {
+        activeTierDefs.forEach(t => {
           if (camp.completedTiers.includes(t.id)) totalRanksCleared++;
-          const rs = getRivalsForTier(t.id);
-          const gk = getGatekeeperForTier(t.id);
+          const rs = getTierRivalsUI(t.id);
+          const gk = getTierGkUI(t.id);
           rs.forEach(r => { totalStarsMax += 3; totalStarsEarned += Math.min(3, Number(missionStars[r.id] || 0)); });
           if (gk) { totalStarsMax += 3; totalStarsEarned += Math.min(3, Number(missionStars[gk.id] || 0)); }
         });
@@ -14528,26 +14533,26 @@
         const badge = document.getElementById('campaignSlotBadge');
         if (badge) {
           badge.classList.remove('hidden');
-          badge.innerHTML = `<span class="text-cyan-300">${totalRanksCleared}/${CAMPAIGN_TIER_DEFS.length}</span> <span class="text-slate-500">&bull;</span> <span class="text-amber-300">★ ${totalStarsEarned}/${totalStarsMax}</span>`;
+          badge.innerHTML = `<span class="text-cyan-300">${totalRanksCleared}/${activeTierDefs.length}</span> <span class="text-slate-500">&bull;</span> <span class="text-amber-300">★ ${totalStarsEarned}/${totalStarsMax}</span>`;
         }
         const subTitle = document.querySelector('#startCampaignView .aaa-sub-title-badge');
         if (subTitle) subTitle.textContent = 'Campaign';
 
         const diffBarHtml = `
           <div class="aaa-camp-diff-bar" role="tablist" aria-label="Campaign Difficulty">
-            <button type="button" data-camp-diff="normal" title="${activeDiff === 'normal' ? 'Tap to jump to your current match' : 'Switch to Normal Campaign'}" class="td-camp-diff aaa-camp-diff-btn ${activeDiff === 'normal' ? 'is-active-normal' : ''}">Normal${activeDiff === 'normal' ? ' ▾' : ''}</button>
-            <button type="button" data-camp-diff="hard" ${hardUnlocked ? '' : 'disabled'} title="${hardUnlocked ? (activeDiff === 'hard' ? 'Tap to jump to your current match' : 'Hard Campaign (1.5× Stars)') : 'Clear Normal Rank 8 to unlock Hard'}" class="td-camp-diff aaa-camp-diff-btn ${activeDiff === 'hard' ? 'is-active-hard' : ''}">${hardUnlocked ? `Hard${activeDiff === 'hard' ? ' ▾' : ''}` : '🔒 Hard'}</button>
-            <button type="button" data-camp-diff="extreme" ${extremeUnlocked ? '' : 'disabled'} title="${extremeUnlocked ? (activeDiff === 'extreme' ? 'Tap to jump to your current match' : 'Extreme Campaign (2.25× Stars)') : 'Clear Hard Rank 8 to unlock Extreme'}" class="td-camp-diff aaa-camp-diff-btn ${activeDiff === 'extreme' ? 'is-active-extreme' : ''}">${extremeUnlocked ? `Extreme${activeDiff === 'extreme' ? ' ▾' : ''}` : '🔒 Extreme'}</button>
+            <button type="button" data-camp-diff="normal" title="${activeDiff === 'normal' ? 'Tap to jump to your current match' : 'Switch to Normal Campaign (32 Core Opponents)'}" class="td-camp-diff aaa-camp-diff-btn ${activeDiff === 'normal' ? 'is-active-normal' : ''}">Normal${activeDiff === 'normal' ? ' ▾' : ''}</button>
+            <button type="button" data-camp-diff="hard" ${hardUnlocked ? '' : 'disabled'} title="${hardUnlocked ? (activeDiff === 'hard' ? 'Tap to jump to your current match' : 'Hard Campaign (16 Elite Master & Overlord • 1.25× Stars)') : 'Clear Normal Rank 8 to unlock Hard'}" class="td-camp-diff aaa-camp-diff-btn ${activeDiff === 'hard' ? 'is-active-hard' : ''}">${hardUnlocked ? `Hard${activeDiff === 'hard' ? ' ▾' : ''}` : '🔒 Hard'}</button>
+            <button type="button" data-camp-diff="extreme" ${extremeUnlocked ? '' : 'disabled'} title="${extremeUnlocked ? (activeDiff === 'extreme' ? 'Tap to jump to your current match' : 'Extreme Campaign (16 Elite Grandmaster & Final Boss • 1.5× Stars)') : 'Clear Hard Rank 4 to unlock Extreme'}" class="td-camp-diff aaa-camp-diff-btn ${activeDiff === 'extreme' ? 'is-active-extreme' : ''}">${extremeUnlocked ? `Extreme${activeDiff === 'extreme' ? ' ▾' : ''}` : '🔒 Extreme'}</button>
           </div>`;
 
-        const unlockedTiers = CAMPAIGN_TIER_DEFS.filter(t => t.idx <= maxUnlockedIdx);
-        const lockedTiers = CAMPAIGN_TIER_DEFS.filter(t => t.idx > maxUnlockedIdx);
+        const unlockedTiers = activeTierDefs.filter(t => t.idx <= maxUnlockedIdx);
+        const lockedTiers = activeTierDefs.filter(t => t.idx > maxUnlockedIdx);
 
         const unlockedHtml = unlockedTiers.map(t => {
           const completed = camp.completedTiers.includes(t.id);
           const selected = t.idx === camp.selectedTierIdx;
-          const tRivals = getRivalsForTier(t.id);
-          const tGk = getGatekeeperForTier(t.id);
+          const tRivals = getTierRivalsUI(t.id);
+          const tGk = getTierGkUI(t.id);
           const tDefList = (camp.defeatedRivals && camp.defeatedRivals[t.id]) || [];
           const tTotal = tRivals.length + (tGk ? 1 : 0);
           const tDone = completed ? tTotal : Math.min(tRivals.length, tRivals.filter(r => tDefList.includes(r.id)).length);
@@ -14595,11 +14600,11 @@
 
         listEl.innerHTML = diffBarHtml + unlockedHtml + lockedDrawerHtml;
 
-        const cur = CAMPAIGN_TIER_DEFS[camp.selectedTierIdx] || CAMPAIGN_TIER_DEFS[0];
+        const cur = activeTierDefs[camp.selectedTierIdx] || activeTierDefs[0];
         const isUnlocked = cur.idx <= maxUnlockedIdx;
         const curCompleted = camp.completedTiers.includes(cur.id);
-        const tierRivals = getRivalsForTier(cur.id);
-        const gatekeeper = getGatekeeperForTier(cur.id);
+        const tierRivals = getTierRivalsUI(cur.id);
+        const gatekeeper = getTierGkUI(cur.id);
         const defeatedList = (camp.defeatedRivals && camp.defeatedRivals[cur.id]) || [];
         const nextOpp = LadderManager.getCampaignNextOpponent(prog, cur.idx, activeDiff);
         const totalOpps = tierRivals.length + (gatekeeper ? 1 : 0);
@@ -14729,7 +14734,8 @@
               : (d === 'extreme'
                   ? (prog.campaign.extreme || (prog.campaign.extreme = { unlockedTierIdx: 0, selectedTierIdx: 0, completedTiers: [], defeatedRivals: {}, gatekeeperWins: {} }))
                   : prog.campaign);
-            const targetActiveIdx = Math.max(0, Math.min(CAMPAIGN_TIER_DEFS.length - 1, Number(targetCamp.unlockedTierIdx || 0)));
+            const targetTierDefs = (d === 'normal' || typeof LadderManager === 'undefined' || !LadderManager.getCampaignTiers) ? CAMPAIGN_TIER_DEFS : LadderManager.getCampaignTiers(d);
+            const targetActiveIdx = Math.max(0, Math.min(targetTierDefs.length - 1, Number(targetCamp.unlockedTierIdx || 0)));
             const needsReRender = !isSameDiff || targetCamp.selectedTierIdx !== targetActiveIdx;
             if (isSameDiff) {
               targetCamp.selectedTierIdx = targetActiveIdx;

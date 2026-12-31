@@ -5603,14 +5603,17 @@
           master: 'bastion_pylon', masochist: 'volt_skirmisher', grandmaster: 'rift_artillery', final_boss: 'astral_citadel'
         };
         const _hardTierBpMap = {
+          hard_r1: ['pulse_relay', 'siphon_mote'], hard_r2: ['relay_beacon', 'null_beacon'],
+          hard_r3: ['pulse_medic', 'bastion_breaker'], hard_r4: ['rampart_carrier', 'monolith_carrier'],
           easy: 'pulse_relay', medium: 'siphon_mote', hard: 'relay_beacon', extreme: 'null_beacon',
           master: 'pulse_medic', masochist: 'bastion_breaker', grandmaster: 'rampart_carrier', final_boss: 'monolith_carrier'
         };
         const _bpShapeMap = typeof BLUEPRINTS !== 'undefined' ? new Map(BLUEPRINTS.map(x => [x.id, x.shape])) : new Map();
         const _grantRetro = (completedList, tierMap) => {
           for (const tid of (Array.isArray(completedList) ? completedList : [])) {
-            const bpid = tierMap[tid];
-            if (bpid) {
+            const entry = tierMap[tid];
+            const list = Array.isArray(entry) ? entry : (entry ? [entry] : []);
+            for (const bpid of list) {
               if (!_retroUnlocks.includes(bpid)) _retroUnlocks.push(bpid);
               const minCopies = _bpShapeMap.get(bpid) === 'rect' ? 1 : 2;
               if ((normCollection[bpid] || 0) < minCopies) normCollection[bpid] = minCopies;
@@ -5618,6 +5621,8 @@
           }
         };
         const _extremeTierBpMap = {
+          ext_r1: ['prism_intercept', 'grav_puller'], ext_r2: ['mag_warden', 'overclock_forge'],
+          ext_r3: ['orbit_shredder', 'vortex_cruiser'], ext_r4: ['singularity_ark', 'omega_behemoth'],
           easy: 'prism_intercept', medium: 'grav_puller', hard: 'mag_warden', extreme: 'overclock_forge',
           master: 'orbit_shredder', masochist: 'vortex_cruiser', grandmaster: 'singularity_ark', final_boss: 'omega_behemoth'
         };
@@ -6597,10 +6602,14 @@
                 master: 'bastion_pylon', masochist: 'volt_skirmisher', grandmaster: 'rift_artillery', final_boss: 'astral_citadel'
               },
               hard: {
+                hard_r1: ['pulse_relay', 'siphon_mote'], hard_r2: ['relay_beacon', 'null_beacon'],
+                hard_r3: ['pulse_medic', 'bastion_breaker'], hard_r4: ['rampart_carrier', 'monolith_carrier'],
                 easy: 'pulse_relay', medium: 'siphon_mote', hard: 'relay_beacon', extreme: 'null_beacon',
                 master: 'pulse_medic', masochist: 'bastion_breaker', grandmaster: 'rampart_carrier', final_boss: 'monolith_carrier'
               },
               extreme: {
+                ext_r1: ['prism_intercept', 'grav_puller'], ext_r2: ['mag_warden', 'overclock_forge'],
+                ext_r3: ['orbit_shredder', 'vortex_cruiser'], ext_r4: ['singularity_ark', 'omega_behemoth'],
                 easy: 'prism_intercept', medium: 'grav_puller', hard: 'mag_warden', extreme: 'overclock_forge',
                 master: 'orbit_shredder', masochist: 'vortex_cruiser', grandmaster: 'singularity_ark', final_boss: 'omega_behemoth'
               }
@@ -6612,10 +6621,14 @@
                 final_boss:{ shapes: ['rect'], statBlocks: [], abilities: [] }
               },
               hard: {
+                hard_r2:   { shapes: [], statBlocks: ['r_bastion'], abilities: ['Heavy Plating'] },
+                hard_r4:   { shapes: [], statBlocks: ['r_dread'], abilities: ['Spatial Phase'] },
                 extreme:   { shapes: [], statBlocks: ['r_bastion'], abilities: ['Heavy Plating'] },
                 final_boss:{ shapes: [], statBlocks: ['r_dread'], abilities: ['Spatial Phase'] }
               },
               extreme: {
+                ext_r2:    { shapes: [], statBlocks: ['r_sovereign'], abilities: [] },
+                ext_r4:    { shapes: [], statBlocks: ['r_apex'], abilities: [] },
                 extreme:   { shapes: [], statBlocks: ['r_sovereign'], abilities: [] },
                 final_boss:{ shapes: [], statBlocks: ['r_apex'], abilities: [] }
               }
@@ -6625,7 +6638,9 @@
             const scaledStars = Math.round(baseStars * diffMult) + masteryStars;
             const unlockBpList = [];
             if (isGk && CAMPAIGN_TIER_UNLOCK_MAP[campDiff] && CAMPAIGN_TIER_UNLOCK_MAP[campDiff][tierId]) {
-              unlockBpList.push(CAMPAIGN_TIER_UNLOCK_MAP[campDiff][tierId]);
+              const bpEntry = CAMPAIGN_TIER_UNLOCK_MAP[campDiff][tierId];
+              if (Array.isArray(bpEntry)) unlockBpList.push(...bpEntry);
+              else unlockBpList.push(bpEntry);
             }
             const gkExtra = (isGk && CAMPAIGN_MILESTONE_UNLOCKS[campDiff] && CAMPAIGN_MILESTONE_UNLOCKS[campDiff][tierId])
               ? CAMPAIGN_MILESTONE_UNLOCKS[campDiff][tierId]
@@ -6633,7 +6648,7 @@
             const label = lr.actChestLabel
               ? `${lr.actChestLabel}!`
               : (isGk ? 'Campaign Gatekeeper Defeated' : (isFirst ? 'Campaign Rival Defeated' : 'Campaign Replay Clear'));
-            const earnedExtConqueror = (isGk && campDiff === 'extreme' && tierId === 'final_boss');
+            const earnedExtConqueror = (isGk && campDiff === 'extreme' && (tierId === 'ext_r4' || tierId === 'final_boss'));
             if (earnedExtConqueror) {
               const pSave = SaveManager.getSlotProgression(slotId);
               if (pSave && pSave.unlocks) {
@@ -6867,7 +6882,11 @@
       { id: 'act1', label: 'Act I — Fundamentals', tiers: ['easy', 'medium'], focus: 'Learn Circle tempo, Blue Orb cashing, Pilot Level unlocks & center control.' },
       { id: 'act2', label: 'Act II — Tactical Pressure', tiers: ['hard', 'extreme'], focus: 'Master Red Telepastone throws, lane flanking, Square/Rect spikes & Hero safety.' },
       { id: 'act3', label: 'Act III — Mastery Trials', tiers: ['master', 'masochist'], focus: 'Outplay EP starvation, fortress attrition, diagonal traps & deep-search Duels.' },
-      { id: 'act4', label: 'Act IV — Apex Ascension', tiers: ['grandmaster', 'final_boss'], focus: 'Conquer full-board synergy & the Secret Apex finale.' }
+      { id: 'act4', label: 'Act IV — Apex Ascension', tiers: ['grandmaster', 'final_boss'], focus: 'Conquer full-board synergy & the Secret Apex finale.' },
+      { id: 'hard_act1', label: 'Hard Act I — Master Circuit', tiers: ['hard_r1', 'hard_r2'], focus: 'Defeat the Elite Master roster to earn Batch 2 Relay & Beacon schematics.' },
+      { id: 'hard_act2', label: 'Hard Act II — Overlord Circuit', tiers: ['hard_r3', 'hard_r4'], focus: 'Conquer the Elite Overlord roster to unlock Carrier flagships & Extreme Campaign.' },
+      { id: 'ext_act1', label: 'Extreme Act I — Grandmaster Trial', tiers: ['ext_r1', 'ext_r2'], focus: 'Defeat the Elite Grandmaster roster for Batch 3 Refraction & Anchor tech.' },
+      { id: 'ext_act2', label: 'Extreme Act II — Omega Ascension', tiers: ['ext_r3', 'ext_r4'], focus: 'Conquer the Final Boss Elite gauntlet for Omega Behemoth & Extreme Conqueror.' }
     ];
 
     const CAMPAIGN_MUTATORS = {
@@ -6965,7 +6984,24 @@
       lady_isolde:     { title: '[Hard] Citadel & Medic', mutator: 'iron_frontline', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 15, lesson: 'Use Sunder Plating and Phase Barrage against Aegis + Medic.', quotes: { start: 'The crown’s bastion never yields.', lowHp: 'The fortress falters!', win: 'Unassailable majesty.', lose: 'A royal triumph.' } },
       apex_vector:     { title: '[Hard] Carrier Surge', mutator: 'overcharged_grid', objective: { id: 'win_by_r12', label: 'Win by Round 12' }, parRounds: 11, lesson: 'Disrupt Rampart and Monolith Carriers before they chain launches.', quotes: { start: 'Maximum deployment velocity engaged.', lowHp: 'Launch cadence interrupted!', win: 'Tempo dominance complete.', lose: 'Optimal shutdown.' } },
       sovereign_zero:  { title: '[Hard] Gatekeeper: Forward Armada', mutator: 'iron_frontline', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 14, lesson: 'Hard Tier 7 Boss: unlocks Rampart Carrier on clear.', quotes: { start: 'Forward Bays project power to every tile.', lowHp: 'Armada formation broken!', win: 'Zero errors.', lose: 'Rampart Carrier unlocked. Face the Architect.' } },
-      telepa_architect:{ title: '[Hard] Finale: Monolith Protocol', mutator: 'telepastorm', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 15, lesson: 'Hard Final Boss: unlocks Monolith Carrier & Extreme Campaign!', quotes: { start: 'Behold the full Relay & Carrier engine.', lowHp: 'Extraordinary tactical mastery…', win: 'The Hard Circuit claims another challenger.', lose: 'Monolith Carrier is yours—and Extreme Difficulty awakens!' } }
+      telepa_architect:{ title: '[Hard] Finale: Monolith Protocol', mutator: 'telepastorm', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 15, lesson: 'Hard Final Boss: unlocks Monolith Carrier & Extreme Campaign!', quotes: { start: 'Behold the full Relay & Carrier engine.', lowHp: 'Extraordinary tactical mastery…', win: 'The Hard Circuit claims another challenger.', lose: 'Monolith Carrier is yours—and Extreme Difficulty awakens!' } },
+      // Hard Elite Roster (Master & Masochist — 16 Unique Opponents)
+      vanguard_kestrel:{ title: '[Hard] Redline Gambit', mutator: 'blitz_duel', objective: { id: 'hp_gte_10', label: 'Win with ≥ 10 HP' }, parRounds: 11, lesson: 'Respect Kestrel’s high-tempo Duel baits and protect your center.', quotes: { start: 'Blink and you miss my opening line.', lowHp: 'Engines running hot!', win: 'Redline wins every race.', lose: 'Clean read on my tempo.' } },
+      citadel_brennan: { title: '[Hard] EP Chokehold', mutator: 'low_energy', objective: { id: 'hp_gte_10', label: 'Win with ≥ 10 HP' }, parRounds: 13, lesson: 'Save backup EP for key Defend reactions against Brennan.', quotes: { start: 'Let’s see how well you fight on empty.', lowHp: 'Reserves slipping…', win: 'Starved out.', lose: 'Impressive energy discipline.' } },
+      hex_marlowe:     { title: '[Hard] Prism Harvest', mutator: 'telepastorm', objective: { id: 'win_by_r12', label: 'Win by Round 12' }, parRounds: 11, lesson: 'Contest Red Telepastones early before Hex snowballs Orbit.', quotes: { start: 'Every stone belongs in my prism.', lowHp: 'Orbit shifting!', win: 'Captured and closed.', lose: 'Sharp stone denial.' } },
+      iron_valkyrie:   { title: '[Hard] Gatekeeper: Aegis Wing', mutator: 'iron_frontline', objective: { id: 'hp_gte_10', label: 'Win with ≥ 10 HP' }, parRounds: 14, lesson: 'Hard Rank 1 Boss: unlocks Pulse Relay & Siphon Mote!', quotes: { start: 'No flank breaks my shield wall.', lowHp: 'Wings battered!', win: 'Held the line.', lose: 'Pulse Relay and Siphon Mote unlocked.' } },
+      siege_dax:       { title: '[Hard] Breach Protocol', mutator: 'overcharged_grid', objective: { id: 'win_by_r11', label: 'Win by Round 11' }, parRounds: 10, lesson: 'Track Dax’s heavy Rect spawns and break his firing arc.', quotes: { start: 'Heavy armor rolling straight through.', lowHp: 'Breach stalled!', win: 'Walls don’t stop me.', lose: 'Solid counter-siege.' } },
+      wraith_sato:     { title: '[Hard] Ghost Sightlines', mutator: 'telepastorm', objective: { id: 'hp_gte_10', label: 'Win with ≥ 10 HP' }, parRounds: 12, lesson: 'Stay off aligned lanes to dodge Sato’s ranged snipes.', quotes: { start: 'Already locked onto your Hero.', lowHp: 'Line of sight broken!', win: 'One shot, clean win.', lose: 'You read every angle.' } },
+      brood_vespa:     { title: '[Hard] Hive Escalation', mutator: 'blitz_duel', objective: { id: 'win_by_r11', label: 'Win by Round 11' }, parRounds: 10, lesson: 'Clear Circle swarms efficiently before Vespa multiplies.', quotes: { start: 'The swarm grows faster than you strike.', lowHp: 'Brood scattered!', win: 'Overrun on every tile.', lose: 'Clinical swarm control.' } },
+      master_orion:    { title: '[Hard] Gatekeeper: Arbiter Grid', mutator: 'iron_frontline', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 14, lesson: 'Hard Rank 2 Boss: unlocks Relay Beacon, Null Beacon, Bastion & Heavy Plating!', quotes: { start: 'Every tile forms a pattern. Solve mine.', lowHp: 'Pattern fracturing!', win: 'Checkmate in four.', lose: 'Relay & Null Beacons authorized.' } },
+      obsidian_kane:   { title: '[Hard] Obsidian Wall', mutator: 'iron_frontline', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 15, lesson: 'Use focused burst or Sunder pressure against Kane’s fortress.', quotes: { start: 'Chip damage just fuels my resolve.', lowHp: 'Obsidian cracking…', win: 'Unbreakable.', lose: 'You earned that breakthrough.' } },
+      razor_talia:     { title: '[Hard] Razor’s Edge', mutator: 'overcharged_grid', objective: { id: 'win_by_r11', label: 'Win by Round 11' }, parRounds: 10, lesson: 'Don’t overcommit EP into Talia’s aggressive Duel traps.', quotes: { start: 'High risk, higher reward—let’s duel!', lowHp: 'Cut too close!', win: 'Sliced right through.', lose: 'Ice-cold Duel math.' } },
+      null_seraph:     { title: '[Hard] Puppet Strings', mutator: 'low_energy', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 13, lesson: 'Pressure Seraph’s backline so her remote units lose tempo.', quotes: { start: 'I never need to step near your front.', lowHp: 'Signal wavering.', win: 'Controlled from afar.', lose: 'Decisive backline break.' } },
+      anubis_grid:     { title: '[Hard] Gatekeeper: Zero-Gap', mutator: 'iron_frontline', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 14, lesson: 'Hard Rank 3 Boss: unlocks Pulse Medic & Bastion Breaker!', quotes: { start: 'Zero gaps. Zero wasted moves.', lowHp: 'A seam opened!', win: 'Sealed shut.', lose: 'Pulse Medic and Bastion Breaker unlocked.' } },
+      cinder_forge:    { title: '[Hard] Molten Push', mutator: 'overcharged_grid', objective: { id: 'win_by_r12', label: 'Win by Round 12' }, parRounds: 11, lesson: 'Trade down Cinder’s big Rect hulls before they reach your Hero.', quotes: { start: 'Forged in heat, built to crush.', lowHp: 'Furnace cooling!', win: 'Melted your defense.', lose: 'Clean armor crack.' } },
+      echo_shrike:     { title: '[Hard] Shrike Wing', mutator: 'blitz_duel', objective: { id: 'win_by_r11', label: 'Win by Round 11' }, parRounds: 10, lesson: 'Contest center stones early to slow Echo-Shrike’s swarm.', quotes: { start: 'Fast, loud, everywhere at once!', lowHp: 'Formation broken!', win: 'Swarm victory.', lose: 'Textbook anti-swarm play.' } },
+      kaleidoscope_ix: { title: '[Hard] Prism Shift', mutator: 'telepastorm', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 13, lesson: 'Guard both flanks against Kaleidoscope’s lane pivots.', quotes: { start: 'Every turn shifts the angle.', lowHp: 'Refraction unstable.', win: 'Lost in the mirrors.', lose: 'You tracked every angle.' } },
+      warden_erebus:   { title: '[Hard] Finale: Erebus Gate', mutator: 'iron_frontline', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 15, lesson: 'Hard Final Boss: unlocks Rampart & Monolith Carriers + Extreme Campaign!', quotes: { start: 'Break the final gate of the Hard Circuit.', lowHp: 'Impressive siege craft…', win: 'The fortress endures.', lose: 'Hard Circuit cleared—Extreme Campaign awakens!' } }
     };
 
     const CAMPAIGN_SCENARIOS_EXTREME = {
@@ -7004,7 +7040,24 @@
       lady_isolde:     { title: '[Extreme] Crown Singularity', mutator: 'iron_frontline', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 15, lesson: 'Isolde pairs Astral Citadel with Singularity Ark and Prism Intercept.', quotes: { start: 'The entire board bends to the Crown.', lowHp: 'My singularity falters!', win: 'Eternal reign.', lose: 'You have dethroned the Crown.' } },
       apex_vector:     { title: '[Extreme] Omega Velocity', mutator: 'overcharged_grid', objective: { id: 'win_by_r12', label: 'Win by Round 12' }, parRounds: 11, lesson: 'Overclock Forge + Omega Behemoth close games in 2 turns if unchecked.', quotes: { start: 'Zero-action acceleration into Cataclysm Core.', lowHp: 'Critical system failure!', win: 'Maximum velocity achieved.', lose: 'Optimal counter-execution.' } },
       sovereign_zero:  { title: '[Extreme] Gatekeeper: Event Horizon', mutator: 'iron_frontline', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 14, lesson: 'Extreme Tier 7 Boss: unlocks Singularity Ark on clear.', quotes: { start: 'Cross the Event Horizon if you dare.', lowHp: 'Gravity core ruptured!', win: 'Consumed by the Ark.', lose: 'Singularity Ark unlocked. One foe remains.' } },
-      telepa_architect:{ title: '[Extreme] Finale: Omega Singularity', mutator: 'telepastorm', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 15, lesson: 'Extreme Final Boss: unlocks Omega Behemoth & Extreme Conqueror Badge!', quotes: { start: 'All 36 blueprints. All 3 eras. Prove your mastery.', lowHp: 'Impossible… you solved the Omega protocol!', win: 'The Singularity endures.', lose: 'Omega Behemoth and the Extreme Conqueror title are yours, Legend.' } }
+      telepa_architect:{ title: '[Extreme] Finale: Omega Singularity', mutator: 'telepastorm', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 15, lesson: 'Extreme Final Boss: unlocks Omega Behemoth & Extreme Conqueror Badge!', quotes: { start: 'All 36 blueprints. All 3 eras. Prove your mastery.', lowHp: 'Impossible… you solved the Omega protocol!', win: 'The Singularity endures.', lose: 'Omega Behemoth and the Extreme Conqueror title are yours, Legend.' } },
+      // Extreme Elite Roster (Grandmaster & Final Boss — 16 Unique Opponents)
+      solaris_monarch: { title: '[Extreme] Solar Dive', mutator: 'overcharged_grid', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 12, lesson: 'Guard your Hero’s diagonal tiles against Solaris’s dives.', quotes: { start: 'Feel the heat of a Grandmaster dive.', lowHp: 'Corona destabilizing!', win: 'Eclipsed.', lose: 'Brilliant Hero protection.' } },
+      aegis_valerian:  { title: '[Extreme] Royal Bastion', mutator: 'iron_frontline', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 15, lesson: 'Out-position Valerian’s shields to force unfavorable trades.', quotes: { start: 'The Crown yields to no one.', lowHp: 'Shield line faltering!', win: 'Majestic defense.', lose: 'You dethroned the bastion.' } },
+      kronos_engine:   { title: '[Extreme] Clockwork Tempo', mutator: 'telepastorm', objective: { id: 'win_by_r12', label: 'Win by Round 12' }, parRounds: 11, lesson: 'Disrupt Kronos’s blueprint engine before late rounds spiral.', quotes: { start: 'Every tick brings your defeat closer.', lowHp: 'Gear teeth slipping.', win: 'Right on schedule.', lose: 'You broke the clock.' } },
+      phantom_meridian:{ title: '[Extreme] Gatekeeper: Ghost Drain', mutator: 'low_energy', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 14, lesson: 'Extreme Rank 1 Boss: unlocks Prism Intercept & Grav-Puller!', quotes: { start: 'Zero EP, zero mercy.', lowHp: 'Signal fading…', win: 'Erased in silence.', lose: 'Prism Intercept and Grav-Puller unlocked.' } },
+      lattice_prime:   { title: '[Extreme] Vector Lattice', mutator: 'telepastorm', objective: { id: 'win_by_r12', label: 'Win by Round 12' }, parRounds: 11, lesson: 'Control center lanes to shut down Lattice Prime’s flanking.', quotes: { start: 'Every lane converges on your Hero.', lowHp: 'Vector desync!', win: 'Optimal geometry.', lose: 'Clean lane control.' } },
+      bastion_omega:   { title: '[Extreme] Omega Blueprint', mutator: 'overcharged_grid', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 13, lesson: 'Prioritize removing key synergy pieces before they stack.', quotes: { start: 'Maximum blueprint efficiency engaged.', lowHp: 'Core architecture damaged!', win: 'Perfected.', lose: 'Ruthless target priority.' } },
+      hive_sovereign:  { title: '[Extreme] Sovereign Swarm', mutator: 'blitz_duel', objective: { id: 'win_by_r12', label: 'Win by Round 12' }, parRounds: 11, lesson: 'Deny Orbit tempo while clearing fragile swarm units.', quotes: { start: 'We are infinite across the grid.', lowHp: 'Hive core exposed!', win: 'Consumed by the swarm.', lose: 'Supreme board control.' } },
+      gm_celestia:     { title: '[Extreme] Gatekeeper: Starlight Arc', mutator: 'iron_frontline', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 14, lesson: 'Extreme Rank 2 Boss: unlocks Mag Warden, Overclock Forge & Sovereign!', quotes: { start: 'Measure every square before you step.', lowHp: 'Starlight dimming!', win: 'Precision reigns supreme.', lose: 'Mag Warden & Overclock Forge unlocked.' } },
+      apex_helios:     { title: '[Extreme] Helios Ascendant', mutator: 'overcharged_grid', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 13, lesson: 'Match Helios’s EP discipline and punish exposed pushes.', quotes: { start: 'Welcome to the Apex tier.', lowHp: 'Solar core unstable!', win: 'Ascendant victory.', lose: 'A worthy challenger.' } },
+      apex_nemesis:    { title: '[Extreme] Nemesis Flanking', mutator: 'telepastorm', objective: { id: 'win_by_r13', label: 'Win by Round 13' }, parRounds: 12, lesson: 'Cover edge tiles so Nemesis cannot sneak Red stone lines.', quotes: { start: 'Your blind spots are my playground.', lowHp: 'Counter-read confirmed!', win: 'Flanked to zero.', lose: 'You predicted every angle.' } },
+      apex_colossus:   { title: '[Extreme] Dreadnought Line', mutator: 'iron_frontline', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 15, lesson: 'Chip away at Colossus’s economy and avoid straight-on trades.', quotes: { start: 'Stand aside or be flattened.', lowHp: 'Heavy hull breached!', win: 'Total dominance.', lose: 'Legendary giant-slaying.' } },
+      apex_nyx:        { title: '[Extreme] Gatekeeper: Eternal Night', mutator: 'low_energy', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 14, lesson: 'Extreme Rank 3 Boss: unlocks Orbit Shredder & Vortex Cruiser!', quotes: { start: 'One mistake ends the duel.', lowHp: 'Dawn breaking…', win: 'Claimed by night.', lose: 'Orbit Shredder & Vortex Cruiser unlocked.' } },
+      apex_bulwark:    { title: '[Extreme] Sovereign Shield', mutator: 'iron_frontline', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 15, lesson: 'Break through patiently without exhausting your Energy Bank.', quotes: { start: 'Unshaken across a thousand duels.', lowHp: 'The shield cracks!', win: 'Unbroken reign.', lose: 'Masterful attrition play.' } },
+      apex_aegis:      { title: '[Extreme] Aegis Singularity', mutator: 'iron_frontline', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 15, lesson: 'Force trades away from Aegis’s defensive aura tiles.', quotes: { start: 'An impenetrable gravity fortress.', lowHp: 'Singularity destabilizing!', win: 'Eternal defense.', lose: 'Extraordinary tactical execution.' } },
+      apex_legion:     { title: '[Extreme] Legion Prime', mutator: 'blitz_duel', objective: { id: 'win_by_r13', label: 'Win by Round 13' }, parRounds: 12, lesson: 'Shutdown Legion’s tempo spikes before reinforcements pile up.', quotes: { start: 'Every tile belongs to the Legion.', lowHp: 'Legion wavering!', win: 'Inevitability.', lose: 'You outlasted the tide.' } },
+      omega_architect: { title: '[Extreme] Finale: Omega Architect', mutator: 'telepastorm', objective: { id: 'hp_gte_8', label: 'Win with ≥ 8 HP' }, parRounds: 15, lesson: 'Extreme Final Boss: unlocks Singularity Ark, Omega Behemoth & Extreme Conqueror!', quotes: { start: 'All 64 duelists stand behind me. Prove you are the Legend.', lowHp: 'Unbelievable… you solved the Omega finale!', win: 'The Omega Circuit remains unbroken.', lose: 'Omega Behemoth and the Extreme Conqueror title are yours, Legend.' } }
     };
 
     function getCampaignActForTier(tierId) {
@@ -7084,6 +7137,50 @@
         { idx: 7, id: 'final_boss', name: 'Rank 8: Secret Apex', baseTier: 'Final Boss', rivalsNeeded: 0, gateFormat: '1 Win', gateBestOf: 1 }
       ];
 
+      const CAMPAIGN_TIERS_HARD = [
+        { idx: 0, id: 'hard_r1', name: 'Rank 1: Master Vanguard', baseTier: 'Master AI', color: 'rose', rivalsNeeded: 3, gateFormat: '1 Win', gateBestOf: 1, rivalIds: ['vanguard_kestrel', 'citadel_brennan', 'hex_marlowe'], gatekeeperId: 'iron_valkyrie', desc: 'Elite Master challengers guarding Pulse Relay & Siphon Mote schematics.' },
+        { idx: 1, id: 'hard_r2', name: 'Rank 2: Master Citadel', baseTier: 'Master AI', color: 'fuchsia', rivalsNeeded: 3, gateFormat: '1 Win', gateBestOf: 1, rivalIds: ['siege_dax', 'wraith_sato', 'brood_vespa'], gatekeeperId: 'master_orion', desc: 'Deep-search Master specialists guarding Relay Beacon & Null Beacon.' },
+        { idx: 2, id: 'hard_r3', name: 'Rank 3: Overlord Crucible', baseTier: 'Masochist AI', color: 'amber', rivalsNeeded: 3, gateFormat: '1 Win', gateBestOf: 1, rivalIds: ['obsidian_kane', 'razor_talia', 'null_seraph'], gatekeeperId: 'anubis_grid', desc: 'Relentless Overlord duelists guarding Pulse Medic & Bastion Breaker.' },
+        { idx: 3, id: 'hard_r4', name: 'Rank 4: Overlord Finale', baseTier: 'Masochist AI', color: 'rose', rivalsNeeded: 3, gateFormat: '1 Win', gateBestOf: 1, rivalIds: ['cinder_forge', 'echo_shrike', 'kaleidoscope_ix'], gatekeeperId: 'warden_erebus', desc: 'Hard Circuit finale. Unlocks Carriers & Extreme Campaign!' }
+      ];
+
+      const CAMPAIGN_TIERS_EXTREME = [
+        { idx: 0, id: 'ext_r1', name: 'Rank 1: Grandmaster Ascent', baseTier: 'Grandmaster AI', color: 'emerald', rivalsNeeded: 3, gateFormat: '1 Win', gateBestOf: 1, rivalIds: ['solaris_monarch', 'aegis_valerian', 'kronos_engine'], gatekeeperId: 'phantom_meridian', desc: 'Elite Grandmasters guarding Prism Intercept & Grav-Puller.' },
+        { idx: 1, id: 'ext_r2', name: 'Rank 2: Grandmaster Throne', baseTier: 'Grandmaster AI', color: 'cyan', rivalsNeeded: 3, gateFormat: '1 Win', gateBestOf: 1, rivalIds: ['lattice_prime', 'bastion_omega', 'hive_sovereign'], gatekeeperId: 'gm_celestia', desc: 'Grandmaster apex strategists guarding Mag Warden & Overclock Forge.' },
+        { idx: 2, id: 'ext_r3', name: 'Rank 3: Apex Gauntlet', baseTier: 'Final Boss', color: 'amber', rivalsNeeded: 3, gateFormat: '1 Win', gateBestOf: 1, rivalIds: ['apex_helios', 'apex_nemesis', 'apex_colossus'], gatekeeperId: 'apex_nyx', desc: 'Final Boss gauntlet guarding Orbit Shredder & Vortex Cruiser.' },
+        { idx: 3, id: 'ext_r4', name: 'Rank 4: Omega Finale', baseTier: 'Final Boss', color: 'rose', rivalsNeeded: 3, gateFormat: '1 Win', gateBestOf: 1, rivalIds: ['apex_bulwark', 'apex_aegis', 'apex_legion'], gatekeeperId: 'omega_architect', desc: 'Ultimate showdown for Omega Behemoth & Extreme Conqueror!' }
+      ];
+
+      const getCampaignTiers = (diff = 'normal') => {
+        if (diff === 'hard') return CAMPAIGN_TIERS_HARD;
+        if (diff === 'extreme') return CAMPAIGN_TIERS_EXTREME;
+        return CAMPAIGN_TIERS;
+      };
+
+      const getCampaignRivalsForTier = (tierId, diff = 'normal') => {
+        if (diff === 'hard' || diff === 'extreme') {
+          const tiers = getCampaignTiers(diff);
+          const tDef = tiers.find(t => t.id === tierId);
+          if (tDef && Array.isArray(tDef.rivalIds)) {
+            return tDef.rivalIds.map(id => getPersonalityById(id)).filter(Boolean);
+          }
+          return [];
+        }
+        return getRivalsForTier(tierId);
+      };
+
+      const getCampaignGatekeeperForTier = (tierId, diff = 'normal') => {
+        if (diff === 'hard' || diff === 'extreme') {
+          const tiers = getCampaignTiers(diff);
+          const tDef = tiers.find(t => t.id === tierId);
+          if (tDef && tDef.gatekeeperId) {
+            return getPersonalityById(tDef.gatekeeperId) || null;
+          }
+          return null;
+        }
+        return getGatekeeperForTier(tierId);
+      };
+
       const TOURNAMENT_REGISTRY = {
         tier1: { id: 'tier1', name: 'Classic Cup', tierLabel: 'Tier 1', pools: ['easy', 'medium'], qfBestOf: 1, sfBestOf: 1, finalBestOf: 1, nextTier: 'tier2' },
         tier2: { id: 'tier2', name: 'Vanguard Relay Circuit', tierLabel: 'Tier 2', pools: ['hard', 'extreme'], qfBestOf: 1, sfBestOf: 1, finalBestOf: 1, nextTier: 'tier3' },
@@ -7115,12 +7212,14 @@
       };
 
       const getCampaignNextOpponent = (prog, tierIdx, diff = null) => {
-        const branch = getCampaignBranch(prog, diff);
-        const tDef = CAMPAIGN_TIERS[tierIdx] || CAMPAIGN_TIERS[0];
-        const tierRivals = getRivalsForTier(tDef.id);
+        const d = diff || (prog && prog.campaign && prog.campaign.difficulty) || 'normal';
+        const branch = getCampaignBranch(prog, d);
+        const tiers = getCampaignTiers(d);
+        const tDef = tiers[tierIdx] || tiers[0];
+        const tierRivals = getCampaignRivalsForTier(tDef.id, d);
         const defeated = (branch.defeatedRivals && branch.defeatedRivals[tDef.id]) || [];
         const remaining = tierRivals.filter(r => !defeated.includes(r.id));
-        const gk = getGatekeeperForTier(tDef.id);
+        const gk = getCampaignGatekeeperForTier(tDef.id, d);
         if (remaining.length > 0) {
           return { opp: remaining[0], isGatekeeper: false, bestOf: 1, tDef };
         }
@@ -7133,17 +7232,18 @@
         if (diff === 'hard' && !(prog.campaign.completedTiers || []).includes('final_boss')) {
           return { ok: false, error: 'Clear Normal Rank 8 to unlock Hard Campaign.' };
         }
-        if (diff === 'extreme' && !((prog.campaign.hard && prog.campaign.hard.completedTiers) || []).includes('final_boss')) {
-          return { ok: false, error: 'Clear Hard Rank 8 to unlock Extreme Campaign.' };
+        if (diff === 'extreme' && !((prog.campaign.hard && prog.campaign.hard.completedTiers) || []).some(id => id === 'hard_r4' || id === 'final_boss')) {
+          return { ok: false, error: 'Clear Hard Rank 4 to unlock Extreme Campaign.' };
         }
         const branch = getCampaignBranch(prog, diff);
+        const tiers = getCampaignTiers(diff);
         const idx = tierIdx !== null ? tierIdx : (branch.selectedTierIdx || 0);
         if (idx > branch.unlockedTierIdx) return { ok: false, error: 'Rank is locked.' };
-        const tDef = CAMPAIGN_TIERS[idx] || CAMPAIGN_TIERS[0];
+        const tDef = tiers[idx] || tiers[0];
         let oppInfo = getCampaignNextOpponent(prog, idx, diff);
         if (specificOppId) {
-          const tierRivals = getRivalsForTier(tDef.id);
-          const gk = getGatekeeperForTier(tDef.id);
+          const tierRivals = getCampaignRivalsForTier(tDef.id, diff);
+          const gk = getCampaignGatekeeperForTier(tDef.id, diff);
           const inTier = tierRivals.some(r => r.id === specificOppId) || (gk && gk.id === specificOppId);
           if (!inTier) return { ok: false, error: 'Opponent does not belong to this rank.' };
           const curCompleted = (branch.completedTiers || []).includes(tDef.id);
@@ -7153,7 +7253,8 @@
             return { ok: false, error: 'Defeat earlier opponents in this rank first.' };
           }
           const found = getPersonalityById(specificOppId);
-          if (found) oppInfo = { opp: found, isGatekeeper: !!found.isGatekeeper, bestOf: 1, tDef };
+          const isGkMatch = !!(gk && gk.id === specificOppId);
+          if (found) oppInfo = { opp: found, isGatekeeper: isGkMatch, bestOf: 1, tDef };
         }
         if (!oppInfo.opp) return { ok: false, error: 'No opponent available.' };
         const scenario = getCampaignScenario(oppInfo.opp.id, diff);
@@ -7335,7 +7436,7 @@
               if (!campBranch.completedTiers.includes(ld.tierId)) {
                 campBranch.completedTiers.push(ld.tierId);
               }
-              if (ld.tierIdx + 1 > campBranch.unlockedTierIdx && ld.tierIdx + 1 < CAMPAIGN_TIERS.length) {
+              if (ld.tierIdx + 1 > campBranch.unlockedTierIdx && ld.tierIdx + 1 < getCampaignTiers(ld.difficulty || 'normal').length) {
                 campBranch.unlockedTierIdx = ld.tierIdx + 1;
                 campBranch.selectedTierIdx = ld.tierIdx + 1;
                 unlockedNextRank = true;
@@ -7484,6 +7585,11 @@
 
       return {
         CAMPAIGN_TIERS,
+        CAMPAIGN_TIERS_HARD,
+        CAMPAIGN_TIERS_EXTREME,
+        getCampaignTiers,
+        getCampaignRivalsForTier,
+        getCampaignGatekeeperForTier,
         TOURNAMENT_REGISTRY,
         getCampaignNextOpponent,
         startCampaignMatch,

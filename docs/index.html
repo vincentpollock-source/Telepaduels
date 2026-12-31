@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=56" />
+  <link rel="stylesheet" href="styles.css?v=57" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1554,12 +1554,17 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=56"></script>
-  <script src="audio.js?v=56"></script>
-  <script src="ai.js?v=56"></script>
-  <script src="ui.js?v=56"></script>
+  <script src="engine.js?v=57"></script>
+  <script src="audio.js?v=57"></script>
+  <script src="ai.js?v=57"></script>
+  <script src="ui.js?v=57"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.36.0", date: "2026-12-31", tag: "Campaign", changes: [
+        "Campaign expanded to all 64 unique opponents with zero repeats: Normal (32 Core), Hard (16 Elite Master/Overlord across 4 Ranks), Extreme (16 Elite Grandmaster/Final Boss across 4 Ranks).",
+        "Preserved all Batch 2 and Batch 3 blueprint unlocks, milestone rewards, and Extreme Conqueror badge across the new 4-rank Hard and Extreme structures.",
+        "Added tailored scenario titles, mutators, objectives, par rounds, and quotes for all 32 Elite campaign opponents."
+      ]},
       { version: "v0.35.3", date: "2026-12-31", tag: "UX", changes: [
         "Wrapped long mobile AI action recap toast messages cleanly up to 2 lines inside the pill so text never clips at the right viewport edge."
       ]},
@@ -1808,7 +1813,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.35.3";
+      window.__TD_VERSION__ = "v0.36.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
