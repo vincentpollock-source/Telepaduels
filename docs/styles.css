@@ -9505,7 +9505,7 @@ body.mobile-mode .td-adv-drawer-pill {
 
 @media (max-width: 640px) {
   .td-hud-delta-pill {
-    top: calc(max(0.35rem, env(safe-area-inset-top, 0px)) + 72px);
+    top: calc(max(0.35rem, env(safe-area-inset-top, 0px)) + 186px);
     padding: 3px 8px;
     gap: 4px;
     max-width: calc(100vw - 16px);
@@ -9642,7 +9642,7 @@ body.mobile-mode .td-adv-drawer-pill {
     gap: 4px;
   }
   .td-ai-recap-toast {
-    top: calc(max(0.35rem, env(safe-area-inset-top, 0px)) + 100px);
+    top: calc(max(0.35rem, env(safe-area-inset-top, 0px)) + 186px);
     font-size: 10.5px;
     padding: 4px 10px;
     max-width: calc(100vw - 16px);
@@ -11262,7 +11262,7 @@ body.mobile-mode #floatingMenuBtn {
   gap: 5px !important;
 }
 body.mobile-mode #microToastHost {
-  top: calc(max(0.35rem, env(safe-area-inset-top, 0px)) + 128px) !important;
+  top: calc(max(0.35rem, env(safe-area-inset-top, 0px)) + 186px);
   max-width: calc(100vw - 24px) !important;
 }
 body.mobile-mode #lastActionStrip {

@@ -7341,10 +7341,20 @@
         top = aBox.top - gap - cardH;
       } else if (fitsBelow) {
         top = aBox.bottom + gap;
-      } else if (spaceAbove >= spaceBelow) {
-        top = Math.max(minTop, Math.min(aBox.top - gap - cardH, maxBottom - cardH));
       } else {
-        top = Math.max(minTop, Math.min(aBox.bottom + gap, maxBottom - cardH));
+        const bestSpace = Math.max(spaceAbove, spaceBelow);
+        if (bestSpace >= 170) {
+          const cappedH = Math.floor(bestSpace);
+          card.style.maxHeight = `${cappedH}px`;
+          const effH = Math.min(cardH, cappedH);
+          top = (spaceAbove >= spaceBelow)
+            ? (aBox.top - gap - effH)
+            : (aBox.bottom + gap);
+        } else if (spaceAbove >= spaceBelow) {
+          top = Math.max(minTop, Math.min(aBox.top - gap - cardH, maxBottom - cardH));
+        } else {
+          top = Math.max(minTop, Math.min(aBox.bottom + gap, maxBottom - cardH));
+        }
       }
       card.style.top = `${Math.round(top)}px`;
 
@@ -8905,6 +8915,27 @@
     window.__setRookieHudEnabled = setRookieHudEnabled;
     window.__toggleRookieHud = toggleRookieHud;
 
+    function positionMobileToastBelowHud(el, extraOffset = 6) {
+      if (!el || typeof document === 'undefined') return;
+      const isMob = document.body && (document.body.classList.contains('mobile-mode') || window.innerWidth <= 640);
+      if (!isMob) {
+        el.style.top = '';
+        return;
+      }
+      let bottom = 0;
+      const ids = ['turnBanner', 'lastActionStrip', 'mobileP1Strip'];
+      for (const id of ids) {
+        const node = document.getElementById(id);
+        if (!node || node.classList.contains('hidden')) continue;
+        const r = node.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && r.bottom > bottom) bottom = r.bottom;
+      }
+      if (bottom > 0) {
+        el.style.top = `${Math.round(bottom + extraOffset)}px`;
+      }
+    }
+    window.tdPositionMobileToastBelowHud = positionMobileToastBelowHud;
+
     function hideHudDeltaPill() {
       const pill = document.getElementById('hudDeltaPill');
       if (!pill) return;
@@ -9033,6 +9064,7 @@
         return;
       }
       pill.innerHTML = chips.join('');
+      positionMobileToastBelowHud(pill, 6);
       pill.classList.add('is-visible');
       pill.setAttribute('aria-hidden', 'false');
     }
@@ -9165,6 +9197,7 @@
       txtSpan.textContent = text;
       el.appendChild(dot);
       el.appendChild(txtSpan);
+      positionMobileToastBelowHud(el, 6);
       el.classList.add('is-visible');
       el.setAttribute('aria-hidden', 'false');
       _aiRecapTimer = setTimeout(() => {
@@ -15811,6 +15844,7 @@
         }
         const host = ensureToastHost();
         if (!host) return;
+        if (typeof window.tdPositionMobileToastBelowHud === 'function') window.tdPositionMobileToastBelowHud(host, 6);
         const now = Date.now();
         const prevTs = _recentMicroToasts.get(msg) || 0;
         if (now - prevTs < 900) return;
