@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=51" />
+  <link rel="stylesheet" href="styles.css?v=52" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -370,6 +370,31 @@
   </style>
 </head>
 <body class="p-2 sm:p-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
+  <!-- Brand-New Player Full-Bleed Welcome Screen -->
+  <div id="welcomeOnboardingOverlay" class="td-welcome-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitleHeading">
+    <picture class="td-welcome-picture" aria-hidden="true">
+      <source media="(max-width: 767px), (orientation: portrait)" srcset="assets/welcome-mobile.jpg" />
+      <img class="td-welcome-bg-img" src="assets/welcome-desktop.jpg" alt="" decoding="async" fetchpriority="high" />
+    </picture>
+    <div class="td-welcome-vignette" aria-hidden="true"></div>
+    <div class="td-welcome-content">
+      <div class="td-welcome-brand">
+        <span class="td-welcome-eyebrow">Tactical Psychic Arena</span>
+        <h1 id="welcomeTitleHeading" class="td-welcome-title">Telepa<span>DUELS</span></h1>
+        <p class="td-welcome-subtitle">Command your Hero, summon modular platforms, and claim 6 Red Telepastones.</p>
+      </div>
+      <div class="td-welcome-actions">
+        <button id="welcomeStartOnboardingBtn" type="button" class="td-welcome-cta">
+          <span>Begin Opening Trial</span>
+          <span class="td-welcome-cta-arrow" aria-hidden="true">&rarr;</span>
+        </button>
+        <button id="welcomeSkipVeteranBtn" type="button" class="td-welcome-skip">
+          Veteran Duelist? Skip to Arena &rsaquo;
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Start Menu Overlay -->
   <div id="startMenuOverlay" class="fixed inset-0 z-40 bg-slate-950/95 flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto scrollbar-thin">
     <div class="aaa-menu-shell my-auto max-w-4xl w-full bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-7 shadow-2xl space-y-5">
@@ -1529,12 +1554,16 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=51"></script>
-  <script src="audio.js?v=51"></script>
-  <script src="ai.js?v=51"></script>
-  <script src="ui.js?v=51"></script>
+  <script src="engine.js?v=52"></script>
+  <script src="audio.js?v=52"></script>
+  <script src="ai.js?v=52"></script>
+  <script src="ui.js?v=52"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.34.0", date: "2026-12-31", tag: "UX", changes: [
+        "Added a full-bleed Welcome Screen with dedicated desktop and mobile key art for brand-new players.",
+        "Wired the Begin Opening Trial CTA directly into the 4-step Micro-Duel onboarding sequence (with Veteran Skip preserved)."
+      ]},
       { version: "v0.33.1", date: "2026-12-31", tag: "Balance", changes: [
         "Reduced Red Telepastone Ascension victory threshold from 8 to 6 Red Stones (8-slot Orbit capacity and Lv 2/3/4 Pilot milestones remain unchanged).",
         "Tuned all AI tiers, Web Worker IS-MCTS search, and Telepastone Duel bidding for 6-stone Ascension race and match-point blocking."
@@ -1764,7 +1793,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.33.1";
+      window.__TD_VERSION__ = "v0.34.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

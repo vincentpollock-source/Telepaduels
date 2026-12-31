@@ -10504,8 +10504,83 @@
     }
     window.tdMaybePromptJitTutorial = maybePromptJitTutorial;
 
-    // Unified Title Screen Launcher (always uses the single main #startTitleView)
+    function shouldShowWelcomeOnboardingScreen() {
+      if (hasCompletedMicroDuel()) return false;
+      try {
+        if (localStorage.getItem('td_intro_brief_seen') === '1') return false;
+      } catch (e) {}
+      return true;
+    }
+
+    function hideWelcomeOnboardingScreen() {
+      const ov = document.getElementById('welcomeOnboardingOverlay');
+      if (ov) ov.classList.add('hidden');
+    }
+    window.hideWelcomeOnboardingScreen = hideWelcomeOnboardingScreen;
+
+    function showWelcomeOnboardingScreen() {
+      const ov = document.getElementById('welcomeOnboardingOverlay');
+      if (!ov) return false;
+      if (typeof closeModal === 'function') closeModal();
+      const sm = document.getElementById('startMenuOverlay');
+      if (sm) sm.classList.add('hidden');
+      const qo = document.getElementById('quitOverlay');
+      if (qo) qo.classList.add('hidden');
+      ov.classList.remove('hidden');
+
+      let acted = false;
+      const markSeen = () => {
+        try {
+          if (typeof window.tdSafeStorageSet === 'function') window.tdSafeStorageSet('td_intro_brief_seen', '1');
+          else localStorage.setItem('td_intro_brief_seen', '1');
+        } catch (e) {}
+      };
+
+      const startBtn = document.getElementById('welcomeStartOnboardingBtn');
+      if (startBtn) {
+        startBtn.onclick = () => {
+          if (acted) return;
+          acted = true;
+          markSeen();
+          hideWelcomeOnboardingScreen();
+          if (typeof SFX !== 'undefined') SFX.play('stone');
+          startMicroDuel();
+        };
+      }
+
+      const skipBtn = document.getElementById('welcomeSkipVeteranBtn');
+      if (skipBtn) {
+        skipBtn.onclick = () => {
+          if (acted) return;
+          acted = true;
+          markSeen();
+          if (typeof SaveManager !== 'undefined' && typeof SaveManager.hasCreatedProfile === 'function' && !SaveManager.hasCreatedProfile()) {
+            SaveManager.createProfile('Nova');
+          }
+          if (window.ProgressionGates && typeof window.ProgressionGates.unlockAll === 'function') {
+            window.ProgressionGates.unlockAll();
+          }
+          hideWelcomeOnboardingScreen();
+          if (typeof SFX !== 'undefined') SFX.play('click');
+          if (typeof showStartMenu === 'function') showStartMenu('root');
+          else {
+            const smNow = document.getElementById('startMenuOverlay');
+            if (smNow) smNow.classList.remove('hidden');
+            if (typeof window.__setStartMenuView === 'function') window.__setStartMenuView('root');
+          }
+          if (typeof showToast === 'function') showToast('Full Arena unlocked — welcome back, Duelist.', 'ok');
+        };
+      }
+      return true;
+    }
+    window.showWelcomeOnboardingScreen = showWelcomeOnboardingScreen;
+
+    // Unified Title Screen Launcher (shows full-bleed Welcome Screen for brand-new players, else #startTitleView)
     function showFirstLaunchTitleScreen() {
+      if (shouldShowWelcomeOnboardingScreen() && showWelcomeOnboardingScreen()) {
+        return;
+      }
+      hideWelcomeOnboardingScreen();
       if (typeof closeModal === 'function') closeModal();
       const sm = document.getElementById('startMenuOverlay');
       if (sm) sm.classList.remove('hidden');
