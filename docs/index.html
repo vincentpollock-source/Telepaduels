@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=55" />
+  <link rel="stylesheet" href="styles.css?v=56" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1554,12 +1554,15 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=55"></script>
-  <script src="audio.js?v=55"></script>
-  <script src="ai.js?v=55"></script>
-  <script src="ui.js?v=55"></script>
+  <script src="engine.js?v=56"></script>
+  <script src="audio.js?v=56"></script>
+  <script src="ai.js?v=56"></script>
+  <script src="ui.js?v=56"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.35.3", date: "2026-12-31", tag: "UX", changes: [
+        "Wrapped long mobile AI action recap toast messages cleanly up to 2 lines inside the pill so text never clips at the right viewport edge."
+      ]},
       { version: "v0.35.2", date: "2026-12-31", tag: "UX", changes: [
         "Capped tall mid-board smart menu height on mobile to the larger non-overlapping side with internal scrolling so Row 2/3 Platform menus keep an 8px gap with zero overlap.",
         "Anchored mobile AI recap, delta, and micro-toasts dynamically below the P1/P2 stat strip so they no longer cover top HUD cards during AI turns."
@@ -1805,7 +1808,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.35.2";
+      window.__TD_VERSION__ = "v0.35.3";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
