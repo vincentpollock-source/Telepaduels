@@ -1,4 +1,4 @@
-const CACHE_NAME = 'telepaduels-v52';
+const CACHE_NAME = 'telepaduels-v53';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const PRECACHE_URLS = [
   './icons/icon-512.png?v=9',
   './assets/welcome-desktop.jpg',
   './assets/welcome-mobile.jpg',
+  './board-bg.jpg',
 ];
 
 self.addEventListener('install', (event) => {

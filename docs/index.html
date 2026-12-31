@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=52" />
+  <link rel="stylesheet" href="styles.css?v=53" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1554,12 +1554,16 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=52"></script>
-  <script src="audio.js?v=52"></script>
-  <script src="ai.js?v=52"></script>
-  <script src="ui.js?v=52"></script>
+  <script src="engine.js?v=53"></script>
+  <script src="audio.js?v=53"></script>
+  <script src="ai.js?v=53"></script>
+  <script src="ui.js?v=53"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.35.0", date: "2026-12-31", tag: "Visual", changes: [
+        "Added custom obsidian & arcane circuit 4x6 tactical board artwork (board-bg.jpg) with centered crimson orbital ring and full-bleed alignment.",
+        "Updated home rows to translucent P1 amber / P2 violet overlays and preserved crisp targeting, selection, and range-preview contrast."
+      ]},
       { version: "v0.34.0", date: "2026-12-31", tag: "UX", changes: [
         "Added a full-bleed Welcome Screen with dedicated desktop and mobile key art for brand-new players.",
         "Wired the Begin Opening Trial CTA directly into the 4-step Micro-Duel onboarding sequence (with Veteran Skip preserved)."
@@ -1793,7 +1797,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.34.0";
+      window.__TD_VERSION__ = "v0.35.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

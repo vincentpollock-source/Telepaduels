@@ -13584,3 +13584,95 @@ body.mobile-mode #tutorialBanner #tutPrevBtn {
     gap: 1.05rem;
   }
 }
+
+/* ============================================================================
+   CUSTOM TACTICAL BOARD ARTWORK (board-bg.jpg — 4x6 / 2:3 Full-Bleed Surface)
+   ============================================================================ */
+#gridBoard.grid-board {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(6, 9, 18, 0.22) 0%,
+      rgba(6, 9, 18, 0.30) 50%,
+      rgba(6, 9, 18, 0.22) 100%
+    ),
+    url('./board-bg.jpg') center / 100% 100% no-repeat #060912 !important;
+}
+
+#gridBoard.grid-board .cell {
+  background: rgba(6, 9, 18, 0.14) !important;
+  border: 1px solid rgba(100, 116, 139, 0.28) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.36) !important;
+}
+
+#gridBoard.grid-board .cell::before {
+  color: rgba(203, 213, 225, 0.36);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+#gridBoard.grid-board .cell:hover {
+  background: rgba(56, 189, 248, 0.10) !important;
+  border-color: rgba(148, 163, 184, 0.55) !important;
+  box-shadow:
+    inset 0 0 14px rgba(56, 189, 248, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+}
+
+/* Translucent Home-Row Strongholds (let custom P1 amber / P2 violet crests shine through) */
+#gridBoard.grid-board .cell.home-p1 {
+  background:
+    repeating-linear-gradient(-45deg, rgba(245, 158, 11, 0.06) 0 6px, transparent 6px 12px),
+    linear-gradient(180deg, rgba(245, 158, 11, 0.06) 0%, rgba(245, 158, 11, 0.20) 100%) !important;
+  border-color: rgba(245, 158, 11, 0.38) !important;
+  box-shadow:
+    inset 0 -2px 0 rgba(251, 191, 36, 0.65),
+    inset 0 0 14px rgba(245, 158, 11, 0.12) !important;
+}
+
+#gridBoard.grid-board .cell.home-p2 {
+  background:
+    repeating-linear-gradient(-45deg, rgba(168, 85, 247, 0.06) 0 6px, transparent 6px 12px),
+    linear-gradient(180deg, rgba(168, 85, 247, 0.22) 0%, rgba(168, 85, 247, 0.06) 100%) !important;
+  border-color: rgba(168, 85, 247, 0.40) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(192, 132, 252, 0.65),
+    inset 0 0 14px rgba(168, 85, 247, 0.14) !important;
+}
+
+/* Preserve crisp interactive targeting, selection, and range-preview highlights */
+#gridBoard.grid-board .cell.preview-move {
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.14), rgba(34, 211, 238, 0.06)) !important;
+}
+
+#gridBoard.grid-board .cell.preview-range {
+  background: radial-gradient(circle at 50% 50%, rgba(244, 63, 94, 0.12) 0%, rgba(6, 9, 18, 0.14) 78%) !important;
+}
+
+#gridBoard.grid-board .cell.preview-range.preview-attack-enemy {
+  background: radial-gradient(circle at 50% 50%, rgba(244, 63, 94, 0.22) 0%, rgba(6, 9, 18, 0.14) 78%) !important;
+}
+
+#gridBoard.grid-board .cell.selected-cell {
+  background: rgba(56, 189, 248, 0.20) !important;
+  border-color: rgba(56, 189, 248, 0.95) !important;
+  box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.34) !important;
+}
+
+#gridBoard.grid-board .cell.active-origin {
+  background: rgba(251, 191, 36, 0.20) !important;
+  box-shadow: inset 0 0 0 2px #fbbf24 !important;
+}
+
+#gridBoard.grid-board .cell.valid-target {
+  background: rgba(34, 211, 238, 0.26) !important;
+  border-color: rgba(34, 211, 238, 0.90) !important;
+  box-shadow: inset 0 0 18px rgba(34, 211, 238, 0.36), 0 0 10px rgba(34, 211, 238, 0.28) !important;
+}
+
+#gridBoard.grid-board .cell.attack-target {
+  background: rgba(244, 63, 94, 0.30) !important;
+  border-color: rgba(244, 63, 94, 0.95) !important;
+  box-shadow: inset 0 0 20px rgba(244, 63, 94, 0.42), 0 0 12px rgba(244, 63, 94, 0.34) !important;
+}
