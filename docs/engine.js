@@ -1322,7 +1322,18 @@
       // 1. Permanent Core Spawn Rule: Rounds 1-2 no spawn; Round 3+ roll 1d4 (3-4 spawns)
       //    only if Center Nexus (3,2) is empty AND fewer than 18 Red Telepastones are in play.
       if (G.isRookieMatch) {
-        addLog(`Rookie Match (Round ${G.round}): Circles only — reduce Pip to 0 HP to win!`, 'text-slate-400');
+        if (G.round < 3) {
+          addLog(`Live Coached Match (Round ${G.round}): Circles only — a single Red Telepastone spawns at Center (3,2) in Round 3!`, 'text-slate-400');
+        } else if (G.round === 3 && !G.rookieRedStoneSpawned && !G.nodes['3,2'] && countRedStonesInPlay(G) === 0) {
+          G.nodes['3,2'] = { type: 'red', owner: 0 };
+          G.rookieRedStoneSpawned = true;
+          if (typeof CombatFX !== 'undefined' && CombatFX.playRedStoneSpawn) CombatFX.playRedStoneSpawn(3, 2);
+          addLog(`Round 3 Academy Event: A single Red Telepastone spawned at Center (3,2)! Tap it to Absorb and practice a Contested Duel!`, 'text-rose-300 font-bold');
+        } else if (G.rookieRedStoneSpawned) {
+          addLog(`Live Coached Match (Round ${G.round}): Single Telepastone active — reduce Pip to 0 HP to graduate!`, 'text-slate-400');
+        } else if (G.nodes['3,2']) {
+          addLog(`Live Coached Match (Round ${G.round}): Center node (3,2) occupied — no Telepastone spawn.`, 'text-slate-400');
+        }
       } else if (G.round < 3) {
         addLog(`Opening Phase (Round ${G.round}): Telepastone spawns begin in Round 3.`, 'text-slate-400');
       } else if (!G.nodes['3,2'] && countRedStonesInPlay(G) < MAX_RED_STONES_IN_PLAY) {
@@ -4394,8 +4405,13 @@
       };
 
       if (opponent.isAI) {
-        if (opponent.energyPool >= duelEntryCost + 1) startDuel();
-        else doCleanUncontested();
+        const rookieForceContest = !!(G.isRookieMatch && !G.rookieDuelCoached && opponent.energyPool >= duelEntryCost);
+        if (rookieForceContest || opponent.energyPool >= duelEntryCost + 1) {
+          if (G.isRookieMatch) G.rookieDuelCoached = true;
+          startDuel();
+        } else {
+          doCleanUncontested();
+        }
       } else {
         const allowText = actionLabel === 'Telepathrow' ? 'Allow Throw' : 'Allow Absorb';
         if (actionLabel !== 'Telepathrow' && initiator.hero) {
@@ -4409,6 +4425,7 @@
               <button id="startDuelBtn" class="px-3.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Contest!</button>
             </div>
           </div>
+          ${G && G.isRookieMatch ? `<div class="mb-2 px-2.5 py-1.5 rounded-lg bg-cyan-950/75 border border-cyan-400/45 text-[11px] text-cyan-100 leading-snug"><strong class="text-cyan-300">Coach Tip:</strong> Tap <strong class="text-white">Contest!</strong> to trigger a Psychic Duel over this Red Stone, or <strong class="text-white">${allowText}</strong> to save EP.</div>` : ''}
           <div class="grid grid-cols-2 gap-2 text-center">
             <div class="p-1.5 rounded-lg bg-slate-950/90 border border-slate-800">
               <div class="text-[9px] uppercase tracking-wider font-bold text-slate-400">Entry Cost</div>
@@ -4733,6 +4750,7 @@
                   <h3 class="text-sm font-black text-rose-200 truncate tracking-wide">DUEL IMPACT &mdash; ${target.name}</h3>
                 </div>
               </div>
+              ${G && G.isRookieMatch && target && target.id === 1 ? `<div class="px-2.5 py-1.5 rounded-lg bg-cyan-950/75 border border-cyan-400/45 text-[11px] text-cyan-100 leading-snug text-left"><strong class="text-cyan-300">Coach — Telepacatch:</strong> Spend EP to roll d4s against Impact Force (${payload}). Roll &ge; ${payload} to catch the Red Stone into Orbit for 0 damage!</div>` : ''}
               <div class="grid grid-cols-2 gap-2.5">
                 <div class="aaa-duel-metric danger">
                   <div class="text-[9px] uppercase tracking-widest font-bold text-rose-300/80">Impact Force</div>
@@ -5244,6 +5262,12 @@
               </div>
               <span class="text-[9px] uppercase tracking-widest font-bold text-slate-500 shrink-0">Drag</span>
             </div>
+            ${G && G.isRookieMatch && player && player.id === 1 ? `
+            <div class="px-2.5 py-2 rounded-xl bg-cyan-950/75 border border-cyan-400/45 text-[11px] text-cyan-100 leading-snug text-left space-y-1">
+              <div class="font-extrabold text-cyan-300 uppercase tracking-wider text-[10px]">Coach — Duel Fundamentals</div>
+              <div><strong class="text-rose-300">&#9650; Push:</strong> Hurl stone at Pip (Net Force &minus; Dist dmg). <strong class="text-emerald-300">&#9660; Pull:</strong> Draw stone to Orbit (+2 EP/rd). <strong class="text-slate-200">&#9670; Hold:</strong> 0 EP, save for Telepacatch.</div>
+              <div class="text-cyan-200/90"><em>Hint:</em> Pip favors a 1 EP Pull &mdash; bid 2&ndash;3 EP Push to blast Pip, or 2 EP Pull to claim the stone!</div>
+            </div>` : ''}
             <div class="aaa-stance-grid">
               <button data-st="push" class="duel-st-btn aaa-stance-btn ${chosen === 'push' ? 'active-push' : ''}" ${canSpend ? '' : 'disabled'}>
                 <span class="st-main">&#9650; Push</span>

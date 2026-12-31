@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=46" />
+  <link rel="stylesheet" href="styles.css?v=47" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1529,12 +1529,16 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=46"></script>
-  <script src="audio.js?v=46"></script>
-  <script src="ai.js?v=46"></script>
-  <script src="ui.js?v=46"></script>
+  <script src="engine.js?v=47"></script>
+  <script src="audio.js?v=47"></script>
+  <script src="ai.js?v=47"></script>
+  <script src="ui.js?v=47"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.31.0", date: "2026-12-30", tag: "UX", changes: [
+        "Made the Live Coached Match vs. Pip Vance part of Gate 1 as the Academy Graduation capstone (all 4 Academy Acts + Live Coached Match win unlock Gate 2: Practice & 2P Local; winning a Practice match unlocks Gate 3: Campaign).",
+        "Added a guaranteed single Red Telepastone spawn at Center (3,2) on Round 3 of the Live Coached Match with live Duel Fundamentals coaching across the coach bar, Contest prompt, Push/Pull/Hold bid modal, and Telepacatch."
+      ]},
       { version: "v0.30.0", date: "2026-12-30", tag: "UX", changes: [
         "Restored the 11-Gate progressive unlock structure across Campaign Ranks 1–8 (Star Vault at Gate 4, 99★ Deck Builder at Gate 5, Tournaments at Gate 6, Card Lab at Gate 7, Ranked Ladder at Gate 8, AI Spectator at Gate 9, Elite Gauntlet at Gate 10, Final Mastery at Gate 11).",
         "Opened all 4 Academy Acts (I–IV) and the Field Manual at Gate 1 and required full Academy graduation before unlocking Gate 2 (Rookie Match, Practice & 2P Local).",
@@ -1740,7 +1744,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.30.0";
+      window.__TD_VERSION__ = "v0.31.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

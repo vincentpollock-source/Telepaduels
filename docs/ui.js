@@ -5025,12 +5025,12 @@
         return {
           badge: `ROUND ${G.round} • PIP'S TURN`,
           title: "Watch Pip's Move",
-          goal: G.isRookieMatch
+          goal: (G.isRookieMatch && G.round < 3)
             ? 'Pip is acting. Stay ready to tap Defend if Pip attacks your Circle!'
-            : 'Pip is acting. Stay ready to tap Defend or Telepacatch if Pip attacks!',
-          why: G.isRookieMatch
+            : 'Pip is acting. Stay ready to tap Defend, Contest a Duel, or Telepacatch!',
+          why: (G.isRookieMatch && G.round < 3)
             ? 'Keeping 1–2 EP in reserve lets you roll defense dice to protect your platforms.'
-            : 'Keeping a couple EP in reserve lets you react to Pip’s attacks or contest Red Telepastones.'
+            : 'Keeping 2+ EP in reserve lets you Defend, Contest the Round 3 Red Telepastone Duel, or Telepacatch.'
         };
       }
 
@@ -5167,7 +5167,7 @@
         };
       }
 
-      // 6. Absorb an Affordable Unprotected Red Stone
+      // 6. Absorb an Affordable Unprotected Red Stone (with Duel Fundamentals coaching in Live Coached Match)
       if (p1.orbit.length < 8) {
         const oppHomeProtected = hasHomeBaseAdvantage(p2);
         const redEntries = Object.entries(G.nodes).filter(([k, v]) => {
@@ -5180,6 +5180,14 @@
         }).filter(x => x.cost <= p1.energyPool).sort((a, b) => a.cost - b.cost);
         if (redEntries.length > 0) {
           const best = redEntries[0];
+          if (G.isRookieMatch) {
+            return {
+              badge: `ROUND ${G.round} • TELEPASTONE DUEL`,
+              title: 'Contest the Red Telepastone!',
+              goal: `Tap the Red Stone at (${best.nr},${best.nc}) → Absorb (${best.cost} EP) to trigger a Contested Duel with Pip!`,
+              why: 'Duel Fundamentals: Pick PUSH (blast Pip for Net Force − Distance dmg), PULL (claim stone for +2 EP/round), or HOLD (0 EP to save for Telepacatch).'
+            };
+          }
           const lvUpRed = !G.isRookieMatch && stonesToNextLv === 1;
           return {
             badge: lvUpRed ? `ROUND ${G.round} • LEVEL UP!` : `ROUND ${G.round} • ORBIT ${orbitCount}/8`,
@@ -5472,6 +5480,8 @@
       G.isRookieMatch = true;
       G.isGuidedMatch = true;
       G.wasGuidedMatch = true;
+      G.rookieRedStoneSpawned = false;
+      G.rookieDuelCoached = false;
       G.guidedBeat = 0;
       G.guidedMinimized = false;
       G.guidedShowWhy = false;
@@ -5540,7 +5550,7 @@
         });
         p1.hero = { row: startR, col: startC };
       }
-      addLog('10-HP Rookie Match started vs. Pip "Spark" Vance! Your piloted Longshot Array is deployed and ready — advance across the board and eliminate Pip’s forces!', 'text-emerald-300 font-bold');
+      addLog('Academy Graduation Match started vs. Pip "Spark" Vance (10 HP)! A single Red Telepastone spawns at Center (3,2) in Round 3 — win to graduate the Academy!', 'text-emerald-300 font-bold');
       const badge = document.getElementById('activeModeBadge');
       if (badge) badge.textContent = 'Mode: Rookie Match (10 HP)';
       render();
@@ -11730,12 +11740,15 @@
         const _microPg = (window.ProgressionGates && window.ProgressionGates.getState) ? window.ProgressionGates.getState() : null;
         const _microDoneActs = new Set((_microPg && _microPg.flags && Array.isArray(_microPg.flags.completedActs)) ? _microPg.flags.completedActs : []);
         const _microNextAct = [1, 2, 3, 4].find(n => !_microDoneActs.has(n)) || 1;
-        const _microGate2Open = !!(window.ProgressionGates && window.ProgressionGates.isUnlocked && window.ProgressionGates.isUnlocked('rookie_match'));
+        const _microGate2Open = !!(window.ProgressionGates && window.ProgressionGates.isUnlocked && window.ProgressionGates.isUnlocked('practice'));
+        const _microAllActsDone = _microDoneActs.size >= 4;
         const _microSubCopy = _microGate2Open
-          ? 'Gate 2 of 11 Open: Fight Pip Vance (10 HP) to unlock the 8-Rank Campaign &amp; full 20-HP rules.'
-          : `Warm-up cleared! Complete all 4 Academy Acts (${_microDoneActs.size}/4 done) to unlock Gate 2 (Pip Vance, Practice &amp; 2P Local).`;
-        const _microPrimaryLabel = _microGate2Open
-          ? 'Fight Pip Vance (10-HP Rookie Match) &rarr;'
+          ? 'Gate 2 of 11 Open: Practice vs. AI and 2P Local are live!'
+          : (_microAllActsDone
+            ? 'All 4 Academy Acts complete! Beat Pip Vance in the Live Coached Match to graduate and unlock Gate 2.'
+            : `Warm-up cleared! Complete all 4 Academy Acts (${_microDoneActs.size}/4 done) and the Live Coached Match to graduate Gate 1.`);
+        const _microPrimaryLabel = (_microGate2Open || _microAllActsDone)
+          ? 'Live Coached Match vs. Pip Vance &rarr;'
           : `Start Academy Act ${_microNextAct} of 4 &rarr;`;
         showModal(`
           <div class="flex-1 flex flex-col items-center justify-center text-center gap-5 max-w-lg mx-auto px-4">
@@ -11775,8 +11788,7 @@
         const rBtn = document.getElementById('microStartRookieBtn');
         if (rBtn) rBtn.onclick = () => exitMicro(() => {
           SFX.play('stone');
-          if (_microGate2Open) {
-            if (window.ProgressionGates && window.ProgressionGates.markCelebrated) window.ProgressionGates.markCelebrated(2);
+          if (_microGate2Open || _microAllActsDone) {
             startRookieMatch();
           } else {
             startTutorial(_microNextAct);
@@ -11834,10 +11846,12 @@
         2: { sub: 'You&rsquo;ve mastered EP flow &amp; Square platforms!', desc: 'Next: Leviathan, Defense Swarm &amp; Obliteration Beam (Act 3 of 4).', btnLabel: 'Continue to Tutorial Part 3 &rarr;', btnCls: 'bg-rose-500 hover:bg-rose-400 text-white shadow-[0_0_24px_rgba(244,63,94,0.4)]' },
         3: { sub: 'You&rsquo;ve mastered the Judgement Leviathan!', desc: 'Final Act: Contested Duels, stances, Telepacatch &amp; Telepathrow (Act 4 of 4).', btnLabel: 'Continue to Tutorial Part 4 &rarr;', btnCls: 'bg-fuchsia-500 hover:bg-fuchsia-400 text-white shadow-[0_0_24px_rgba(217,70,239,0.4)]' },
         4: !_allActsDone
-          ? { sub: 'Act 4 Mastered!', desc: `Complete Act ${_missingAct} to graduate the Full Academy and unlock Gate 2.`, btnLabel: `Continue to Tutorial Part ${_missingAct} &rarr;`, btnCls: 'bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.4)]' }
+          ? { sub: 'Act 4 Mastered!', desc: `Complete Act ${_missingAct} and the Live Coached Match to graduate the Academy.`, btnLabel: `Continue to Tutorial Part ${_missingAct} &rarr;`, btnCls: 'bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.4)]' }
           : (_campaignOpen
-            ? { sub: 'All 4 Academy Acts Complete!', desc: 'Full Academy graduated! Enter the Campaign Circuit.', btnLabel: 'Enter Campaign Circuit &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }
-            : { sub: 'Full Academy Complete — Gate 2 Unlocked!', desc: 'Rookie Match, Practice &amp; 2P Local are now open. Face Pip Vance (10 HP)!', btnLabel: 'Start Rookie Match vs. Pip Vance &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' })
+            ? { sub: 'All 4 Academy Acts Complete!', desc: 'Full Academy mastered! Enter the Campaign Circuit.', btnLabel: 'Enter Campaign Circuit &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }
+            : (_practiceOpen
+              ? { sub: 'Academy Graduated — Gate 2 Open!', desc: 'Practice vs. AI &amp; 2P Local are open. Win a Practice match to enter Campaign!', btnLabel: 'Enter Practice vs. AI &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }
+              : { sub: 'Final Academy Exam Ready!', desc: 'Defeat Pip Vance in the Live Coached Match (with a Round 3 Telepastone Duel) to graduate and unlock Gate 2!', btnLabel: 'Start Live Coached Graduation Match &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)]' }))
       }[partNum] || { sub: 'You&rsquo;re ready to play!', desc: 'Drop the enemy Hero to 0 HP or collect 8 Red Stones to win.', btnLabel: 'Back to Arena Menu &rarr;', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' };
 
       showModal(`
@@ -11909,10 +11923,8 @@
         if (partNum < 4) startTutorial(partNum + 1);
         else if (!_allActsDone && _missingAct) startTutorial(_missingAct);
         else if (_campaignOpen) showStartMenu('campaign');
-        else {
-          if (window.ProgressionGates && window.ProgressionGates.markCelebrated) window.ProgressionGates.markCelebrated(2);
-          startRookieMatch();
-        }
+        else if (_practiceOpen) showStartMenu('practice');
+        else startRookieMatch();
       });
       const _tdPlay = document.getElementById('tutDonePlayBtn');
       if (_tdPlay) _tdPlay.onclick = () => exitTo(() => {
@@ -13283,8 +13295,8 @@
         tutorial_act1: 1,
         tutorial_advanced: 1,
         field_manual: 1,
+        rookie_match: 1,
         options: 1,
-        rookie_match: 2,
         practice: 2,
         pvp: 2,
         campaign: 3,
@@ -13302,36 +13314,36 @@
       const GATE_DEFS = {
         1: {
           step: 1, badge: 'Gate 1 of 11', icon: '⚡', tone: 'cyan',
-          title: 'Full Academy Training (Acts I–IV)',
+          title: 'Academy Graduation (Acts I–IV + Live Coached Match)',
           unlockedBy: 'Step onto the grid.',
-          subtitle: 'Graduate all 4 Academy Acts to master the full ruleset before entering live matches.',
+          subtitle: 'Complete all 4 Academy Acts and defeat Pip Vance in the Live Coached Match to graduate.',
           bullets: [
             { title: '4-Act Academy (Acts I–IV)', text: 'Master core combat, EP flow & Squares, Judgement Leviathan, and Contested Duels (+3★ Graduation Bonus).' },
-            { title: 'Opening Trial & Field Manual', text: 'Run the 4-step Opening Trial warm-up or browse the Field Manual codex anytime.' },
-            { title: 'Next Challenger: Pip Vance', text: 'Graduate all 4 Academy Acts to unlock Gate 2: 10-HP Rookie Match, Practice, and 2P Local.' }
+            { title: 'Live Coached Graduation Match', text: 'Defeat Pip Vance (10 HP, Circles + Round 3 Telepastone Duel) with live tactical coaching.' },
+            { title: 'Next Unlock: Gate 2', text: 'Graduate the Academy to unlock Practice vs. AI and 2P Local.' }
           ],
           ctaLabel: 'Enter Full Academy &rarr;', ctaFeature: 'tutorial_act1',
-          nextTitle: '10-HP Rookie Match vs. Pip Vance, Practice & 2P Local',
-          nextReq: 'Complete all 4 Academy Acts (I–IV)'
+          nextTitle: 'Practice vs. AI & 2P Local',
+          nextReq: 'Complete all 4 Academy Acts (I–IV) & win the Live Coached Match vs. Pip Vance'
         },
         2: {
           step: 2, badge: 'Gate 2 of 11 Unlocked', icon: '⚔️', tone: 'emerald',
-          title: 'Rookie Arena Open',
-          unlockedBy: 'Full Academy (Acts I–IV) graduated!',
-          subtitle: 'Challenge Pip "Spark" Vance in a fast 10-HP coached match—or spar in Practice and 2P Local.',
+          title: 'Academy Graduated — Practice & 2P Local Open',
+          unlockedBy: 'Full Academy & Live Coached Match cleared!',
+          subtitle: 'Step out of coaching—spar in full 20-HP Practice matches vs. AI or challenge a friend in 2P Local.',
           bullets: [
-            { title: '10-HP Rookie Match', text: 'Coached Circles-only showdown vs. Pip Vance. Defeat Pip to unlock the 8-Rank Campaign.' },
-            { title: 'Practice & 2P Local', text: 'Test openings vs. AI or challenge a friend on the same device right away.' },
-            { title: 'Road to the Circuit', text: 'Defeat Pip Vance (or win a Practice match) to enter Campaign Rank 1 and full 20-HP rules.' }
+            { title: 'Practice vs. AI (20 HP)', text: 'Test your skills in an uncoached full-rules 20-HP match. Win 1 match to unlock the 8-Rank Campaign.' },
+            { title: '2P Local Pass & Play', text: 'Challenge a friend head-to-head on the same device right away.' },
+            { title: 'Road to the Circuit', text: 'Win a Practice match vs. AI to enter Campaign Rank 1 and climb the 11-Gate ladder.' }
           ],
-          ctaLabel: 'Challenge Pip Vance &rarr;', ctaFeature: 'rookie_match',
+          ctaLabel: 'Start Practice vs. AI &rarr;', ctaFeature: 'practice',
           nextTitle: 'Campaign Circuit & Full 20-HP Arena',
-          nextReq: 'Defeat Pip Vance in the 10-HP Rookie Match (or win a Practice match)'
+          nextReq: 'Win a 20-HP Practice match vs. AI'
         },
         3: {
           step: 3, badge: 'Gate 3 of 11 Unlocked', icon: '🛡️', tone: 'amber',
           title: 'Campaign Circuit & Full 20-HP Arena',
-          unlockedBy: 'Rookie Arena cleared!',
+          unlockedBy: 'Practice match conquered!',
           subtitle: 'Full 20-HP combat, 8 Red Telepastone Ascension, and the 8-Rank Campaign are now live.',
           bullets: [
             { title: 'Campaign: Rank 1 (Initiate)', text: 'Defeat 3 rivals and the Rank 1 Gatekeeper to unlock the Star Vault.' },
@@ -13503,7 +13515,7 @@
 
       const ProgressionGates = (() => {
         const defaultState = () => ({
-          version: 4,
+          version: 5,
           step: 1,
           flags: {
             microDuelDone: false,
@@ -13531,8 +13543,8 @@
           }
           const ranks = new Set(f.clearedRanks || []);
           let next = st.step;
-          if (next < 2 && hasFullAcademy(f)) next = 2;
-          if (next >= 2 && next < 3 && (f.rookieWon || f.practiceWin)) next = 3;
+          if (next < 2 && hasFullAcademy(f) && f.rookieWon) next = 2;
+          if (next >= 2 && next < 3 && f.practiceWin) next = 3;
           if (next >= 3 && next < 4 && ranks.has('easy')) next = 4;
           if (next >= 4 && next < 5 && ranks.has('medium')) next = 5;
           if (next >= 5 && next < 6 && ranks.has('hard')) next = 6;
@@ -13577,6 +13589,7 @@
             if (campTiers.size > 0) {
               if (!st.flags.microDuelDone) { st.flags.microDuelDone = true; changed = true; }
               if (!st.flags.rookieWon) { st.flags.rookieWon = true; changed = true; }
+              if (!st.flags.practiceWin) { st.flags.practiceWin = true; changed = true; }
               [1, 2, 3, 4].forEach(n => {
                 if (!st.flags.completedActs.includes(n)) { st.flags.completedActs.push(n); changed = true; }
               });
@@ -13616,7 +13629,7 @@
             const raw = localStorage.getItem(GATE_PROGRAM_KEY);
             if (!raw) return mergeSaveManager(defaultState());
             const parsed = JSON.parse(raw);
-            if (!parsed || ![1, 2, 3, 4].includes(parsed.version)) return mergeSaveManager(defaultState());
+            if (!parsed || ![1, 2, 3, 4, 5].includes(parsed.version)) return mergeSaveManager(defaultState());
             const st = defaultState();
             const rawStep = Number(parsed.step) || 1;
             if (parsed.flags && typeof parsed.flags === 'object') {
@@ -13632,23 +13645,42 @@
                 ? Array.from(new Set(parsed.flags.clearedRanks.map(String)))
                 : [];
             }
-            let migratedFromV3 = false;
+            let migratedSave = false;
             if (parsed.version === 3) {
               // Migrate 4-gate saves cleanly into the 11-gate program
-              migratedFromV3 = true;
+              migratedSave = true;
               if (rawStep >= 4 && st.flags.clearedRanks.length === 0) {
-                // Veteran bypass ("Unlock Full Arena") had step 4 with zero cleared Campaign ranks
                 st.flags.allUnlocked = true;
                 st.flags.completedActs = [1, 2, 3, 4];
                 st.flags.act1Done = true;
+                st.flags.rookieWon = true;
+                st.flags.practiceWin = true;
                 st.step = MAX_GATE;
               } else if (rawStep >= 3) {
                 st.flags.completedActs = [1, 2, 3, 4];
                 st.flags.act1Done = true;
+                st.flags.rookieWon = true;
+                st.flags.practiceWin = true;
                 st.step = 3;
                 recomputeStep(st);
               } else {
-                st.step = hasFullAcademy(st.flags) ? 2 : 1;
+                st.step = (hasFullAcademy(st.flags) && st.flags.rookieWon) ? 2 : 1;
+                recomputeStep(st);
+              }
+              st.celebrated = Array.from({ length: st.step }, (_, i) => i + 1);
+            } else if (parsed.version === 4) {
+              migratedSave = true;
+              if (st.flags.allUnlocked) {
+                st.step = MAX_GATE;
+              } else if (rawStep >= 3) {
+                st.flags.completedActs = [1, 2, 3, 4];
+                st.flags.act1Done = true;
+                st.flags.rookieWon = true;
+                st.flags.practiceWin = true;
+                st.step = Math.max(3, Math.min(MAX_GATE, rawStep));
+                recomputeStep(st);
+              } else {
+                st.step = (hasFullAcademy(st.flags) && st.flags.rookieWon) ? 2 : 1;
                 recomputeStep(st);
               }
               st.celebrated = Array.from({ length: st.step }, (_, i) => i + 1);
@@ -13664,7 +13696,7 @@
               st.guidesSeen.lab = !!parsed.guidesSeen.lab;
             }
             recomputeStep(st);
-            if (migratedFromV3) save(st);
+            if (migratedSave) save(st);
             return mergeSaveManager(st);
           } catch (e) {
             return mergeSaveManager(defaultState());
@@ -14006,15 +14038,31 @@
         const nextActNum = [1, 2, 3, 4].find(n => !doneActsSet.has(n)) || 1;
         let missionHtml = '';
         if (step === 1) {
-          missionHtml = `
+          const actsReady = doneActsSet.size >= 4;
+          const gradStepsDone = doneActsSet.size + (st.flags && st.flags.rookieWon ? 1 : 0);
+          missionHtml = actsReady
+            ? `
+            <div class="td-starter-grid mt-3">
+              <button id="starterGuidedMatchBtn" type="button" class="aaa-card aaa-card-emerald td-starter-card td-railroad-primary">
+                <div class="td-starter-card-top">
+                  <span class="td-starter-badge is-emerald">Gate 1 of 11 &bull; Graduation Match</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-base text-emerald-200 tracking-tight">Live Coached Match vs. Pip Vance</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">10-HP Circles + Round 3 Telepastone Duel with live coaching. Win to graduate the Academy &amp; unlock Gate 2!</div>
+                </div>
+                <div class="td-starter-cta text-emerald-300">Start Graduation Match &rsaquo;</div>
+              </button>
+            </div>`
+            : `
             <div class="td-starter-grid mt-3">
               <button id="progStageAcademyBtn" type="button" class="aaa-card aaa-card-cyan td-starter-card td-railroad-primary">
                 <div class="td-starter-card-top">
-                  <span class="td-starter-badge is-cyan">Gate 1 of 11 &bull; ${doneActsSet.size}/4 Acts</span>
+                  <span class="td-starter-badge is-cyan">Gate 1 of 11 &bull; ${gradStepsDone}/5 Academy Steps</span>
                 </div>
                 <div class="min-w-0">
                   <div class="font-extrabold text-base text-cyan-200 tracking-tight">${doneActsSet.size === 0 ? 'Full Academy Training (Acts I–IV)' : `Continue Academy: Act ${nextActNum} of 4`}</div>
-                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Complete all 4 Academy Acts to master the full ruleset and unlock Gate 2 (Pip Vance, Practice &amp; 2P Local).</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Complete all 4 Academy Acts and the Live Coached Match vs. Pip Vance to graduate and unlock Gate 2.</div>
                 </div>
                 <div class="td-starter-cta text-cyan-300">${doneActsSet.size === 0 ? 'Start Academy Act I' : `Launch Academy Act ${nextActNum}`} &rsaquo;</div>
               </button>
@@ -14026,15 +14074,15 @@
         } else if (step === 2) {
           missionHtml = `
             <div class="td-starter-grid mt-3">
-              <button id="starterGuidedMatchBtn" type="button" class="aaa-card aaa-card-emerald td-starter-card td-railroad-primary">
+              <button id="progStagePracticeBtn" type="button" class="aaa-card aaa-card-emerald td-starter-card td-railroad-primary">
                 <div class="td-starter-card-top">
                   <span class="td-starter-badge is-emerald">Gate 2 of 11</span>
                 </div>
                 <div class="min-w-0">
-                  <div class="font-extrabold text-base text-emerald-200 tracking-tight">10-HP Rookie Match vs. Pip Vance</div>
-                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Beat Pip to unlock the 8-Rank Campaign &amp; full 20-HP rules.</div>
+                  <div class="font-extrabold text-base text-emerald-200 tracking-tight">20-HP Practice Match vs. AI</div>
+                  <div class="text-[11.5px] text-slate-300 mt-1 leading-snug">Win an uncoached full-rules Practice match to unlock the 8-Rank Campaign Circuit!</div>
                 </div>
-                <div class="td-starter-cta text-emerald-300">Challenge Pip Vance &rsaquo;</div>
+                <div class="td-starter-cta text-emerald-300">Enter Practice vs. AI &rsaquo;</div>
               </button>
             </div>`;
         } else if (step === 3) {
@@ -14073,6 +14121,8 @@
         if (microBtn) microBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); startMicroDuel(); };
         const rookieBtn = document.getElementById('starterGuidedMatchBtn');
         if (rookieBtn) rookieBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); startRookieMatch(); };
+        const pracGateBtn = document.getElementById('progStagePracticeBtn');
+        if (pracGateBtn) pracGateBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); setStartMenuView('practice'); };
         const campGateBtn = document.getElementById('progStageCampBtn');
         if (campGateBtn) campGateBtn.onclick = () => { if (typeof SFX !== 'undefined') SFX.play('stone'); setStartMenuView('campaign'); };
         const act1GateBtn = document.getElementById('progStageAct1Btn');
