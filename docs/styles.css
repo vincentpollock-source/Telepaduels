@@ -13923,3 +13923,152 @@ body.mobile-mode #tutorialBanner #tutPrevBtn {
   width: 18px;
   height: 18px;
 }
+
+/* 7. Deep Art Integration (Framed Blueprint Cards, Stone Icons, Win/Duel/Result Portraits) */
+.td-framed-card {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+}
+.td-framed-card.is-detail {
+  width: 60px;
+  height: 60px;
+}
+.td-framed-card.is-pack {
+  width: 54px;
+  height: 54px;
+}
+.td-framed-card.is-reveal {
+  width: 82px;
+  height: 82px;
+}
+.td-framed-card-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.72));
+}
+.td-framed-card-art {
+  position: relative;
+  z-index: 1;
+  width: 72%;
+  height: 72%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.td-framed-card-art .td-plat-sprite,
+.td-framed-card-art svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.75));
+}
+
+.td-stone-img {
+  display: inline-block;
+  object-fit: contain;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.td-stone-img.is-inline {
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+}
+.aaa-clash-core {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.td-stone-img.clash-stone {
+  width: 86%;
+  height: 86%;
+  filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.85));
+}
+
+.td-discard-thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(51, 65, 85, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  flex-shrink: 0;
+}
+.td-discard-thumb .td-plat-sprite,
+.td-discard-thumb svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.td-debrief-portrait-shell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 10px;
+}
+.td-debrief-dual {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 auto 10px;
+}
+.td-portrait-wrap.debrief-portrait {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(251, 191, 36, 0.88);
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.42), 0 6px 16px rgba(0, 0, 0, 0.75);
+}
+.td-debrief-portrait-shell.is-defeat .td-portrait-wrap.debrief-portrait {
+  border-color: rgba(244, 63, 94, 0.85);
+  box-shadow: 0 0 22px rgba(244, 63, 94, 0.42), 0 6px 16px rgba(0, 0, 0, 0.75);
+}
+.td-duel-who {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.td-portrait-wrap.duel-portrait {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(148, 163, 184, 0.65);
+  flex-shrink: 0;
+}
+.td-portrait-wrap.result-portrait {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.55);
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .td-portrait-wrap.debrief-portrait {
+    width: 54px;
+    height: 54px;
+  }
+  .td-framed-card.is-detail {
+    width: 50px;
+    height: 50px;
+  }
+  .td-framed-card.is-reveal {
+    width: 68px;
+    height: 68px;
+  }
+}

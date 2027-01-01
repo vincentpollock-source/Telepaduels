@@ -4115,16 +4115,24 @@
       if (bp.phase) traits.push('Spatial Phase');
       if (bp.pierce) traits.push('Pierce');
 
+      const bpArtPreview = (window.TDArt && window.TDArt.getFramedBlueprintHtml)
+        ? window.TDArt.getFramedBlueprintHtml(bp, 1, 'is-detail')
+        : '';
+      const blueStoneIc = (window.TDArt && window.TDArt.getStoneHtml) ? window.TDArt.getStoneHtml('blue', 'is-inline') : '';
+      const greyStoneIc = (window.TDArt && window.TDArt.getStoneHtml) ? window.TDArt.getStoneHtml('grey', 'is-inline') : '';
       showModal(`
-        <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-2">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <h2 class="text-base font-extrabold text-white truncate">${bp.name}</h2>
-              <span class="mono px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold shrink-0">${bp.stars}★</span>
+        <div class="flex items-center justify-between gap-2.5 border-b border-slate-800 pb-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${bpArtPreview}
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-extrabold text-white truncate">${bp.name}</h2>
+                <span class="mono px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold shrink-0">${bp.stars}★</span>
+              </div>
+              <div class="text-[11px] text-cyan-300 font-semibold mt-0.5">${shapeLabel} &bull; Requires Pilot Lv ${reqLv}</div>
             </div>
-            <div class="text-[11px] text-cyan-300 font-semibold mt-0.5">${shapeLabel} &bull; Requires Pilot Lv ${reqLv}</div>
           </div>
-          <button id="bpDetCloseTop" class="text-slate-400 hover:text-white text-base font-bold px-1">&times;</button>
+          <button id="bpDetCloseTop" class="text-slate-400 hover:text-white text-base font-bold px-1 self-start">&times;</button>
         </div>
 
         <div class="grid grid-cols-3 gap-1.5 text-center text-xs">
@@ -4156,9 +4164,9 @@
 
         <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2.5 space-y-1.5 text-xs">
           <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Deployment &amp; Action Costs</div>
-          <div class="flex justify-between"><span class="text-slate-300">Equip to Dock</span><b class="mono text-cyan-300">${bp.stars} EP</b></div>
-          <div class="flex justify-between"><span class="text-slate-300">Summon to Board</span><b class="mono text-emerald-300">${bp.stars} EP + Dist &bull; ${reqStones} Stone${reqStones > 1 ? 's' : ''}</b></div>
-          <div class="flex justify-between"><span class="text-slate-300">Move / Attack / Defend</span><b class="mono text-amber-300">${shapeCost} EP each</b></div>
+          <div class="flex justify-between items-center"><span class="text-slate-300">Equip to Dock</span><b class="mono text-cyan-300 inline-flex items-center gap-1">${blueStoneIc}${bp.stars} EP</b></div>
+          <div class="flex justify-between items-center"><span class="text-slate-300">Summon to Board</span><b class="mono text-emerald-300 inline-flex items-center gap-1">${blueStoneIc}${bp.stars} EP + Dist &bull; ${greyStoneIc}${reqStones} Stone${reqStones > 1 ? 's' : ''}</b></div>
+          <div class="flex justify-between items-center"><span class="text-slate-300">Move / Attack / Defend</span><b class="mono text-amber-300 inline-flex items-center gap-1">${blueStoneIc}${shapeCost} EP each</b></div>
           <div class="flex justify-between"><span class="text-slate-300">Summon Regen Cost</span><b class="mono text-rose-300">-${reqStones} Regen</b></div>
         </div>
 
@@ -4188,9 +4196,12 @@
       const cardsHtml = p.discard.length
         ? p.discard.slice().reverse().map(bp => `
             <div class="bg-slate-950 border border-slate-800 rounded-lg p-2 flex items-center justify-between gap-2 text-xs">
-              <div class="min-w-0">
-                <div class="font-bold text-white truncate">${shapeIcon(bp.shape)} ${shortName(bp.name)}</div>
-                <div class="text-[10px] text-slate-400">HP${bp.hp} MV${bp.move} R${bp.range} ${bp.atk}/${bp.def}d4</div>
+              <div class="flex items-center gap-2 min-w-0">
+                ${(window.TDArt && window.TDArt.getBlueprintArtHtml) ? `<span class="td-discard-thumb">${window.TDArt.getBlueprintArtHtml(bp, p.id, 'is-thumb')}</span>` : ''}
+                <div class="min-w-0">
+                  <div class="font-bold text-white truncate">${shapeIcon(bp.shape)} ${shortName(bp.name)}</div>
+                  <div class="text-[10px] text-slate-400">HP${bp.hp} MV${bp.move} R${bp.range} ${bp.atk}/${bp.def}d4</div>
+                </div>
               </div>
               <span class="mono px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 text-[10px] font-bold shrink-0">${bp.stars}★</span>
             </div>
@@ -9454,9 +9465,15 @@
               : 'Tournament Bracket &rsaquo;')
             : (rankedResult ? 'Next Ranked Match &rsaquo;' : (rankedSpecResult ? 'Live Matches &rsaquo;' : 'Play Again &rsaquo;')))));
 
+      const debriefPortraitHtml = (window.TDArt && window.TDArt.getPortraitHtml)
+        ? (isDraw
+          ? `<div class="td-debrief-dual">${window.TDArt.getPortraitHtml(G.players[1], 1, 'debrief-portrait p1')}${window.TDArt.getPortraitHtml(G.players[2], 2, 'debrief-portrait p2')}</div>`
+          : `<div class="td-debrief-portrait-shell ${isDefeat ? 'is-defeat' : 'is-win'}">${window.TDArt.getPortraitHtml(wP, wP.id, 'debrief-portrait')}</div>`)
+        : `<div class="aaa-debrief-emblem" aria-hidden="true">${heroIconSvg}</div>`;
+      const redStoneWinIc = (window.TDArt && window.TDArt.getStoneHtml) ? window.TDArt.getStoneHtml('red', 'is-inline') : '';
       showModal(`
         <div class="aaa-debrief-hero ${heroOutcomeCls}">
-          <div class="aaa-debrief-emblem" aria-hidden="true">${heroIconSvg}</div>
+          ${debriefPortraitHtml}
           <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-950/75 border border-slate-700/80 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-200 mb-2">
             <span>${winBadge}</span>
           </div>
@@ -9475,7 +9492,7 @@
             <div class="aaa-debrief-stat-val text-emerald-300">${p1HpEnd} &ndash; ${p2HpEnd}</div>
           </div>
           <div class="aaa-debrief-stat-tile">
-            <div class="aaa-debrief-stat-label">Red Stones</div>
+            <div class="aaa-debrief-stat-label inline-flex items-center justify-center gap-1">${redStoneWinIc}<span>Red Stones</span></div>
             <div class="aaa-debrief-stat-val text-rose-300">${p1RedCount} &ndash; ${p2RedCount}</div>
           </div>
           <div class="aaa-debrief-stat-tile">
@@ -17500,7 +17517,7 @@
           <span class="mono font-extrabold text-sm">${res.oldElo} &rarr; ${res.newElo} (${dStr})</span>
         </div>
         <div class="flex items-center justify-between text-[11px] opacity-90">
-          <span>vs ${esc(res.oppName)}</span>
+          <span class="inline-flex items-center gap-1.5">${(window.TDArt && window.TDArt.getPortraitHtml) ? window.TDArt.getPortraitHtml({ name: res.oppName }, 2, 'result-portrait') : ''}<span>vs ${esc(res.oppName)}</span></span>
           <span>${esc(placeTxt)}</span>
         </div>
         ${badge}
@@ -17513,9 +17530,9 @@
       const dB = entry.bDelta >= 0 ? `+${entry.bDelta}` : `${entry.bDelta}`;
       return `<div class="p-3 rounded-xl border border-sky-400/60 bg-sky-500/10 text-sky-100 text-xs space-y-1">
         <div class="font-extrabold uppercase tracking-wider text-sky-300">Live Ladder Ratings Updated</div>
-        <div class="flex items-center justify-between mono text-[11px]">
-          <span>${esc(entry.aName)}: ${entry.aElo} (${dA})</span>
-          <span>${esc(entry.bName)}: ${entry.bElo} (${dB})</span>
+        <div class="flex items-center justify-between mono text-[11px] gap-2">
+          <span class="inline-flex items-center gap-1.5">${(window.TDArt && window.TDArt.getPortraitHtml) ? window.TDArt.getPortraitHtml({ name: entry.aName }, 1, 'result-portrait') : ''}<span>${esc(entry.aName)}: ${entry.aElo} (${dA})</span></span>
+          <span class="inline-flex items-center gap-1.5">${(window.TDArt && window.TDArt.getPortraitHtml) ? window.TDArt.getPortraitHtml({ name: entry.bName }, 2, 'result-portrait') : ''}<span>${esc(entry.bName)}: ${entry.bElo} (${dB})</span></span>
         </div>
         ${entry.note ? `<div class="text-amber-300 font-bold text-[11px]">Division Shift: ${esc(entry.note)}</div>` : ''}
       </div>`;
@@ -18865,12 +18882,14 @@
         if (isPack) {
           const cardsHtml = (receipt.revealed || []).map((entry, idx) => {
             const bp = entry.bp;
-            const svg = bp && typeof window.tdGetBlueprintSVG === 'function'
-              ? window.tdGetBlueprintSVG({ bpId: bp.id, shape: bp.shape, abilityId: bp.id, abilityIds: bp.abilityIds }, tier === 'tier-horizon' ? 2 : 1)
-              : '';
+            const framedArt = (bp && window.TDArt && window.TDArt.getFramedBlueprintHtml)
+              ? window.TDArt.getFramedBlueprintHtml({ bpId: bp.id, shape: bp.shape, abilityId: bp.id, abilityIds: bp.abilityIds }, tier === 'tier-horizon' ? 2 : 1, 'is-pack')
+              : (bp && typeof window.tdGetBlueprintSVG === 'function'
+                ? `<div style="width:44px;height:44px;">${window.tdGetBlueprintSVG({ bpId: bp.id, shape: bp.shape, abilityId: bp.id, abilityIds: bp.abilityIds }, tier === 'tier-horizon' ? 2 : 1)}</div>`
+                : '');
             const shortName = bp ? bp.name.replace(/\s*\([^)]*\)/, '') : 'Blueprint';
             return `<div class="aaa-reveal-pack-item ${entry.isNew ? 'is-new' : 'is-dup'}" style="--stagger:${idx * 65}ms;">
-              <div style="width:40px;height:40px;">${svg}</div>
+              ${framedArt}
               <div style="font-size:11px;font-weight:900;color:#f8fafc;line-height:1.2;">${escHtml(shortName)}</div>
               <div style="font-size:9.5px;font-weight:900;color:${entry.isNew ? '#fde68a' : '#67e8f9'};">${entry.isNew ? `★ NEW (+${entry.copiesAdded})` : `+1 Copy • +${entry.refund}★`}</div>
             </div>`;
@@ -18931,16 +18950,18 @@
         const bd = ensureLabDialogBackdrop();
         const tier = isApex ? 'tier-horizon' : 'tier-conduit';
         const sparks = buildSparksHtml(tier);
-        const svg = typeof window.tdGetBlueprintSVG === 'function'
-          ? window.tdGetBlueprintSVG({ bpId: bp.abilityId || '', shape: bp.shape, abilityId: bp.abilityId || '', abilityIds: bp.abilityIds || [] }, isApex ? 2 : 1)
-          : '';
+        const forgeCardArt = (window.TDArt && window.TDArt.getFramedBlueprintHtml)
+          ? window.TDArt.getFramedBlueprintHtml({ bpId: bp.abilityId || '', shape: bp.shape, abilityId: bp.abilityId || '', abilityIds: bp.abilityIds || [] }, isApex ? 2 : 1, 'is-reveal')
+          : (typeof window.tdGetBlueprintSVG === 'function'
+            ? window.tdGetBlueprintSVG({ bpId: bp.abilityId || '', shape: bp.shape, abilityId: bp.abilityId || '', abilityIds: bp.abilityIds || [] }, isApex ? 2 : 1)
+            : '');
         bd.innerHTML = `
           <div class="aaa-vault-modal ${tier}">
             <div class="aaa-reveal-stage">
               <div class="aaa-reveal-rays"></div>
               ${sparks}
               <div style="position:relative;z-index:2;font-size:10px;font-weight:900;letter-spacing:0.22em;text-transform:uppercase;color:${isApex ? '#f0abfc' : '#fde68a'};margin-bottom:8px;">${isApex ? 'APEX BLUEPRINT FORGED' : 'CUSTOM BLUEPRINT FORGED'}</div>
-              <div class="aaa-reveal-hero-card">${svg}</div>
+              <div class="aaa-reveal-hero-card">${forgeCardArt}</div>
             </div>
             <div style="text-align:center;">
               <h3 style="font-size:19px;font-weight:900;color:#fff;margin:0;">${escHtml(bp.name)}</h3>
@@ -20226,7 +20247,7 @@
     return '';
   }
 
-  window.tdGetBlueprintSVG = getBlueprintSVG;
+  window.tdGetBlueprintSVG = (bpOrPl, ownerId = 1, extraCls = '') => (window.TDArt && window.TDArt.getBlueprintArtHtml ? window.TDArt.getBlueprintArtHtml(bpOrPl, ownerId, extraCls) : getBlueprintSVG(bpOrPl, ownerId));
   function getBlueprintSVG(bp, ownerId = 1) {
     const color = ownerId === 2 ? '#e9d5ff' : '#fef3c7';
     const accent = ownerId === 2 ? '#a855f7' : '#f59e0b';
@@ -20419,6 +20440,25 @@
     return `<img class="td-plat-sprite ${extraCls}" src="${TD_ART_BASE}${file}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';" /><span class="td-plat-svg-fallback" style="display:none;width:100%;height:100%;">${svgFallback}</span>`;
   }
 
+  function getStoneHtml(color = 'red', extraCls = '') {
+    const k = String(color || 'red').toLowerCase();
+    const file = TD_STONE_ART[k] || TD_STONE_ART.red;
+    return `<img class="td-stone-img is-${k} ${extraCls}" src="${TD_ART_BASE}${file}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';" />`;
+  }
+
+  function getCardFrameUrl(shape = 'circle') {
+    const s = String(shape || 'circle').toLowerCase();
+    const file = TD_CARD_FRAME_ART[s] || TD_CARD_FRAME_ART.circle;
+    return TD_ART_BASE + file;
+  }
+
+  function getFramedBlueprintHtml(bpOrPl, ownerId = 1, extraCls = '') {
+    const shape = String((bpOrPl && bpOrPl.shape) || 'circle').toLowerCase();
+    const frameUrl = getCardFrameUrl(shape);
+    const artHtml = getBlueprintArtHtml(bpOrPl, ownerId, 'in-frame');
+    return `<span class="td-framed-card shape-${shape} ${extraCls}" aria-hidden="true"><img class="td-framed-card-bg" src="${frameUrl}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';" /><span class="td-framed-card-art">${artHtml}</span></span>`;
+  }
+
   window.TDArt = {
     BASE: TD_ART_BASE,
     PLATFORM_ART: TD_PLATFORM_ART,
@@ -20428,6 +20468,9 @@
     ARCHETYPE_CREST_ART: TD_ARCHETYPE_CREST_ART,
     getArchetypeCrestUrl,
     getArchetypeCrestHtml,
+    getStoneHtml,
+    getCardFrameUrl,
+    getFramedBlueprintHtml,
     getBlueprintSVG,
     getBlueprintArtHtml,
     getPortraitUrl,
@@ -20950,7 +20993,7 @@
         </div>
         <div class="aaa-reveal-grid">
           <div class="aaa-reveal-card ${pACls}">
-            <div style="font-size:9.5px;font-weight:900;color:${pANameCol};text-transform:uppercase;letter-spacing:0.08em;">${pA.name}</div>
+            <div class="td-duel-who">${(window.TDArt && window.TDArt.getPortraitHtml) ? window.TDArt.getPortraitHtml(pA, pA.id, 'duel-portrait') : ''}<span style="font-size:9.5px;font-weight:900;color:${pANameCol};text-transform:uppercase;letter-spacing:0.08em;">${pA.name}</span></div>
             <div style="font-size:15px;font-weight:900;color:${stColor(stanceA)};letter-spacing:0.05em;margin-top:1px;">${stLabel(stanceA)}</div>
             <div class="aaa-d4-tray">${renderDice(rollsA, stanceA)}</div>
             <div style="font-family:ui-monospace,monospace;font-size:12px;font-weight:900;color:#fef3c7;margin-top:3px;">FORCE ${rollA}</div>
@@ -20959,12 +21002,12 @@
             <div class="aaa-clash-orb-wrap">
               ${totalApplied > 0 ? '<div class="aaa-clash-spiral-ring"></div>' : ''}
               ${totalApplied >= 6 ? '<div class="aaa-clash-spiral-ring inner"></div>' : ''}
-              <div class="aaa-clash-core ${tierCls}"></div>
+              <div class="aaa-clash-core ${tierCls}">${(window.TDArt && window.TDArt.getStoneHtml) ? window.TDArt.getStoneHtml('red', 'clash-stone') : ''}</div>
             </div>
             <div style="font-size:9px;font-weight:900;color:${isRocket ? '#fde68a' : '#fda4af'};letter-spacing:0.12em;text-transform:uppercase;">${net === 0 ? 'EVEN' : `NET ${mag}`}</div>
           </div>
           <div class="aaa-reveal-card ${pBCls}">
-            <div style="font-size:9.5px;font-weight:900;color:${pBNameCol};text-transform:uppercase;letter-spacing:0.08em;">${pB.name}</div>
+            <div class="td-duel-who">${(window.TDArt && window.TDArt.getPortraitHtml) ? window.TDArt.getPortraitHtml(pB, pB.id, 'duel-portrait') : ''}<span style="font-size:9.5px;font-weight:900;color:${pBNameCol};text-transform:uppercase;letter-spacing:0.08em;">${pB.name}</span></div>
             <div style="font-size:15px;font-weight:900;color:${stColor(stanceB)};letter-spacing:0.05em;margin-top:1px;">${stLabel(stanceB)}</div>
             <div class="aaa-d4-tray">${renderDice(rollsB, stanceB)}</div>
             <div style="font-family:ui-monospace,monospace;font-size:12px;font-weight:900;color:#f3e8ff;margin-top:3px;">FORCE ${rollB}</div>
@@ -21120,12 +21163,12 @@
           <div class="aaa-clash-nexus">
             <div class="aaa-clash-orb-wrap">
               <div class="aaa-clash-spiral-ring"></div>
-              <div class="aaa-clash-core ${caught ? '' : 'tier-med'}" style="${caught ? 'background:radial-gradient(circle,#ecfdf5 0%,#34d399 45%,#059669 100%);box-shadow:0 0 18px rgba(52,211,153,0.9);' : ''}"></div>
+              <div class="aaa-clash-core ${caught ? '' : 'tier-med'}" style="${caught ? 'background:radial-gradient(circle,#ecfdf5 0%,#34d399 45%,#059669 100%);box-shadow:0 0 18px rgba(52,211,153,0.9);' : ''}">${(window.TDArt && window.TDArt.getStoneHtml) ? window.TDArt.getStoneHtml('red', 'clash-stone') : ''}</div>
             </div>
             <div style="font-size:9px;font-weight:900;color:${caught ? '#6ee7b7' : '#fda4af'};letter-spacing:0.12em;text-transform:uppercase;">${caught ? 'CAUGHT!' : `-${safeDmg} DMG`}</div>
           </div>
           <div class="aaa-reveal-card ${defCls}">
-            <div style="font-size:9.5px;font-weight:900;color:${defNameCol};text-transform:uppercase;letter-spacing:0.08em;">${defender ? defender.name : 'Defender'}</div>
+            <div class="td-duel-who">${(defender && window.TDArt && window.TDArt.getPortraitHtml) ? window.TDArt.getPortraitHtml(defender, defender.id, 'duel-portrait') : ''}<span style="font-size:9.5px;font-weight:900;color:${defNameCol};text-transform:uppercase;letter-spacing:0.08em;">${defender ? defender.name : 'Defender'}</span></div>
             <div style="font-size:15px;font-weight:900;color:#22d3ee;letter-spacing:0.05em;margin-top:1px;">&#9678; CATCH (${safeEP} EP)</div>
             <div class="aaa-d4-tray">${renderCatchDice()}</div>
             <div style="font-family:ui-monospace,monospace;font-size:12px;font-weight:900;color:${caught ? '#a7f3d0' : '#67e8f9'};margin-top:3px;">CATCH ${safeTotal}</div>
@@ -22329,7 +22372,7 @@
           abilityId: st ? (st.abilityId || st.abilId || '') : '',
           abilityIds: (st && st.abilId && st.abilId !== 'none') ? [st.abilId] : []
         };
-        labTokPrev.innerHTML = `<div style="position:relative;width:${w}px;height:${h}px;border-radius:${rad};background:${bgGrad};border:2px solid ${accent};display:flex;align-items:center;justify-content:center;padding:6px;box-shadow:0 6px 20px ${glow};transition:all 180ms ease;">${getBlueprintSVG(previewBp, ownerTint)}<span style="position:absolute;top:-7px;right:-6px;font-size:9px;font-weight:900;background:#0f172a;border:1px solid ${accent};color:${accent};border-radius:999px;padding:1px 5px;line-height:1.1;">${starText}</span></div>`;
+        labTokPrev.innerHTML = `<div style="position:relative;width:${w}px;height:${h}px;border-radius:${rad};background:${bgGrad};border:2px solid ${accent};display:flex;align-items:center;justify-content:center;padding:6px;box-shadow:0 6px 20px ${glow};transition:all 180ms ease;">${(window.TDArt && window.TDArt.getBlueprintArtHtml) ? window.TDArt.getBlueprintArtHtml(previewBp, ownerTint) : getBlueprintSVG(previewBp, ownerTint)}<span style="position:absolute;top:-7px;right:-6px;font-size:9px;font-weight:900;background:#0f172a;border:1px solid ${accent};color:${accent};border-radius:999px;padding:1px 5px;line-height:1.1;">${starText}</span></div>`;
         if (labTokMeta) labTokMeta.textContent = `${st ? st.name : labPrevName.textContent} • ${shape.toUpperCase()} • ${starText}`;
       };
       window.tdRefreshLabTokenPreview = refreshLabPreview;
@@ -23779,12 +23822,14 @@ window.TDUnwrapCeremony = (() => {
           itemCount = receipt.revealed.length;
           lootHtml = `<div class="td-unwrap-loot-grid">${receipt.revealed.map((entry, idx) => {
             const bp = entry.bp;
-            const svg = (bp && typeof window.tdGetBlueprintSVG === 'function')
-              ? window.tdGetBlueprintSVG({ bpId: bp.id, shape: bp.shape, abilityId: bp.id, abilityIds: bp.abilityIds }, tierClass === 'tier-horizon' ? 2 : 1)
-              : '◈';
+            const framedLoot = (bp && window.TDArt && window.TDArt.getFramedBlueprintHtml)
+              ? window.TDArt.getFramedBlueprintHtml({ bpId: bp.id, shape: bp.shape, abilityId: bp.id, abilityIds: bp.abilityIds }, tierClass === 'tier-horizon' ? 2 : 1, 'is-pack')
+              : ((bp && typeof window.tdGetBlueprintSVG === 'function')
+                ? `<div style="width:42px;height:42px;">${window.tdGetBlueprintSVG({ bpId: bp.id, shape: bp.shape, abilityId: bp.id, abilityIds: bp.abilityIds }, tierClass === 'tier-horizon' ? 2 : 1)}</div>`
+                : '◈');
             const shortName = bp ? bp.name.replace(/\s*\([^)]*\)/, '') : 'Blueprint';
             return `<div class="td-unwrap-loot-card" style="--card-accent:${entry.isNew ? '#fbbf24' : '#38bdf8'};--stagger:${idx * 85}ms;">
-              <div class="td-unwrap-loot-icon"><div style="width:38px;height:38px;">${svg}</div></div>
+              <div class="td-unwrap-loot-icon">${framedLoot}</div>
               <div class="td-unwrap-loot-tag">${entry.isNew ? '★ NEW' : 'DUPLICATE REFUND'}</div>
               <div class="td-unwrap-loot-name">${esc(shortName)}</div>
               <div class="td-unwrap-loot-sub">${entry.isNew ? `+${entry.copiesAdded} Playable Copies` : `+1 Copy • +${entry.refund}★`}</div>
