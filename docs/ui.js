@@ -4401,7 +4401,7 @@
           const ds = getDeckSummaryForPersonality(p.deckPersonalityId || null);
           const startCnt = p.deckCardCount || ds.cards;
           return `<div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-slate-950/70 border border-slate-800 text-[9.5px] text-cyan-300/90 mono">
-            <span class="truncate">${ds.archLabel} &bull; ${p.deck.length}/${startCnt}</span>
+            <span class="truncate inline-flex items-center gap-1">${(window.TDArt && window.TDArt.getArchetypeCrestHtml) ? window.TDArt.getArchetypeCrestHtml(ds.archLabel, 'is-xs') : ''}<span>${ds.archLabel} &bull; ${p.deck.length}/${startCnt}</span></span>
             <button type="button" data-deck-pid="${p.deckPersonalityId || ''}" data-deck-fallback="${escAttr(p.name || 'AI')}" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-cyan-400/45 text-[9px] font-bold text-cyan-200 transition shrink-0" style="font-family:inherit;">Scout Deck</button>
           </div>`;
         })() : '';
@@ -6650,7 +6650,11 @@
                 }).join('');
                 orbitRingHtml = `<div class="hero-orbit-ring" aria-hidden="true">${_orbSpans}</div>`;
               }
-              hEl.innerHTML = orbitRingHtml + hpRingHtml + crestSvg;
+              const heroPortraitUrl = (window.TDArt && window.TDArt.getPortraitUrl) ? window.TDArt.getPortraitUrl(hp, pid) : '';
+              const heroCoreHtml = heroPortraitUrl
+                ? `<span class="hero-portrait-clip"><img class="hero-portrait-img" src="${heroPortraitUrl}" alt="" decoding="async" onerror="this.parentElement.style.display='none';if(this.parentElement.nextElementSibling)this.parentElement.nextElementSibling.style.display='block';" /></span><span class="hero-crest-fallback" style="display:none;width:100%;height:100%;">${crestSvg}</span>`
+                : crestSvg;
+              hEl.innerHTML = orbitRingHtml + hpRingHtml + heroCoreHtml;
               hEl.title = `${hp.name} Hero (${hp.hp}/20 HP${mountedPlat ? `, Piloting ${mountedPlat.name}` : ''}) — click to select`;
               hEl.onclick = (e) => {
                 e.stopPropagation();
@@ -12372,9 +12376,11 @@
       const scoreEl = document.getElementById('ladderBannerScore');
       if (modeEl) modeEl.textContent = ld.kind === 'campaign' ? 'CAMPAIGN' : ld.tierName.toUpperCase();
       if (titleEl) {
-        titleEl.textContent = ld.kind === 'campaign'
+        const bCrest = (window.TDArt && window.TDArt.getArchetypeCrestHtml) ? window.TDArt.getArchetypeCrestHtml(ld.archetype || archLabel, 'is-sm') : '';
+        const bTxt = ld.kind === 'campaign'
           ? `${ld.tierName} • vs ${ld.oppName} (${archLabel})`
           : `${ld.roundName} • vs ${ld.oppName} (${archLabel})`;
+        titleEl.innerHTML = `<span class="inline-flex items-center gap-1.5">${bCrest}<span>${String(bTxt).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span></span>`;
       }
       if (scoreEl) {
         scoreEl.textContent = ld.kind === 'tournament' ? 'Single Elimination' : 'Single Match';
@@ -13102,8 +13108,8 @@
           const p2 = resolveSpectatorPick(p2Sel.value);
           const d1 = typeof getDeckSummaryForPersonality === 'function' ? getDeckSummaryForPersonality(p1.personality) : null;
           const d2 = typeof getDeckSummaryForPersonality === 'function' ? getDeckSummaryForPersonality(p2.personality) : null;
-          const p1Tag = d1 ? ` <span class="text-[10px] text-slate-400 mono">(${d1.cards} • ${d1.archLabel})</span> <button type="button" data-deck-pid="${p1.personality ? p1.personality.id : ''}" data-deck-fallback="${String(p1.label || 'AI').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" class="text-[10px] underline text-cyan-300 hover:text-cyan-200">Deck</button>` : '';
-          const p2Tag = d2 ? ` <span class="text-[10px] text-slate-400 mono">(${d2.cards} • ${d2.archLabel})</span> <button type="button" data-deck-pid="${p2.personality ? p2.personality.id : ''}" data-deck-fallback="${String(p2.label || 'AI').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" class="text-[10px] underline text-cyan-300 hover:text-cyan-200">Deck</button>` : '';
+          const p1Tag = d1 ? ` <span class="text-[10px] text-slate-400 mono inline-flex items-center gap-1 align-middle">${(window.TDArt && window.TDArt.getArchetypeCrestHtml) ? window.TDArt.getArchetypeCrestHtml(d1.archLabel, 'is-xs') : ''}(${d1.cards} • ${d1.archLabel})</span> <button type="button" data-deck-pid="${p1.personality ? p1.personality.id : ''}" data-deck-fallback="${String(p1.label || 'AI').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" class="text-[10px] underline text-cyan-300 hover:text-cyan-200">Deck</button>` : '';
+          const p2Tag = d2 ? ` <span class="text-[10px] text-slate-400 mono inline-flex items-center gap-1 align-middle">${(window.TDArt && window.TDArt.getArchetypeCrestHtml) ? window.TDArt.getArchetypeCrestHtml(d2.archLabel, 'is-xs') : ''}(${d2.cards} • ${d2.archLabel})</span> <button type="button" data-deck-pid="${p2.personality ? p2.personality.id : ''}" data-deck-fallback="${String(p2.label || 'AI').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" class="text-[10px] underline text-cyan-300 hover:text-cyan-200">Deck</button>` : '';
           specLbl.innerHTML = `Matchup: <b class="text-sky-300">${p1.label}</b>${p1Tag} <span class="text-slate-500">vs</span> <b class="text-sky-300">${p2.label}</b>${p2Tag}`;
         }
         practiceAiCards.forEach(c => {
@@ -14626,7 +14632,11 @@
           const isNext = isUnlocked && !isDef && nextOpp.opp && nextOpp.opp.id === r.id;
           const canFight = isUnlocked && (isDef || isNext);
           const mCls = ['aaa-mission-card', isDef ? 'is-cleared' : (isNext ? 'is-next' : 'opacity-60')].filter(Boolean).join(' ');
+          const rPortraitHtml = (window.TDArt && window.TDArt.hasExactPortrait && window.TDArt.hasExactPortrait(r.id))
+            ? window.TDArt.getPortraitHtml(r.id, 2, 'camp-portrait rival')
+            : '';
           return `<div ${isNext ? 'id="campaignCurrentMatchCard" data-camp-current-match="1"' : ''} class="${mCls}">
+            ${rPortraitHtml}
             <div class="min-w-0 space-y-1 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="mono text-[9px] font-bold text-slate-500">M${rIdx + 1}</span>
@@ -14669,6 +14679,7 @@
 
               <!-- Gatekeeper Boss Showcase -->
               <div ${bossIsCurrentAnchor ? 'id="campaignCurrentMatchCard" data-camp-current-match="1"' : ''} class="${bossCls}">
+                ${(gatekeeper && window.TDArt && window.TDArt.hasExactPortrait && window.TDArt.hasExactPortrait(gatekeeper.id)) ? window.TDArt.getPortraitHtml(gatekeeper.id, 2, 'camp-portrait boss') : ''}
                 <div class="min-w-0 space-y-1 flex-1">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="px-1.5 py-0.5 rounded bg-rose-500/25 border border-rose-400/50 text-[9px] font-extrabold uppercase tracking-wider text-rose-200">Gatekeeper</span>
@@ -16705,7 +16716,7 @@
                 ${rec ? `<span class="aaa-pb-pill">PB: ${rec.rounds}R &bull; ${rec.hp} HP</span>` : ''}
               </div>
               <div class="text-[11px] text-slate-300 leading-snug">${escG(b.title)} &bull; ${escG(b.bio)}</div>
-              ${ds ? `<div class="mono text-[9px] font-semibold text-amber-300/85">${ds.cards} cards &bull; ${escG(ds.archLabel)}</div>` : ''}
+              ${ds ? `<div class="mono text-[9px] font-semibold text-amber-300/85 inline-flex items-center gap-1">${(window.TDArt && window.TDArt.getArchetypeCrestHtml) ? window.TDArt.getArchetypeCrestHtml(ds.archLabel, 'is-xs') : ''}<span>${ds.cards} cards &bull; ${escG(ds.archLabel)}</span></div>` : ''}
             </div>
             <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0">
               <button type="button" data-deck-pid="${escG(b.id)}" data-deck-fallback="${escG(b.name)}" class="px-2 py-1.5 rounded-lg bg-slate-950/90 hover:bg-slate-800 border border-slate-600 text-[10px] font-bold text-slate-200 transition">Scout</button>
@@ -17537,7 +17548,7 @@
               <div>
                 <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Opponent Found &bull; Rank #${oppRank}</div>
                 <div class="text-base font-extrabold text-white">${esc(opp.name)}</div>
-                <div class="text-[11px] text-slate-300 capitalize">${esc(opp.tier)} &bull; ${esc(formatArchetypeLabel(opp.archetype))}${typeof getDeckSummaryForPersonality === 'function' ? (() => { const ds = getDeckSummaryForPersonality(opp.id); return ` &bull; <span class="mono text-cyan-300">${ds.cards} cards (${ds.archLabel})</span> <button type="button" data-deck-pid="${opp.id}" data-deck-fallback="${esc(opp.name)}" class="underline text-cyan-200 text-[10px]">Deck</button>`; })() : ''}</div>
+                <div class="text-[11px] text-slate-300 capitalize inline-flex items-center gap-1 flex-wrap">${(window.TDArt && window.TDArt.getArchetypeCrestHtml) ? window.TDArt.getArchetypeCrestHtml(opp.archetype, 'is-sm') : ''}<span>${esc(opp.tier)} &bull; ${esc(formatArchetypeLabel(opp.archetype))}</span>${typeof getDeckSummaryForPersonality === 'function' ? (() => { const ds = getDeckSummaryForPersonality(opp.id); return ` &bull; <span class="mono text-cyan-300">${ds.cards} cards (${ds.archLabel})</span> <button type="button" data-deck-pid="${opp.id}" data-deck-fallback="${esc(opp.name)}" class="underline text-cyan-200 text-[10px]">Deck</button>`; })() : ''}</div>
               </div>
               <div class="text-right">
                 <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-extrabold uppercase ${oppDiv.color}">${oppDiv.name}</span>
@@ -19300,7 +19311,11 @@
         const ownedSumEl = document.getElementById('tdDeckOwnedSummary');
         if (ownedSumEl) ownedSumEl.textContent = `${totalOwnedCopies} copies owned`;
         const archEl = document.getElementById('tdDeckArchetype');
-        if (archEl) archEl.textContent = detectArchetype(dt);
+        if (archEl) {
+          const archTxt = detectArchetype(dt);
+          const archCrest = (window.TDArt && window.TDArt.getArchetypeCrestHtml) ? window.TDArt.getArchetypeCrestHtml(archTxt, 'is-pill') : '';
+          archEl.innerHTML = `<span class="td-arch-pill-inner">${archCrest}<span>${escHtml(archTxt)}</span></span>`;
+        }
 
         const st = document.getElementById('tdDeckStatus');
         if (hasOverCap) {
@@ -19442,10 +19457,16 @@
             ? '<span style="font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(168,85,247,0.2);color:#e9d5ff;">CUSTOM</span>'
             : (bp.batch ? `<span style="font-size:9px;padding:1px 5px;border-radius:4px;background:${bpUnlocked ? 'rgba(34,211,238,0.18)' : 'rgba(244,63,94,0.18)'};color:${bpUnlocked ? '#67e8f9' : '#fda4af'};">${bpUnlocked ? `B${bp.batch}` : `🔒 B${bp.batch}`}</span>` : '');
           const cardCls = `aaa-bp-card shape-${bp.shape || 'circle'} ${overOwned ? 'over-owned' : (q > 0 ? 'in-deck' : '')}`;
+          const bpThumbHtml = (window.TDArt && window.TDArt.getBlueprintArtHtml)
+            ? `<div class="td-bp-card-thumb shape-${bp.shape || 'circle'}">${window.TDArt.getBlueprintArtHtml(bp, 1, 'deck-sprite')}</div>`
+            : '';
           return `<div class="${cardCls}">
             <div>
-              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
-                <strong style="color:#f8fafc;font-size:12.5px;font-weight:900;line-height:1.25;">${escHtml(bp.name)} ${badge}</strong>
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                  ${bpThumbHtml}
+                  <strong style="color:#f8fafc;font-size:12.5px;font-weight:900;line-height:1.25;min-width:0;">${escHtml(bp.name)} ${badge}</strong>
+                </div>
                 <span class="aaa-vault-price" style="font-size:11px;padding:1px 6px;flex-shrink:0;">${sc}★</span>
               </div>
               <div class="aaa-bp-stats">
@@ -20228,8 +20249,164 @@
     return `<svg viewBox="0 0 24 24" class="w-full h-full" aria-hidden="true">${chassis}${overlay}</svg>`;
   }
 
+  // --- Live Art Asset Manifest (docs/assets/art/) with graceful SVG fallback ---
+  const TD_ART_BASE = './assets/art/';
+  const TD_PLATFORM_ART = {
+    vanguard: 'plat_vanguard.png',
+    twin_needle: 'plat_twin_needle.png',
+    kinetic_striker: 'plat_kinetic_striker.png',
+    aegis_battery: 'plat_aegis_battery.png',
+    phalanx: 'plat_phalanx.png',
+    longshot: 'plat_longshot.png',
+    shock_vanguard: 'plat_shock_vanguard.png',
+    apex: 'plat_apex.png',
+    siege_sentinel: 'plat_siege_sentinel.png',
+    dreadnought: 'plat_dreadnought.png',
+    tectonic_sovereign: 'plat_tectonic_sovereign.png',
+    leviathan: 'plat_leviathan.png'
+  };
+  const TD_PORTRAIT_ART = {
+    p1: 'hero_p1.jpg',
+    p2: 'hero_p2.jpg',
+    sgt_rook: 'ai_sgt_rook.jpg',
+    pip_vance: 'ai_pip_vance.jpg',
+    marshal_kaine: 'ai_marshal_kaine.jpg',
+    bio_commander: 'ai_bio_commander.jpg',
+    glitch_hacker: 'ai_glitch_hacker.jpg',
+    chrono_speedster: 'ai_chrono_speedster.jpg',
+    solar_oracle: 'ai_solar_oracle.jpg',
+    telepa_architect: 'ai_telepa_architect.jpg',
+    alphatron: 'ai_alphatron.jpg'
+  };
+  const TD_STONE_ART = {
+    red: 'stone_red.png',
+    blue: 'stone_blue.png',
+    grey: 'stone_grey.png'
+  };
+  const TD_CARD_FRAME_ART = {
+    circle: 'card_frame_circle.png',
+    square: 'card_frame_square.png',
+    rect: 'card_frame_rect.png'
+  };
+  const TD_ARCHETYPE_CREST_ART = {
+    ace_pilot: 'crest_ace_pilot.png',
+    shield_wall: 'crest_shield_wall.png',
+    rect_rusher: 'crest_rect_rusher.png',
+    remote_puppeteer: 'crest_remote_puppeteer.png',
+    pattern_weaver: 'crest_pattern_weaver.png',
+    iron_turtle: 'crest_iron_turtle.png',
+    swarm_commander: 'crest_swarm_commander.png',
+    flank_harasser: 'crest_flank_harasser.png',
+    duelist_gambler: 'crest_duelist_gambler.png',
+    telepa_sniper: 'crest_telepa_sniper.png',
+    orb_reaper: 'crest_orb_reaper.png',
+    assassin_diver: 'crest_assassin_diver.png',
+    ep_strangler: 'crest_ep_strangler.png',
+    blueprint_architect: 'crest_blueprint_architect.png'
+  };
+
+  function resolveArchetypeCrestKey(raw) {
+    if (!raw) return null;
+    const s = String(raw).trim().toLowerCase();
+    if (!s || s === 'empty') return null;
+    if (TD_ARCHETYPE_CREST_ART[s]) return s;
+    const norm = s.replace(/[\s\-]+/g, '_');
+    if (TD_ARCHETYPE_CREST_ART[norm]) return norm;
+    if (s.includes('swarm')) return 'swarm_commander';
+    if (s.includes('shield') || s.includes('midrange')) return 'shield_wall';
+    if (s.includes('turtle') || s.includes('bastion')) return 'iron_turtle';
+    if (s.includes('rect') || s.includes('rush')) return 'rect_rusher';
+    if (s.includes('pilot') || s.includes('ace')) return 'ace_pilot';
+    if (s.includes('duelist') || s.includes('gambler')) return 'duelist_gambler';
+    if (s.includes('sniper')) return 'telepa_sniper';
+    if (s.includes('puppet')) return 'remote_puppeteer';
+    if (s.includes('assassin') || s.includes('diver')) return 'assassin_diver';
+    if (s.includes('flank') || s.includes('harass')) return 'flank_harasser';
+    if (s.includes('ep ') || s.includes('ep_') || s.includes('strang')) return 'ep_strangler';
+    if (s.includes('orb') || s.includes('reaper')) return 'orb_reaper';
+    if (s.includes('weaver') || s.includes('pattern')) return 'pattern_weaver';
+    if (s.includes('architect') || s.includes('balanced')) return 'blueprint_architect';
+    return null;
+  }
+
+  function getArchetypeCrestUrl(raw) {
+    const k = resolveArchetypeCrestKey(raw);
+    return k ? (TD_ART_BASE + TD_ARCHETYPE_CREST_ART[k]) : '';
+  }
+
+  function getArchetypeCrestHtml(raw, extraCls = '') {
+    const url = getArchetypeCrestUrl(raw);
+    if (!url) return '';
+    return `<img class="td-arch-crest ${extraCls}" src="${url}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';" />`;
+  }
+
+  function resolvePortraitKey(idOrPlayer, fallbackPid) {
+    if (typeof idOrPlayer === 'string') {
+      const k = idOrPlayer.trim().toLowerCase();
+      if (TD_PORTRAIT_ART[k]) return k;
+    } else if (idOrPlayer && typeof idOrPlayer === 'object') {
+      const cand = [
+        idOrPlayer.personality,
+        idOrPlayer.personalityId,
+        idOrPlayer.id
+      ];
+      for (const c of cand) {
+        if (typeof c === 'string' && TD_PORTRAIT_ART[c.trim().toLowerCase()]) {
+          return c.trim().toLowerCase();
+        }
+      }
+      const nm = String(idOrPlayer.name || '').toLowerCase();
+      if (nm.includes('rook')) return 'sgt_rook';
+      if (nm.includes('pip')) return 'pip_vance';
+      if (nm.includes('kaine')) return 'marshal_kaine';
+      if (nm.includes('alphatron')) return 'alphatron';
+      if (nm.includes('telepa') && nm.includes('architect')) return 'telepa_architect';
+      if (nm.includes('oracle') || nm.includes('solaris')) return 'solar_oracle';
+      if (nm.includes('chrono') || nm.includes('kronos')) return 'chrono_speedster';
+      if (nm.includes('glitch') || nm.includes('hacker') || nm.includes('echo')) return 'glitch_hacker';
+      if (nm.includes('bio') || nm.includes('hive') || nm.includes('brood')) return 'bio_commander';
+    }
+    return fallbackPid === 2 ? 'p2' : 'p1';
+  }
+
+  function getPortraitUrl(idOrPlayer, fallbackPid) {
+    const key = resolvePortraitKey(idOrPlayer, fallbackPid);
+    return TD_ART_BASE + (TD_PORTRAIT_ART[key] || TD_PORTRAIT_ART.p1);
+  }
+
+  function hasExactPortrait(id) {
+    return typeof id === 'string' && !!TD_PORTRAIT_ART[id.trim().toLowerCase()];
+  }
+
+  function getPortraitHtml(idOrPlayer, fallbackPid, extraCls = '') {
+    const url = getPortraitUrl(idOrPlayer, fallbackPid);
+    const pid = fallbackPid === 2 ? 2 : 1;
+    const fallbackSvg = FACTION_CRESTS[pid] || FACTION_CRESTS[1];
+    return `<span class="td-portrait-wrap ${extraCls}" aria-hidden="true"><img class="td-portrait-img" src="${url}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';" /><span class="td-portrait-fallback" style="display:none;">${fallbackSvg}</span></span>`;
+  }
+
+  function getBlueprintArtHtml(bpOrPl, ownerId = 1, extraCls = '') {
+    const bpId = String((bpOrPl && (bpOrPl.bpId || bpOrPl.id)) || '');
+    const file = TD_PLATFORM_ART[bpId];
+    const svgFallback = getBlueprintSVG(bpOrPl || {}, ownerId);
+    if (!file) return svgFallback;
+    return `<img class="td-plat-sprite ${extraCls}" src="${TD_ART_BASE}${file}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';" /><span class="td-plat-svg-fallback" style="display:none;width:100%;height:100%;">${svgFallback}</span>`;
+  }
+
   window.TDArt = {
+    BASE: TD_ART_BASE,
+    PLATFORM_ART: TD_PLATFORM_ART,
+    PORTRAIT_ART: TD_PORTRAIT_ART,
+    STONE_ART: TD_STONE_ART,
+    CARD_FRAME_ART: TD_CARD_FRAME_ART,
+    ARCHETYPE_CREST_ART: TD_ARCHETYPE_CREST_ART,
+    getArchetypeCrestUrl,
+    getArchetypeCrestHtml,
     getBlueprintSVG,
+    getBlueprintArtHtml,
+    getPortraitUrl,
+    getPortraitHtml,
+    hasExactPortrait,
     getFactionCrest: (pid) => FACTION_CRESTS[pid] || FACTION_CRESTS[1],
     statSwordSvg: '<svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M10.5 1.5L4.5 7.5M3 6L6 9M2 10L4 8" stroke="#fda4af" stroke-width="1.4" stroke-linecap="round"/></svg>',
     statShieldSvg: '<svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M6 1L10.5 3V6.3C10.5 8.8 8.6 10.3 6 11C3.4 10.3 1.5 8.8 1.5 6.3V3L6 1Z" fill="none" stroke="#7dd3fc" stroke-width="1.3"/></svg>'
@@ -21148,12 +21325,14 @@
         </div>
         <div class="aaa-cine-vs-grid">
           <div class="aaa-cine-crest p1">
+            ${(window.TDArt && window.TDArt.getPortraitHtml) ? window.TDArt.getPortraitHtml(p1, 1, 'vs-portrait p1') : ''}
             <div style="font-size:9px;font-weight:900;letter-spacing:0.14em;color:#fbbf24;text-transform:uppercase;">${p1Role}</div>
             <div style="font-size:17px;font-weight:900;color:#fffbeb;margin-top:3px;line-height:1.15;">${esc(p1.name)}</div>
             <div style="font-family:ui-monospace,monospace;font-size:10px;color:#fcd34d;margin-top:4px;">${p1.hp} HP &bull; AMBER</div>
           </div>
           <div class="aaa-cine-vs-emblem">VS</div>
           <div class="aaa-cine-crest p2">
+            ${(window.TDArt && window.TDArt.getPortraitHtml) ? window.TDArt.getPortraitHtml(p2, 2, 'vs-portrait p2') : ''}
             <div style="font-size:9px;font-weight:900;letter-spacing:0.14em;color:#c084fc;text-transform:uppercase;">${p2Role}</div>
             <div style="font-size:17px;font-weight:900;color:#faf5ff;margin-top:3px;line-height:1.15;">${esc(p2.name)}</div>
             <div style="font-family:ui-monospace,monospace;font-size:10px;color:#d8b4fe;margin-top:4px;">${p2.hp} HP &bull; VIOLET</div>
@@ -21891,7 +22070,7 @@
           const isCustom = !!(pl.bpId && (pl.bpId.startsWith('custom_') || pl.bpId.startsWith('vault_')));
           const artDiv = document.createElement('div');
           artDiv.className = artCls;
-          artDiv.innerHTML = getBlueprintSVG(pl, pl.owner);
+          artDiv.innerHTML = (window.TDArt && window.TDArt.getBlueprintArtHtml) ? window.TDArt.getBlueprintArtHtml(pl, pl.owner, 'board-sprite') : getBlueprintSVG(pl, pl.owner);
           // Insert crisp SVG emblem near the top of token and clean emoji stat row
           if (!tok.querySelector('.td-unit-art')) {
             const firstChild = tok.firstElementChild;
@@ -21945,7 +22124,7 @@
           if (!tok.querySelector('.td-unit-art')) {
             const artDiv = document.createElement('div');
             artDiv.className = 'td-unit-art rect-art';
-            artDiv.innerHTML = getBlueprintSVG(pl, pl.owner);
+            artDiv.innerHTML = (window.TDArt && window.TDArt.getBlueprintArtHtml) ? window.TDArt.getBlueprintArtHtml(pl, pl.owner, 'board-sprite rect-sprite') : getBlueprintSVG(pl, pl.owner);
             tok.prepend(artDiv);
           }
           if (!tok.querySelector('.td-faction-crest')) {
