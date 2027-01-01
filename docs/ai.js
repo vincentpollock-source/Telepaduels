@@ -23,7 +23,14 @@
       remote_puppeteer: { id: 'remote_puppeteer', name: 'Remote Puppeteer', badge: 'Long-Range Control', desc: 'Keeps Hero anchored safely back while commanding forward units.' },
       pattern_weaver: { id: 'pattern_weaver', name: 'Pattern Weaver', badge: 'Lane Geometry', desc: 'Builds diagonal/flanking formations to control Telepastone lanes.' },
       iron_turtle: { id: 'iron_turtle', name: 'Iron Turtle', badge: 'Fortress', desc: 'Plays wildly defensively—high DEF, Hero HP, and EP banking.' },
-      swarm_commander: { id: 'swarm_commander', name: 'Swarm Commander', badge: 'Board Flood', desc: 'Aims to keep the maximum number of units on the board at all times.' }
+      swarm_commander: { id: 'swarm_commander', name: 'Swarm Commander', badge: 'Board Flood', desc: 'Aims to keep the maximum number of units on the board at all times.' },
+      flank_harasser: { id: 'flank_harasser', name: 'Flank', badge: 'Lane Skirmisher', desc: 'Controls outer lanes and applies pressure with angled flanking setups.' },
+      duelist_gambler: { id: 'duelist_gambler', name: 'Duelist', badge: 'Duel Specialist', desc: 'Forces high-tempo engagements and leverages flagship positioning to dominate Duels.' },
+      telepa_sniper: { id: 'telepa_sniper', name: 'Sniper', badge: 'Lane Geometry', desc: 'Targets multi-lane Telepastone setups and strikes from long range.' },
+      orb_reaper: { id: 'orb_reaper', name: 'Orb Control', badge: 'Stone Choke', desc: 'Contests and starves Red Telepastone spawns across key board lanes.' },
+      assassin_diver: { id: 'assassin_diver', name: 'Assassin', badge: 'Backline Diver', desc: 'Pressures the opposing Hero with fast, lethal reach and dive lines.' },
+      ep_strangler: { id: 'ep_strangler', name: 'EP Control', badge: 'Resource Siege', desc: 'Grinds opponents down through armor, EP denial, and sustained board pressure.' },
+      blueprint_architect: { id: 'blueprint_architect', name: 'Architect', badge: 'Tech Ramp', desc: 'Draws and ramps into high-value blueprints early to out-scale slow openings.' }
     };
 
     // Exclusive to Campaign & Tournament modes (not shown in quick-play VS Computer)
@@ -34,40 +41,40 @@
       { id: 'toby_cruz', name: 'Toby "Two-Step" Cruz', tier: 'easy', archetype: 'ace_pilot', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Rides his favorite platform everywhere.', fsmProfileId: 'toby_cruz' },
       { id: 'sgt_rook', name: 'Sgt. Rook', tier: 'easy', archetype: 'iron_turtle', blueOrbPolicy: 'none', isGatekeeper: true, bio: 'Initiate Gatekeeper. Patient, armored, and hard to crack.', fsmProfileId: 'sgt_rook' },
       // Rank 2: Medium
-      { id: 'kira_sol', name: 'Kira "Lancer" Sol', tier: 'medium', archetype: 'rect_rusher', isGatekeeper: false, bio: 'Rushes heavy Rect platforms as soon as EP allows.', fsmProfileId: 'kira_sol' },
-      { id: 'dorian_hale', name: 'Dorian Hale', tier: 'medium', archetype: 'remote_puppeteer', isGatekeeper: false, bio: 'Commands forward drones from the back row.', fsmProfileId: 'dorian_hale' },
-      { id: 'nyx_vellum', name: 'Nyx Vellum', tier: 'medium', archetype: 'pattern_weaver', isGatekeeper: false, bio: 'Weaves diagonal traps around the center node.', fsmProfileId: 'nyx_vellum' },
-      { id: 'warden_vale', name: 'Warden Vale', tier: 'medium', archetype: 'shield_wall', isGatekeeper: true, bio: 'Adept Gatekeeper. Holds an unbreakable mid-board line.', fsmProfileId: 'warden_vale' },
+      { id: 'kira_sol', name: 'Kira "Lancer" Sol', tier: 'medium', archetype: 'rect_rusher', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Rushes heavy Rect platforms as soon as EP allows.', fsmProfileId: 'kira_sol' },
+      { id: 'dorian_hale', name: 'Dorian Hale', tier: 'medium', archetype: 'remote_puppeteer', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Commands forward drones from the back row.', fsmProfileId: 'dorian_hale' },
+      { id: 'nyx_vellum', name: 'Nyx Vellum', tier: 'medium', archetype: 'pattern_weaver', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Weaves diagonal traps around the center node.', fsmProfileId: 'nyx_vellum' },
+      { id: 'warden_vale', name: 'Warden Vale', tier: 'medium', archetype: 'shield_wall', blueOrbPolicy: 'none', isGatekeeper: true, bio: 'Adept Gatekeeper. Holds an unbreakable mid-board line.', fsmProfileId: 'warden_vale' },
       // Rank 3: Hard
-      { id: 'vex_kael', name: 'Vex "The Bastion" Kael', tier: 'hard', archetype: 'orb_reaper', isGatekeeper: false, bio: 'Builds overlapping walls to choke off Telepastones.', fsmProfileId: 'vex_kael' },
-      { id: 'zane_blitz', name: 'Zane Blitz', tier: 'hard', archetype: 'rect_rusher', isGatekeeper: false, bio: 'Relentless Rect rusher with fast Square fallbacks.', fsmProfileId: 'zane_blitz' },
-      { id: 'sora_takahashi', name: 'Sora Takahashi', tier: 'hard', archetype: 'ace_pilot', isGatekeeper: false, bio: 'Pilots a single deadly flagship with surgical strikes.', fsmProfileId: 'sora_takahashi' },
-      { id: 'lyra_mote', name: 'Lyra Mote', tier: 'hard', archetype: 'swarm_commander', isGatekeeper: false, bio: 'Overwhelms opponents with maximum unit count.', fsmProfileId: 'lyra_mote' },
-      { id: 'cmdr_vance', name: 'Commander Vance', tier: 'hard', archetype: 'iron_turtle', isGatekeeper: true, bio: 'Vanguard Gatekeeper. Punishes overextension.', fsmProfileId: 'cmdr_vance' },
+      { id: 'vex_kael', name: 'Vex "The Bastion" Kael', tier: 'hard', archetype: 'orb_reaper', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Builds overlapping walls to choke off Telepastones.', fsmProfileId: 'vex_kael' },
+      { id: 'zane_blitz', name: 'Zane Blitz', tier: 'hard', archetype: 'rect_rusher', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Relentless Rect rusher with fast Square fallbacks.', fsmProfileId: 'zane_blitz' },
+      { id: 'sora_takahashi', name: 'Sora Takahashi', tier: 'hard', archetype: 'ace_pilot', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Pilots a single deadly flagship with surgical strikes.', fsmProfileId: 'sora_takahashi' },
+      { id: 'lyra_mote', name: 'Lyra Mote', tier: 'hard', archetype: 'swarm_commander', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Overwhelms opponents with maximum unit count.', fsmProfileId: 'lyra_mote' },
+      { id: 'cmdr_vance', name: 'Commander Vance', tier: 'hard', archetype: 'iron_turtle', blueOrbPolicy: 'none', isGatekeeper: true, bio: 'Vanguard Gatekeeper. Punishes overextension.', fsmProfileId: 'cmdr_vance' },
       // Rank 4: Extreme
-      { id: 'orin_locke', name: 'Dr. Orin Locke', tier: 'extreme', archetype: 'remote_puppeteer', isGatekeeper: false, bio: 'Never exposes his Hero while swarming your home row.', fsmProfileId: 'opening_economy' },
-      { id: 'cassian_mercer', name: 'Cassian "Grid" Mercer', tier: 'extreme', archetype: 'flank_harasser', isGatekeeper: false, bio: 'Controls every lane with geometric precision.', fsmProfileId: 'opening_flank' },
-      { id: 'helena_cross', name: 'Helena "Aegis" Cross', tier: 'extreme', archetype: 'iron_turtle', isGatekeeper: false, bio: 'Outlasts aggro decks with fortress defense.', fsmProfileId: 'opening_economy' },
-      { id: 'jett_rao', name: 'Jett "Overdrive" Rao', tier: 'extreme', archetype: 'duelist_gambler', isGatekeeper: false, bio: 'High-tempo flagship pilot who dominates Duels.', fsmProfileId: 'opening_duel_bait' },
-      { id: 'gen_malakor', name: 'General Malakor', tier: 'extreme', archetype: 'rect_rusher', isGatekeeper: true, bio: 'Tactician Gatekeeper. Crushes boards with twin Rects.', fsmProfileId: 'opening_flank' },
+      { id: 'orin_locke', name: 'Dr. Orin Locke', tier: 'extreme', archetype: 'remote_puppeteer', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Never exposes his Hero while swarming your home row.', fsmProfileId: 'opening_economy' },
+      { id: 'cassian_mercer', name: 'Cassian "Grid" Mercer', tier: 'extreme', archetype: 'flank_harasser', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Controls every lane with geometric precision.', fsmProfileId: 'opening_flank' },
+      { id: 'helena_cross', name: 'Helena "Aegis" Cross', tier: 'extreme', archetype: 'iron_turtle', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Outlasts aggro decks with fortress defense.', fsmProfileId: 'opening_economy' },
+      { id: 'jett_rao', name: 'Jett "Overdrive" Rao', tier: 'extreme', archetype: 'duelist_gambler', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'High-tempo flagship pilot who dominates Duels.', fsmProfileId: 'opening_duel_bait' },
+      { id: 'gen_malakor', name: 'General Malakor', tier: 'extreme', archetype: 'rect_rusher', blueOrbPolicy: 'none', isGatekeeper: true, bio: 'Tactician Gatekeeper. Crushes boards with twin Rects.', fsmProfileId: 'opening_flank' },
       // Rank 5: Master
-      { id: 'archon_sterling', name: 'Archon Sterling', tier: 'master', archetype: 'telepa_sniper', isGatekeeper: false, bio: 'Master of multi-lane Telepastone geometry.', fsmProfileId: 'opening_red_race' },
-      { id: 'vespera_null', name: 'Vespera Null', tier: 'master', archetype: 'assassin_diver', isGatekeeper: false, bio: 'Ghostly backline controller with lethal reach.', fsmProfileId: 'opening_hero_dive' },
-      { id: 'krag_thorne', name: 'Krag "Ironclad" Thorne', tier: 'master', archetype: 'iron_turtle', isGatekeeper: false, bio: 'Impenetrable defense and ruthless counter-punches.', fsmProfileId: 'opening_economy' },
-      { id: 'riven_soren', name: 'Riven "Hive" Soren', tier: 'master', archetype: 'swarm_commander', isGatekeeper: false, bio: 'Maintains relentless 5+ unit board presence.', fsmProfileId: 'opening_economy' },
-      { id: 'gt_lyra', name: 'Grand Tactician Lyra', tier: 'master', archetype: 'ace_pilot', isGatekeeper: true, bio: 'Master Gatekeeper. Unmatched flagship micro.', fsmProfileId: 'opening_center' },
+      { id: 'archon_sterling', name: 'Archon Sterling', tier: 'master', archetype: 'telepa_sniper', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Master of multi-lane Telepastone geometry.', fsmProfileId: 'opening_red_race' },
+      { id: 'vespera_null', name: 'Vespera Null', tier: 'master', archetype: 'assassin_diver', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Ghostly backline controller with lethal reach.', fsmProfileId: 'opening_hero_dive' },
+      { id: 'krag_thorne', name: 'Krag "Ironclad" Thorne', tier: 'master', archetype: 'iron_turtle', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Impenetrable defense and ruthless counter-punches.', fsmProfileId: 'opening_economy' },
+      { id: 'riven_soren', name: 'Riven "Hive" Soren', tier: 'master', archetype: 'swarm_commander', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Maintains relentless 5+ unit board presence.', fsmProfileId: 'opening_economy' },
+      { id: 'gt_lyra', name: 'Grand Tactician Lyra', tier: 'master', archetype: 'ace_pilot', blueOrbPolicy: 'none', isGatekeeper: true, bio: 'Master Gatekeeper. Unmatched flagship micro.', fsmProfileId: 'opening_center' },
       // Rank 6: Masochist
-      { id: 'sable_vane', name: 'Sable "Entropy" Vane', tier: 'masochist', archetype: 'swarm_commander', isGatekeeper: false, bio: 'Chaotic board-flood specialist with deep ISMCTS.', fsmProfileId: 'opening_flank' },
-      { id: 'moros_krell', name: 'Moros Krell', tier: 'masochist', archetype: 'ep_strangler', isGatekeeper: false, bio: 'Turns every match into an exhausting siege.', fsmProfileId: 'opening_economy' },
-      { id: 'echo_9', name: 'Echo-9', tier: 'masochist', archetype: 'pattern_weaver', isGatekeeper: false, bio: 'Synthetic prodigy obsessed with symmetrical grids.', fsmProfileId: 'opening_flank' },
-      { id: 'marshal_kaine', name: 'Void Marshal Kaine', tier: 'masochist', archetype: 'telepa_sniper', isGatekeeper: true, bio: 'Overlord Gatekeeper. Strikes from untouchable range.', fsmProfileId: 'opening_red_race' },
+      { id: 'sable_vane', name: 'Sable "Entropy" Vane', tier: 'masochist', archetype: 'swarm_commander', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Chaotic board-flood specialist with deep ISMCTS.', fsmProfileId: 'opening_flank' },
+      { id: 'moros_krell', name: 'Moros Krell', tier: 'masochist', archetype: 'ep_strangler', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Turns every match into an exhausting siege.', fsmProfileId: 'opening_economy' },
+      { id: 'echo_9', name: 'Echo-9', tier: 'masochist', archetype: 'pattern_weaver', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Synthetic prodigy obsessed with symmetrical grids.', fsmProfileId: 'opening_flank' },
+      { id: 'marshal_kaine', name: 'Void Marshal Kaine', tier: 'masochist', archetype: 'telepa_sniper', blueOrbPolicy: 'none', isGatekeeper: true, bio: 'Overlord Gatekeeper. Strikes from untouchable range.', fsmProfileId: 'opening_red_race' },
       // Rank 7: Grandmaster
-      { id: 'aurelius_prime', name: 'Aurelius Prime', tier: 'grandmaster', archetype: 'duelist_gambler', isGatekeeper: false, bio: 'Apex flagship duelist with near-perfect foresight.', fsmProfileId: 'opening_duel_bait' },
-      { id: 'lady_isolde', name: 'Lady Isolde', tier: 'grandmaster', archetype: 'shield_wall', isGatekeeper: false, bio: 'Chokes the center with an iron phalanx.', fsmProfileId: 'opening_flank' },
-      { id: 'apex_vector', name: 'Apex Vector', tier: 'grandmaster', archetype: 'blueprint_architect', isGatekeeper: false, bio: 'Speed-techs Rects and punishes any slow start.', fsmProfileId: 'opening_tech_draw' },
-      { id: 'sovereign_zero', name: 'Sovereign Zero', tier: 'grandmaster', archetype: 'pattern_weaver', isGatekeeper: true, bio: 'Grandmaster Gatekeeper. Champion of the circuit.', fsmProfileId: 'opening_center' },
+      { id: 'aurelius_prime', name: 'Aurelius Prime', tier: 'grandmaster', archetype: 'duelist_gambler', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Apex flagship duelist with near-perfect foresight.', fsmProfileId: 'opening_duel_bait' },
+      { id: 'lady_isolde', name: 'Lady Isolde', tier: 'grandmaster', archetype: 'shield_wall', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Chokes the center with an iron phalanx.', fsmProfileId: 'opening_flank' },
+      { id: 'apex_vector', name: 'Apex Vector', tier: 'grandmaster', archetype: 'blueprint_architect', blueOrbPolicy: 'none', isGatekeeper: false, bio: 'Speed-techs Rects and punishes any slow start.', fsmProfileId: 'opening_tech_draw' },
+      { id: 'sovereign_zero', name: 'Sovereign Zero', tier: 'grandmaster', archetype: 'pattern_weaver', blueOrbPolicy: 'none', isGatekeeper: true, bio: 'Grandmaster Gatekeeper. Champion of the circuit.', fsmProfileId: 'opening_center' },
       // Rank 8: Secret Apex
-      { id: 'telepa_architect', name: 'The Telepa-Architect', tier: 'final_boss', archetype: 'ace_pilot', isGatekeeper: true, bio: 'Secret Apex Boss. Commands the board with absolute mastery.', fsmProfileId: 'opening_center' }
+      { id: 'telepa_architect', name: 'The Telepa-Architect', tier: 'final_boss', archetype: 'ace_pilot', blueOrbPolicy: 'none', isGatekeeper: true, bio: 'Secret Apex Boss. Commands the board with absolute mastery.', fsmProfileId: 'opening_center' }
     ];
 
     function getRivalsForTier(tierId) {

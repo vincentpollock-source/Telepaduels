@@ -12359,14 +12359,15 @@
       }
       const ld = G.ladder;
       const arch = AI_ARCHETYPES[ld.archetype];
+      const archLabel = (arch && arch.name) || (typeof AI_ARCHETYPE_LABEL_MAP !== 'undefined' && AI_ARCHETYPE_LABEL_MAP[ld.archetype]) || ld.archetype;
       const modeEl = document.getElementById('ladderBannerMode');
       const titleEl = document.getElementById('ladderBannerTitle');
       const scoreEl = document.getElementById('ladderBannerScore');
       if (modeEl) modeEl.textContent = ld.kind === 'campaign' ? 'CAMPAIGN' : ld.tierName.toUpperCase();
       if (titleEl) {
         titleEl.textContent = ld.kind === 'campaign'
-          ? `${ld.tierName} • vs ${ld.oppName} (${arch ? arch.name : ld.archetype})`
-          : `${ld.roundName} • vs ${ld.oppName} (${arch ? arch.name : ld.archetype})`;
+          ? `${ld.tierName} • vs ${ld.oppName} (${archLabel})`
+          : `${ld.roundName} • vs ${ld.oppName} (${archLabel})`;
       }
       if (scoreEl) {
         scoreEl.textContent = ld.kind === 'tournament' ? 'Single Elimination' : 'Single Match';
