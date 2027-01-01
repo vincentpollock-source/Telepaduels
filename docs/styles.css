@@ -12185,7 +12185,7 @@ body.mobile-mode #titleChangelogBtn::after {
   #startMenuOverlay:has(#startRootMenu:not(.hidden)) #startTopHeader,
   #startMenuOverlay #startTopHeader {
     order: 1 !important;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
     align-items: center !important;
     justify-content: space-between !important;
     padding: 0 0 6px 0 !important;
@@ -12199,12 +12199,16 @@ body.mobile-mode #titleChangelogBtn::after {
   #startMenuOverlay #startTopHeader > div:first-child {
     gap: 6px !important;
     min-width: 0 !important;
-    flex: 1 1 auto !important;
+    flex: 1 1 0% !important;
+  }
+  #startMenuOverlay #startTopHeader > div:first-child > div {
+    min-width: 0 !important;
   }
   #startMenuOverlay #startTopHeader > div:last-child {
     flex-wrap: nowrap !important;
     gap: 5px !important;
     flex-shrink: 0 !important;
+    margin-left: auto !important;
   }
   #startMenuOverlay:has(#startRootMenu:not(.hidden)) #startRootMenu:not(.hidden) {
     order: 2 !important;
@@ -12232,10 +12236,12 @@ body.mobile-mode #titleChangelogBtn::after {
   }
   #startMenuOverlay #startTopHeader h1 {
     font-size: 0.92rem !important;
-    line-height: 1.1 !important;
-    flex-wrap: nowrap !important;
-    gap: 5px !important;
-    white-space: nowrap !important;
+    line-height: 1.15 !important;
+    flex-wrap: wrap !important;
+    row-gap: 3px !important;
+    column-gap: 5px !important;
+    white-space: normal !important;
+    min-width: 0 !important;
   }
   #startMenuOverlay #startBuildBadge {
     min-height: 18px !important;
@@ -12244,6 +12250,8 @@ body.mobile-mode #titleChangelogBtn::after {
     padding: 0 5px !important;
     font-size: 8.5px !important;
     line-height: 1 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -12251,7 +12259,7 @@ body.mobile-mode #titleChangelogBtn::after {
   #startMenuOverlay #startBuildBadge::after {
     content: "";
     position: absolute;
-    inset: -8px -4px;
+    inset: -6px -2px;
   }
   #startMenuOverlay #startUpdatedBadge {
     padding: 1px 5px !important;
@@ -12325,7 +12333,7 @@ body.mobile-mode #titleChangelogBtn::after {
 body.mobile-mode #startMenuOverlay:has(#startRootMenu:not(.hidden)) #startTopHeader,
 body.mobile-mode #startMenuOverlay #startTopHeader {
   order: 1 !important;
-  flex-wrap: nowrap !important;
+  flex-wrap: wrap !important;
   align-items: center !important;
   justify-content: space-between !important;
   padding: 0 0 6px 0 !important;
@@ -12339,12 +12347,16 @@ body.mobile-mode #startMenuOverlay #startTopHeader {
 body.mobile-mode #startMenuOverlay #startTopHeader > div:first-child {
   gap: 6px !important;
   min-width: 0 !important;
-  flex: 1 1 auto !important;
+  flex: 1 1 0% !important;
+}
+body.mobile-mode #startMenuOverlay #startTopHeader > div:first-child > div {
+  min-width: 0 !important;
 }
 body.mobile-mode #startMenuOverlay #startTopHeader > div:last-child {
   flex-wrap: nowrap !important;
   gap: 5px !important;
   flex-shrink: 0 !important;
+  margin-left: auto !important;
 }
 body.mobile-mode #startMenuOverlay:has(#startRootMenu:not(.hidden)) #startRootMenu:not(.hidden) {
   order: 2 !important;
@@ -12372,10 +12384,12 @@ body.mobile-mode #startMenuOverlay:has(#startRootMenu:not(.hidden)) #startProfil
 }
 body.mobile-mode #startMenuOverlay #startTopHeader h1 {
   font-size: 0.92rem !important;
-  line-height: 1.1 !important;
-  flex-wrap: nowrap !important;
-  gap: 5px !important;
-  white-space: nowrap !important;
+  line-height: 1.15 !important;
+  flex-wrap: wrap !important;
+  row-gap: 3px !important;
+  column-gap: 5px !important;
+  white-space: normal !important;
+  min-width: 0 !important;
 }
 body.mobile-mode #startMenuOverlay #startBuildBadge {
   min-height: 18px !important;
@@ -12384,6 +12398,8 @@ body.mobile-mode #startMenuOverlay #startBuildBadge {
   padding: 0 5px !important;
   font-size: 8.5px !important;
   line-height: 1 !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -12391,7 +12407,7 @@ body.mobile-mode #startMenuOverlay #startBuildBadge {
 body.mobile-mode #startMenuOverlay #startBuildBadge::after {
   content: "";
   position: absolute;
-  inset: -8px -4px;
+  inset: -6px -2px;
 }
 body.mobile-mode #startMenuOverlay #startUpdatedBadge {
   padding: 1px 5px !important;

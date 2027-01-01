@@ -12345,6 +12345,14 @@
     }
 
 ;
+    function formatArchetypeLabel(key) {
+      const k = String(key || '').trim();
+      if (!k) return '';
+      const arch = (typeof AI_ARCHETYPES !== 'undefined' && AI_ARCHETYPES) ? AI_ARCHETYPES[k] : null;
+      return (arch && (arch.label || arch.name))
+        || (typeof AI_ARCHETYPE_LABEL_MAP !== 'undefined' && AI_ARCHETYPE_LABEL_MAP[k])
+        || k.replace(/_/g, ' ');
+    }
     function syncLadderBanner() {
       if (G && G.rankedLadder && window.RankedLadder && typeof window.RankedLadder.syncMatchBanner === 'function') {
         window.RankedLadder.syncMatchBanner();
@@ -12358,8 +12366,7 @@
         return;
       }
       const ld = G.ladder;
-      const arch = AI_ARCHETYPES[ld.archetype];
-      const archLabel = (arch && arch.name) || (typeof AI_ARCHETYPE_LABEL_MAP !== 'undefined' && AI_ARCHETYPE_LABEL_MAP[ld.archetype]) || ld.archetype;
+      const archLabel = formatArchetypeLabel(ld.archetype);
       const modeEl = document.getElementById('ladderBannerMode');
       const titleEl = document.getElementById('ladderBannerTitle');
       const scoreEl = document.getElementById('ladderBannerScore');
@@ -14887,7 +14894,7 @@
           const oppId = activeMatchInfo.match.p1 === 'PLAYER' ? activeMatchInfo.match.p2 : activeMatchInfo.match.p1;
           const opp = getPersonalityById(oppId);
           const oppName = opp ? opp.name : (oppId || 'Opponent');
-          const oppArch = opp && opp.archetype ? String(opp.archetype).replace(/_/g, ' ') : 'Tactician';
+          const oppArch = opp && opp.archetype ? formatArchetypeLabel(opp.archetype) : 'Tactician';
           const oppTier = opp && opp.tier ? String(opp.tier).toUpperCase() : '';
           const ds = typeof getDeckSummaryForPersonality === 'function' ? getDeckSummaryForPersonality(opp || oppId) : null;
           spotlightHtml = `
@@ -17530,7 +17537,7 @@
               <div>
                 <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Opponent Found &bull; Rank #${oppRank}</div>
                 <div class="text-base font-extrabold text-white">${esc(opp.name)}</div>
-                <div class="text-[11px] text-slate-300 capitalize">${esc(opp.tier)} &bull; ${esc(String(opp.archetype || '').replace(/_/g, ' '))}${typeof getDeckSummaryForPersonality === 'function' ? (() => { const ds = getDeckSummaryForPersonality(opp.id); return ` &bull; <span class="mono text-cyan-300">${ds.cards} cards (${ds.archLabel})</span> <button type="button" data-deck-pid="${opp.id}" data-deck-fallback="${esc(opp.name)}" class="underline text-cyan-200 text-[10px]">Deck</button>`; })() : ''}</div>
+                <div class="text-[11px] text-slate-300 capitalize">${esc(opp.tier)} &bull; ${esc(formatArchetypeLabel(opp.archetype))}${typeof getDeckSummaryForPersonality === 'function' ? (() => { const ds = getDeckSummaryForPersonality(opp.id); return ` &bull; <span class="mono text-cyan-300">${ds.cards} cards (${ds.archLabel})</span> <button type="button" data-deck-pid="${opp.id}" data-deck-fallback="${esc(opp.name)}" class="underline text-cyan-200 text-[10px]">Deck</button>`; })() : ''}</div>
               </div>
               <div class="text-right">
                 <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-extrabold uppercase ${oppDiv.color}">${oppDiv.name}</span>
@@ -17687,7 +17694,7 @@
             <span class="mono w-6 text-slate-400 font-bold">#${r.rank}</span>
             <div class="min-w-0 flex-1">
               <div class="font-bold text-white truncate">${esc(r.name)} ${r.streak >= 3 ? '<span class="text-amber-300" title="Hot Streak">🔥</span>' : ''}</div>
-              <div class="text-[9px] text-slate-400 truncate capitalize">${esc(r.tier)} &bull; ${esc(String(r.archetype || '').replace(/_/g, ' '))}${!r.isPlayer && typeof getDeckSummaryForPersonality === 'function' ? (() => { const ds = getDeckSummaryForPersonality(r.id); return ` &bull; <span class="mono text-cyan-300/90">${ds.cards} cards</span>`; })() : ''}</div>
+              <div class="text-[9px] text-slate-400 truncate capitalize">${esc(r.tier)} &bull; ${esc(formatArchetypeLabel(r.archetype))}${!r.isPlayer && typeof getDeckSummaryForPersonality === 'function' ? (() => { const ds = getDeckSummaryForPersonality(r.id); return ` &bull; <span class="mono text-cyan-300/90">${ds.cards} cards</span>`; })() : ''}</div>
             </div>
             <span class="hidden sm:inline-block px-1.5 py-0.5 rounded border text-[9px] font-bold uppercase ${d.color}">${d.name}</span>
             <div class="text-right mono w-16 shrink-0">
