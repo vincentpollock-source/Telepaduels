@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=62" />
+  <link rel="stylesheet" href="styles.css?v=63" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1554,12 +1554,17 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=62"></script>
-  <script src="audio.js?v=62"></script>
-  <script src="ai.js?v=62"></script>
-  <script src="ui.js?v=62"></script>
+  <script src="engine.js?v=63"></script>
+  <script src="audio.js?v=63"></script>
+  <script src="ai.js?v=63"></script>
+  <script src="ui.js?v=63"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.39.1", date: "2027-01-01", tag: "AI", changes: [
+        "Fixed Hard Campaign AI pacing/oscillation in Echo-Shrike (ISMCTS) and Kestrel (Master V2) by tracking Hero and platform movement history across rounds.",
+        "Added shared multi-attack burst & lethal-cliff threat detection across Master V2, Masochist, Grandmaster, and Final Boss so AI respects ranged mounted units (e.g., 2-range 4d4) even at full HP.",
+        "Tightened Masochist & Final Boss pass thresholds (5 EP -> 3 EP) and added enemy-strike defense reserve scoring to Masochist."
+      ] },
       { version: "v0.39.0", date: "2026-12-31", tag: "ART", changes: [
         "Deep art integration: framed blueprint cards across Star Vault packs, Forge reveals, and Unit Inspector; Hero/AI portraits on Victory/Defeat, Duel/Catch overlays, and Ranked results; painted stone art in clash cores and cost displays."
       ] },
@@ -1832,7 +1837,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.39.0";
+      window.__TD_VERSION__ = "v0.39.1";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
