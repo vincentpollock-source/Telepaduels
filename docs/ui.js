@@ -20252,6 +20252,7 @@
   // --- Live Art Asset Manifest (docs/assets/art/) with graceful SVG fallback ---
   const TD_ART_BASE = './assets/art/';
   const TD_PLATFORM_ART = {
+    // Starter 12 platforms
     vanguard: 'plat_vanguard.png',
     twin_needle: 'plat_twin_needle.png',
     kinetic_striker: 'plat_kinetic_striker.png',
@@ -20263,7 +20264,32 @@
     siege_sentinel: 'plat_siege_sentinel.png',
     dreadnought: 'plat_dreadnought.png',
     tectonic_sovereign: 'plat_tectonic_sovereign.png',
-    leviathan: 'plat_leviathan.png'
+    leviathan: 'plat_leviathan.png',
+    // Campaign unlock 24 platforms (Batches 1-3)
+    conduit_wisp: 'plat_conduit_wisp.png',
+    prism_weaver: 'plat_prism_weaver.png',
+    chrono_skiff: 'plat_chrono_skiff.png',
+    arc_harrier: 'plat_arc_harrier.png',
+    bastion_pylon: 'plat_bastion_pylon.png',
+    volt_skirmisher: 'plat_volt_skirmisher.png',
+    rift_artillery: 'plat_rift_artillery.png',
+    astral_citadel: 'plat_astral_citadel.png',
+    pulse_relay: 'plat_pulse_relay.png',
+    siphon_mote: 'plat_siphon_mote.png',
+    relay_beacon: 'plat_relay_beacon.png',
+    null_beacon: 'plat_null_beacon.png',
+    pulse_medic: 'plat_pulse_medic.png',
+    bastion_breaker: 'plat_bastion_breaker.png',
+    rampart_carrier: 'plat_rampart_carrier.png',
+    monolith_carrier: 'plat_monolith_carrier.png',
+    prism_intercept: 'plat_prism_intercept.png',
+    grav_puller: 'plat_grav_puller.png',
+    mag_warden: 'plat_mag_warden.png',
+    overclock_forge: 'plat_overclock_forge.png',
+    orbit_shredder: 'plat_orbit_shredder.png',
+    vortex_cruiser: 'plat_vortex_cruiser.png',
+    singularity_ark: 'plat_singularity_ark.png',
+    omega_behemoth: 'plat_omega_behemoth.png'
   };
   const TD_PORTRAIT_ART = {
     p1: 'hero_p1.jpg',
