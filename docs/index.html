@@ -28,7 +28,7 @@
       window.__TD_DEFERRED_INSTALL_PROMPT__ = e;
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=70" />
+  <link rel="stylesheet" href="styles.css?v=71" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1122,6 +1122,8 @@
       <span class="la-text" id="lastActionText">Arena initialized — awaiting opening move.</span>
       <span class="la-cta">Log &rsaquo;</span>
     </button>
+    <!-- Persistent Opponent Turn Pill Strip (Layer 1: Full-Turn Clarity) -->
+    <div id="oppTurnPillStrip" class="td-opp-turn-strip hidden" role="region" aria-label="Opponent last turn actions" aria-live="polite"></div>
     <!-- Compact 2-Column P1/P2 Stats Tracker (Mobile Arena View) -->
     <div id="mobileP1Strip" class="hidden shrink-0 w-full max-w-[480px] mx-auto px-0.5"></div>
     <!-- Interactive Tutorial Coach Banner (Docked above board — never blocks gameplay) -->
@@ -1213,6 +1215,8 @@
             <svg id="decalSvg" viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true"></svg>
             <div id="nodeLayer" class="node-layer"></div>
             <div id="radialMenu" class="radial-menu hidden"></div>
+            <svg id="oppTurnEchoSvg" class="opp-turn-echo-svg" viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div id="oppCellBadgeLayer" class="opp-cell-badge-layer" aria-hidden="true"></div>
             <svg id="combatFxSvg" class="combat-fx-svg" viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true">
               <defs>
                 <filter id="fxGlow" filterUnits="userSpaceOnUse" x="-100" y="-100" width="600" height="800">
@@ -1587,12 +1591,17 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=70"></script>
-  <script src="audio.js?v=70"></script>
-  <script src="ai.js?v=70"></script>
-  <script src="ui.js?v=70"></script>
+  <script src="engine.js?v=71"></script>
+  <script src="audio.js?v=71"></script>
+  <script src="ai.js?v=71"></script>
+  <script src="ui.js?v=71"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.44.0", date: "2027-01-01", tag: "UX", changes: [
+        "Added a persistent Opponent Turn Pill Strip with color-coded action chips, tap/hover board spotlighting, and one-tap turn replay.",
+        "Added on-board SVG telegraph rings, numbered multi-step movement/attack arrows, and floating tile micro-badges during opponent turns.",
+        "Added opponent resource delta pulses across desktop and mobile HUDs so EP, Stone, and Orbit changes are immediately visible."
+      ] },
       { version: "v0.43.0", date: "2027-01-01", tag: "Feature", changes: [
         "Added a first-open Add to Home Screen modal on the Title Screen with one-tap install on Android/Desktop and step-by-step instructions for iOS Safari.",
         "Automatically hides once installed or dismissed so it never interrupts returning players."
@@ -1897,7 +1906,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.43.0";
+      window.__TD_VERSION__ = "v0.44.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

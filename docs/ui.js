@@ -24566,3 +24566,917 @@ window.TDUnwrapCeremony = (() => {
   }
 })();
 
+
+
+// ============================================================================
+// OPPONENT TURN CLARITY — 3-LAYER SYSTEM (Pill Strip + Board Echoes + HUD Deltas)
+// Isolated to ui.js / styles.css / index.html (no engine.js or ai.js edits)
+// ============================================================================
+(function initOppTurnClarity() {
+  if (typeof window === 'undefined' || window.__tdOppTurnClarityInit) return;
+  window.__tdOppTurnClarityInit = true;
+
+  const state = {
+    actions: [],         // Opponent actions for current/last opponent turn
+    stepSeq: 0,
+    pendingSpatial: null,// { kind, from, to, ts } waiting to pair with recap msg
+    pendingTimer: null,
+    lastActivePlayer: null,
+    lastRound: null,
+    pinnedIndex: null,
+    hoverIndex: null,
+    dismissed: false,
+    replaying: false,
+    replayTimers: [],
+    prevP2Snap: null,
+    matchRef: null
+  };
+
+  function isHumanVsAiLive() {
+    return !!(
+      typeof G !== 'undefined' && G &&
+      G.vsAI && !G.aiVsAI && !G.rankedSpectate &&
+      !(typeof EngineBridge !== 'undefined' && EngineBridge && EngineBridge.headless)
+    );
+  }
+
+  function cellCenterSvg(pos) {
+    if (!pos || typeof pos.r !== 'number' || typeof pos.c !== 'number') return null;
+    if (pos.isNode) {
+      return { x: pos.c * 100, y: pos.r * 100 };
+    }
+    return { x: (pos.c + 0.5) * 100, y: (pos.r + 0.5) * 100 };
+  }
+
+  function getOppHeroPos() {
+    try {
+      const p2 = G && G.players && G.players[2];
+      if (!p2 || !p2.hero) return null;
+      const r = typeof p2.hero.row === 'number' ? p2.hero.row : p2.hero.r;
+      const c = typeof p2.hero.col === 'number' ? p2.hero.col : p2.hero.c;
+      if (typeof r === 'number' && typeof c === 'number') return { r, c };
+    } catch (e) {}
+    return null;
+  }
+
+  function formatCoordLabel(pos) {
+    if (!pos || typeof pos.r !== 'number' || typeof pos.c !== 'number') return '';
+    if (pos.isNode) return `N(${pos.r},${pos.c})`;
+    const colLetters = ['A', 'B', 'C', 'D'];
+    const colCh = colLetters[pos.c] || String(pos.c + 1);
+    return `${colCh}${pos.r + 1}`;
+  }
+
+  function classifyAction(rawMsg, spatialKind) {
+    const msg = (rawMsg || '').trim();
+    const lower = msg.toLowerCase();
+
+    // Damage / KO extraction
+    const dmgMatch = msg.match(/(\d+)\s*(?:dmg|damage)/i) || msg.match(/dealt\s+(\d+)/i) || msg.match(/-(\d+)\s*HP/i);
+    const destroyed = /destroy|ko\b|eliminat|shatter/i.test(msg);
+
+    if (spatialKind === 'attack' || /attack|dmg|damage|destroyed|mortar|beam|swarm|throw|strike|hit|snipe|blast|pierce|slashed|volley|zap|fired/i.test(lower)) {
+      let badge = destroyed ? 'KO!' : (dmgMatch ? `-${dmgMatch[1]} HP` : 'ATK');
+      return {
+        kind: 'combat',
+        icon: destroyed ? '💥' : '⚔️',
+        badgeText: badge,
+        badgeTone: 'combat'
+      };
+    }
+    if (spatialKind === 'summon' || /summon|deploy|built|construct|manifest|placed a summoning stone/i.test(lower)) {
+      const isStone = /summoning stone/i.test(lower);
+      return {
+        kind: 'summon',
+        icon: isStone ? '🪨' : '🔷',
+        badgeText: isStone ? 'STONE' : 'SUMMON',
+        badgeTone: 'summon'
+      };
+    }
+    if (spatialKind === 'move' || /\bmoved\b|\bstepped\b|\bdashed\b|\bleapt\b|\bteleported\b|\brode\b|\bmounted\b|\bdismounted\b/i.test(lower)) {
+      return {
+        kind: 'move',
+        icon: '🦶',
+        badgeText: 'MOVE',
+        badgeTone: 'move'
+      };
+    }
+    if (/pass(?:ed)?\b|yield/i.test(lower)) {
+      return {
+        kind: 'econ',
+        icon: '⏭️',
+        badgeText: 'PASS',
+        badgeTone: 'econ'
+      };
+    }
+    if (/meditat|cash|bank|orbit|regen|blue ep|stone/i.test(lower)) {
+      const epMatch = msg.match(/(\+\d+\s*EP|\d+\s*EP)/i);
+      return {
+        kind: 'econ',
+        icon: '✨',
+        badgeText: /meditat/i.test(lower) ? 'MEDITATE' : (epMatch ? epMatch[1].toUpperCase() : 'ECON'),
+        badgeTone: 'econ'
+      };
+    }
+    if (/shield|heal|charge|emp|disable|boost|aura|pulse|ability|refract|horizon|prism/i.test(lower)) {
+      return {
+        kind: 'ability',
+        icon: '⚡',
+        badgeText: 'SKILL',
+        badgeTone: 'ability'
+      };
+    }
+    return {
+      kind: 'move',
+      icon: '•',
+      badgeText: '',
+      badgeTone: 'move'
+    };
+  }
+
+  function extractCoordsFromText(rawMsg) {
+    if (!rawMsg) return null;
+    // Node placement: "on node (nr,nc)"
+    const nodeM = rawMsg.match(/node\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)/i);
+    if (nodeM) {
+      return { r: Number(nodeM[1]), c: Number(nodeM[2]), isNode: true };
+    }
+    // 1-indexed board coords: "at (r,c)" or "to (r,c)"
+    const cellM = rawMsg.match(/(?:at|to)\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)/i);
+    if (cellM) {
+      const r = Number(cellM[1]) - 1;
+      const c = Number(cellM[2]) - 1;
+      if (r >= 0 && r < 6 && c >= 0 && c < 4) return { r, c };
+    }
+    return null;
+  }
+
+  function buildShortPillLabel(rawMsg, clsInfo, from, to) {
+    let text = (rawMsg || '').replace(/\s+/g, ' ').replace(/\.$/, '').trim();
+    // Strip opponent name prefix so pills stay tight
+    const p2Name = G && G.players && G.players[2] && G.players[2].name;
+    if (p2Name && text.toLowerCase().startsWith(p2Name.toLowerCase())) {
+      text = text.slice(p2Name.length).replace(/^[\s:,-]+/, '').trim();
+    }
+    // Strip verbose dice rolls and "(Closing Action)" suffixes
+    text = text
+      .replace(/\s*\(d\d+=\d+[^)]*\)/gi, '')
+      .replace(/\s*\([^)]*Closing Action[^)]*\)/gi, '')
+      .replace(/\s+for\s+\d+\s*EP\b/i, '')
+      .replace(/\s+for the remainder of Round\s+\d+/i, '')
+      .trim();
+
+    if (/^used\s+/i.test(text)) text = text.replace(/^used\s+/i, '');
+    if (/^placed a summoning stone/i.test(text)) {
+      text = to ? `Stone ${formatCoordLabel(to)}` : 'Placed Stone';
+    } else if (/^summoned\s+/i.test(text)) {
+      const m = text.match(/^summoned\s+([^(]+?)(?:\s+at\s+\([^)]+\))?$/i);
+      const unit = m ? m[1].trim() : text.replace(/^summoned\s+/i, '');
+      text = to ? `${unit} @ ${formatCoordLabel(to)}` : unit;
+    } else if (clsInfo.kind === 'move' && from && to) {
+      const unitM = text.match(/^([A-Za-z0-9' -]{2,22}?)\s+(?:moved|stepped|dashed|leapt|teleported)/i);
+      const subj = unitM ? unitM[1].trim() : (text.toLowerCase().includes('hero') ? 'Hero' : 'Moved');
+      text = `${subj} ${formatCoordLabel(from)}→${formatCoordLabel(to)}`;
+    } else if (/^passed\b/i.test(text)) {
+      text = 'Passed turn';
+    } else if (/orbital meditation/i.test(text)) {
+      text = 'Orbital Meditate';
+    } else if (/power meditate/i.test(text)) {
+      text = 'Power Meditate';
+    }
+
+    if (text.length > 34) {
+      text = text.slice(0, 31).trimEnd() + '…';
+    }
+    return text || clsInfo.badgeText || 'Action';
+  }
+
+  function clearReplayTimers() {
+    while (state.replayTimers.length) {
+      clearTimeout(state.replayTimers.pop());
+    }
+    state.replaying = false;
+  }
+
+  function clearSpotlightCells() {
+    const board = document.getElementById('gridBoard');
+    if (!board) return;
+    board.querySelectorAll('.opp-spotlight-from, .opp-spotlight-to').forEach((el) => {
+      el.classList.remove('opp-spotlight-from', 'opp-spotlight-to');
+    });
+  }
+
+  function applySpotlightCells(action) {
+    clearSpotlightCells();
+    if (!action) return;
+    const board = document.getElementById('gridBoard');
+    if (!board) return;
+    if (action.from && !action.from.isNode) {
+      const el = board.querySelector(`.cell[data-r="${action.from.r}"][data-c="${action.from.c}"]`);
+      if (el) el.classList.add('opp-spotlight-from');
+    }
+    if (action.to && !action.to.isNode) {
+      const el = board.querySelector(`.cell[data-r="${action.to.r}"][data-c="${action.to.c}"]`);
+      if (el) el.classList.add('opp-spotlight-to');
+    }
+  }
+
+  // Layer 2a: Spawn a crisp floating micro-badge directly over the affected tile
+  function spawnCellMicroBadge(pos, text, tone) {
+    if (!pos || !text) return;
+    const layer = document.getElementById('oppCellBadgeLayer');
+    if (!layer) return;
+    const pt = cellCenterSvg(pos);
+    if (!pt) return;
+    const badge = document.createElement('div');
+    badge.className = `td-opp-cell-badge tone-${tone || 'move'}`;
+    badge.textContent = text;
+    badge.style.left = `${(pt.x / 400) * 100}%`;
+    badge.style.top = `${(pt.y / 600) * 100}%`;
+    layer.appendChild(badge);
+    setTimeout(() => {
+      if (badge.parentNode) badge.parentNode.removeChild(badge);
+    }, 1300);
+  }
+
+  // Layer 2b: Spawn an immediate pre-action / impact telegraph ring on SVG
+  function spawnTelegraphRing(pos, color) {
+    const svg = document.getElementById('oppTurnEchoSvg');
+    if (!svg || !pos) return;
+    const pt = cellCenterSvg(pos);
+    if (!pt) return;
+    const NS = 'http://www.w3.org/2000/svg';
+    const ring = document.createElementNS(NS, 'circle');
+    ring.setAttribute('cx', String(pt.x));
+    ring.setAttribute('cy', String(pt.y));
+    ring.setAttribute('r', pos.isNode ? '22' : '38');
+    ring.setAttribute('stroke', color || '#c084fc');
+    ring.setAttribute('class', 'opp-echo-ring');
+    svg.appendChild(ring);
+    setTimeout(() => {
+      if (ring.parentNode) ring.parentNode.removeChild(ring);
+    }, 700);
+  }
+
+  function colorForKind(kind) {
+    if (kind === 'combat') return '#fb7185';
+    if (kind === 'summon') return '#38bdf8';
+    if (kind === 'econ') return '#fbbf24';
+    if (kind === 'ability') return '#818cf8';
+    return '#c084fc';
+  }
+
+  // Layer 2c: Render persistent numbered breadcrumb vectors for all opponent actions this turn
+  function renderBoardEchoes() {
+    const svg = document.getElementById('oppTurnEchoSvg');
+    if (!svg) return;
+    // Remove persistent elements while preserving transient telegraph rings
+    svg.querySelectorAll('[data-echo-persist="1"]').forEach((n) => n.remove());
+
+    if (state.dismissed || !state.actions.length || !isHumanVsAiLive() || (G && G.winner)) {
+      clearSpotlightCells();
+      return;
+    }
+
+    const activeIdx = state.hoverIndex !== null ? state.hoverIndex : state.pinnedIndex;
+    const NS = 'http://www.w3.org/2000/svg';
+
+    // Ensure arrow markers exist
+    let defs = svg.querySelector('defs');
+    if (!defs) {
+      defs = document.createElementNS(NS, 'defs');
+      const palette = [
+        ['combat', '#fb7185'],
+        ['summon', '#38bdf8'],
+        ['move', '#c084fc'],
+        ['econ', '#fbbf24'],
+        ['ability', '#818cf8']
+      ];
+      palette.forEach(([k, col]) => {
+        const marker = document.createElementNS(NS, 'marker');
+        marker.setAttribute('id', `oppArrow-${k}`);
+        marker.setAttribute('viewBox', '0 0 10 10');
+        marker.setAttribute('refX', '8');
+        marker.setAttribute('refY', '5');
+        marker.setAttribute('markerWidth', '5.5');
+        marker.setAttribute('markerHeight', '5.5');
+        marker.setAttribute('orient', 'auto-start-reverse');
+        const path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', 'M 0 1.5 L 9 5 L 0 8.5 z');
+        path.setAttribute('fill', col);
+        marker.appendChild(path);
+        defs.appendChild(marker);
+      });
+      svg.appendChild(defs);
+    }
+
+    state.actions.forEach((act, idx) => {
+      const fromPt = cellCenterSvg(act.from);
+      const toPt = cellCenterSvg(act.to);
+      if (!fromPt && !toPt) return;
+
+      const isFocused = activeIdx === null || activeIdx === idx;
+      const isSpotlight = activeIdx === idx;
+      const col = colorForKind(act.kind);
+      const opacity = isSpotlight ? '0.98' : (isFocused ? '0.78' : '0.2');
+
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('data-echo-persist', '1');
+      g.setAttribute('opacity', opacity);
+
+      if (fromPt && toPt && (fromPt.x !== toPt.x || fromPt.y !== toPt.y)) {
+        const dx = toPt.x - fromPt.x;
+        const dy = toPt.y - fromPt.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        // Trim start/end slightly so arrow sits cleanly inside tiles
+        const startPad = 18;
+        const endPad = 24;
+        const sx = fromPt.x + (dx / dist) * startPad;
+        const sy = fromPt.y + (dy / dist) * startPad;
+        const ex = toPt.x - (dx / dist) * endPad;
+        const ey = toPt.y - (dy / dist) * endPad;
+        // Slight quadratic curve so overlapping paths stay distinct
+        const curveSign = idx % 2 === 0 ? 1 : -1;
+        const curveAmp = Math.min(26, dist * 0.14) * curveSign;
+        const mx = (sx + ex) / 2 - (dy / dist) * curveAmp;
+        const my = (sy + ey) / 2 + (dx / dist) * curveAmp;
+
+        const path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`);
+        path.setAttribute('stroke', col);
+        path.setAttribute('stroke-width', isSpotlight ? '4.5' : '3');
+        path.setAttribute('marker-end', `url(#oppArrow-${act.kind})`);
+        path.setAttribute('class', `opp-echo-path ${isSpotlight || idx === state.actions.length - 1 ? 'is-animated' : ''}`);
+        g.appendChild(path);
+
+        // Origin dot
+        const dot = document.createElementNS(NS, 'circle');
+        dot.setAttribute('cx', String(fromPt.x));
+        dot.setAttribute('cy', String(fromPt.y));
+        dot.setAttribute('r', '5.5');
+        dot.setAttribute('fill', col);
+        dot.setAttribute('stroke', '#0f172a');
+        dot.setAttribute('stroke-width', '2');
+        g.appendChild(dot);
+
+        // Numbered step badge near midpoint
+        const bx = (0.25 * sx + 0.5 * mx + 0.25 * ex);
+        const by = (0.25 * sy + 0.5 * my + 0.25 * ey);
+        const badgeCircle = document.createElementNS(NS, 'circle');
+        badgeCircle.setAttribute('cx', bx.toFixed(1));
+        badgeCircle.setAttribute('cy', by.toFixed(1));
+        badgeCircle.setAttribute('r', isSpotlight ? '12' : '10');
+        badgeCircle.setAttribute('fill', '#0f172a');
+        badgeCircle.setAttribute('stroke', col);
+        badgeCircle.setAttribute('class', 'opp-echo-step-circle');
+        g.appendChild(badgeCircle);
+
+        const badgeTxt = document.createElementNS(NS, 'text');
+        badgeTxt.setAttribute('x', bx.toFixed(1));
+        badgeTxt.setAttribute('y', by.toFixed(1));
+        badgeTxt.setAttribute('class', 'opp-echo-step-text');
+        badgeTxt.textContent = String(act.step);
+        g.appendChild(badgeTxt);
+      } else {
+        // Single-cell anchor (Summon, Stone, Meditate, Pass)
+        const pt = toPt || fromPt;
+        const ring = document.createElementNS(NS, 'circle');
+        ring.setAttribute('cx', String(pt.x));
+        ring.setAttribute('cy', String(pt.y));
+        ring.setAttribute('r', (toPt && toPt.isNode) ? '16' : '32');
+        ring.setAttribute('fill', 'none');
+        ring.setAttribute('stroke', col);
+        ring.setAttribute('stroke-width', isSpotlight ? '3.5' : '2.2');
+        ring.setAttribute('stroke-dasharray', '6 4');
+        g.appendChild(ring);
+
+        // Step badge on top-right corner of cell
+        const bx = pt.x + ((toPt && toPt.isNode) ? 14 : 26);
+        const by = pt.y - ((toPt && toPt.isNode) ? 14 : 26);
+        const badgeCircle = document.createElementNS(NS, 'circle');
+        badgeCircle.setAttribute('cx', String(bx));
+        badgeCircle.setAttribute('cy', String(by));
+        badgeCircle.setAttribute('r', isSpotlight ? '11.5' : '9.5');
+        badgeCircle.setAttribute('fill', '#0f172a');
+        badgeCircle.setAttribute('stroke', col);
+        badgeCircle.setAttribute('class', 'opp-echo-step-circle');
+        g.appendChild(badgeCircle);
+
+        const badgeTxt = document.createElementNS(NS, 'text');
+        badgeTxt.setAttribute('x', String(bx));
+        badgeTxt.setAttribute('y', String(by));
+        badgeTxt.setAttribute('class', 'opp-echo-step-text');
+        badgeTxt.textContent = String(act.step);
+        g.appendChild(badgeTxt);
+      }
+
+      svg.appendChild(g);
+    });
+
+    if (activeIdx !== null && state.actions[activeIdx]) {
+      applySpotlightCells(state.actions[activeIdx]);
+    } else {
+      clearSpotlightCells();
+    }
+  }
+
+  // Layer 1: Render Persistent Opponent Turn Pill Strip
+  function renderPillStrip(opts) {
+    const strip = document.getElementById('oppTurnPillStrip');
+    if (!strip) return;
+
+    const shouldShow = !state.dismissed && state.actions.length > 0 && isHumanVsAiLive() && !(G && G.winner);
+    const wasHidden = strip.classList.contains('hidden');
+    strip.classList.toggle('hidden', !shouldShow);
+
+    if (!shouldShow) {
+      strip.innerHTML = '';
+      if (!wasHidden && typeof window.syncBoardViewportFit === 'function') {
+        setTimeout(() => window.syncBoardViewportFit(true), 20);
+      }
+      return;
+    }
+
+    const isOppTurn = !!(G && G.activePlayer === 2);
+    strip.classList.toggle('is-live', isOppTurn);
+
+    const p2NameRaw = (G && G.players && G.players[2] && G.players[2].name) || 'Opponent';
+    const p2Short = p2NameRaw.split(' ')[0].slice(0, 10);
+
+    const prevScrollEl = strip.querySelector('.td-opp-pills-scroll');
+    const prevScrollLeft = prevScrollEl ? prevScrollEl.scrollLeft : 0;
+
+    strip.textContent = '';
+
+    const lead = document.createElement('div');
+    lead.className = 'td-opp-strip-lead';
+    const dot = document.createElement('span');
+    dot.className = 'td-opp-strip-pulse';
+    dot.setAttribute('aria-hidden', 'true');
+    const leadTxt = document.createElement('span');
+    leadTxt.textContent = isOppTurn ? `${p2Short} acting` : `${p2Short} turn`;
+    lead.appendChild(dot);
+    lead.appendChild(leadTxt);
+    strip.appendChild(lead);
+
+    const scroll = document.createElement('div');
+    scroll.className = 'td-opp-pills-scroll';
+
+    state.actions.forEach((act, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `td-opp-pill kind-${act.kind}${state.pinnedIndex === idx ? ' is-pinned' : ''}`;
+      btn.title = act.fullMsg || act.label;
+      btn.setAttribute('aria-pressed', state.pinnedIndex === idx ? 'true' : 'false');
+
+      const num = document.createElement('span');
+      num.className = 'td-opp-pill-num';
+      num.textContent = String(act.step);
+      btn.appendChild(num);
+
+      const ico = document.createElement('span');
+      ico.className = 'td-opp-pill-icon';
+      ico.setAttribute('aria-hidden', 'true');
+      ico.textContent = act.icon;
+      btn.appendChild(ico);
+
+      const lbl = document.createElement('span');
+      lbl.textContent = act.label;
+      btn.appendChild(lbl);
+
+      if (act.badgeText && !act.label.toUpperCase().includes(act.badgeText.toUpperCase())) {
+        const b = document.createElement('span');
+        b.className = 'td-opp-pill-badge';
+        b.textContent = act.badgeText;
+        btn.appendChild(b);
+      }
+
+      btn.addEventListener('mouseenter', () => {
+        state.hoverIndex = idx;
+        renderBoardEchoes();
+      });
+      btn.addEventListener('mouseleave', () => {
+        if (state.hoverIndex === idx) {
+          state.hoverIndex = null;
+          renderBoardEchoes();
+        }
+      });
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.pinnedIndex = (state.pinnedIndex === idx) ? null : idx;
+        state.hoverIndex = null;
+        if (state.pinnedIndex === idx) {
+          const anchor = act.to || act.from;
+          if (anchor) {
+            spawnTelegraphRing(anchor, colorForKind(act.kind));
+            if (act.badgeText) spawnCellMicroBadge(anchor, act.badgeText, act.badgeTone);
+          }
+        }
+        renderPillStrip();
+        renderBoardEchoes();
+      });
+
+      scroll.appendChild(btn);
+    });
+
+    strip.appendChild(scroll);
+    if (opts && opts.autoScroll) {
+      scroll.scrollLeft = scroll.scrollWidth;
+    } else {
+      scroll.scrollLeft = prevScrollLeft;
+    }
+
+    const controls = document.createElement('div');
+    controls.className = 'td-opp-strip-controls';
+
+    const replayBtn = document.createElement('button');
+    replayBtn.type = 'button';
+    replayBtn.className = `td-opp-strip-btn${state.replaying ? ' is-replaying' : ''}`;
+    replayBtn.title = 'Replay opponent actions on the board';
+    replayBtn.setAttribute('aria-label', 'Replay opponent actions on the board');
+    replayBtn.textContent = '↺';
+    replayBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      replayOpponentTurn();
+    });
+    controls.appendChild(replayBtn);
+
+    const dismissBtn = document.createElement('button');
+    dismissBtn.type = 'button';
+    dismissBtn.className = 'td-opp-strip-btn';
+    dismissBtn.title = 'Dismiss opponent turn recap';
+    dismissBtn.setAttribute('aria-label', 'Dismiss opponent turn recap');
+    dismissBtn.textContent = '×';
+    dismissBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearReplayTimers();
+      state.dismissed = true;
+      state.pinnedIndex = null;
+      state.hoverIndex = null;
+      renderPillStrip();
+      renderBoardEchoes();
+    });
+    controls.appendChild(dismissBtn);
+
+    strip.appendChild(controls);
+
+    if (wasHidden && typeof window.syncBoardViewportFit === 'function') {
+      setTimeout(() => window.syncBoardViewportFit(true), 20);
+    }
+  }
+
+  function replayOpponentTurn() {
+    clearReplayTimers();
+    if (!state.actions.length) return;
+    state.replaying = true;
+    state.dismissed = false;
+    renderPillStrip();
+
+    state.actions.forEach((act, idx) => {
+      const t = setTimeout(() => {
+        state.pinnedIndex = idx;
+        renderPillStrip();
+        renderBoardEchoes();
+        const startPos = act.from || act.to;
+        const endPos = act.to || act.from;
+        if (startPos) spawnTelegraphRing(startPos, colorForKind(act.kind));
+        if (endPos && act.badgeText) {
+          spawnCellMicroBadge(endPos, `#${act.step} ${act.badgeText}`, act.badgeTone);
+        }
+      }, idx * 420);
+      state.replayTimers.push(t);
+    });
+
+    const endT = setTimeout(() => {
+      state.replaying = false;
+      state.pinnedIndex = null;
+      renderPillStrip();
+      renderBoardEchoes();
+    }, state.actions.length * 420 + 480);
+    state.replayTimers.push(endT);
+  }
+
+  function commitAction(rawMsg, cls, spatial) {
+    if (!isHumanVsAiLive() || (G && G.winner)) return;
+    const trimmed = (rawMsg || '').trim();
+    if (trimmed && /\bshifts to\b/i.test(trimmed)) return;
+    if (!spatial && trimmed) {
+      if (/^---\s*Round\b/i.test(trimmed) || /^Opening Phase\b/i.test(trimmed) || /\bgains\s+\+\d+\s*EP\s*\(Regen\b/i.test(trimmed)) {
+        return;
+      }
+      const p1Name = G && G.players && G.players[1] && G.players[1].name;
+      if (p1Name && trimmed.toLowerCase().startsWith(p1Name.toLowerCase() + ' ')) {
+        return;
+      }
+    }
+
+    const now = Date.now();
+    // Deduplicate rapid identical log lines
+    const last = state.actions[state.actions.length - 1];
+    if (last && trimmed && last.fullMsg === trimmed && (now - last.ts) < 120) {
+      if (spatial && !last.to && spatial.to) {
+        last.from = spatial.from;
+        last.to = spatial.to;
+        renderBoardEchoes();
+      }
+      return;
+    }
+
+    const clsInfo = classifyAction(trimmed, spatial && spatial.kind);
+    let from = spatial && spatial.from ? spatial.from : null;
+    let to = spatial && spatial.to ? spatial.to : null;
+
+    if (!to) {
+      const parsedPos = extractCoordsFromText(trimmed);
+      if (parsedPos) to = parsedPos;
+    }
+    // Anchor economy / pass actions to opponent Hero tile so they still appear on-board
+    if (!from && !to && (clsInfo.kind === 'econ' || clsInfo.kind === 'ability')) {
+      to = getOppHeroPos();
+    }
+
+    const step = ++state.stepSeq;
+    const label = buildShortPillLabel(trimmed, clsInfo, from, to);
+
+    const entry = {
+      id: `${now}-${step}`,
+      step,
+      kind: clsInfo.kind,
+      icon: clsInfo.icon,
+      label,
+      fullMsg: trimmed || label,
+      from,
+      to,
+      badgeText: clsInfo.badgeText,
+      badgeTone: clsInfo.badgeTone,
+      round: (G && G.round) || 1,
+      ts: now
+    };
+
+    state.actions.push(entry);
+    if (state.actions.length > 10) state.actions.shift();
+    state.dismissed = false;
+
+    // Immediate Layer 2 feedback
+    const col = colorForKind(entry.kind);
+    if (entry.from) spawnTelegraphRing(entry.from, col);
+    else if (entry.to) spawnTelegraphRing(entry.to, col);
+
+    if (entry.to && entry.badgeText) {
+      spawnCellMicroBadge(entry.to, entry.badgeText, entry.badgeTone);
+    }
+
+    renderPillStrip({ autoScroll: true });
+    renderBoardEchoes();
+  }
+
+  function recordSpatial(kind, fromCell, toCell, owner) {
+    if (!isHumanVsAiLive() || (G && G.winner)) return;
+    if (owner === 1) {
+      // Player 1 acted — clear opponent turn strip & board echoes so board stays clean
+      if (state.actions.length && !state.dismissed && G && G.activePlayer === 1) {
+        clearReplayTimers();
+        state.dismissed = true;
+        state.pinnedIndex = null;
+        state.hoverIndex = null;
+        renderPillStrip();
+        renderBoardEchoes();
+      }
+      return;
+    }
+    if (owner !== 2) return;
+
+    const now = Date.now();
+    const spatial = {
+      kind: kind || 'move',
+      from: fromCell && typeof fromCell.r === 'number' ? { r: fromCell.r, c: fromCell.c } : null,
+      to: toCell && typeof toCell.r === 'number' ? { r: toCell.r, c: toCell.c } : null,
+      ts: now
+    };
+
+    // Immediate pre-action telegraph pulse on the acting unit
+    const col = colorForKind(kind === 'attack' ? 'combat' : kind);
+    if (spatial.from) spawnTelegraphRing(spatial.from, col);
+    else if (spatial.to) spawnTelegraphRing(spatial.to, col);
+
+    // If a recap arrived just milliseconds earlier without coords, attach to it
+    const last = state.actions[state.actions.length - 1];
+    if (last && !last.to && (now - last.ts) < 120) {
+      last.from = spatial.from;
+      last.to = spatial.to;
+      renderBoardEchoes();
+      return;
+    }
+
+    // Hold briefly to pair with the upcoming addLog / tdShowAiActionRecap call
+    state.pendingSpatial = spatial;
+    if (state.pendingTimer) clearTimeout(state.pendingTimer);
+    state.pendingTimer = setTimeout(() => {
+      if (state.pendingSpatial && (Date.now() - state.pendingSpatial.ts) >= 130) {
+        const orphan = state.pendingSpatial;
+        state.pendingSpatial = null;
+        const synth = orphan.kind === 'attack'
+          ? `Attacked ${formatCoordLabel(orphan.to)}`
+          : (orphan.kind === 'summon'
+            ? `Summoned @ ${formatCoordLabel(orphan.to)}`
+            : `Moved ${formatCoordLabel(orphan.from)}→${formatCoordLabel(orphan.to)}`);
+        commitAction(synth, '', orphan);
+      }
+    }, 150);
+  }
+
+  function recordRecap(rawMsg, cls) {
+    if (!isHumanVsAiLive() || (G && G.winner)) return;
+    // Hide legacy 1-line auto-fading toast so there is no duplicate clutter
+    const legacy = document.getElementById('aiActionRecapToast');
+    if (legacy) {
+      legacy.classList.remove('is-visible', 'is-combat', 'is-econ');
+      legacy.setAttribute('aria-hidden', 'true');
+    }
+    let spatial = null;
+    if (state.pendingSpatial && (Date.now() - state.pendingSpatial.ts) < 250) {
+      spatial = state.pendingSpatial;
+      state.pendingSpatial = null;
+      if (state.pendingTimer) {
+        clearTimeout(state.pendingTimer);
+        state.pendingTimer = null;
+      }
+    }
+    commitAction(rawMsg, cls, spatial);
+  }
+
+  // Layer 3: Opponent Resource Delta Pulses (Desktop + Mobile)
+  function snapshotP2() {
+    if (typeof G === 'undefined' || !G || !G.players || !G.players[2]) return null;
+    const p2 = G.players[2];
+    const orbit = Array.isArray(p2.orbit) ? p2.orbit : [];
+    let red = 0, blue = 0, grey = 0;
+    for (let i = 0; i < orbit.length; i++) {
+      const t = typeof orbit[i] === 'string' ? orbit[i] : (orbit[i] && orbit[i].type);
+      if (t === 'red') red++;
+      else if (t === 'blue') blue++;
+      else if (t === 'grey') grey++;
+    }
+    return {
+      hp: p2.hp,
+      ep: p2.energyPool,
+      bankEp: p2.energyBank || 0,
+      stonePool: p2.stonePool,
+      red,
+      blue,
+      grey
+    };
+  }
+
+  function emitOppResPulse(text, toneCls) {
+    const isMob = document.body && document.body.classList.contains('mobile-mode');
+    let host = null;
+    if (isMob) {
+      const mobStrip = document.getElementById('mobileP1Strip');
+      host = (mobStrip && (mobStrip.querySelector('.is-enemy') || mobStrip)) || document.getElementById('oppTurnPillStrip');
+    } else {
+      host = document.getElementById('p2Resources') || document.getElementById('p2Sidebar');
+    }
+    if (!host) return;
+    if (getComputedStyle(host).position === 'static') {
+      host.style.position = 'relative';
+    }
+    const pill = document.createElement('span');
+    pill.className = `td-opp-res-pulse ${toneCls || 'is-gain'}`;
+    pill.textContent = text;
+    host.appendChild(pill);
+    setTimeout(() => {
+      if (pill.parentNode) pill.parentNode.removeChild(pill);
+    }, 1300);
+  }
+
+  function checkOppResourceDeltas() {
+    if (!isHumanVsAiLive() || (G && G.winner)) return;
+    if (state.matchRef !== G) {
+      state.matchRef = G;
+      state.prevP2Snap = snapshotP2();
+      return;
+    }
+    const cur = snapshotP2();
+    const prev = state.prevP2Snap;
+    state.prevP2Snap = cur;
+    if (!cur || !prev) return;
+
+    const deltas = [];
+    if (cur.ep !== prev.ep) {
+      const d = cur.ep - prev.ep;
+      deltas.push({ text: d > 0 ? `+${d} EP` : `${d} EP`, tone: d > 0 ? 'is-gain' : 'is-spend' });
+    }
+    if (cur.stonePool !== prev.stonePool) {
+      const d = cur.stonePool - prev.stonePool;
+      deltas.push({ text: d > 0 ? `+${d} Stone` : `${d} Stone`, tone: 'is-amber' });
+    }
+    if (cur.red > prev.red) {
+      deltas.push({ text: `+${cur.red - prev.red} Red`, tone: 'is-red' });
+    }
+    if (cur.bankEp !== prev.bankEp) {
+      const d = cur.bankEp - prev.bankEp;
+      deltas.push({ text: d > 0 ? `+${d} Bank` : `${d} Bank`, tone: 'is-gain' });
+    }
+    if (deltas.length) {
+      const combined = deltas.slice(0, 2).map((d) => d.text).join(' · ');
+      emitOppResPulse(combined, deltas[0].tone);
+    }
+  }
+
+  function resetAll() {
+    clearReplayTimers();
+    if (state.pendingTimer) {
+      clearTimeout(state.pendingTimer);
+      state.pendingTimer = null;
+    }
+    state.actions = [];
+    state.stepSeq = 0;
+    state.pendingSpatial = null;
+    state.pinnedIndex = null;
+    state.hoverIndex = null;
+    state.dismissed = false;
+    state.lastActivePlayer = null;
+    state.lastRound = null;
+    state.prevP2Snap = snapshotP2();
+    renderPillStrip();
+    renderBoardEchoes();
+  }
+
+  function onAfterRender() {
+    if (typeof G === 'undefined' || !G) return;
+    if (state.matchRef !== G) {
+      resetAll();
+      state.matchRef = G;
+    }
+    // Detect transition into P2's turn -> start a fresh opponent turn buffer
+    if (isHumanVsAiLive() && G.activePlayer === 2 && state.lastActivePlayer !== 2) {
+      clearReplayTimers();
+      state.actions = [];
+      state.stepSeq = 0;
+      state.pendingSpatial = null;
+      state.pinnedIndex = null;
+      state.hoverIndex = null;
+      state.dismissed = false;
+      renderPillStrip();
+      renderBoardEchoes();
+    } else if (isHumanVsAiLive() && G.activePlayer === 1 && state.lastActivePlayer === 2) {
+      // Transitioned back to P1's turn -> update strip header from "acting" to "turn"
+      renderPillStrip();
+    }
+    state.lastActivePlayer = G.activePlayer;
+    state.lastRound = G.round;
+    checkOppResourceDeltas();
+  }
+
+  // Wrap existing global seams cleanly without touching engine.js
+  window.tdShowAiActionRecap = function tdShowAiActionRecapUpgraded(rawMsg, cls) {
+    recordRecap(rawMsg, cls);
+  };
+  window.tdHideAiActionRecap = function tdHideAiActionRecapUpgraded() {
+    const legacy = document.getElementById('aiActionRecapToast');
+    if (legacy) {
+      legacy.classList.remove('is-visible', 'is-combat', 'is-econ');
+      legacy.setAttribute('aria-hidden', 'true');
+    }
+  };
+
+  const origSetLastAction = window.setLastActionHighlight;
+  window.setLastActionHighlight = function setLastActionHighlightWrapped(kind, fromCell, toCell, owner) {
+    if (typeof origSetLastAction === 'function') {
+      origSetLastAction(kind, fromCell, toCell, owner);
+    }
+    try {
+      recordSpatial(kind, fromCell, toCell, owner);
+    } catch (e) {}
+  };
+
+  // Register lifecycle hooks via TDHooks
+  if (typeof TDHooks !== 'undefined') {
+    if (Array.isArray(TDHooks.beforeInitGame)) TDHooks.beforeInitGame.push(resetAll);
+    if (Array.isArray(TDHooks.afterInitGame)) TDHooks.afterInitGame.push(resetAll);
+    if (Array.isArray(TDHooks.afterRender)) TDHooks.afterRender.push(onAfterRender);
+    if (Array.isArray(TDHooks.afterRenderBoard)) TDHooks.afterRenderBoard.push(renderBoardEchoes);
+    if (Array.isArray(TDHooks.beforeShowWin)) TDHooks.beforeShowWin.push(resetAll);
+    if (Array.isArray(TDHooks.onSpendEP)) {
+      TDHooks.onSpendEP.push((p) => {
+        if (p && p.id === 1 && state.actions.length && !state.dismissed) {
+          clearReplayTimers();
+          state.dismissed = true;
+          state.pinnedIndex = null;
+          state.hoverIndex = null;
+          renderPillStrip();
+          renderBoardEchoes();
+        }
+      });
+    }
+  }
+
+  window.TDOppTurnClarity = {
+    getState: () => state,
+    replay: replayOpponentTurn,
+    reset: resetAll,
+    recordRecap,
+    recordSpatial
+  };
+})();
