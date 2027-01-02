@@ -28,7 +28,7 @@
       window.__TD_DEFERRED_INSTALL_PROMPT__ = e;
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=75" />
+  <link rel="stylesheet" href="styles.css?v=76" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1592,12 +1592,16 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=75"></script>
-  <script src="audio.js?v=75"></script>
-  <script src="ai.js?v=75"></script>
-  <script src="ui.js?v=75"></script>
+  <script src="engine.js?v=76"></script>
+  <script src="audio.js?v=76"></script>
+  <script src="ai.js?v=76"></script>
+  <script src="ui.js?v=76"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.47.2", date: "2027-01-02", tag: "Fix", changes: [
+        "Added missing offline-Tailwind utilities for Field Manual Blueprints trait/set badges, search input, and empty state.",
+        "Raised the global modal backdrop above the Welcome Screen overlay so modals never render behind onboarding."
+      ] },
       { version: "v0.47.1", date: "2027-01-02", tag: "Fix", changes: [
         "Fixed dead Replay Act 1–4 buttons in the Field Manual and corrected Campaign rank/multiplier, Event Horizon, and Duel Hold rules.",
         "Added exact economy, Pilot Level, summoning, and combat figures plus Blueprints search, shape/set filters, and copy-cap badges in the Field Manual.",
@@ -1922,7 +1926,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.47.1";
+      window.__TD_VERSION__ = "v0.47.2";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
