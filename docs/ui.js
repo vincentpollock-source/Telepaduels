@@ -3916,7 +3916,7 @@
       const m = document.getElementById('resourceSmartMenu');
       if (!m || !G || !G.players || !G.players[pid]) return;
       const p = G.players[pid];
-      if (G.activePlayer !== pid || p.isAI || G.winner || isPendingHangarLaunch(pid)) return;
+      if (G.activePlayer !== pid || p.isAI || G.winner || isPendingHangarLaunch(pid) || (typeof isReactionLockActive === 'function' && isReactionLockActive())) return;
 
       let title = '';
       let actionLabel = '';
@@ -4001,7 +4001,7 @@
 
     function openEndTurnSmartMenu(anchorEl, fromDockModal = false) {
       const m = document.getElementById('resourceSmartMenu');
-      if (!m || !G || G.winner || isPendingHangarLaunch(G.activePlayer)) return;
+      if (!m || !G || G.winner || isPendingHangarLaunch(G.activePlayer) || (typeof isReactionLockActive === 'function' && isReactionLockActive())) return;
       const p = G.players[G.activePlayer];
       if (!p || p.isAI) return;
 
@@ -4174,7 +4174,8 @@
         if (!el || !G || !G.players || !G.players[pid]) return;
         const p = G.players[pid];
         const isActive = G.activePlayer === pid && !G.winner;
-        const canAct = isActive && !p.isAI && !G.passDevicePending && !isPendingHangarLaunch(pid);
+        const reactionLocked = typeof isReactionLockActive === 'function' && isReactionLockActive();
+        const canAct = isActive && !p.isAI && !G.passDevicePending && !reactionLocked && !isPendingHangarLaunch(pid);
         const isLocal2P = !G.vsAI && !G.aiVsAI && !G.isTutorial;
         const revealSecret = G.winner
           ? true
@@ -4416,11 +4417,13 @@
         el.querySelectorAll('.sb-cash-blue-btn').forEach(btn => {
           btn.onclick = (e) => {
             e.stopPropagation();
+            if (typeof isReactionLockActive === 'function' && isReactionLockActive()) return;
             if (G.activePlayer === pid && !p.isAI && !G.winner) doCashBlueOrbit();
           };
         });
         el.querySelectorAll('.sb-draw-btn').forEach(btn => {
           btn.onclick = () => {
+            if (typeof isReactionLockActive === 'function' && isReactionLockActive()) return;
             if (G.activePlayer === pid && !p.isAI) {
               const prevLen = p.hand.length;
               doDrawBlueprint();
@@ -4472,10 +4475,11 @@
           };
         });
         el.querySelectorAll('.sb-eq-btn').forEach(btn => {
-          btn.onclick = (e) => { e.stopPropagation(); if (G.activePlayer === pid && !p.isAI) doEquipBlueprint(Number(btn.dataset.idx)); };
+          btn.onclick = (e) => { e.stopPropagation(); if (typeof isReactionLockActive === 'function' && isReactionLockActive()) return; if (G.activePlayer === pid && !p.isAI) doEquipBlueprint(Number(btn.dataset.idx)); };
         });
         el.querySelectorAll('.sb-sum-btn').forEach(btn => {
           btn.onclick = (e) => { e.stopPropagation();
+            if (typeof isReactionLockActive === 'function' && isReactionLockActive()) return;
             if (G.activePlayer !== pid || p.isAI) return;
             const bay = p.dock.find(b => b.id === btn.dataset.bay);
             if (!bay || !bay.blueprint) return;
@@ -5531,8 +5535,8 @@
       }
       if (nextBtn) nextBtn.classList.add('hidden');
       const passBtn = document.getElementById('passTurnBtn');
-      if (passBtn && !passBtn.disabled) {
-        passBtn.classList.toggle('tutorial-pulse', !!advice.pulseEndTurn);
+      if (passBtn) {
+        passBtn.classList.toggle('tutorial-pulse', !passBtn.disabled && !!advice.pulseEndTurn);
       }
     }
 
@@ -5655,8 +5659,9 @@
         const _tNeedP1Tab = _tMobStep === 'summon_platform' || (_tMobStep === 'place_stones_square' && hasTutorialSquareSummonSpot(G.players[1])) || _rookieMobCue === 'equip' || _rookieMobCue === 'summon';
         mobTabP1.classList.toggle('tutorial-pulse', !!(_tNeedP1Tab && !(G.isTutorial && G.tutorialStepComplete) && document.body.classList.contains('mobile-mode') && _curMobTab !== 'p1' && !(G.actionMode && G.actionMode.type === 'summon')));
       }
+      const reactionLocked = typeof isReactionLockActive === 'function' && isReactionLockActive();
       const passBtnEl = document.getElementById('passTurnBtn');
-      passBtnEl.disabled = !!G.winner || p.isAI || isPendingHangarLaunch(p.id) || (G.isTutorial && !isTutorialActionAllowed('end_turn'));
+      passBtnEl.disabled = !!G.winner || p.isAI || reactionLocked || isPendingHangarLaunch(p.id) || (G.isTutorial && !isTutorialActionAllowed('end_turn'));
       const _tEndStep = G.isTutorial ? getTutorialStepId() : null;
       passBtnEl.classList.toggle('tutorial-pulse', !!(!G.tutorialStepComplete && (_tEndStep === 'meditate' || (_tEndStep === 'cash_blue_meditate' && p.energyPool >= 1)) && !passBtnEl.disabled));
       const m1 = document.getElementById('mobP1Stats');
@@ -5803,7 +5808,7 @@
         const p2MaxHp = (p2 && p2.maxHp) || (G.isRookieMatch ? 10 : 20);
         const p1Active = curId === 1 && !G.winner;
         const p2Active = curId === 2 && !G.winner;
-        const canActP1 = p1Active && p1 && !p1.isAI;
+        const canActP1 = p1Active && p1 && !p1.isAI && !(typeof isReactionLockActive === 'function' && isReactionLockActive());
         const stoneDisabled = !(canActP1 && (!G.isTutorial || isTutorialActionAllowed('play_stone')));
         if (hudTier === 0) {
           const enemyDrone = G.platforms && G.platforms.find(pl => pl.owner === 2);
@@ -5880,7 +5885,7 @@
         if (!pl) return '';
         const isP1 = pid === 1;
         const isActive = curId === pid && !G.winner;
-        const canAct = isActive && !pl.isAI;
+        const canAct = isActive && !pl.isAI && !(typeof isReactionLockActive === 'function' && isReactionLockActive());
         const lv = getPilotLevel(pl);
         const maxHpVal = pl.maxHp || 20;
         const hpPct = Math.max(0, Math.min(100, (pl.hp / maxHpVal) * 100));
@@ -8384,6 +8389,7 @@
     }
 
     function handleActionClick(id, selPlat) {
+      if (typeof isReactionLockActive === 'function' && isReactionLockActive()) return;
       const p = G.players[G.activePlayer];
       if (isPendingHangarLaunch(p.id)) {
         const launchPlatId = G.pendingHangarLaunch.platId;
@@ -8656,6 +8662,28 @@
       if (closeBtn) closeBtn.onclick = (e) => { e.stopPropagation(); dismiss(); };
     }
 
+    function syncReactionLockHud() {
+      const locked = typeof isReactionLockActive === 'function' && isReactionLockActive();
+      if (locked) {
+        if (typeof closeResourceSmartMenu === 'function') closeResourceSmartMenu();
+        const sub = document.getElementById('actionSubmenu');
+        if (sub) sub.classList.add('hidden');
+        if (typeof window.closeMobileSmartSheet === 'function') window.closeMobileSmartSheet();
+      }
+      const passBtn = document.getElementById('passTurnBtn');
+      if (passBtn && typeof G !== 'undefined' && G && G.players) {
+        const p = G.players[G.activePlayer];
+        passBtn.disabled = !!G.winner || !p || p.isAI || locked || isPendingHangarLaunch(p.id) || (G.isTutorial && !isTutorialActionAllowed('end_turn'));
+        if (passBtn.disabled) passBtn.classList.remove('tutorial-pulse');
+      }
+      const tutEndBtn = document.getElementById('tutEndTurnBtn');
+      if (tutEndBtn) {
+        tutEndBtn.disabled = locked;
+        if (locked) tutEndBtn.classList.remove('tutorial-pulse');
+      }
+      if (typeof syncUndoStepBtn === 'function') syncUndoStepBtn();
+    }
+
     function showModal(html, opts = {}) {
       if (typeof closeResourceSmartMenu === 'function') closeResourceSmartMenu();
       if (typeof window.tdHideUnitInspector === 'function') window.tdHideUnitInspector();
@@ -8690,6 +8718,7 @@
         enhanceTelepaduelBidModal(card);
       }
       bd.classList.remove('hidden');
+      if (opts.reactionLock) syncReactionLockHud();
       if (window.tdFocusTrap) window.tdFocusTrap.activate(bd);
       const _tutArr = document.getElementById('tutorialHudArrowsSvg');
       if (_tutArr) _tutArr.remove();
@@ -9181,7 +9210,8 @@
         typeof G !== 'undefined' && G &&
         G.vsAI && !G.aiVsAI && !G.rankedSpectate &&
         !G.isTutorial && !G.rankedLadder && !G.ladder && !G.gauntlet &&
-        !G.winner
+        !G.winner &&
+        !(typeof isReactionLockActive === 'function' && isReactionLockActive())
       );
     }
     function syncUndoStepBtn() {
@@ -9239,6 +9269,7 @@
         window.__tdModalOnClose = null;
         try { cb('closed'); } catch (e) {}
       }
+      if (typeof syncReactionLockHud === 'function') syncReactionLockHud();
     }
 
     function hideReturnToResultsBar() {
@@ -11522,7 +11553,15 @@
             const medLabel = step.id === 'cash_blue_meditate' ? 'End Turn ▾ (Orbital Meditate)' : 'End Turn ▾ (Meditate)';
             extraEl.innerHTML = `<button id="tutEndTurnBtn" type="button" class="tutorial-pulse w-full py-1.5 rounded-xl bg-amber-500/30 hover:bg-amber-500/45 border border-amber-300/70 text-amber-100 text-xs font-extrabold">${medLabel}</button>`;
             const etBtn = document.getElementById('tutEndTurnBtn');
-            if (etBtn) etBtn.onclick = (e) => { e.stopPropagation(); SFX.play('click'); openEndTurnSmartMenu(e.currentTarget, false); };
+            if (etBtn) {
+              etBtn.disabled = typeof isReactionLockActive === 'function' && isReactionLockActive();
+              etBtn.onclick = (e) => {
+                e.stopPropagation();
+                if (typeof isReactionLockActive === 'function' && isReactionLockActive()) return;
+                SFX.play('click');
+                openEndTurnSmartMenu(e.currentTarget, false);
+              };
+            }
           } else {
             extraEl.classList.add('hidden');
             extraEl.innerHTML = '';
@@ -15744,7 +15783,7 @@
         SFX.play('click');
         render();
       };
-      document.getElementById('passTurnBtn').onclick = (e) => { e.stopPropagation(); SFX.play('click'); openEndTurnSmartMenu(e.currentTarget, false); };
+      document.getElementById('passTurnBtn').onclick = (e) => { e.stopPropagation(); if (typeof isReactionLockActive === 'function' && isReactionLockActive()) return; SFX.play('click'); openEndTurnSmartMenu(e.currentTarget, false); };
 
       G = {
         vsAI: true, aiLevel: 'easy', round: 1, initiative: 1, activePlayer: 1,

@@ -1767,7 +1767,20 @@
     // PLAYER ACTIONS
     // =========================================================================
 
+    function isReactionLockActive() {
+      if (typeof EngineBridge !== 'undefined' && EngineBridge && EngineBridge.headless) return false;
+      if (typeof G !== 'undefined' && G && (G.activeDuelNode || G.pendingReaction || G.passDevicePending)) return true;
+      if (typeof document !== 'undefined') {
+        const bd = document.getElementById('modalBackdrop');
+        if (bd && !bd.classList.contains('hidden') && bd.dataset && bd.dataset.reactionLock === '1') return true;
+        const duelOv = document.getElementById('duelRevealOverlay');
+        if (duelOv && !duelOv.classList.contains('hidden')) return true;
+      }
+      return false;
+    }
+
     function doOrbitalMeditation() {
+      if (isReactionLockActive()) return;
       if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       const epBefore = p.energyPool;
@@ -1826,6 +1839,7 @@
     }
 
     function doPowerMeditate(epAmount) {
+      if (isReactionLockActive()) return;
       if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       if (epAmount < 2 || epAmount > 5) return;
@@ -1871,6 +1885,7 @@
     }
 
     function doDrawBlueprint() {
+      if (isReactionLockActive()) return;
       if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       if (p.hand.length >= getHandCap(p)) return;
@@ -1888,6 +1903,7 @@
     }
 
     function doEquipBlueprint(idx, bayId = null) {
+      if (isReactionLockActive()) return;
       if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       const card = p.hand[idx];
@@ -1909,6 +1925,7 @@
     }
 
     function doDiscardFromBay(bayId) {
+      if (isReactionLockActive()) return;
       if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       if (p.isAI || G.winner) return;
@@ -1924,6 +1941,7 @@
     }
 
     function doDiscardFromHand(idx) {
+      if (isReactionLockActive()) return;
       if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       if (p.isAI || G.winner) return;
@@ -1937,6 +1955,7 @@
     }
 
     function doCashBlueOrbit() {
+      if (isReactionLockActive()) return;
       if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players[G.activePlayer];
       if (p.cashedBlueThisTurn || p.energyPool >= 18) return;
@@ -1962,6 +1981,7 @@
 
     function doPass() {
       if (!G || G.winner) return;
+      if (isReactionLockActive()) return;
       if (isPendingHangarLaunch(G.activePlayer)) return;
       const p = G.players && G.players[G.activePlayer];
       if (!p || p.passed) return;
@@ -2911,6 +2931,7 @@
     }
 
     function doPivotRectangle(pl, opts = {}) {
+      if (isReactionLockActive()) return;
       const p = G.players[G.activePlayer];
       const isGyro = !!(opts && opts.gyroSweep) || hasBpAbility(pl, 'gyro_sweep');
       const pivotCost = isGyro ? 2 : 1;
