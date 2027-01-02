@@ -28,7 +28,7 @@
       window.__TD_DEFERRED_INSTALL_PROMPT__ = e;
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=76" />
+  <link rel="stylesheet" href="styles.css?v=77" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1592,12 +1592,16 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=76"></script>
-  <script src="audio.js?v=76"></script>
-  <script src="ai.js?v=76"></script>
-  <script src="ui.js?v=76"></script>
+  <script src="engine.js?v=77"></script>
+  <script src="audio.js?v=77"></script>
+  <script src="ai.js?v=77"></script>
+  <script src="ui.js?v=77"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.47.3", date: "2027-01-02", tag: "Fix", changes: [
+        "Added 86 missing offline-Tailwind utilities across HUD, Sidebar, Field Manual, Onboarding/Guide modals, Tutorial CTAs, and board selection rings.",
+        "Removed duplicate hardcoded z-index utility overrides and unused .z-[90] so semantic --z-* layer tokens take effect cleanly."
+      ] },
       { version: "v0.47.2", date: "2027-01-02", tag: "Fix", changes: [
         "Added missing offline-Tailwind utilities for Field Manual Blueprints trait/set badges, search input, and empty state.",
         "Raised the global modal backdrop above the Welcome Screen overlay so modals never render behind onboarding."
@@ -1926,7 +1930,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.47.2";
+      window.__TD_VERSION__ = "v0.47.3";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
