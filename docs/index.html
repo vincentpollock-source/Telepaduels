@@ -28,7 +28,7 @@
       window.__TD_DEFERRED_INSTALL_PROMPT__ = e;
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=71" />
+  <link rel="stylesheet" href="styles.css?v=72" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1384,11 +1384,12 @@
                 </div>
               </div>
               <div class="td-lab-token-stage" id="tdLabTokenStage">
-                <div id="tdLabTokenPreview" style="width:88px;height:66px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"></div>
+                <button id="tdLabTokenPreview" type="button" class="td-lab-token-preview-btn" title="View full-size platform image" aria-label="View full-size platform image" style="width:88px;height:66px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"></button>
                 <div style="min-width:0;flex:1;">
                   <div class="td-lab-section-label" style="margin-bottom:2px;">On-Board Token Preview</div>
-                  <div id="tdLabTokenMeta" style="font-size:11px;color:#cbd5e1;">Live SVG silhouette &amp; faction tint as rendered in arena play.</div>
+                  <div id="tdLabTokenMeta" style="font-size:11px;color:#cbd5e1;">Tap token or Full Size to inspect modular platform artwork.</div>
                 </div>
+                <button id="tdLabFullArtBtn" type="button" class="td-lab-fullart-btn" title="View full-size image of this platform" aria-label="View full-size platform image">&#128269; Full Size</button>
               </div>
               <div id="tdPrevFormula" class="td-lab-inset td-lab-grid-3" style="text-align:center;margin:12px 0;"></div>
               <div id="tdPrevStats" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-size:11px;"></div>
@@ -1591,12 +1592,15 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=71"></script>
-  <script src="audio.js?v=71"></script>
-  <script src="ai.js?v=71"></script>
-  <script src="ui.js?v=71"></script>
+  <script src="engine.js?v=72"></script>
+  <script src="audio.js?v=72"></script>
+  <script src="ai.js?v=72"></script>
+  <script src="ui.js?v=72"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.45.0", date: "2027-01-02", tag: "Feature", changes: [
+        "Design Lab Full-Size Platform Preview: Tap the Live Blueprint Preview token or Full Size button to inspect full-scale modular chassis & core artwork, with a toggle to view the complete Blueprint Card before forging."
+      ] },
       { version: "v0.44.0", date: "2027-01-01", tag: "UX", changes: [
         "Added a persistent Opponent Turn Pill Strip with color-coded action chips, tap/hover board spotlighting, and one-tap turn replay.",
         "Added on-board SVG telegraph rings, numbered multi-step movement/attack arrows, and floating tile micro-badges during opponent turns.",
@@ -1906,7 +1910,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.44.0";
+      window.__TD_VERSION__ = "v0.45.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

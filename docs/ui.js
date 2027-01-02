@@ -16429,6 +16429,19 @@
         }
       } else if (key === 'Escape') {
         // Centralized modal/menu close stack (single Escape handler)
+        // 0a. Close full-size platform / card lightbox overlays before closing underlying modals
+        const tdLabFullImg = document.getElementById('tdLabFullImageOverlay');
+        if (tdLabFullImg) {
+          ev.preventDefault();
+          tdLabFullImg.remove();
+          return;
+        }
+        const tdCardLb = document.getElementById('tdCardLightboxOverlay');
+        if (tdCardLb) {
+          ev.preventDefault();
+          tdCardLb.remove();
+          return;
+        }
         // 0. Close inner Design Lab dialog first, then Design Lab / Deck Builder overlay
         const tdLabDialog = document.getElementById('tdLabDialogBackdrop');
         if (tdLabDialog && !tdLabDialog.classList.contains('hidden')) {
@@ -18695,7 +18708,7 @@
           .map(([l, v, m, c, bv]) => `<div style="display:flex;align-items:center;gap:8px;"><span style="width:30px;font-weight:700;color:#94a3b8;">${l}</span><div style="flex:1;height:6px;border-radius:99px;background:#020617;overflow:hidden;"><div style="height:100%;width:${Math.min(100, Math.round(v/m*100))}%;background:${c};"></div></div><span style="width:54px;text-align:right;font-weight:800;color:#fff;">${v}${deltaRow(l, v, bv)}</span></div>`).join('')
           + (closestBase ? `<div style="font-size:9px;color:#64748b;text-align:right;margin-top:2px;">vs. ${escHtml(closestBase.name)} (${closestBase.stars}★)</div>` : '');
         document.getElementById('tdPrevAbilBox').innerHTML = `<strong style="color:${ab.apex ? '#f0abfc' : '#67e8f9'};">${ab.name}</strong><div style="color:#cbd5e1;margin-top:3px;">${ab.desc}</div>`;
-        window.__tdLabPreviewState = { shape: ui.shape, abilId: ab.id, abilityId: ab.bpMap || null, isApex, name: nm.full, stars: cost, blk };
+        window.__tdLabPreviewState = { shape: ui.shape, abilId: ab.id, abilityId: ab.bpMap || null, abilName: ab.name, abilDesc: ab.desc, isApex, name: nm.full, stars: cost, blk };
         if (typeof window.tdRefreshLabTokenPreview === 'function') window.tdRefreshLabTokenPreview();
 
         const mb = document.getElementById('tdMintBtn');
@@ -20851,6 +20864,105 @@
     if (sb && opts.onSummon) sb.onclick = () => { closeLb(); opts.onSummon(); };
   }
 
+  const TD_FORGE_CORE_LABELS = {
+    burn: 'Burn Core',
+    precision: 'Precision Core',
+    mobility: 'Mobility Core',
+    defense: 'Defense Core',
+    apex: 'Apex Core',
+    vanilla: 'Standard Core'
+  };
+
+  function openLabPlatformLightbox(bpOrPl, opts = {}) {
+    if (!bpOrPl) return;
+    let ov = document.getElementById('tdLabFullImageOverlay');
+    if (ov) ov.remove();
+    ov = document.createElement('div');
+    ov.id = 'tdLabFullImageOverlay';
+    ov.className = 'td-lab-art-lightbox-overlay';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    const shape = String(bpOrPl.shape || 'circle').toLowerCase();
+    const shapeLabel = shape === 'rect' ? 'Rectangle' : (shape.charAt(0).toUpperCase() + shape.slice(1));
+    const coreCat = resolveForgeCoreCat(bpOrPl);
+    const coreLabel = TD_FORGE_CORE_LABELS[coreCat] || 'Standard Core';
+    const isApex = !!(opts.isApex || bpOrPl.isApex);
+    const ownerId = opts.ownerId === 2 ? 2 : (isApex ? 2 : 1);
+    const stars = Number(bpOrPl.stars ?? bpOrPl.star ?? 1);
+    const displayName = String(bpOrPl.name || 'Custom Blueprint').trim() || 'Custom Blueprint';
+    const artHtml = getBlueprintArtHtml(bpOrPl, ownerId, 'is-fullsize-art');
+    const cardHtml = renderUnifiedCardHtml(bpOrPl, { variant: 'full', ownerId, extraCls: 'is-lightbox-hero' });
+    const hpVal = bpOrPl.hp ?? 0;
+    const mvVal = bpOrPl.move ?? 0;
+    const rngVal = bpOrPl.range ?? 1;
+    const atkBonus = Number(bpOrPl.atkBonus ?? bpOrPl.atkFlat ?? 0);
+    const atkVal = `${bpOrPl.atk ?? 0}d4${atkBonus ? `+${atkBonus}` : ''}`;
+    const defVal = `${bpOrPl.def ?? 0}d4`;
+    const abilName = opts.abilName || '';
+    const abilDesc = opts.abilDesc || '';
+    const abilHtml = abilName
+      ? `<strong style="color:${isApex ? '#f0abfc' : '#67e8f9'};">${_escCard(abilName)}:</strong> ${_escCard(abilDesc)}`
+      : _escCard(bpOrPl.ability || 'Standard tactical platform.');
+
+    ov.innerHTML = `
+      <div class="td-lab-art-lightbox-shell${isApex ? ' is-apex' : ''}">
+        <div class="td-lab-art-lightbox-head">
+          <div style="min-width:0;">
+            <div class="td-card-draw-eyebrow">${isApex ? 'APEX BLUEPRINT ARTWORK' : 'LIVE BLUEPRINT ARTWORK'}</div>
+            <div class="td-lab-art-lightbox-title">${_escCard(displayName)}</div>
+            <div class="td-lab-art-lightbox-sub">${_escCard(shapeLabel)} Chassis &bull; ${_escCard(coreLabel)}</div>
+          </div>
+          <button type="button" id="tdLabArtLbX" class="td-lab-art-lightbox-x" aria-label="Close full-size preview">&#10005;</button>
+        </div>
+        <div class="td-lab-art-mode-tabs" role="tablist" aria-label="Preview view mode">
+          <button type="button" class="td-lab-art-mode-btn is-active" data-mode="art" role="tab" aria-selected="true">Platform Image</button>
+          <button type="button" class="td-lab-art-mode-btn" data-mode="card" role="tab" aria-selected="false">Blueprint Card</button>
+        </div>
+        <div id="tdLabArtPane" class="td-lab-art-showcase">
+          ${artHtml}
+          <span class="td-lab-art-star-badge">${stars}&#9733;</span>
+        </div>
+        <div id="tdLabCardPane" class="td-lab-art-card-wrap" style="display:none;">
+          ${cardHtml}
+        </div>
+        <div class="td-lab-art-spec-strip">
+          <div class="td-lab-art-spec-cell"><span class="td-lab-art-spec-lbl">HP</span><span class="td-lab-art-spec-val">${_escCard(hpVal)}</span></div>
+          <div class="td-lab-art-spec-cell"><span class="td-lab-art-spec-lbl">MV</span><span class="td-lab-art-spec-val">${_escCard(mvVal)}</span></div>
+          <div class="td-lab-art-spec-cell"><span class="td-lab-art-spec-lbl">RNG</span><span class="td-lab-art-spec-val">${_escCard(rngVal)}</span></div>
+          <div class="td-lab-art-spec-cell"><span class="td-lab-art-spec-lbl">ATK</span><span class="td-lab-art-spec-val">${_escCard(atkVal)}</span></div>
+          <div class="td-lab-art-spec-cell"><span class="td-lab-art-spec-lbl">DEF</span><span class="td-lab-art-spec-val">${_escCard(defVal)}</span></div>
+        </div>
+        <div class="td-lab-art-ability-line">${abilHtml}</div>
+        <div class="td-uc-cta-row">
+          <button type="button" id="tdLabArtLbClose" class="td-uc-cta-btn is-close">Close</button>
+        </div>
+      </div>
+    `;
+
+    const closeLb = () => { if (ov && ov.parentNode) ov.remove(); };
+    ov.onclick = (e) => { if (e.target === ov) closeLb(); };
+    document.body.appendChild(ov);
+    const xBtn = ov.querySelector('#tdLabArtLbX');
+    const cBtn = ov.querySelector('#tdLabArtLbClose');
+    if (xBtn) xBtn.onclick = closeLb;
+    if (cBtn) cBtn.onclick = closeLb;
+
+    const artPane = ov.querySelector('#tdLabArtPane');
+    const cardPane = ov.querySelector('#tdLabCardPane');
+    ov.querySelectorAll('.td-lab-art-mode-btn').forEach(btn => {
+      btn.onclick = () => {
+        const mode = btn.dataset.mode;
+        ov.querySelectorAll('.td-lab-art-mode-btn').forEach(b => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        if (artPane) artPane.style.display = mode === 'art' ? 'flex' : 'none';
+        if (cardPane) cardPane.style.display = mode === 'card' ? 'flex' : 'none';
+      };
+    });
+  }
+
   window.TDArt = {
     BASE: TD_ART_BASE,
     PLATFORM_ART: TD_PLATFORM_ART,
@@ -20866,6 +20978,8 @@
     renderUnifiedCardHtml,
     showCardDrawOverlay,
     openCardLightbox,
+    openLabPlatformLightbox,
+    resolveForgeCoreCat,
     getBlueprintSVG,
     getBlueprintArtHtml,
     getPortraitUrl,
@@ -22768,8 +22882,45 @@
           abilityIds: (st && st.abilId && st.abilId !== 'none') ? [st.abilId] : []
         };
         labTokPrev.innerHTML = `<div style="position:relative;width:${w}px;height:${h}px;border-radius:${rad};background:${bgGrad};border:2px solid ${accent};display:flex;align-items:center;justify-content:center;padding:6px;box-shadow:0 6px 20px ${glow};transition:all 180ms ease;">${(window.TDArt && window.TDArt.getBlueprintArtHtml) ? window.TDArt.getBlueprintArtHtml(previewBp, ownerTint) : getBlueprintSVG(previewBp, ownerTint)}<span style="position:absolute;top:-7px;right:-6px;font-size:9px;font-weight:900;background:#0f172a;border:1px solid ${accent};color:${accent};border-radius:999px;padding:1px 5px;line-height:1.1;">${starText}</span></div>`;
-        if (labTokMeta) labTokMeta.textContent = `${st ? st.name : labPrevName.textContent} • ${shape.toUpperCase()} • ${starText}`;
+        if (labTokMeta) labTokMeta.textContent = `${st ? st.name : labPrevName.textContent} • ${shape.toUpperCase()} • ${starText} • Tap to enlarge`;
       };
+      const openCurrentLabFullArt = () => {
+        const st = window.__tdLabPreviewState;
+        const partsText = (document.getElementById('tdPrevParts') || {}).textContent || '';
+        const shape = (st && st.shape) ? st.shape : (/rect/i.test(partsText) ? 'rect' : (/square/i.test(partsText) ? 'square' : 'circle'));
+        const isApex = !!(st && st.isApex);
+        const ownerTint = isApex ? 2 : 1;
+        const nickInput = document.getElementById('tdCustomNick');
+        const customNick = nickInput && nickInput.value ? nickInput.value.trim() : '';
+        const displayName = customNick || (st && st.name) || (labPrevName ? labPrevName.textContent : 'Custom Blueprint');
+        const blk = (st && st.blk) || {};
+        const abilName = (st && st.abilName) || '';
+        const abilDesc = (st && st.abilDesc) || '';
+        const previewBp = {
+          name: displayName,
+          shape,
+          stars: st ? st.stars : parseInt((document.getElementById('tdPrevStar') || {}).textContent, 10) || 1,
+          hp: blk.hp ?? 0,
+          move: blk.move ?? 0,
+          range: blk.range ?? 1,
+          atk: blk.atk ?? 0,
+          atkBonus: blk.atkBonus ?? 0,
+          def: blk.def ?? 0,
+          bpId: '',
+          abilId: st ? (st.abilId || '') : '',
+          abilityId: st ? (st.abilityId || st.abilId || '') : '',
+          abilityIds: (st && st.abilId && st.abilId !== 'none') ? [st.abilId] : [],
+          ability: (st && st.abilId && st.abilId !== 'none' && abilName) ? `${abilName}: ${abilDesc}` : 'Standard tactical platform.',
+          isApex
+        };
+        if (window.TDArt && typeof window.TDArt.openLabPlatformLightbox === 'function') {
+          window.TDArt.openLabPlatformLightbox(previewBp, { isApex, ownerId: ownerTint, abilName, abilDesc });
+        }
+      };
+      labTokPrev.onclick = openCurrentLabFullArt;
+      const labFullArtBtn = document.getElementById('tdLabFullArtBtn');
+      if (labFullArtBtn) labFullArtBtn.onclick = openCurrentLabFullArt;
+      window.tdOpenLabFullArt = openCurrentLabFullArt;
       window.tdRefreshLabTokenPreview = refreshLabPreview;
       labTokPrev.__tdObs = new MutationObserver(refreshLabPreview);
       labTokPrev.__tdObs.observe(labPrevName, { childList: true, subtree: true, characterData: true });
