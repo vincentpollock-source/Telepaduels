@@ -28,7 +28,7 @@
       window.__TD_DEFERRED_INSTALL_PROMPT__ = e;
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=74" />
+  <link rel="stylesheet" href="styles.css?v=75" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -489,7 +489,7 @@
           </div>
         </div>
         <div class="aaa-hud-row aaa-hud-row-bottom">
-          <span class="aaa-hud-corner aaa-hud-bl">8-STONE ORBIT VICTORY</span>
+          <span class="aaa-hud-corner aaa-hud-bl">6-STONE ORBIT VICTORY</span>
           <span class="aaa-hud-corner aaa-hud-br">TACTICAL EDITION</span>
         </div>
       </div>
@@ -1592,12 +1592,17 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=74"></script>
-  <script src="audio.js?v=74"></script>
-  <script src="ai.js?v=74"></script>
-  <script src="ui.js?v=74"></script>
+  <script src="engine.js?v=75"></script>
+  <script src="audio.js?v=75"></script>
+  <script src="ai.js?v=75"></script>
+  <script src="ui.js?v=75"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.47.1", date: "2027-01-02", tag: "Fix", changes: [
+        "Fixed dead Replay Act 1–4 buttons in the Field Manual and corrected Campaign rank/multiplier, Event Horizon, and Duel Hold rules.",
+        "Added exact economy, Pilot Level, summoning, and combat figures plus Blueprints search, shape/set filters, and copy-cap badges in the Field Manual.",
+        "Updated the Title Screen HUD corner badge to 6-STONE ORBIT VICTORY."
+      ] },
       { version: "v0.47.0", date: "2027-01-02", tag: "Feature", changes: [
         "Unique Painted Core Art for All 41 Special Abilities in Blueprint Forge + SaveManager.getSlotProgression lookup fix."
       ] },
@@ -1917,7 +1922,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.47.0";
+      window.__TD_VERSION__ = "v0.47.1";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

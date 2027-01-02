@@ -12900,6 +12900,48 @@
     }
 
     function showRulesModal() {
+      const BATCH_LABELS = {
+        0: { name: 'Core', cls: 'bg-slate-800/90 text-slate-300 border-slate-600/60' },
+        1: { name: 'Aether Vanguard', cls: 'bg-cyan-500/15 text-cyan-200 border-cyan-400/40' },
+        2: { name: 'Psionic Conduit', cls: 'bg-amber-500/15 text-amber-200 border-amber-400/40' },
+        3: { name: 'Event Horizon', cls: 'bg-fuchsia-500/15 text-fuchsia-200 border-fuchsia-400/40' }
+      };
+      const copyCaps = (typeof DECK_COPIES !== 'undefined' && DECK_COPIES) ? DECK_COPIES : { circle: 3, square: 2, rect: 1 };
+      const bpCardsHtml = BLUEPRINTS.map(bp => {
+        const bNum = Number(bp.batch || 0);
+        const bInfo = BATCH_LABELS[bNum] || BATCH_LABELS[0];
+        const maxCopy = copyCaps[bp.shape] || 1;
+        const shapeLabel = bp.shape === 'rect' ? 'Rect 1×2' : (bp.shape.charAt(0).toUpperCase() + bp.shape.slice(1));
+        const traits = [];
+        if (bp.armor) traits.push(`ARMOR ${bp.armor}`);
+        if (bp.explosive) traits.push('EXPLOSIVE');
+        if (bp.phase) traits.push('PHASE');
+        if (bp.pierce) traits.push('PIERCE');
+        const traitHtml = traits.length
+          ? `<div class="flex flex-wrap gap-1.5">${traits.map(t => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 font-bold tracking-wide">${t}</span>`).join('')}</div>`
+          : '';
+        const searchBlob = `${bp.name} ${bp.shape} ${bInfo.name} ${bp.ability} ${traits.join(' ')}`.toLowerCase().replace(/"/g, '&quot;');
+        return `
+          <div class="rules-bp-card p-4 sm:p-5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2" data-bp-shape="${bp.shape}" data-bp-batch="${bNum}" data-bp-search="${searchBlob}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-lg sm:text-xl font-extrabold text-white">${bp.name} <span class="text-amber-300">${bp.stars}★</span></span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] sm:text-xs px-2 py-0.5 rounded-lg border font-bold ${bInfo.cls}">${bInfo.name}</span>
+                <span class="text-[11px] sm:text-xs px-2 py-0.5 rounded-lg bg-slate-800 text-cyan-300 uppercase font-bold">${shapeLabel} &bull; Lv ${SHAPE_PILOT_REQ[bp.shape]}+ &bull; Max ${maxCopy}×</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm sm:text-base mono text-slate-200">
+              <span>HP <b class="text-emerald-300">${bp.hp}</b></span>
+              <span>MOV <b class="text-cyan-300">${bp.move}</b></span>
+              <span>RNG <b class="text-purple-300">${bp.range}</b></span>
+              <span>ATK <b class="text-rose-300">${bp.atk}d4${bp.atkBonus ? '+' + bp.atkBonus : ''}</b></span>
+              <span>DEF <b class="text-amber-300">${bp.def}d4</b></span>
+            </div>
+            ${traitHtml}
+            <p class="text-sm sm:text-base text-slate-300 leading-relaxed">${bp.ability}</p>
+          </div>`;
+      }).join('');
+
       showModal(`
         <div class="aaa-modal-header shrink-0">
           <div>
@@ -12908,52 +12950,53 @@
             <p class="text-sm sm:text-base text-slate-400 mt-0.5">Complete tactical reference for summoning, combat, and victory</p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <button id="rulesCloseTop" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 hover:text-white text-2xl font-bold leading-none cursor-pointer">&times;</button>
+            <button id="rulesCloseTop" type="button" aria-label="Close Field Manual" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 hover:text-white text-2xl font-bold leading-none cursor-pointer">&times;</button>
           </div>
         </div>
         <div class="aaa-rules-tabbar grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0 p-1.5 rounded-2xl">
           <button class="rules-tab py-2.5 sm:py-3 px-2 rounded-xl text-base sm:text-lg font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/40" data-rtab="core">Basics &amp; Energy</button>
           <button class="rules-tab py-2.5 sm:py-3 px-2 rounded-xl text-base sm:text-lg font-bold text-slate-400 hover:text-white" data-rtab="summon">Summoning</button>
           <button class="rules-tab py-2.5 sm:py-3 px-2 rounded-xl text-base sm:text-lg font-bold text-slate-400 hover:text-white" data-rtab="combat">Combat</button>
-          <button class="rules-tab py-2.5 sm:py-3 px-2 rounded-xl text-base sm:text-lg font-bold text-slate-400 hover:text-white" data-rtab="blueprints">Blueprints</button>
+          <button class="rules-tab py-2.5 sm:py-3 px-2 rounded-xl text-base sm:text-lg font-bold text-slate-400 hover:text-white" data-rtab="blueprints">Blueprints (${BLUEPRINTS.length})</button>
         </div>
         <div class="flex-1 overflow-y-auto scrollbar-thin pr-2">
           <div id="rulesBodyCore" class="max-w-5xl mx-auto text-base sm:text-xl text-slate-200 space-y-4 leading-relaxed py-2">
             <div class="p-5 sm:p-6 rounded-2xl bg-slate-900/85 border border-cyan-400/35 space-y-3 text-base sm:text-lg leading-relaxed">
               <div class="text-lg sm:text-2xl font-extrabold text-cyan-300">Arena Briefing &amp; Quick Lessons</div>
-              <p class="text-slate-200">Command a <b>Hero</b> piloting modular combat platforms across a tactical grid. Manage <b>Energy Points (EP)</b> to summon units, fight for positioning, and bend psychic <b>Telepastones</b> to your will. Every duel earns <b>Stars</b> to unlock stronger Blueprints and forge custom 99&#9733; decks.</p>
+              <p class="text-slate-200">Command a <b>Hero (20 HP)</b> piloting modular combat platforms across a 6×4 tactical grid. Manage <b>Energy Points (EP)</b> to summon units, fight for positioning, and bend psychic <b>Telepastones</b> to your will. Every duel earns <b>Stars</b> to unlock stronger Blueprints and forge custom 99&#9733; decks.</p>
               <div class="flex flex-wrap gap-2.5 pt-1">
-                <button type="button" data-rules-tut="1" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-sm font-bold">Replay Act 1 (Basics)</button>
-                <button type="button" data-rules-tut="2" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-sm font-bold">Replay Act 2 (0 EP &amp; Squares)</button>
-                <button type="button" data-rules-tut="3" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/50 text-rose-200 text-sm font-bold">Replay Act 3 (Rectangles)</button>
-                <button type="button" data-rules-tut="4" class="px-3.5 py-2 rounded-xl bg-fuchsia-500/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/50 text-fuchsia-200 text-sm font-bold">Replay Act 4 (Red Stones)</button>
+                <button type="button" data-rules-tut="1" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-sm font-bold cursor-pointer">Replay Act 1 (Basics)</button>
+                <button type="button" data-rules-tut="2" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-sm font-bold cursor-pointer">Replay Act 2 (0 EP &amp; Squares)</button>
+                <button type="button" data-rules-tut="3" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/50 text-rose-200 text-sm font-bold cursor-pointer">Replay Act 3 (Rectangles)</button>
+                <button type="button" data-rules-tut="4" class="px-3.5 py-2 rounded-xl bg-fuchsia-500/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/50 text-fuchsia-200 text-sm font-bold cursor-pointer">Replay Act 4 (Red Stones)</button>
               </div>
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border border-amber-400/40">
               <div class="text-lg sm:text-2xl font-extrabold text-amber-300 mb-1">Two Ways to Win</div>
-              <p>Knock out the enemy Hero (drop their health to zero), <b>or</b> collect <b>6 Red stones</b> in your Orbit.</p>
+              <p>Knock out the enemy Hero (drop their <b>20 HP</b> to 0), <b>or</b> hold <b>6 Red Telepastones</b> in your Orbit simultaneously (if both players reach 6 Red at once, the match ends in a Draw).</p>
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-cyan-500/10 border border-cyan-400/40 space-y-2 text-sm sm:text-base">
               <div class="text-lg sm:text-xl font-extrabold text-cyan-300">36-Blueprint Overhaul &amp; Advanced Rules</div>
-              <p><b>Campaign Difficulties &amp; Unlocks:</b> Clear <b>Normal</b> Rank 1–8 Gatekeepers to unlock the <b>Aether Vanguard</b> set (8 cards) &amp; <b>Hard</b> Campaign (1.5× ★). Clear <b>Hard</b> Rank 1–8 to unlock the <b>Psionic Conduit</b> set (8 cards) &amp; <b>Extreme</b> Campaign (2.25× ★). Clear <b>Extreme</b> Rank 1–8 to unlock the <b>Event Horizon</b> set (8 cards) &amp; the Extreme Conqueror badge. All 24 new cards are also available in the <b>Star Vault</b> and unlock their atomic abilities in the <b>Design Lab</b>.</p>
+              <p><b>Campaign Difficulties &amp; Unlocks:</b> Clear <b>Normal</b> Rank 1–8 Gatekeepers to unlock the <b>Aether Vanguard</b> set (8 cards) &amp; <b>Hard</b> Campaign (4 Ranks, 16 Elite opponents, <b>1.25× ★</b>). Clear <b>Hard</b> Rank 1–4 Gatekeepers to unlock the <b>Psionic Conduit</b> set (8 cards) &amp; <b>Extreme</b> Campaign (4 Ranks, 16 Elite opponents, <b>1.5× ★</b>). Clear <b>Extreme</b> Rank 1–4 Gatekeepers to unlock the <b>Event Horizon</b> set (8 cards) &amp; the <b>Extreme Conqueror</b> badge. All 24 expansion cards are also available in the <b>Star Vault</b> and unlock their atomic abilities in the <b>Design Lab</b>.</p>
               <p><b>Effective Armor Aura Cap &amp; Sunder:</b> Armor auras like <i>Aegis Bastion</i> grant +1 effective Armor without mutating base stats and cap at <b>2 total Armor</b>. <i>Sunder Plating</i> strips 1 effective Armor (or −1d4 DEF, min 1, if target has 0 Armor) for the rest of the round.</p>
-              <p><b>Displacement &amp; Gravitic Anchor:</b> Pulls (<i>Tractor Surge</i>, <i>Event Horizon</i>) and pushes (<i>Polarity Eject</i>) move platforms 1 tile along the shortest legal axis (moving a mounted Hero along with them). <i>Gravitic Anchor</i> makes its bearer and adjacent allies immune to enemy displacement. Ejected Blue Stones from <i>Polarity Eject</i> return to the opponent's <b>Energy Bank</b> (preserving the 18-token closed loop); ejected Grey Stones return to their Stone Bank.</p>
+              <p><b>Displacement &amp; Gravitic Anchor:</b> Pulls (<i>Tractor Surge</i>) and pushes (<i>Polarity Eject</i>) move platforms 1 tile along the shortest legal axis (moving a mounted Hero along with them). <i>Gravitic Anchor</i> makes its bearer and adjacent allies immune to enemy displacement. Ejected Blue Stones from <i>Polarity Eject</i> return to the opponent's <b>Energy Bank</b> (preserving the 18-token closed loop); ejected Grey Stones return to their Stone Bank.</p>
+              <p><b>Event Horizon &amp; Tether Wall:</b> <i>Event Horizon</i> (4 EP, 0-Action, 1/Round) deals 2 true damage (ignoring Armor/DEF) to all enemy platforms within 2 tiles and disables survivors for the rest of the round. <i>Tether Wall</i> prevents adjacent friendly platforms from dropping below 1 HP from non-primary splash, arc, or zone damage (including <i>Event Horizon</i>, <i>Shrapnel Mortar</i>, and <i>Gyro Sweep</i>).</p>
               <p><b>Reactions, Reaction Locks, 0-Action &amp; Bonus Action Cap:</b> <i>Cataclysm Core</i> deals 2 true damage in a 2×2 zone and sets a <b>Reaction Lock</b> for the turn (disabling Defend, Reactive Plating, Aegis Overdrive, and <i>Refraction Catch</i>). <b>0-Action</b> abilities (<i>Conduit Boost</i>, <i>Event Horizon</i>) do not spend a platform action. Every platform is strictly capped at <b>1 bonus action per round</b> (shared between <i>Hangar Launch</i> and <i>Conduit Boost</i>). <i>Hangar Launch</i> requires an adjacent Circle or Square with at least one legal Move or Attack, which must immediately execute a <b>0 EP</b> Move or Attack to end the turn.</p>
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
-              <div class="text-lg sm:text-2xl font-extrabold text-cyan-300 mb-1">Energy (EP)</div>
-              <p>Every action uses energy. Your energy refills each round (up to a hard cap of <b>18 EP</b>)—and the more stones you hold in your Orbit, the more energy you get. Take turns making moves until you are ready to rest for the round.</p>
+              <div class="text-lg sm:text-2xl font-extrabold text-cyan-300 mb-1">Energy (EP) &amp; Closed-Loop Economy</div>
+              <p>Every action uses energy from a closed-loop reserve of <b>18 Blue EP</b> (Pool hard cap: <b>18 EP</b>) and <b>9 Grey Stones</b> per player. Base Regen starts at <b>6 EP/round</b> and refills each round along with Orbit and Home Row bonuses. Once per turn, you can <b>Cash Orbit Blue</b> (0-Action) to convert 1 Blue stone in your Orbit directly into <b>+1 EP</b> (up to 18 EP).</p>
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
               <div class="text-lg sm:text-2xl font-extrabold text-sky-300 mb-1">Resting (Ends Your Round)</div>
-              <p><b>Orbital Meditation</b> boosts your steady energy and pulls a Blue and Grey stone into your Orbit. <b>Power Meditation</b> refills your energy regeneration when it starts running low. Picking either one finishes your round.</p>
+              <p><b>Orbital Meditation (1 EP):</b> Restores <b>+1 Base Regen</b> (max 6) and pulls 1 Blue stone (from Energy Bank) and 1 Grey stone (from Stone Pool) into your Orbit if space allows. <b>Power Meditation (2–5 EP):</b> Spend 2–5 EP to restore Base Regen by the same amount (max 6). Picking either closing action ends your round.</p>
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
               <div class="text-lg sm:text-2xl font-extrabold text-white mb-2">Your Orbit Stones (Up to 8)</div>
               <ul class="space-y-2 list-disc list-inside">
-                <li><b class="text-sky-300">Blue stones</b> give you extra energy every round, or spend one for a quick energy boost.</li>
-                <li><b class="text-slate-300">Grey stones</b> can be placed on the board to help you summon units.</li>
-                <li><b class="text-rose-300">Red stones</b> give bigger energy boosts, count toward winning, and can be thrown at the enemy.</li>
+                <li><b class="text-sky-300">Blue stones</b> grant <b>+1 EP/round</b> regen, or cash one (1/turn, 0-Action) for an instant <b>+1 EP</b>.</li>
+                <li><b class="text-slate-300">Grey stones</b> can be placed onto board corner nodes to meet unit summoning requirements.</li>
+                <li><b class="text-rose-300">Red Telepastones</b> grant <b>+2 EP/round</b> regen, count toward the <b>6-Red Ascension victory</b>, and can be thrown via Telepathrow.</li>
               </ul>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -12963,73 +13006,78 @@
               </div>
               <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
                 <div class="text-lg sm:text-xl font-extrabold text-purple-300 mb-1">Home Row Protection</div>
-                <p>Keep your Hero or a unit on your back row to earn bonus energy and keep nearby Red stones safe from being stolen.</p>
+                <p>Keep your Hero or a friendly platform on your back row to earn <b>+1 EP/round</b> bonus regen and protect Home Base Red stones from enemy Absorb, Telepathrow, and Kinetic Siphon.</p>
               </div>
             </div>
           </div>
           <div id="rulesBodySummon" class="hidden max-w-5xl mx-auto text-base sm:text-xl text-slate-200 space-y-4 leading-relaxed py-2">
             <div class="p-4 sm:p-5 rounded-2xl bg-emerald-500/10 border border-emerald-400/40">
               <div class="text-lg sm:text-2xl font-extrabold text-emerald-300 mb-1">How to Summon a Unit</div>
-              <p><b>1.</b> Draw a Blueprint card. <b>2.</b> Equip it into an open matching Dock Bay. <b>3.</b> Make sure stones sit on the corners around your target spot (any stone counts—yours, your opponent's, or Red stones). <b>4.</b> Summon it onto the board! (You cannot place Grey stones in the center or summon onto the enemy's back row.)</p>
+              <p><b>1.</b> Draw a Blueprint card (1 EP). <b>2.</b> Equip it into an open matching Dock Bay. <b>3.</b> Make sure enough stones sit on the corners around your target spot (any stone counts—yours, your opponent's, or Red stones). <b>4.</b> Summon it onto the board! Summoning permanently reduces your Base Regen by the unit's stone count (<b>−1 Circle / −2 Square / −3 Rect</b>, min 1). You cannot place Grey stones on the center node or summon onto the enemy's back row.</p>
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
-              <div class="text-lg sm:text-2xl font-extrabold text-white mb-2">Three Unit Sizes</div>
+              <div class="text-lg sm:text-2xl font-extrabold text-white mb-2">Three Unit Sizes &amp; 99★ Deck Caps</div>
               <ul class="space-y-2 list-disc list-inside">
-                <li><b class="text-cyan-300">Circle units</b> are small, easy to call early, and need 1 nearby stone.</li>
-                <li><b class="text-amber-300">Square units</b> are tougher medium units that need 2 nearby stones.</li>
-                <li><b class="text-fuchsia-300">Rectangle units</b> are big two-space units that need 3 nearby stones and can turn sideways.</li>
+                <li><b class="text-cyan-300">Circle units:</b> Need <b>1</b> corner stone &bull; <b>Pilot Lv 1+</b> &bull; <b>1 EP</b>/action (1 action/round) &bull; max <b>3×</b> per 99★ deck.</li>
+                <li><b class="text-amber-300">Square units:</b> Need <b>2</b> corner stones &bull; <b>Pilot Lv 2+</b> &bull; <b>2 EP</b>/action (2 actions/round) &bull; max <b>2×</b> per 99★ deck.</li>
+                <li><b class="text-fuchsia-300">Rectangle units (1×2):</b> Need <b>3</b> corner stones &bull; <b>Pilot Lv 3+</b> &bull; <b>3 EP</b>/action (3 actions/round), can Pivot 90° &bull; max <b>1×</b> per 99★ deck.</li>
               </ul>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
                 <div class="text-lg sm:text-xl font-extrabold text-cyan-300 mb-1">Pilot Level &amp; Hand Size</div>
-                <p>Collecting more stones in your Orbit raises your Pilot Level. Higher levels let you hold more cards in your hand and unlock bigger unit sizes.</p>
+                <p>Orbit stones raise your Pilot Level permanently (it <b>never drops</b> even if you spend stones later): <b>Lv 1</b> (0–2 stones, Hand 3), <b>Lv 2</b> (3–5, Hand 4, unlocks Squares), <b>Lv 3</b> (6–7, Hand 5, unlocks Rectangles), <b>Lv 4</b> (8 stones, Hand 6).</p>
               </div>
               <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
                 <div class="text-lg sm:text-xl font-extrabold text-amber-300 mb-1">Piloting Your Hero</div>
-                <p>Move your Hero onto a friendly unit to pilot it. Piloted units can act over and over as long as you have energy, and they take hits for your Hero first. If destroyed, your Hero takes a small hit when ejected.</p>
+                <p>Move your Hero onto a friendly platform to pilot it. Piloted units ignore per-round action limits (acting as long as you have EP) and absorb hits for your Hero first. If destroyed, your Hero is ejected and takes <b>1 HP</b> ejection damage.</p>
               </div>
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
               <div class="text-lg sm:text-2xl font-extrabold text-purple-300 mb-1">Reading Unit Stats</div>
-              <p><b>Stars (★)</b> show cost. <b>HP</b> is health. <b>MOV</b> is how far it moves. <b>RNG</b> is attack reach. <b>ATK</b> and <b>DEF</b> are how many dice it rolls when attacking or blocking.</p>
+              <p><b>Stars (★)</b> show cost. <b>HP</b> is health. <b>MOV</b> is move range. <b>RNG</b> is attack reach. <b>ATK</b> and <b>DEF</b> are how many d4 dice it rolls when attacking or blocking (3–4 scores a hit or block).</p>
             </div>
           </div>
           <div id="rulesBodyCombat" class="hidden max-w-5xl mx-auto text-base sm:text-xl text-slate-200 space-y-4 leading-relaxed py-2">
             <div class="p-4 sm:p-5 rounded-2xl bg-rose-500/10 border border-rose-400/40">
               <div class="text-lg sm:text-2xl font-extrabold text-rose-300 mb-1">Attacking &amp; Blocking</div>
-              <p>Get within range of an enemy and roll your attack dice to land hits (high rolls score hits). The defender can spend a little energy to roll defense dice and block some of those hits. Bigger units get more actions each round, and a unit piloted by your Hero can keep acting while you have energy.</p>
+              <p>Move within range of an enemy and roll your <b>ATK d4 dice</b>—each roll of <b>3–4</b> scores a hit. The defending platform can spend its shape cost (<b>1 EP</b> Circle / <b>2 EP</b> Square / <b>3 EP</b> Rect) to roll <b>DEF d4 dice</b> (3–4 blocks 1 hit). Unpiloted units get <b>1 / 2 / 3 actions per round</b> by shape, while a piloted unit can keep acting as long as you have EP.</p>
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
               <div class="text-lg sm:text-2xl font-extrabold text-amber-300 mb-1">Throwing Red Stones (Telepathrow)</div>
-              <p>Hurl a Red stone from your Orbit—or from an unprotected spot on the board—at your enemy. Put more energy into the throw to make it hit harder. Longer throws lose a bit of power along the way.</p>
+              <p>Hurl a Red stone from your Orbit—or from an unprotected node on the board—at an enemy Hero or platform. Invest more Force EP into the throw to hit harder; longer throws lose kinetic power over distance.</p>
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
               <div class="text-lg sm:text-2xl font-extrabold text-cyan-300 mb-1">Catching a Throw (Telepacatch)</div>
-              <p>When a Red stone flies at you, spend energy to try catching it and soften the blow. If you stop all the damage, you keep the stone in your own Orbit!</p>
+              <p>When a Red stone flies at you, spend EP to attempt a Telepacatch and reduce incoming impact. If you stop all damage (and have Orbit space), you catch the Red stone directly into your own Orbit!</p>
             </div>
             <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800">
               <div class="text-lg sm:text-2xl font-extrabold text-purple-300 mb-1">Tug-of-War Duels</div>
-              <p>When both players fight over the same Red stone, each secretly chooses to <b>Push</b>, <b>Pull</b>, or <b>Do Nothing</b>. Whoever puts up the stronger effort pushes the stone toward the other player's side.</p>
+              <p>When both players contest the same Red stone, each secretly chooses <b>Push</b>, <b>Pull</b>, or <b>Hold (0 EP)</b> and bids EP. <b>Push</b> blasts the stone toward the opponent for damage, <b>Pull</b> draws it into your own Orbit, and <b>Hold</b> spends 0 EP to save energy (or set up a Telepacatch). Higher EP wins ties.</p>
             </div>
           </div>
-          <div id="rulesBodyBlueprints" class="hidden max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4 py-2">
-            ${BLUEPRINTS.map(bp => `
-              <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-lg sm:text-xl font-extrabold text-white">${bp.name} <span class="text-amber-300">${bp.stars}★</span></span>
-                  <span class="text-xs sm:text-sm px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300 uppercase font-bold">${bp.shape === 'rect' ? 'Rect 1×2' : bp.shape} &bull; Lv ${SHAPE_PILOT_REQ[bp.shape]}+</span>
-                </div>
-                <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm sm:text-base mono text-slate-200">
-                  <span>HP <b class="text-emerald-300">${bp.hp}</b></span>
-                  <span>MOV <b class="text-cyan-300">${bp.move}</b></span>
-                  <span>RNG <b class="text-purple-300">${bp.range}</b></span>
-                  <span>ATK <b class="text-rose-300">${bp.atk}d4${bp.atkBonus ? '+' + bp.atkBonus : ''}</b></span>
-                  <span>DEF <b class="text-amber-300">${bp.def}d4</b></span>
-                </div>
-                <p class="text-sm sm:text-base text-slate-300 leading-relaxed">${bp.ability}</p>
-              </div>
-            `).join('')}
+          <div id="rulesBodyBlueprints" class="hidden max-w-6xl mx-auto space-y-3 py-2">
+            <div class="p-3 sm:p-4 rounded-2xl bg-slate-900/90 border border-slate-700/80 flex flex-wrap items-center gap-2.5">
+              <input id="rulesBpSearch" type="search" placeholder="Search blueprints or abilities..." aria-label="Search blueprints" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400" />
+              <select id="rulesBpShape" aria-label="Filter by shape" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-200 focus:outline-none focus:border-cyan-400">
+                <option value="all">All Shapes</option>
+                <option value="circle">Circle (Max 3×)</option>
+                <option value="square">Square (Max 2×)</option>
+                <option value="rect">Rect 1×2 (Max 1×)</option>
+              </select>
+              <select id="rulesBpBatch" aria-label="Filter by set" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-200 focus:outline-none focus:border-cyan-400">
+                <option value="all">All Sets</option>
+                <option value="0">Core (12)</option>
+                <option value="1">Aether Vanguard (8)</option>
+                <option value="2">Psionic Conduit (8)</option>
+                <option value="3">Event Horizon (8)</option>
+              </select>
+              <span id="rulesBpCount" class="mono text-xs font-bold text-cyan-300 px-2">Showing ${BLUEPRINTS.length} / ${BLUEPRINTS.length}</span>
+            </div>
+            <div id="rulesBpGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${bpCardsHtml}
+            </div>
+            <div id="rulesBpEmpty" class="hidden p-8 text-center rounded-2xl bg-slate-950/80 border border-slate-800 text-slate-400 text-base">No blueprints match your current filter.</div>
           </div>
         </div>
         <div class="flex justify-end shrink-0 pt-3 border-t border-slate-800">
@@ -13050,6 +13098,40 @@
           document.getElementById('rulesBodyBlueprints').classList.toggle('hidden', tab !== 'blueprints');
         };
       });
+      document.querySelectorAll('[data-rules-tut]').forEach(btn => {
+        btn.onclick = () => {
+          const part = Number(btn.dataset.rulesTut) || 1;
+          if (part > 1 && window.ProgressionGates && typeof window.ProgressionGates.guard === 'function' && !window.ProgressionGates.guard('tutorial_advanced')) return;
+          if (typeof SFX !== 'undefined') SFX.play('stone');
+          if (typeof startTutorial === 'function') startTutorial(part);
+        };
+      });
+      const _bpSearch = document.getElementById('rulesBpSearch');
+      const _bpShape = document.getElementById('rulesBpShape');
+      const _bpBatch = document.getElementById('rulesBpBatch');
+      const _bpCount = document.getElementById('rulesBpCount');
+      const _bpEmpty = document.getElementById('rulesBpEmpty');
+      const applyBpFilter = () => {
+        const q = (_bpSearch && _bpSearch.value ? _bpSearch.value.trim().toLowerCase() : '');
+        const sh = _bpShape ? _bpShape.value : 'all';
+        const ba = _bpBatch ? _bpBatch.value : 'all';
+        const cards = document.querySelectorAll('#rulesBpGrid .rules-bp-card');
+        let shown = 0;
+        cards.forEach(c => {
+          const okShape = (sh === 'all' || c.dataset.bpShape === sh);
+          const okBatch = (ba === 'all' || c.dataset.bpBatch === ba);
+          const okQuery = (!q || (c.dataset.bpSearch || '').includes(q));
+          const show = okShape && okBatch && okQuery;
+          c.classList.toggle('hidden', !show);
+          if (show) shown++;
+        });
+        if (_bpCount) _bpCount.textContent = `Showing ${shown} / ${cards.length}`;
+        if (_bpEmpty) _bpEmpty.classList.toggle('hidden', shown > 0);
+      };
+      if (_bpSearch) _bpSearch.oninput = applyBpFilter;
+      if (_bpShape) _bpShape.onchange = applyBpFilter;
+      if (_bpBatch) _bpBatch.onchange = applyBpFilter;
+
       const _rcTop = document.getElementById('rulesCloseTop');
       const _rcBtn = document.getElementById('rulesCloseBtn');
       if (_rcTop) _rcTop.onclick = closeModal;
