@@ -28,7 +28,7 @@
       window.__TD_DEFERRED_INSTALL_PROMPT__ = e;
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=73" />
+  <link rel="stylesheet" href="styles.css?v=74" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1592,12 +1592,15 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=73"></script>
-  <script src="audio.js?v=73"></script>
-  <script src="ai.js?v=73"></script>
-  <script src="ui.js?v=73"></script>
+  <script src="engine.js?v=74"></script>
+  <script src="audio.js?v=74"></script>
+  <script src="ai.js?v=74"></script>
+  <script src="ui.js?v=74"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.47.0", date: "2027-01-02", tag: "Feature", changes: [
+        "Unique Painted Core Art for All 41 Special Abilities in Blueprint Forge + SaveManager.getSlotProgression lookup fix."
+      ] },
       { version: "v0.46.0", date: "2027-01-02", tag: "Feature", changes: [
         "14 Unique Modular Forge Hulls: Added 11 new painted hull sprites so every Circle (6), Square (4), and Rectangle (4) Stat Block Tile in the Design Lab has its own distinct silhouette across previews, full-size inspection, reveal modals, deck cards, and arena units.",
         "Automatic Legacy Hull Matching: Previously forged custom blueprints automatically display their matching hull sprite based on their stat block."
@@ -1914,7 +1917,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.46.0";
+      window.__TD_VERSION__ = "v0.47.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
