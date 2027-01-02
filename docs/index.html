@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=64" />
+  <link rel="stylesheet" href="styles.css?v=65" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1554,12 +1554,15 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=64"></script>
-  <script src="audio.js?v=64"></script>
-  <script src="ai.js?v=64"></script>
-  <script src="ui.js?v=64"></script>
+  <script src="engine.js?v=65"></script>
+  <script src="audio.js?v=65"></script>
+  <script src="ai.js?v=65"></script>
+  <script src="ui.js?v=65"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.41.0", date: "2027-01-01", tag: "ART", changes: [
+        "Modular Forge Art: Custom blueprints forged in the Design Lab now composite painted Circle, Square, and Rect chassis with 6 ability-category core modules across previews, reveal modals, deck cards, and board tokens."
+      ] },
       { version: "v0.40.0", date: "2027-01-01", tag: "UI", changes: [
         "Unified 3:4 framed card layout with larger artwork and a 5-stat strip across Hand, Dock, Board Inspect, Deck Builder, and Star Vault.",
         "Compact side-by-side Hand tray cards with tap-to-enlarge full-card lightbox inspection and actions.",
@@ -1842,7 +1845,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.40.0";
+      window.__TD_VERSION__ = "v0.41.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

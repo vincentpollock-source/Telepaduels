@@ -18904,7 +18904,7 @@
         const tier = isApex ? 'tier-horizon' : 'tier-conduit';
         const sparks = buildSparksHtml(tier);
         const forgeCardArt = (window.TDArt && window.TDArt.getFramedBlueprintHtml)
-          ? window.TDArt.getFramedBlueprintHtml({ bpId: bp.abilityId || '', shape: bp.shape, abilityId: bp.abilityId || '', abilityIds: bp.abilityIds || [] }, isApex ? 2 : 1, 'is-reveal')
+          ? window.TDArt.getFramedBlueprintHtml({ bpId: bp.id || '', shape: bp.shape, abilityId: bp.abilityId || '', abilityIds: bp.abilityIds || [] }, isApex ? 2 : 1, 'is-reveal')
           : (typeof window.tdGetBlueprintSVG === 'function'
             ? window.tdGetBlueprintSVG({ bpId: bp.abilityId || '', shape: bp.shape, abilityId: bp.abilityId || '', abilityIds: bp.abilityIds || [] }, isApex ? 2 : 1)
             : '');
@@ -20277,6 +20277,116 @@
     singularity_ark: 'plat_singularity_ark.png',
     omega_behemoth: 'plat_omega_behemoth.png'
   };
+  // Modular Forge Art Kit (3 base chassis × 6 ability cores = 18 painted silhouettes)
+  const TD_FORGE_CHASSIS_ART = {
+    circle: 'plat_forge_chassis_circle.png',
+    square: 'plat_forge_chassis_square.png',
+    rect: 'plat_forge_chassis_rect.png'
+  };
+  const TD_FORGE_CORE_ART = {
+    burn: 'plat_forge_core_burn.png',
+    precision: 'plat_forge_core_precision.png',
+    mobility: 'plat_forge_core_mobility.png',
+    defense: 'plat_forge_core_defense.png',
+    apex: 'plat_forge_core_apex.png',
+    vanilla: 'plat_forge_core_vanilla.png'
+  };
+  const TD_FORGE_ABIL_CAT = {
+    none: 'vanilla',
+    static_discharge: 'burn',
+    split_focus: 'precision',
+    recoil_slide: 'mobility',
+    focal_flare: 'precision',
+    grid_defense: 'defense',
+    blitz_maneuver: 'mobility',
+    terrifying_presence: 'burn',
+    aegis_overdrive: 'defense',
+    explosive: 'burn',
+    heavy_plating: 'defense',
+    spatial_phase: 'mobility',
+    shrapnel_mortar: 'burn',
+    reactive_plating: 'defense',
+    kinetic_siphon: 'mobility',
+    obliteration_beam: 'apex',
+    point_defense: 'apex',
+    retaliatory_judgement: 'apex',
+    ley_anchor: 'mobility',
+    refracted_lance: 'precision',
+    slipstream: 'mobility',
+    chain_spark: 'burn',
+    tether_wall: 'defense',
+    overcharge_dash: 'mobility',
+    phase_barrage: 'precision',
+    aegis_bastion: 'defense',
+    relay_echo: 'precision',
+    energy_tap: 'burn',
+    psychic_relay: 'mobility',
+    signal_dampener: 'defense',
+    nanite_mend: 'defense',
+    sunder_plating: 'burn',
+    forward_bay: 'mobility',
+    hangar_launch: 'mobility',
+    refraction_catch: 'defense',
+    tractor_surge: 'mobility',
+    gravitic_anchor: 'defense',
+    conduit_boost: 'mobility',
+    polarity_eject: 'burn',
+    gyro_sweep: 'burn',
+    event_horizon: 'apex',
+    cataclysm_core: 'apex',
+    // bpMap fallbacks for legacy custom blueprints storing only abilityId
+    vanguard: 'burn',
+    twin_needle: 'precision',
+    kinetic_striker: 'mobility',
+    longshot: 'precision',
+    aegis_battery: 'defense',
+    shock_vanguard: 'mobility',
+    apex: 'burn',
+    phalanx: 'defense',
+    siege_sentinel: 'burn',
+    dreadnought: 'defense',
+    tectonic_sovereign: 'mobility',
+    leviathan: 'apex',
+    conduit_wisp: 'mobility',
+    prism_weaver: 'precision',
+    chrono_skiff: 'mobility',
+    arc_harrier: 'burn',
+    bastion_pylon: 'defense',
+    volt_skirmisher: 'mobility',
+    rift_artillery: 'precision',
+    astral_citadel: 'defense',
+    pulse_relay: 'precision',
+    siphon_mote: 'burn',
+    relay_beacon: 'mobility',
+    null_beacon: 'defense',
+    pulse_medic: 'defense',
+    bastion_breaker: 'burn',
+    rampart_carrier: 'mobility',
+    monolith_carrier: 'mobility',
+    prism_intercept: 'defense',
+    grav_puller: 'mobility',
+    mag_warden: 'defense',
+    overclock_forge: 'mobility',
+    orbit_shredder: 'burn',
+    vortex_cruiser: 'burn',
+    singularity_ark: 'apex',
+    omega_behemoth: 'apex'
+  };
+  const TD_FORGE_SOCKET = {
+    chassis: {
+      circle: { x: 50, y: 44, baseScale: 46 },
+      square: { x: 50, y: 42, baseScale: 46 },
+      rect:   { x: 51, y: 43, baseScale: 38 }
+    },
+    core: {
+      burn:      { ox: 0, oy: 0,  mult: 1.00 },
+      precision: { ox: 2, oy: -5, mult: 1.08 },
+      mobility:  { ox: 0, oy: 0,  mult: 1.15 },
+      defense:   { ox: 0, oy: -4, mult: 1.12 },
+      apex:      { ox: 0, oy: -4, mult: 1.06 },
+      vanilla:   { ox: 0, oy: -2, mult: 1.00 }
+    }
+  };
   const TD_PORTRAIT_ART = {
     p1: 'hero_p1.jpg',
     p2: 'hero_p2.jpg',
@@ -20397,11 +20507,44 @@
     return `<span class="td-portrait-wrap ${extraCls}" aria-hidden="true"><img class="td-portrait-img" src="${url}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';" /><span class="td-portrait-fallback" style="display:none;">${fallbackSvg}</span></span>`;
   }
 
+  function resolveForgeCoreCat(bp) {
+    if (!bp) return 'vanilla';
+    const cands = [
+      Array.isArray(bp.abilityIds) ? bp.abilityIds[0] : '',
+      bp.abilId,
+      bp.abilityId
+    ];
+    for (const c of cands) {
+      if (!c) continue;
+      const k = String(c).trim().toLowerCase();
+      if (TD_FORGE_ABIL_CAT[k]) return TD_FORGE_ABIL_CAT[k];
+    }
+    return 'vanilla';
+  }
+
+  function getModularForgeArtHtml(bpOrPl, ownerId = 1, extraCls = '') {
+    const rawShape = String((bpOrPl && bpOrPl.shape) || 'circle').toLowerCase();
+    const shape = TD_FORGE_CHASSIS_ART[rawShape] ? rawShape : 'circle';
+    const coreCat = resolveForgeCoreCat(bpOrPl);
+    const chassisFile = TD_FORGE_CHASSIS_ART[shape];
+    const coreFile = TD_FORGE_CORE_ART[coreCat] || TD_FORGE_CORE_ART.vanilla;
+    const chCfg = TD_FORGE_SOCKET.chassis[shape] || TD_FORGE_SOCKET.chassis.circle;
+    const coCfg = TD_FORGE_SOCKET.core[coreCat] || TD_FORGE_SOCKET.core.vanilla;
+    const leftPct = (chCfg.x + coCfg.ox).toFixed(2);
+    const topPct = (chCfg.y + coCfg.oy).toFixed(2);
+    const sizePct = (chCfg.baseScale * coCfg.mult).toFixed(2);
+    const svgFallback = getBlueprintSVG(bpOrPl || {}, ownerId);
+    const onErr = "var w=this.closest('.td-forge-mod');if(w){w.style.display='none';if(w.nextElementSibling)w.nextElementSibling.style.display='block';}";
+    return `<span class="td-plat-sprite td-forge-mod shape-${shape} core-${coreCat} ${extraCls}" aria-hidden="true"><img class="td-forge-chassis" src="${TD_ART_BASE}${chassisFile}" alt="" loading="lazy" decoding="async" onerror="${onErr}" /><img class="td-forge-core" src="${TD_ART_BASE}${coreFile}" alt="" loading="lazy" decoding="async" style="left:${leftPct}%;top:${topPct}%;width:${sizePct}%;height:${sizePct}%;" onerror="${onErr}" /></span><span class="td-plat-svg-fallback" style="display:none;width:100%;height:100%;">${svgFallback}</span>`;
+  }
+
   function getBlueprintArtHtml(bpOrPl, ownerId = 1, extraCls = '') {
     const bpId = String((bpOrPl && (bpOrPl.bpId || bpOrPl.id)) || '');
     const file = TD_PLATFORM_ART[bpId];
+    if (!file) {
+      return getModularForgeArtHtml(bpOrPl || {}, ownerId, extraCls);
+    }
     const svgFallback = getBlueprintSVG(bpOrPl || {}, ownerId);
-    if (!file) return svgFallback;
     return `<img class="td-plat-sprite ${extraCls}" src="${TD_ART_BASE}${file}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';" /><span class="td-plat-svg-fallback" style="display:none;width:100%;height:100%;">${svgFallback}</span>`;
   }
 

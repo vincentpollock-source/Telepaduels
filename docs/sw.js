@@ -1,4 +1,4 @@
-const CACHE_NAME = 'telepaduels-v64';
+const CACHE_NAME = 'telepaduels-v65';
 const PRECACHE_URLS = [
   './',
   './index.html',
