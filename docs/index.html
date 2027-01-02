@@ -22,7 +22,13 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=69" />
+  <script>
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__TD_DEFERRED_INSTALL_PROMPT__ = e;
+    });
+  </script>
+  <link rel="stylesheet" href="styles.css?v=70" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1552,14 +1558,45 @@
   </div>
 </div>
 
+<div id="installAppModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="installAppTitle" aria-describedby="installAppSubtitle">
+  <div class="td-install-dialog" role="document">
+    <div class="td-install-icon-wrap" aria-hidden="true">
+      <img class="td-install-icon-img" src="icons/icon-192.png?v=9" alt="" width="56" height="56" decoding="async" />
+    </div>
+    <div class="td-install-head">
+      <span class="td-install-eyebrow">Home Screen App</span>
+      <h2 id="installAppTitle">Install TelepaDUELS</h2>
+      <p id="installAppSubtitle">Add to your home screen for full-screen play and instant access.</p>
+    </div>
+    <ol id="installAppIosSteps" class="hidden" aria-label="iOS Safari installation steps">
+      <li class="td-install-step">
+        <span class="td-install-step-num" aria-hidden="true">1</span>
+        <span class="td-install-step-text">Tap the <strong>Share</strong> button <span class="td-install-share-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12" /><path d="M8 7l4-4 4 4" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg></span> in Safari's toolbar.</span>
+      </li>
+      <li class="td-install-step">
+        <span class="td-install-step-num" aria-hidden="true">2</span>
+        <span class="td-install-step-text">Scroll down and tap <strong>&ldquo;Add to Home Screen&rdquo;</strong>.</span>
+      </li>
+    </ol>
+    <div class="td-install-actions">
+      <button id="installAppConfirmBtn" type="button">Install App</button>
+      <button id="installAppDismissBtn" type="button">Not Now</button>
+    </div>
+  </div>
+</div>
+
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=69"></script>
-  <script src="audio.js?v=69"></script>
-  <script src="ai.js?v=69"></script>
-  <script src="ui.js?v=69"></script>
+  <script src="engine.js?v=70"></script>
+  <script src="audio.js?v=70"></script>
+  <script src="ai.js?v=70"></script>
+  <script src="ui.js?v=70"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.43.0", date: "2027-01-01", tag: "Feature", changes: [
+        "Added a first-open Add to Home Screen modal on the Title Screen with one-tap install on Android/Desktop and step-by-step instructions for iOS Safari.",
+        "Automatically hides once installed or dismissed so it never interrupts returning players."
+      ] },
       { version: "v0.42.1", date: "2027-01-01", tag: "UX", changes: [
         "Tightened mobile Hero inspection card height by keeping the inline Platform switch compact when riding.",
         "Matched desktop Enemy Hero inspection card width (268px) to the Friendly Hero card when Telepathrow is available."
@@ -1860,7 +1897,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.42.1";
+      window.__TD_VERSION__ = "v0.43.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 
@@ -2086,6 +2123,9 @@
           if (!isOpen()) return;
           modal.classList.add("hidden");
           openBtn.focus();
+          try {
+            window.dispatchEvent(new CustomEvent("td:changelog-closed"));
+          } catch (e) {}
         }
 
         openBtn.addEventListener("click", openModal);

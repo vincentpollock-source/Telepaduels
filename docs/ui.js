@@ -16407,7 +16407,7 @@
 
       const key = ev.key;
       if (key === ' ' || ev.code === 'Space' || key === 'Enter') {
-        const overlayOpen = ['startMenuOverlay', 'modalBackdrop', 'quitOverlay', 'aaaCinematicOverlay', 'duelRevealOverlay'].some((id) => {
+        const overlayOpen = ['startMenuOverlay', 'welcomeOnboardingOverlay', 'installAppModal', 'tdChangelogModal', 'modalBackdrop', 'quitOverlay', 'aaaCinematicOverlay', 'duelRevealOverlay'].some((id) => {
           const el = document.getElementById(id);
           return el && !el.classList.contains('hidden');
         }) || !!document.querySelector('#tdLabOverlay.is-open');
@@ -16539,7 +16539,7 @@
           return;
         }
         // Otherwise quick-pick dock bay / summon button for active human player
-        const overlayOpen = ['startMenuOverlay', 'modalBackdrop', 'quitOverlay', 'aaaCinematicOverlay', 'duelRevealOverlay'].some((id) => {
+        const overlayOpen = ['startMenuOverlay', 'welcomeOnboardingOverlay', 'installAppModal', 'tdChangelogModal', 'modalBackdrop', 'quitOverlay', 'aaaCinematicOverlay', 'duelRevealOverlay'].some((id) => {
           const el = document.getElementById(id);
           return el && !el.classList.contains('hidden');
         }) || !!document.querySelector('#tdLabOverlay.is-open');
@@ -24297,3 +24297,272 @@ window.TDUnwrapCeremony = (() => {
 
   return { openForReward, openForVaultPurchase, close: closeOverlay };
 })();
+
+/* =====================================================================
+   FIRST-OPEN "ADD TO HOME SCREEN" MODAL CONTROLLER (#installAppModal)
+   ===================================================================== */
+(function initInstallAppModalController() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+  const INSTALL_PROMPT_SEEN_KEY = 'td_install_prompt_seen';
+  let domReady = false;
+  let currentMode = null;
+  let deferredAfterChangelog = false;
+  let previouslyFocusedEl = null;
+  let storageUnavailableSeen = false;
+
+  function hasSeenInstallPrompt() {
+    try {
+      return localStorage.getItem(INSTALL_PROMPT_SEEN_KEY) === '1';
+    } catch (e) {
+      return storageUnavailableSeen;
+    }
+  }
+
+  function markInstallPromptSeen() {
+    try {
+      localStorage.setItem(INSTALL_PROMPT_SEEN_KEY, '1');
+    } catch (e) {
+      storageUnavailableSeen = true;
+    }
+  }
+
+  function isStandaloneMode() {
+    try {
+      if (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches) {
+        return true;
+      }
+    } catch (e) {}
+    return Boolean(window.navigator && window.navigator.standalone === true);
+  }
+
+  function isIosSafari() {
+    const nav = window.navigator;
+    if (!nav) return false;
+    const ua = String(nav.userAgent || '');
+    const maxTouchPoints = Number(nav.maxTouchPoints) || 0;
+    const isIosDevice = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && maxTouchPoints > 1);
+    if (!isIosDevice) return false;
+    if (/CriOS|FxiOS|EdgiOS|OPiOS|Chrome|Chromium|Android/i.test(ua)) return false;
+    return /Safari/i.test(ua);
+  }
+
+  window.isStandaloneMode = isStandaloneMode;
+  window.isIosSafari = isIosSafari;
+
+  function isElementVisible(el) {
+    if (!el || el.classList.contains('hidden')) return false;
+    try {
+      const style = window.getComputedStyle(el);
+      return style.display !== 'none' && style.visibility !== 'hidden';
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function isChangelogModalOpen() {
+    const cl = document.getElementById('tdChangelogModal');
+    return !!(cl && !cl.classList.contains('hidden'));
+  }
+
+  function isInstallModalOpen() {
+    const modal = document.getElementById('installAppModal');
+    return !!(modal && !modal.classList.contains('hidden'));
+  }
+
+  function isOnTitleScreen() {
+    const welcomeOv = document.getElementById('welcomeOnboardingOverlay');
+    if (isElementVisible(welcomeOv)) return true;
+    const startMenu = document.getElementById('startMenuOverlay');
+    const titleView = document.getElementById('startTitleView');
+    return isElementVisible(startMenu) && isElementVisible(titleView);
+  }
+
+  function hideInstallTriggerButtons() {
+    try {
+      document.querySelectorAll('[data-td-install-trigger]').forEach((el) => {
+        el.classList.add('hidden');
+      });
+    } catch (e) {}
+  }
+
+  function closeInstallAppModal() {
+    const modal = document.getElementById('installAppModal');
+    if (modal) {
+      modal.classList.add('hidden');
+      delete modal.dataset.installMode;
+    }
+    currentMode = null;
+    deferredAfterChangelog = false;
+    const toFocus = previouslyFocusedEl;
+    previouslyFocusedEl = null;
+    if (toFocus && toFocus !== document.body && toFocus.isConnected && typeof toFocus.focus === 'function') {
+      try {
+        if (isElementVisible(toFocus)) toFocus.focus();
+      } catch (e) {}
+    }
+  }
+
+  function dismissInstallAppModal() {
+    markInstallPromptSeen();
+    try {
+      if (typeof SFX !== 'undefined' && SFX && typeof SFX.play === 'function') {
+        SFX.play('click');
+      }
+    } catch (e) {}
+    closeInstallAppModal();
+  }
+
+  function openInstallAppModal(mode) {
+    const modal = document.getElementById('installAppModal');
+    const titleEl = document.getElementById('installAppTitle');
+    const subtitleEl = document.getElementById('installAppSubtitle');
+    const iosStepsEl = document.getElementById('installAppIosSteps');
+    const confirmBtn = document.getElementById('installAppConfirmBtn');
+    const dismissBtn = document.getElementById('installAppDismissBtn');
+    if (!modal || !confirmBtn || !dismissBtn || !iosStepsEl) return false;
+
+    if (titleEl) titleEl.textContent = 'Install TelepaDUELS';
+    if (subtitleEl) {
+      subtitleEl.textContent = 'Add to your home screen for full-screen play and instant access.';
+    }
+
+    if (mode === 'ios') {
+      iosStepsEl.classList.remove('hidden');
+      confirmBtn.textContent = 'Got It';
+      confirmBtn.disabled = false;
+      dismissBtn.classList.add('hidden');
+    } else {
+      iosStepsEl.classList.add('hidden');
+      confirmBtn.textContent = 'Install App';
+      confirmBtn.disabled = false;
+      dismissBtn.textContent = 'Not Now';
+      dismissBtn.classList.remove('hidden');
+    }
+
+    currentMode = mode;
+    modal.dataset.installMode = mode;
+    previouslyFocusedEl = document.activeElement;
+    modal.classList.remove('hidden');
+    try {
+      confirmBtn.focus();
+    } catch (e) {}
+    return true;
+  }
+
+  function maybeAutoOpenInstallModal() {
+    if (typeof EngineBridge !== 'undefined' && EngineBridge.headless) return false;
+    if (!domReady) return false;
+    if (isInstallModalOpen()) return false;
+    if (isStandaloneMode()) return false;
+    if (hasSeenInstallPrompt()) return false;
+
+    const mode = window.__TD_DEFERRED_INSTALL_PROMPT__ ? 'native' : (isIosSafari() ? 'ios' : null);
+    if (!mode) return false;
+    if (!isOnTitleScreen()) return false;
+    if (isChangelogModalOpen()) {
+      deferredAfterChangelog = true;
+      return false;
+    }
+    deferredAfterChangelog = false;
+    return openInstallAppModal(mode);
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    window.__TD_DEFERRED_INSTALL_PROMPT__ = e;
+    if (domReady) maybeAutoOpenInstallModal();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    window.__TD_DEFERRED_INSTALL_PROMPT__ = null;
+    markInstallPromptSeen();
+    closeInstallAppModal();
+    hideInstallTriggerButtons();
+  });
+
+  function bindDomHandlers() {
+    domReady = true;
+
+    const modal = document.getElementById('installAppModal');
+    const confirmBtn = document.getElementById('installAppConfirmBtn');
+    const dismissBtn = document.getElementById('installAppDismissBtn');
+    const changelogModal = document.getElementById('tdChangelogModal');
+
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', async () => {
+        if (confirmBtn.disabled) return;
+        if (currentMode === 'ios') {
+          dismissInstallAppModal();
+          return;
+        }
+        const promptEvent = window.__TD_DEFERRED_INSTALL_PROMPT__;
+        if (!promptEvent || typeof promptEvent.prompt !== 'function') {
+          window.__TD_DEFERRED_INSTALL_PROMPT__ = null;
+          dismissInstallAppModal();
+          return;
+        }
+        confirmBtn.disabled = true;
+        try {
+          const promptRes = promptEvent.prompt();
+          if (promptRes && typeof promptRes.then === 'function') {
+            await promptRes;
+          }
+          if (promptEvent.userChoice && typeof promptEvent.userChoice.then === 'function') {
+            await promptEvent.userChoice;
+          }
+        } catch (e) {
+        } finally {
+          window.__TD_DEFERRED_INSTALL_PROMPT__ = null;
+          markInstallPromptSeen();
+          confirmBtn.disabled = false;
+          closeInstallAppModal();
+        }
+      });
+    }
+
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', dismissInstallAppModal);
+    }
+
+    if (modal) {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) dismissInstallAppModal();
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isInstallModalOpen() && !isChangelogModalOpen()) {
+        e.preventDefault();
+        e.stopPropagation();
+        dismissInstallAppModal();
+      }
+    }, true);
+
+    const onChangelogClosed = () => {
+      if (!deferredAfterChangelog) return;
+      deferredAfterChangelog = false;
+      setTimeout(maybeAutoOpenInstallModal, 0);
+    };
+
+    window.addEventListener('td:changelog-closed', onChangelogClosed);
+
+    if (changelogModal && typeof MutationObserver === 'function') {
+      const obs = new MutationObserver(() => {
+        if (changelogModal.classList.contains('hidden')) {
+          onChangelogClosed();
+        }
+      });
+      obs.observe(changelogModal, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    setTimeout(maybeAutoOpenInstallModal, 0);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindDomHandlers, { once: true });
+  } else {
+    bindDomHandlers();
+  }
+})();
+
