@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=67" />
+  <link rel="stylesheet" href="styles.css?v=68" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1554,12 +1554,16 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=67"></script>
-  <script src="audio.js?v=67"></script>
-  <script src="ai.js?v=67"></script>
-  <script src="ui.js?v=67"></script>
+  <script src="engine.js?v=68"></script>
+  <script src="audio.js?v=68"></script>
+  <script src="ai.js?v=68"></script>
+  <script src="ui.js?v=68"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.42.0", date: "2027-01-01", tag: "UX", changes: [
+        "Added Hero profile portraits, pilot level badges, and HP bars to the board Hero inspection smart menu.",
+        "Removed the redundant Friendly Hero top header row on selection to save vertical space on mobile, tucking the Platform switch inline when riding."
+      ] },
       { version: "v0.41.2", date: "2027-01-01", tag: "Fix", changes: [
         "Visually disable sidebar and mobile resource action buttons immediately when a TelepaDUEL or reaction prompt opens, restoring their prior state on close."
       ] },
@@ -1852,7 +1856,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.41.2";
+      window.__TD_VERSION__ = "v0.42.0";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

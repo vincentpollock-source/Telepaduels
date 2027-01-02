@@ -7549,25 +7549,50 @@
 
       let tileMode = null;
       let cardStatsHtml = '';
-      const buildHeroStatsHtml = (hpOwner) => {
+      let hideHeader = false;
+      const buildHeroStatsHtml = (hpOwner, opts = {}) => {
+        const isFriendly = !!opts.isFriendly;
+        const isRiding = !!opts.ridingAny;
         const redC = countOrbit(hpOwner, 'red');
+        const maxHp = hpOwner.maxHp || 20;
+        const hpPct = Math.max(0, Math.min(100, (hpOwner.hp / Math.max(1, maxHp)) * 100));
+        const hLv = typeof getPilotLevel === 'function' ? getPilotLevel(hpOwner) : (hpOwner.maxPilotLevel || 1);
+        const sideCls = hpOwner.id === 1 ? 'p1' : 'p2';
+        const portraitInner = (window.TDArt && window.TDArt.getPortraitHtml)
+          ? window.TDArt.getPortraitHtml(hpOwner, hpOwner.id, `hero-inspect-portrait ${sideCls}`)
+          : '';
         const orbDots = Array.from({ length: 8 }, (_, i) => {
           const st = hpOwner.orbit[i];
-          if (st === 'red') return '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 border border-rose-200"></span>';
-          if (st === 'blue') return '<span class="w-2.5 h-2.5 rounded-full bg-sky-400 border border-sky-100"></span>';
-          if (st === 'grey') return '<span class="w-2.5 h-2.5 rounded-full bg-slate-400 border border-slate-200"></span>';
-          return '<span class="w-2.5 h-2.5 rounded-full bg-slate-950 border border-slate-700/80"></span>';
+          if (st === 'red') return '<span class="w-2 h-2 rounded-full bg-rose-500 border border-rose-200"></span>';
+          if (st === 'blue') return '<span class="w-2 h-2 rounded-full bg-sky-400 border border-sky-100"></span>';
+          if (st === 'grey') return '<span class="w-2 h-2 rounded-full bg-slate-400 border border-slate-200"></span>';
+          return '<span class="w-2 h-2 rounded-full bg-slate-950 border border-slate-700/80"></span>';
         }).join('');
+        const stateOrSwitchHtml = (isFriendly && isRiding)
+          ? `<button id="smartSwitchBtn" type="button" class="td-hero-inline-switch-btn">Platform &#8644;</button>`
+          : `<span class="text-[9.5px] font-bold ${hpOwner.id === 1 ? 'text-sky-300' : 'text-purple-300'}">${isRiding ? 'Riding' : 'On Foot'}</span>`;
         return `
-          <div class="bg-slate-950/85 border border-slate-700/80 rounded-lg p-1.5 text-[10px] space-y-1">
-            <div class="flex items-center justify-between gap-1 mono font-bold">
-              <span class="text-rose-300">HP ${hpOwner.hp}/20</span>
-              <span class="text-cyan-300">${hpOwner.energyPool}/18 EP <span class="text-slate-500">(${hpOwner.energyBank}B)</span></span>
-              <span class="text-emerald-300">Regen ${hpOwner.regen}</span>
+          <div class="td-radial-hero-inspect">
+            <div class="td-hero-inspect-portrait ${sideCls}">
+              ${portraitInner}
+              <span class="td-hero-inspect-lv ${sideCls} mono">LV${hLv}</span>
             </div>
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[9.5px] text-slate-400 font-semibold">Orbit <span class="mono text-rose-300 font-bold">(${redC}R)</span></span>
-              <div class="flex items-center gap-0.5">${orbDots}</div>
+            <div class="td-hero-inspect-stats">
+              <div class="flex items-center justify-between gap-1 mono font-bold text-[10px] leading-tight">
+                <span class="text-rose-300">HP ${hpOwner.hp}/${maxHp}</span>
+                <span class="text-emerald-300">Regen ${hpOwner.regen}</span>
+              </div>
+              <div class="td-hero-hp-track">
+                <div class="td-hero-hp-fill" style="width:${hpPct.toFixed(1)}%;"></div>
+              </div>
+              <div class="flex items-center justify-between gap-1 mono font-bold text-[10px] leading-tight">
+                <span class="text-cyan-300">${hpOwner.energyPool}/18 EP <span class="text-slate-500 text-[9px]">(${hpOwner.energyBank}B)</span></span>
+                ${stateOrSwitchHtml}
+              </div>
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[9px] text-slate-400 font-semibold">Orbit <span class="mono text-rose-300 font-bold">(${redC}R)</span></span>
+                <div class="flex items-center gap-0.5">${orbDots}</div>
+              </div>
             </div>
           </div>
         `;
@@ -7576,20 +7601,17 @@
         anchorR = p.hero.row;
         anchorC = p.hero.col;
         ridingAny = G.platforms.some(x => x.owner === p.id && isHeroRiding(p, x));
-        const _hLv = typeof getPilotLevel === 'function' ? getPilotLevel(p) : (p.maxPilotLevel || 1);
-        const _hName = (p.name && p.name !== 'You (P1)') ? p.name : `Hero P${p.id}`;
-        unitTitle = `${_hName} • Lv${_hLv} (${p.energyPool} EP)`;
-        cardStatsHtml = '';
-        if (ridingAny) {
-          switchBtnHtml = `<button id="smartSwitchBtn" class="px-1.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-[10px] font-bold text-cyan-200">Platform</button>`;
-        }
+        unitTitle = '';
+        hideHeader = !launchLock;
+        cardStatsHtml = buildHeroStatsHtml(p, { isFriendly: true, ridingAny });
       } else if (sel.type === 'hero' && sel.pid !== p.id) {
         const eh = G.players[sel.pid];
         anchorR = eh.hero.row;
         anchorC = eh.hero.col;
+        const enemyRiding = G.platforms.some(x => x.owner === eh.id && isHeroRiding(eh, x));
         const _ehName = (eh && eh.name && eh.name !== `Player ${sel.pid}`) ? eh.name : `Enemy P${sel.pid}`;
         unitTitle = `${_ehName}`;
-        cardStatsHtml = buildHeroStatsHtml(eh);
+        cardStatsHtml = buildHeroStatsHtml(eh, { isFriendly: false, ridingAny: enemyRiding });
         switchBtnHtml = `<button id="smartInspectEnemyDockBtn" class="px-2 py-0.5 rounded bg-purple-500/25 hover:bg-purple-500/40 border border-purple-400/60 text-[10px] font-bold text-purple-200">Inspect Dock</button>`;
         tileMode = 'enemy';
       } else if (sel.type === 'platform') {
@@ -7691,7 +7713,7 @@
       card.className = useDockBar
         ? `td-dock-action-card ${p.id === 1 ? 'glow-p1' : 'glow-p2'} space-y-1.5 scrollbar-thin`
         : `smart-menu-card ${p.id === 1 ? 'glow-p1' : 'glow-p2'} space-y-1.5 max-h-[78vh] overflow-y-auto scrollbar-thin`;
-      if (!useDockBar && (cardStatsHtml || (tileMode === 'enemy' && G.radialSubmenu === 'enemy_telepa'))) card.style.width = '248px';
+      if (!useDockBar && (cardStatsHtml || (tileMode === 'enemy' && G.radialSubmenu === 'enemy_telepa'))) card.style.width = (sel.type === 'hero' ? '268px' : '248px');
       card.onclick = (e) => e.stopPropagation();
 
       // Anchor-Hugging Positioning (Desktop & Mobile):
@@ -7703,7 +7725,7 @@
 
       const titleColor = p.id === 1 ? 'text-amber-300' : 'text-purple-300';
       const showCloseBtn = useDockBar || isMobFloat;
-      const headerHtml = `
+      const headerHtml = hideHeader ? '' : `
         <div class="flex items-center justify-between gap-1 pb-1 border-b border-slate-700/80">
           <span class="text-[11px] font-extrabold ${titleColor} truncate">${unitTitle}</span>
           <div class="flex items-center gap-1 shrink-0">
@@ -8146,7 +8168,9 @@
           : '';
         card.innerHTML = inEnemyTelepaSub
           ? `${headerHtml}${effectiveSubHeader}${enemyTelepaHtml}`
-          : `${headerHtml}${directHintHtml}${cardStatsHtml}${effectiveSubHeader}${emptyMsgHtml}<div id="smartActionGrid" class="grid grid-cols-2 gap-1.5"></div>`;
+          : (hideHeader
+            ? `${cardStatsHtml}${directHintHtml}${effectiveSubHeader}${emptyMsgHtml}<div id="smartActionGrid" class="grid grid-cols-2 gap-1.5"></div>`
+            : `${headerHtml}${directHintHtml}${cardStatsHtml}${effectiveSubHeader}${emptyMsgHtml}<div id="smartActionGrid" class="grid grid-cols-2 gap-1.5"></div>`);
         if (useDockBar) {
           dockEl.appendChild(card);
         } else {
@@ -23354,13 +23378,22 @@
       const blues = (hOwner && typeof countOrbit === 'function') ? countOrbit(hOwner, 'blue') : 0;
       const greys = (hOwner && typeof countOrbit === 'function') ? countOrbit(hOwner, 'grey') : 0;
       const pilotLv = (hOwner && typeof getPilotLevel === 'function') ? getPilotLevel(hOwner) : (hOwner && hOwner.pilotLevel) || 1;
+      const specSideCls = pid === 1 ? 'p1' : 'p2';
+      const specPortrait = (window.TDArt && window.TDArt.getPortraitHtml)
+        ? `<div class="td-hero-inspect-portrait ${specSideCls}" style="width:52px;min-height:58px;height:58px;">${window.TDArt.getPortraitHtml(hOwner || pid, pid, `hero-inspect-portrait ${specSideCls}`)}<span class="td-hero-inspect-lv ${specSideCls} mono">LV${pilotLv}</span></div>`
+        : '';
       bodyHtml += `
         <div style="${pl ? 'margin-top:10px;padding-top:10px;border-top:1px solid rgba(51,65,85,0.7);' : ''}">
-          <div style="font-size:9.5px;font-weight:900;letter-spacing:0.13em;text-transform:uppercase;color:${accent};">Hero Unit &bull; ${esc(hOwner ? hOwner.name : `Player ${pid}`)}</div>
-          <div style="font-size:15px;font-weight:900;color:#fff;margin-top:2px;">Pilot Lv.${pilotLv} Hero</div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${specPortrait}
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:9.5px;font-weight:900;letter-spacing:0.13em;text-transform:uppercase;color:${accent};">Hero Unit &bull; ${esc(hOwner ? hOwner.name : `Player ${pid}`)}</div>
+              <div style="font-size:15px;font-weight:900;color:#fff;margin-top:2px;">Pilot Lv.${pilotLv} Hero</div>
+            </div>
+          </div>
           <div class="aaa-vault-stat-row" style="margin-top:7px;">
-            <span class="aaa-vault-stat-chip">HP ${hOwner ? hOwner.hp : '?'}/${hOwner ? (hOwner.maxHp || 15) : 15}</span>
-            <span class="aaa-vault-stat-chip">EP ${hOwner ? (hOwner.ep ?? 0) : 0}</span>
+            <span class="aaa-vault-stat-chip">HP ${hOwner ? hOwner.hp : '?'}/${hOwner ? (hOwner.maxHp || 20) : 20}</span>
+            <span class="aaa-vault-stat-chip">EP ${hOwner ? (hOwner.energyPool ?? hOwner.ep ?? 0) : 0}</span>
             <span class="aaa-vault-stat-chip" style="color:#fda4af;">Red ${reds}/8</span>
             <span class="aaa-vault-stat-chip" style="color:#7dd3fc;">Blue ${blues}</span>
             <span class="aaa-vault-stat-chip">Grey ${greys}</span>
