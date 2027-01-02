@@ -4104,82 +4104,29 @@
 
     function showBlueprintDetailModal(bp, opts = {}) {
       if (!bp) return;
-      const shapeLabel = bp.shape === 'circle' ? 'Circle (●)' : (bp.shape === 'square' ? 'Square (■)' : 'Rectangle (▬)');
       const shapeCost = SHAPE_COST[bp.shape];
-      const maxActs = SHAPE_MAX_ACTIONS[bp.shape];
       const reqStones = SHAPE_STONES[bp.shape];
-      const reqLv = SHAPE_PILOT_REQ[bp.shape];
-      const traits = [];
-      if (bp.armor) traits.push(`Armor -${bp.armor} dmg`);
-      if (bp.explosive) traits.push('Explosive (4s=2 dmg)');
-      if (bp.phase) traits.push('Spatial Phase');
-      if (bp.pierce) traits.push('Pierce');
-
-      const bpArtPreview = (window.TDArt && window.TDArt.getFramedBlueprintHtml)
-        ? window.TDArt.getFramedBlueprintHtml(bp, 1, 'is-detail')
+      const fullCardHtml = (window.TDArt && window.TDArt.renderUnifiedCardHtml)
+        ? window.TDArt.renderUnifiedCardHtml(bp, { variant: 'full', ownerId: opts.ownerId || 1, extraCls: 'is-modal-hero', metaRight: opts.metaRight })
         : '';
-      const blueStoneIc = (window.TDArt && window.TDArt.getStoneHtml) ? window.TDArt.getStoneHtml('blue', 'is-inline') : '';
-      const greyStoneIc = (window.TDArt && window.TDArt.getStoneHtml) ? window.TDArt.getStoneHtml('grey', 'is-inline') : '';
       showModal(`
-        <div class="flex items-center justify-between gap-2.5 border-b border-slate-800 pb-2.5">
-          <div class="flex items-center gap-2.5 min-w-0">
-            ${bpArtPreview}
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <h2 class="text-base font-extrabold text-white truncate">${bp.name}</h2>
-                <span class="mono px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold shrink-0">${bp.stars}★</span>
-              </div>
-              <div class="text-[11px] text-cyan-300 font-semibold mt-0.5">${shapeLabel} &bull; Requires Pilot Lv ${reqLv}</div>
-            </div>
+        <div class="td-bp-modal-wrap">
+          <div class="flex items-center justify-between w-full">
+            <span class="text-[10px] font-black uppercase tracking-[0.16em] text-cyan-300">${opts.eyebrow || 'Blueprint Card'}</span>
+            <button id="bpDetCloseTop" class="text-slate-400 hover:text-white text-lg font-bold px-1 leading-none">&times;</button>
           </div>
-          <button id="bpDetCloseTop" class="text-slate-400 hover:text-white text-base font-bold px-1 self-start">&times;</button>
-        </div>
-
-        <div class="grid grid-cols-3 gap-1.5 text-center text-xs">
-          <div class="bg-slate-950 border border-slate-800 rounded-lg p-1.5">
-            <div class="text-[9px] uppercase text-slate-400 font-bold">HP</div>
-            <div class="mono font-extrabold text-emerald-300 text-sm">${bp.hp}</div>
+          <div class="flex justify-center w-full py-0.5">${fullCardHtml}</div>
+          <div class="td-uc-cost-bar w-full">
+            <span>Equip <b>${bp.stars} EP</b></span>
+            <span>Summon <b>${bp.stars} EP+Dist &bull; ${reqStones}◆</b></span>
+            <span>Act <b>${shapeCost} EP</b></span>
+            <span>Regen <b>-${reqStones}</b></span>
           </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-lg p-1.5">
-            <div class="text-[9px] uppercase text-slate-400 font-bold">Move</div>
-            <div class="mono font-extrabold text-cyan-300 text-sm">${bp.move}</div>
+          <div class="flex items-center justify-end gap-2 w-full pt-1 border-t border-slate-800/80">
+            ${opts.canEquip ? `<button id="bpDetEquipBtn" class="flex-1 py-2 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 border border-cyan-400/70 text-xs font-extrabold text-white shadow-lg">${opts.equipLabel || `Equip (${bp.stars} EP)`}</button>` : ''}
+            ${opts.canSummon ? `<button id="bpDetSummonBtn" class="flex-1 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/70 text-xs font-extrabold text-white shadow-lg">Summon to Board</button>` : ''}
+            <button id="bpDetCloseBtn" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-xs font-bold text-slate-200">Close</button>
           </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-lg p-1.5">
-            <div class="text-[9px] uppercase text-slate-400 font-bold">Range</div>
-            <div class="mono font-extrabold text-sky-300 text-sm">${bp.range}</div>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-lg p-1.5">
-            <div class="text-[9px] uppercase text-slate-400 font-bold">Attack</div>
-            <div class="mono font-extrabold text-rose-300 text-sm">${bp.atk}d4${bp.atkBonus ? ` +${bp.atkBonus}` : ''}</div>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-lg p-1.5">
-            <div class="text-[9px] uppercase text-slate-400 font-bold">Defend</div>
-            <div class="mono font-extrabold text-indigo-300 text-sm">${bp.def}d4</div>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-lg p-1.5">
-            <div class="text-[9px] uppercase text-slate-400 font-bold">Actions/Rnd</div>
-            <div class="mono font-extrabold text-amber-300 text-sm">${maxActs}</div>
-          </div>
-        </div>
-
-        <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2.5 space-y-1.5 text-xs">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Deployment &amp; Action Costs</div>
-          <div class="flex justify-between items-center"><span class="text-slate-300">Equip to Dock</span><b class="mono text-cyan-300 inline-flex items-center gap-1">${blueStoneIc}${bp.stars} EP</b></div>
-          <div class="flex justify-between items-center"><span class="text-slate-300">Summon to Board</span><b class="mono text-emerald-300 inline-flex items-center gap-1">${blueStoneIc}${bp.stars} EP + Dist &bull; ${greyStoneIc}${reqStones} Stone${reqStones > 1 ? 's' : ''}</b></div>
-          <div class="flex justify-between items-center"><span class="text-slate-300">Move / Attack / Defend</span><b class="mono text-amber-300 inline-flex items-center gap-1">${blueStoneIc}${shapeCost} EP each</b></div>
-          <div class="flex justify-between"><span class="text-slate-300">Summon Regen Cost</span><b class="mono text-rose-300">-${reqStones} Regen</b></div>
-        </div>
-
-        <div class="bg-slate-950/90 border border-cyan-500/25 rounded-lg p-2.5 space-y-1">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-300">Ability &amp; Traits</div>
-          <p class="text-xs text-slate-200 leading-relaxed">${bp.ability}</p>
-          ${traits.length ? `<div class="flex flex-wrap gap-1 pt-1">${traits.map(t => `<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-semibold text-amber-200">${t}</span>`).join('')}</div>` : ''}
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-800">
-          ${opts.canEquip ? `<button id="bpDetEquipBtn" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-bold text-white">Equip (${bp.stars} EP)</button>` : ''}
-          ${opts.canSummon ? `<button id="bpDetSummonBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Summon</button>` : ''}
-          <button id="bpDetCloseBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Close</button>
         </div>
       `);
       document.getElementById('bpDetCloseTop').onclick = closeModal;
@@ -4191,28 +4138,20 @@
     }
 
     function showDiscardModal(p) {
-      const shortName = (n) => n.replace(/\s*\([^)]*\)/, '');
-      const shapeIcon = (s) => s === 'circle' ? '●' : (s === 'square' ? '■' : '▬');
-      const cardsHtml = p.discard.length
-        ? p.discard.slice().reverse().map(bp => `
-            <div class="bg-slate-950 border border-slate-800 rounded-lg p-2 flex items-center justify-between gap-2 text-xs">
-              <div class="flex items-center gap-2 min-w-0">
-                ${(window.TDArt && window.TDArt.getBlueprintArtHtml) ? `<span class="td-discard-thumb">${window.TDArt.getBlueprintArtHtml(bp, p.id, 'is-thumb')}</span>` : ''}
-                <div class="min-w-0">
-                  <div class="font-bold text-white truncate">${shapeIcon(bp.shape)} ${shortName(bp.name)}</div>
-                  <div class="text-[10px] text-slate-400">HP${bp.hp} MV${bp.move} R${bp.range} ${bp.atk}/${bp.def}d4</div>
-                </div>
-              </div>
-              <span class="mono px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 text-[10px] font-bold shrink-0">${bp.stars}★</span>
+      const revDisc = p.discard.slice().reverse();
+      const cardsHtml = revDisc.length
+        ? `<div class="td-discard-card-grid">${revDisc.map((bp, idx) => `
+            <div class="td-discard-card-slot cursor-pointer" data-didx="${idx}" title="Tap to enlarge">
+              ${(window.TDArt && window.TDArt.renderUnifiedCardHtml) ? window.TDArt.renderUnifiedCardHtml(bp, { variant: 'compact', ownerId: p.id }) : ''}
             </div>
-          `).join('')
+          `).join('')}</div>`
         : '<div class="text-xs text-slate-500 italic py-4 text-center">Discard pile is empty.</div>';
       showModal(`
         <div class="flex items-center justify-between">
           <h2 class="text-base font-extrabold text-white">${p.name} — Discard Pile (${p.discard.length})</h2>
           <button id="discCloseTop" class="text-slate-400 hover:text-white text-sm font-bold">&times;</button>
         </div>
-        <div class="max-h-72 overflow-y-auto space-y-1.5 pr-1">${cardsHtml}</div>
+        <div class="max-h-80 overflow-y-auto pr-1">${cardsHtml}</div>
         <div class="flex justify-end pt-2 border-t border-slate-800">
           <button id="discCloseBtn" data-action="cancel" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Close</button>
         </div>
@@ -4221,6 +4160,12 @@
       const _dcBtn = document.getElementById('discCloseBtn');
       if (_dcTop) _dcTop.onclick = closeModal;
       if (_dcBtn) _dcBtn.onclick = closeModal;
+      document.querySelectorAll('.td-discard-card-slot').forEach(slot => {
+        slot.onclick = () => {
+          const bp = revDisc[Number(slot.dataset.didx)];
+          if (bp) showBlueprintDetailModal(bp, { ownerId: p.id, eyebrow: 'Discarded Blueprint' });
+        };
+      });
     }
 
     function renderSidebars() {
@@ -4255,19 +4200,16 @@
             const hpNow = plat ? plat.hp : 0;
             const hpMax = plat ? plat.maxHp : 1;
             const hpPct = Math.max(0, Math.min(100, (hpNow / Math.max(1, hpMax)) * 100));
+            const cardObj = plat || bay.blueprint;
+            const framedMini = (cardObj && window.TDArt && window.TDArt.renderUnifiedCardHtml)
+              ? window.TDArt.renderUnifiedCardHtml(cardObj, { variant: 'compact', ownerId: p.id, badgeTop: `${bay.id} · ACTIVE`, hpPct, extraCls: 'is-dock-card' })
+              : '';
             return `
-              <div class="sb-bp-card td-bay-card is-deployed cursor-pointer text-[10px]" data-source="dock" data-bay="${bay.id}" title="Click for full Blueprint stats">
-                <div class="flex items-center justify-between gap-1 font-bold">
-                  <span class="${shapeColor(bay.shape)}">${bay.id} ${shapeIcon(bay.shape)}</span>
-                  <span class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400/45 text-cyan-200 text-[8.5px] font-black tracking-wider">ACTIVE</span>
-                </div>
-                <div class="font-extrabold text-white text-[11px] truncate">${bay.blueprint ? shortName(bay.blueprint.name) : bay.shape}</div>
-                <div class="flex items-center justify-between text-[9.5px] mono text-cyan-200">
+              <div class="sb-bp-card td-bay-card is-deployed is-framed-bay cursor-pointer text-[10px]" data-source="dock" data-bay="${bay.id}" title="Tap to enlarge Blueprint card">
+                ${framedMini}
+                <div class="flex flex-wrap items-center justify-between gap-x-1 gap-y-0 w-full text-[8.5px] leading-tight mono text-cyan-200 px-1 pt-0.5">
                   <span>Tile ${posText}</span>
                   <span class="font-bold">${hpNow}/${hpMax} HP</span>
-                </div>
-                <div class="w-full h-1.5 bg-slate-950/90 rounded-full overflow-hidden">
-                  <div class="h-full bg-cyan-400 rounded-full" style="width:${hpPct}%"></div>
                 </div>
               </div>
             `;
@@ -4294,26 +4236,18 @@
             }
             const canSum = canAct && (!G.isTutorial || isTutorialActionAllowed('summon_dock')) && !lvLocked && p.energyPool >= bp.stars && hasSpot;
             const blk = lvLocked ? `Need Lv ${reqLv}` : (p.energyPool < bp.stars ? `Need ${bp.stars}EP` : (!hasSpot ? `Need ${reqStones}◆` : 'Ready'));
-            const atkStr = bp.atkFlat ? `${bp.atk}d4+${bp.atkFlat}` : `${bp.atk}d4`;
+            const framedMini = (window.TDArt && window.TDArt.renderUnifiedCardHtml)
+              ? window.TDArt.renderUnifiedCardHtml(bp, { variant: 'compact', ownerId: p.id, badgeTop: `${bay.id} · READY`, dimmed: !canSum && canAct, extraCls: 'is-dock-card' })
+              : '';
             return `
-              <div class="sb-bp-card td-bay-card is-equipped cursor-pointer text-[10px]" data-source="dock" data-bay="${bay.id}" title="Click for full Blueprint stats">
-                <div class="flex items-center justify-between gap-1 font-bold">
-                  <span class="text-emerald-300">${bay.id} ${shapeIcon(bay.shape)}</span>
-                  <span class="mono px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[9.5px] font-black">${bp.stars}★</span>
-                </div>
-                <div class="font-extrabold text-white text-[11px] truncate" title="${escAttr(bp.ability)}">${shortName(bp.name)}</div>
-                <div class="td-stat-row">
-                  <span class="td-stat-pill text-rose-200">HP ${bp.hp}</span>
-                  <span class="td-stat-pill text-cyan-200">MV ${bp.move}</span>
-                  <span class="td-stat-pill text-indigo-200">R ${bp.range}</span>
-                  <span class="td-stat-pill text-amber-200">${atkStr}/${bp.def}d4</span>
-                </div>
+              <div class="sb-bp-card td-bay-card is-equipped is-framed-bay cursor-pointer text-[10px]" data-source="dock" data-bay="${bay.id}" title="Tap to enlarge Blueprint card">
+                ${framedMini}
                 ${canAct ? `
-                  <div class="flex gap-1.5 pt-1">
-                    <button class="sb-sum-btn flex-1 py-1 rounded-lg bg-emerald-600/40 hover:bg-emerald-500/60 border border-emerald-400/60 text-emerald-50 font-extrabold text-[10px] disabled:opacity-45 transition ${((G.isTutorial && !G.tutorialStepComplete) || (pid === 1 && typeof getRookieTurn1Cue === 'function' && getRookieTurn1Cue() === 'summon')) && canSum && (!G.actionMode || G.actionMode.type !== 'summon') ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-bay="${bay.id}" ${canSum ? '' : 'disabled'}>${canSum ? 'Summon' : blk}</button>
-                    <button class="sb-disc-bay-btn px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-rose-600/45 border border-slate-600 text-slate-300 hover:text-white font-bold text-[10px] transition" data-pid="${pid}" data-bay="${bay.id}" title="Discard from Dock">&times;</button>
+                  <div class="flex gap-1 pt-1 w-full">
+                    <button class="sb-sum-btn flex-1 py-1 rounded-lg bg-emerald-600/40 hover:bg-emerald-500/60 border border-emerald-400/60 text-emerald-50 font-extrabold text-[9.5px] disabled:opacity-45 transition ${((G.isTutorial && !G.tutorialStepComplete) || (pid === 1 && typeof getRookieTurn1Cue === 'function' && getRookieTurn1Cue() === 'summon')) && canSum && (!G.actionMode || G.actionMode.type !== 'summon') ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-bay="${bay.id}" ${canSum ? '' : 'disabled'}>${canSum ? 'Summon' : blk}</button>
+                    <button class="sb-disc-bay-btn px-1.5 py-1 rounded-lg bg-slate-800/90 hover:bg-rose-600/45 border border-slate-600 text-slate-300 hover:text-white font-bold text-[10px] transition" data-pid="${pid}" data-bay="${bay.id}" title="Discard from Dock">&times;</button>
                   </div>
-                ` : `<div class="text-[9.5px] font-bold ${lvLocked ? 'text-rose-300' : 'text-emerald-300'} pt-0.5">${blk}</div>`}
+                ` : `<div class="text-[9px] text-center font-bold ${lvLocked ? 'text-rose-300' : 'text-emerald-300'} pt-0.5">${blk}</div>`}
               </div>
             `;
           }
@@ -4335,39 +4269,28 @@
           ? p.hand.map((bp, idx) => {
               if (!revealSecret) {
                 return `
-                  <div class="aaa-card-back w-full p-2 flex flex-col items-center justify-center min-h-[96px]">
+                  <div class="aaa-card-back td-hand-back-slot flex flex-col items-center justify-center">
                     <span class="text-purple-300 text-base font-extrabold">TD</span>
-                    <span class="text-[9px] text-slate-400 uppercase tracking-wider">Hidden Card</span>
+                    <span class="text-[8.5px] text-slate-400 uppercase tracking-wider">Hidden</span>
                   </div>
                 `;
               }
               const emptyBay = p.dock.find(b => b.shape === bp.shape && b.status === 'empty');
               const tutEqOk = !G.isTutorial || (isTutorialActionAllowed('equip_vanguard') && bp.id === 'vanguard');
               const canEq = canAct && tutEqOk && !!emptyBay && p.energyPool >= bp.stars;
-              const atkStr = bp.atkFlat ? `${bp.atk}d4+${bp.atkFlat}` : `${bp.atk}d4`;
               const eqLabel = !emptyBay ? 'Dock Full' : (p.energyPool < bp.stars ? `Need ${bp.stars} EP` : `Equip (${bp.stars} EP)`);
+              const tutPulse = ((G.isTutorial && !G.tutorialStepComplete) || (pid === 1 && idx === 0 && typeof getRookieTurn1Cue === 'function' && getRookieTurn1Cue() === 'equip')) && canEq;
+              const miniCardHtml = (window.TDArt && window.TDArt.renderUnifiedCardHtml)
+                ? window.TDArt.renderUnifiedCardHtml(bp, { variant: 'compact', ownerId: pid, dimmed: canAct && !canEq, extraCls: `is-hand-card${tutPulse ? ' tutorial-pulse' : ''}` })
+                : '';
               return `
-                <div class="sb-bp-card td-hand-card cursor-pointer w-full min-w-0" data-source="hand" data-idx="${idx}" data-shape="${bp.shape}" title="Tap for full Blueprint details">
-                  <div class="space-y-1.5">
-                    <div class="flex items-center justify-between gap-1">
-                      <span class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide ${shapeColor(bp.shape)}">${shapeIcon(bp.shape)} ${shapeLabel(bp.shape)}</span>
-                      <span class="mono px-1.5 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[10px] font-black">${bp.stars}★</span>
-                    </div>
-                    <div class="font-extrabold text-white text-[12px] leading-tight truncate">${shortName(bp.name)}</div>
-                    <div class="td-stat-row">
-                      <span class="td-stat-pill text-rose-200">HP ${bp.hp}</span>
-                      <span class="td-stat-pill text-cyan-200">MV ${bp.move}</span>
-                      <span class="td-stat-pill text-indigo-200">R ${bp.range}</span>
-                      <span class="td-stat-pill text-amber-200">A ${atkStr}</span>
-                      <span class="td-stat-pill text-emerald-200">D ${bp.def}d4</span>
-                    </div>
-                    <div class="td-ability-preview">${escAttr(bp.ability || 'Standard tactical platform.')}</div>
-                  </div>
-                  ${canAct ? `<button class="sb-eq-btn w-full py-1.5 rounded-lg bg-cyan-600/40 hover:bg-cyan-500/60 border border-cyan-400/60 text-cyan-50 font-extrabold text-[10.5px] disabled:opacity-45 transition ${((G.isTutorial && !G.tutorialStepComplete) || (pid === 1 && idx === 0 && typeof getRookieTurn1Cue === 'function' && getRookieTurn1Cue() === 'equip')) && canEq ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-idx="${idx}" ${canEq ? '' : 'disabled'}>${eqLabel}</button>` : ''}
+                <div class="sb-bp-card td-hand-card is-framed-hand cursor-pointer" data-source="hand" data-idx="${idx}" data-shape="${bp.shape}" title="Tap to enlarge & equip">
+                  ${miniCardHtml}
+                  ${canAct ? `<button class="sb-eq-btn w-full py-1 rounded-lg bg-cyan-600/40 hover:bg-cyan-500/60 border border-cyan-400/60 text-cyan-50 font-extrabold text-[9.5px] disabled:opacity-45 transition ${tutPulse ? 'tutorial-pulse' : ''}" data-pid="${pid}" data-idx="${idx}" ${canEq ? '' : 'disabled'}>${eqLabel}</button>` : `<div class="text-[9px] text-center font-bold text-slate-400">${bp.stars}★</div>`}
                 </div>
               `;
             }).join('')
-          : '<div class="col-span-2 text-xs text-slate-400 italic py-4 text-center rounded-xl border border-dashed border-slate-700/80 bg-slate-950/40">No cards in hand — draw a Blueprint to equip.</div>';
+          : '<div class="w-full text-xs text-slate-400 italic py-4 text-center rounded-xl border border-dashed border-slate-700/80 bg-slate-950/40">No cards in hand — draw a Blueprint to equip.</div>';
 
         const topDisc = p.discard.length ? p.discard[p.discard.length - 1] : null;
         const canDraw = canAct && (!G.isTutorial || isTutorialActionAllowed('draw_bp')) && p.energyPool >= 1 && p.hand.length < handCap && (p.deck.length > 0 || p.discard.length > 0);
@@ -4497,7 +4420,15 @@
           };
         });
         el.querySelectorAll('.sb-draw-btn').forEach(btn => {
-          btn.onclick = () => { if (G.activePlayer === pid && !p.isAI) doDrawBlueprint(); };
+          btn.onclick = () => {
+            if (G.activePlayer === pid && !p.isAI) {
+              const prevLen = p.hand.length;
+              doDrawBlueprint();
+              if (p.hand.length > prevLen && window.TDArt && window.TDArt.showCardDrawOverlay) {
+                window.TDArt.showCardDrawOverlay(p.hand[p.hand.length - 1], pid);
+              }
+            }
+          };
         });
         el.querySelectorAll('.sb-bp-card').forEach(card => {
           card.onclick = () => {
@@ -7691,26 +7622,29 @@
         } else {
           abilUsesHtml = `<div class="mt-0.5 text-emerald-300 font-semibold">Special: Always Active (Passive)</div>`;
         }
+        const _hpPctPlat = Math.max(0, Math.min(100, (anyPlat.hp / Math.max(1, anyPlat.maxHp)) * 100));
+        const _radialMiniCard = (window.TDArt && window.TDArt.renderUnifiedCardHtml)
+          ? window.TDArt.renderUnifiedCardHtml(anyPlat, { variant: 'compact', ownerId: anyPlat.owner, hpPct: _hpPctPlat, extraCls: 'is-board-mini' })
+          : '';
         cardStatsHtml = `
-          <div class="bg-slate-950/85 border border-slate-700/80 rounded-lg p-1.5 text-[10px] space-y-1">
-            <div class="flex items-center justify-between gap-1 text-slate-300">
-              <span class="font-bold text-emerald-300">HP ${anyPlat.hp}/${anyPlat.maxHp}</span>
-              <span class="text-amber-300 font-bold">${anyPlat.stars}★ ${shapeName}</span>
-              <span class="mono text-cyan-300 font-bold">${SHAPE_COST[anyPlat.shape]} EP/Act</span>
+          <div class="td-radial-plat-inspect">
+            <div id="smartPlatCardPreview" class="td-radial-card-trigger cursor-pointer" title="Tap to view full Blueprint card">
+              ${_radialMiniCard}
+              <span class="td-radial-card-zoom-hint">Tap Card</span>
             </div>
-            <div class="grid grid-cols-4 gap-1 text-center mono bg-slate-900/90 rounded px-1 py-0.5 border border-slate-800">
-              <div><span class="text-slate-400">MOV</span> <b class="text-slate-100">${anyPlat.move}</b></div>
-              <div><span class="text-slate-400">RNG</span> <b class="text-slate-100">${anyPlat.range}</b></div>
-              <div><span class="text-slate-400">ATK</span> <b class="text-rose-300">${anyPlat.atk}d4${anyPlat.atkBonus ? `+${anyPlat.atkBonus}` : ''}</b></div>
-              <div><span class="text-slate-400">DEF</span> <b class="text-sky-300">${anyPlat.def}d4</b></div>
-            </div>
-            <div class="flex items-center justify-between gap-1 text-[10px]">
-              <span class="text-slate-400">Actions Left:</span>
-              <span class="font-bold ${ridingPlat || remActs > 0 ? 'text-emerald-300' : 'text-rose-400'}">${actLabel}</span>
-            </div>
-            ${traits.length ? `<div class="text-[9.5px] text-purple-300 font-semibold">Traits: ${traits.join(' • ')}</div>` : ''}
-            <div class="text-[9.5px] text-slate-300 leading-snug border-t border-slate-800 pt-1">
-              ${anyPlat.ability}
+            <div class="flex-1 min-w-0 bg-slate-950/85 border border-slate-700/80 rounded-lg p-1.5 text-[9.5px] space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-bold text-emerald-300 mono">HP ${anyPlat.hp}/${anyPlat.maxHp}</span>
+                <span class="mono text-cyan-300 font-bold">${SHAPE_COST[anyPlat.shape]} EP/Act</span>
+              </div>
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-slate-400">Actions:</span>
+                <span class="font-bold ${ridingPlat || remActs > 0 ? 'text-emerald-300' : 'text-rose-400'}">${actLabel}</span>
+              </div>
+              ${traits.length ? `<div class="text-[9px] text-purple-300 font-semibold">${traits.join(' • ')}</div>` : ''}
+              <div class="text-[9px] text-slate-300 leading-snug border-t border-slate-800 pt-1 line-clamp-3">
+                ${anyPlat.ability}
+              </div>
               ${abilUsesHtml}
             </div>
           </div>
@@ -8381,6 +8315,21 @@
       }
 
       if (!useDockBar) positionSmartCardNearAnchor(card, rm, smartAnchor);
+      const platCardPrev = card.querySelector('#smartPlatCardPreview');
+      if (platCardPrev && sel && sel.type === 'platform') {
+        platCardPrev.onclick = (e) => {
+          e.stopPropagation();
+          const _pl = G.platforms.find(x => x.id === sel.id);
+          if (_pl && window.TDArt && window.TDArt.openCardLightbox) {
+            SFX.play('click');
+            const _op = G.players[_pl.owner];
+            window.TDArt.openCardLightbox(_pl, {
+              ownerId: _pl.owner,
+              eyebrow: `${_op ? _op.name : `Player ${_pl.owner}`} • On Board (${_pl.row + 1},${_pl.col + 1})`
+            });
+          }
+        };
+      }
       const closeDockBtn = card.querySelector('#smartCloseDockBtn');
       if (closeDockBtn) {
         closeDockBtn.onclick = (e) => {
@@ -8471,7 +8420,11 @@
         `;
         sub.querySelectorAll('.pm-btn').forEach(btn => { btn.onclick = () => doPowerMeditate(Number(btn.dataset.ep)); });
       } else if (id === 'draw_bp') {
+        const _prevLen = p.hand.length;
         doDrawBlueprint();
+        if (p.hand.length > _prevLen && window.TDArt && window.TDArt.showCardDrawOverlay) {
+          window.TDArt.showCardDrawOverlay(p.hand[p.hand.length - 1], p.id);
+        }
       } else if (id === 'play_stone') {
         G.actionMode = { type: 'play_stone', source: countOrbit(p, 'grey') > 0 ? 'orbit' : 'pool' };
         render();
@@ -19200,27 +19153,43 @@
                   ? `Need ${it.cost - p.economy.bankedStars}★ More`
                   : (isBpOwned ? `Buy +1 Copy (${it.cost}★ • +${it.dupRefund}★ Back)` : (it.cost > VAULT_CONFIRM_THRESHOLD ? `Unlock for ${it.cost}★` : `Instant Unlock (${it.cost}★)`))));
 
-            return `<div class="aaa-vault-card ${it.tier || 'tier-chassis'} ${ok ? 'can-buy' : ''}">
+            const vaultFramedCard = (bp && window.TDArt && window.TDArt.renderUnifiedCardHtml)
+              ? `<div class="td-vault-card-visual cursor-pointer" data-vault-bp="${bp.id}" title="Tap card to inspect full size">${window.TDArt.renderUnifiedCardHtml(bp, { variant: 'vault', ownerId: 1, bpId: bp.id })}</div>`
+              : '';
+            return `<div class="aaa-vault-card ${bp ? 'is-framed-vault-card' : ''} ${it.tier || 'tier-chassis'} ${ok ? 'can-buy' : ''}">
               <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:${bp ? '6px' : '0'};">
                   <span class="aaa-vault-tag">${escHtml(it.tag)}</span>
                   <span class="aaa-vault-price">${it.cost}★</span>
                 </div>
-                <div class="aaa-vault-card-head">
-                  <div class="aaa-vault-emblem-box">${getVaultItemSvg(it, bpMap)}</div>
-                  <div style="min-width:0;flex:1;">
-                    <div style="font-size:13.5px;font-weight:900;color:#f8fafc;letter-spacing:0.01em;line-height:1.2;">${escHtml(it.name)}</div>
-                    ${badgeHtml}
+                ${bp ? `
+                  ${vaultFramedCard}
+                  <div style="margin-top:6px;text-align:center;">${badgeHtml}</div>
+                ` : `
+                  <div class="aaa-vault-card-head">
+                    <div class="aaa-vault-emblem-box">${getVaultItemSvg(it, bpMap)}</div>
+                    <div style="min-width:0;flex:1;">
+                      <div style="font-size:13.5px;font-weight:900;color:#f8fafc;letter-spacing:0.01em;line-height:1.2;">${escHtml(it.name)}</div>
+                      ${badgeHtml}
+                    </div>
                   </div>
-                </div>
-                <div style="font-size:11px;color:#94a3b8;margin-top:7px;line-height:1.36;">${escHtml(it.desc)}</div>
-                ${statsHtml}
+                  <div style="font-size:11px;color:#94a3b8;margin-top:7px;line-height:1.36;">${escHtml(it.desc)}</div>
+                  ${statsHtml}
+                `}
               </div>
               <button type="button" class="td-buy-btn td-tactile-btn aaa-vault-buy ${ok ? 'ready' : 'locked'}" data-id="${it.id}" ${(!gateInfo.unlocked || isMaxed) ? 'disabled' : ''}>${btnText}</button>
             </div>`;
           }).join('');
         }
 
+        document.querySelectorAll('.td-vault-card-visual').forEach(v => v.onclick = () => {
+          const _bpId = v.dataset.vaultBp;
+          const _bp = bpMap.get(_bpId) || (VAULT_ITEMS.find(x => x.preBuilt && x.preBuilt.id === _bpId)?.preBuilt);
+          if (_bp && window.TDArt && window.TDArt.openCardLightbox) {
+            playVaultSfx('vault_tap');
+            window.TDArt.openCardLightbox(_bp, { ownerId: 1, eyebrow: 'Star Vault Blueprint' });
+          }
+        });
         const executeVaultPurchase = (it, triggerBtn) => {
           const curCheckProg = getProg();
           const gateCheck = getVaultGateStatus(it, curCheckProg);
@@ -19477,28 +19446,17 @@
           const badge = !isBase(bp.id)
             ? '<span style="font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(168,85,247,0.2);color:#e9d5ff;">CUSTOM</span>'
             : (bp.batch ? `<span style="font-size:9px;padding:1px 5px;border-radius:4px;background:${bpUnlocked ? 'rgba(34,211,238,0.18)' : 'rgba(244,63,94,0.18)'};color:${bpUnlocked ? '#67e8f9' : '#fda4af'};">${bpUnlocked ? `B${bp.batch}` : `🔒 B${bp.batch}`}</span>` : '');
-          const cardCls = `aaa-bp-card shape-${bp.shape || 'circle'} ${overOwned ? 'over-owned' : (q > 0 ? 'in-deck' : '')}`;
-          const bpThumbHtml = (window.TDArt && window.TDArt.getBlueprintArtHtml)
-            ? `<div class="td-bp-card-thumb shape-${bp.shape || 'circle'}">${window.TDArt.getBlueprintArtHtml(bp, 1, 'deck-sprite')}</div>`
+          const cardCls = `aaa-bp-card is-framed-deck-card shape-${bp.shape || 'circle'} ${overOwned ? 'over-owned' : (q > 0 ? 'in-deck' : '')}`;
+          const framedDeckHtml = (window.TDArt && window.TDArt.renderUnifiedCardHtml)
+            ? window.TDArt.renderUnifiedCardHtml(bp, { variant: 'deck', ownerId: 1, bpId: bp.id, extraCls: 'js-deck-card-inspect' })
             : '';
           return `<div class="${cardCls}">
-            <div>
-              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-                <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-                  ${bpThumbHtml}
-                  <strong style="color:#f8fafc;font-size:12.5px;font-weight:900;line-height:1.25;min-width:0;">${escHtml(bp.name)} ${badge}</strong>
-                </div>
-                <span class="aaa-vault-price" style="font-size:11px;padding:1px 6px;flex-shrink:0;">${sc}★</span>
+            <div class="td-deck-card-visual cursor-pointer" data-inspect-bp="${bp.id}" title="Tap card to inspect full size">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                ${badge || '<span></span>'}
+                <span style="font-size:9px;font-weight:800;color:#94a3b8;letter-spacing:0.06em;text-transform:uppercase;">Tap to Enlarge</span>
               </div>
-              <div class="aaa-bp-stats">
-                <span class="aaa-bp-stat shape">${bp.shape}</span>
-                <span class="aaa-bp-stat hp">HP ${bp.hp}</span>
-                <span class="aaa-bp-stat">MV ${bp.move}</span>
-                <span class="aaa-bp-stat">RNG ${bp.range}</span>
-                <span class="aaa-bp-stat atk">ATK ${bp.atk}+${atkB}</span>
-                <span class="aaa-bp-stat def">DEF ${bp.def}</span>
-              </div>
-              ${abilSnippet ? `<div style="font-size:10px;color:#cbd5e1;margin-top:5px;line-height:1.3;">${abilSnippet}</div>` : ''}
+              ${framedDeckHtml}
             </div>
             <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(71,85,105,0.35);padding-top:7px;">
               <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -19517,6 +19475,13 @@
           </div>`;
         }).join('') : '<div style="grid-column:1/-1;color:#94a3b8;font-size:12px;padding:12px;text-align:center;">No blueprints match your current filters.</div>';
 
+        document.querySelectorAll('.td-deck-card-visual').forEach(v => v.onclick = () => {
+          const bp = byId.get(v.dataset.inspectBp);
+          if (bp && window.TDArt && window.TDArt.openCardLightbox) {
+            playVaultSfx('vault_tap');
+            window.TDArt.openCardLightbox(bp, { ownerId: 1, eyebrow: 'Deck Builder Blueprint' });
+          }
+        });
         document.querySelectorAll('.td-qty').forEach(b => b.onclick = () => {
           const id = b.dataset.id;
           const d = parseInt(b.dataset.d, 10);
@@ -20459,6 +20424,208 @@
     return `<span class="td-framed-card shape-${shape} ${extraCls}" aria-hidden="true"><img class="td-framed-card-bg" src="${frameUrl}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';" /><span class="td-framed-card-art">${artHtml}</span></span>`;
   }
 
+  function _escCard(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function _formatCardAbilitiesHtml(rawAbility) {
+    const txt = String(rawAbility || 'Standard tactical platform.').trim();
+    const parts = txt.split(/\s*\|\s*/).filter(Boolean);
+    return parts.map((seg, idx) => {
+      const m = seg.match(/^([^(:]+?)\s*(\([^)]+\))?\s*:\s*(.*)$/);
+      let inner = '';
+      if (m) {
+        const abName = _escCard(m[1].trim());
+        const abTag = m[2] ? ` <span class="td-uc-ab-tag">${_escCard(m[2].trim())}:</span>` : ':';
+        const abDesc = _escCard(m[3].trim());
+        inner = `<span class="td-uc-ab-name">${abName}</span>${abTag} <span class="td-uc-ab-desc">${abDesc}</span>`;
+      } else {
+        inner = `<span class="td-uc-ab-desc">${_escCard(seg)}</span>`;
+      }
+      return `<div class="td-uc-ab-item ${idx > 0 ? 'has-sep' : ''}">${inner}</div>`;
+    }).join('');
+  }
+
+  function _shortTriggerHint(rawAbility) {
+    const s = String(rawAbility || '');
+    if (/reaction/i.test(s)) return 'React';
+    if (/0-action|0-act/i.test(s)) return '0-Act';
+    if (/on hit/i.test(s)) return 'On Hit';
+    if (/on destroy/i.test(s)) return 'On KO';
+    if (/passive/i.test(s)) return 'Passive';
+    const epM = s.match(/\((\d+\s*EP)/i);
+    if (epM) return epM[1].replace(/\s+/g, '');
+    return 'Skill';
+  }
+
+  function renderUnifiedCardHtml(bpOrPl, opts = {}) {
+    if (!bpOrPl) return '';
+    const shape = String(bpOrPl.shape || 'circle').toLowerCase();
+    const variant = opts.variant || 'full'; // 'full' | 'compact' | 'deck' | 'vault'
+    const ownerId = opts.ownerId === 2 ? 2 : (bpOrPl.owner === 2 ? 2 : 1);
+    const frameUrl = getCardFrameUrl(shape);
+    const artHtml = getBlueprintArtHtml(bpOrPl, ownerId, 'in-ucard');
+    const cleanName = String(bpOrPl.name || bpOrPl.bpId || bpOrPl.id || 'Blueprint').replace(/\s*\([^)]*\)/, '');
+    const stars = Number(bpOrPl.stars ?? bpOrPl.star ?? 1);
+    const isLivePlat = typeof bpOrPl.maxHp === 'number' && bpOrPl.maxHp > 0;
+    const hpVal = isLivePlat ? `${bpOrPl.hp}/${bpOrPl.maxHp}` : String(bpOrPl.hp ?? 0);
+    const mvVal = String(bpOrPl.move ?? 0);
+    const rngVal = String(bpOrPl.range ?? 1);
+    const atkBonus = Number(bpOrPl.atkBonus ?? bpOrPl.atkFlat ?? 0);
+    const atkVal = `${bpOrPl.atk ?? 0}d4${atkBonus ? `+${atkBonus}` : ''}`;
+    const defVal = `${bpOrPl.def ?? 0}d4`;
+    const reqLv = (typeof SHAPE_PILOT_REQ !== 'undefined' && SHAPE_PILOT_REQ[shape]) ? SHAPE_PILOT_REQ[shape] : (shape === 'rect' ? 3 : (shape === 'square' ? 2 : 1));
+    const reqStones = (typeof SHAPE_STONES !== 'undefined' && SHAPE_STONES[shape]) ? SHAPE_STONES[shape] : (shape === 'rect' ? 3 : (shape === 'square' ? 2 : 1));
+    const maxActs = (typeof SHAPE_MAX_ACTIONS !== 'undefined' && SHAPE_MAX_ACTIONS[shape]) ? SHAPE_MAX_ACTIONS[shape] : (shape === 'circle' ? 1 : 2);
+    const shapeIconStr = shape === 'circle' ? '●' : (shape === 'square' ? '■' : '▬');
+    const shapeNameStr = shape === 'rect' ? 'RECTANGLE' : shape.toUpperCase();
+    const traits = [];
+    if (bpOrPl.armor) traits.push(`ARMOR -${bpOrPl.armor}`);
+    if (bpOrPl.explosive) traits.push('EXPLOSIVE');
+    if (bpOrPl.phase) traits.push('PHASE');
+    if (bpOrPl.pierce) traits.push('PIERCE');
+    const traitBadge = traits.length ? `<span class="td-uc-trait">${_escCard(traits[0])}</span>` : '';
+    const extraCls = opts.extraCls ? ` ${opts.extraCls}` : '';
+    const dimCls = opts.dimmed ? ' is-dimmed' : '';
+    const selCls = opts.selected ? ' is-selected' : '';
+    const badgeTop = opts.badgeTop ? `<span class="td-uc-top-badge">${_escCard(opts.badgeTop)}</span>` : '';
+    const hpBarHtml = (typeof opts.hpPct === 'number')
+      ? `<div class="td-uc-hpbar"><div class="td-uc-hpbar-fill" style="width:${Math.max(0, Math.min(100, opts.hpPct))}%"></div></div>`
+      : '';
+
+    const dataAttrs = opts.bpId ? ` data-bpid="${_escCard(opts.bpId)}"` : (bpOrPl.id ? ` data-bpid="${_escCard(bpOrPl.id)}"` : '');
+
+    if (variant === 'compact') {
+      const trig = _shortTriggerHint(bpOrPl.ability);
+      return `<div class="td-ucard is-compact shape-${shape}${dimCls}${selCls}${extraCls}"${dataAttrs}>
+        <img class="td-ucard-frame" src="${frameUrl}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';" />
+        <div class="td-ucard-art-layer"><div class="td-ucard-art-inner">${artHtml}</div></div>
+        ${badgeTop}
+        <div class="td-ucard-crest">${stars}★</div>
+        <div class="td-ucard-title"><span>${_escCard(cleanName)}</span></div>
+        <div class="td-ucard-body is-compact">
+          <div class="td-uc-mini-stats">
+            <div class="td-uc-st is-hp"><span class="l">HP</span><span class="v">${_escCard(hpVal)}</span></div>
+            <div class="td-uc-st is-atk"><span class="l">ATK</span><span class="v">${_escCard(atkVal)}</span></div>
+            <div class="td-uc-st is-def"><span class="l">DEF</span><span class="v">${_escCard(defVal)}</span></div>
+          </div>
+          ${hpBarHtml || `<div class="td-uc-mini-sub">MV ${mvVal} &bull; RNG ${rngVal} &bull; ${_escCard(trig)}</div>`}
+        </div>
+      </div>`;
+    }
+
+    const abHtml = _formatCardAbilitiesHtml(bpOrPl.ability);
+    const metaRight = opts.metaRight || `Lv ${reqLv} • ${reqStones}◆ • ${maxActs} Act`;
+    return `<div class="td-ucard is-${variant} shape-${shape}${dimCls}${selCls}${extraCls}"${dataAttrs}>
+      <img class="td-ucard-frame" src="${frameUrl}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';" />
+      <div class="td-ucard-art-layer"><div class="td-ucard-art-inner">${artHtml}</div></div>
+      ${badgeTop}
+      <div class="td-ucard-crest">${stars}★</div>
+      <div class="td-ucard-title"><span>${_escCard(cleanName)}</span></div>
+      <div class="td-ucard-body">
+        <div class="td-uc-stats">
+          <div class="td-uc-st is-hp"><span class="l">HP</span><span class="v">${_escCard(hpVal)}</span></div>
+          <div class="td-uc-st is-mv"><span class="l">MV</span><span class="v">${_escCard(mvVal)}</span></div>
+          <div class="td-uc-st is-rng"><span class="l">RNG</span><span class="v">${_escCard(rngVal)}</span></div>
+          <div class="td-uc-st is-atk"><span class="l">ATK</span><span class="v">${_escCard(atkVal)}</span></div>
+          <div class="td-uc-st is-def"><span class="l">DEF</span><span class="v">${_escCard(defVal)}</span></div>
+        </div>
+        <div class="td-uc-meta">
+          <span class="td-uc-meta-left"><span class="td-uc-shape-tag">${shapeIconStr} ${shapeNameStr}</span>${traitBadge}</span>
+          <span class="td-uc-meta-right">${_escCard(metaRight)}</span>
+        </div>
+        <div class="td-uc-abilities">${abHtml}</div>
+      </div>
+    </div>`;
+  }
+
+  let _drawOverlayTimer = null;
+  function showCardDrawOverlay(bp, ownerId = 1) {
+    if (!bp) return;
+    if (typeof EngineBridge !== 'undefined' && EngineBridge.headless) return;
+    if (typeof G !== 'undefined' && G && (G.aiVsAI || G.rankedSpectate)) return;
+    let ov = document.getElementById('tdCardDrawOverlay');
+    if (ov) ov.remove();
+    if (_drawOverlayTimer) { clearTimeout(_drawOverlayTimer); _drawOverlayTimer = null; }
+
+    ov = document.createElement('div');
+    ov.id = 'tdCardDrawOverlay';
+    ov.className = 'td-card-draw-overlay';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-label', 'Blueprint Drawn');
+    const shape = String(bp.shape || 'circle').toLowerCase();
+    ov.innerHTML = `
+      <div class="td-card-draw-stage shape-${shape}">
+        <div class="td-card-draw-eyebrow">BLUEPRINT DRAWN</div>
+        <div class="td-card-draw-flare"></div>
+        <div class="td-card-draw-anim-wrap">
+          ${renderUnifiedCardHtml(bp, { variant: 'full', ownerId, extraCls: 'is-draw-hero' })}
+        </div>
+        <div class="td-card-draw-hint">Tap anywhere to continue</div>
+      </div>
+    `;
+    const dismiss = () => {
+      if (_drawOverlayTimer) { clearTimeout(_drawOverlayTimer); _drawOverlayTimer = null; }
+      if (!ov || !ov.parentNode) return;
+      ov.classList.add('is-leaving');
+      setTimeout(() => { if (ov && ov.parentNode) ov.remove(); }, 220);
+    };
+    ov.onclick = dismiss;
+    ov.addEventListener('mouseenter', () => {
+      if (_drawOverlayTimer) { clearTimeout(_drawOverlayTimer); _drawOverlayTimer = null; }
+    });
+    ov.addEventListener('mouseleave', () => {
+      if (_drawOverlayTimer) clearTimeout(_drawOverlayTimer);
+      _drawOverlayTimer = setTimeout(dismiss, 1400);
+    });
+    document.body.appendChild(ov);
+    _drawOverlayTimer = setTimeout(dismiss, 2900);
+  }
+
+  function openCardLightbox(bpOrPl, opts = {}) {
+    if (!bpOrPl) return;
+    let ov = document.getElementById('tdCardLightboxOverlay');
+    if (ov) ov.remove();
+    ov = document.createElement('div');
+    ov.id = 'tdCardLightboxOverlay';
+    ov.className = 'td-card-lightbox-overlay';
+    const shape = String(bpOrPl.shape || 'circle').toLowerCase();
+    const shapeCost = (typeof SHAPE_COST !== 'undefined' && SHAPE_COST[shape]) ? SHAPE_COST[shape] : (shape === 'rect' ? 3 : (shape === 'square' ? 2 : 1));
+    const reqStones = (typeof SHAPE_STONES !== 'undefined' && SHAPE_STONES[shape]) ? SHAPE_STONES[shape] : (shape === 'rect' ? 3 : (shape === 'square' ? 2 : 1));
+    const stars = Number(bpOrPl.stars ?? bpOrPl.star ?? 1);
+    const footerBtns = `
+      ${opts.canEquip ? `<button type="button" id="tdLbEquipBtn" class="td-uc-cta-btn is-equip">${_escCard(opts.equipLabel || `Equip (${stars} EP)`)}</button>` : ''}
+      ${opts.canSummon ? `<button type="button" id="tdLbSummonBtn" class="td-uc-cta-btn is-summon">Summon to Board</button>` : ''}
+      <button type="button" id="tdLbCloseBtn" class="td-uc-cta-btn is-close">Close</button>
+    `;
+    ov.innerHTML = `
+      <div class="td-card-lightbox-shell">
+        ${opts.eyebrow ? `<div class="td-card-draw-eyebrow">${_escCard(opts.eyebrow)}</div>` : ''}
+        ${renderUnifiedCardHtml(bpOrPl, { variant: 'full', ownerId: opts.ownerId || 1, extraCls: 'is-lightbox-hero', metaRight: opts.metaRight })}
+        <div class="td-uc-cost-bar">
+          <span>Equip <b>${stars} EP</b></span>
+          <span>Summon <b>${stars} EP+Dist · ${reqStones}◆</b></span>
+          <span>Act <b>${shapeCost} EP</b></span>
+          <span>Regen <b>-${reqStones}</b></span>
+        </div>
+        <div class="td-uc-cta-row">${footerBtns}</div>
+      </div>
+    `;
+    const closeLb = () => { if (ov && ov.parentNode) ov.remove(); };
+    ov.onclick = (e) => { if (e.target === ov) closeLb(); };
+    document.body.appendChild(ov);
+    const cb = ov.querySelector('#tdLbCloseBtn');
+    if (cb) cb.onclick = closeLb;
+    const eb = ov.querySelector('#tdLbEquipBtn');
+    if (eb && opts.onEquip) eb.onclick = () => { closeLb(); opts.onEquip(); };
+    const sb = ov.querySelector('#tdLbSummonBtn');
+    if (sb && opts.onSummon) sb.onclick = () => { closeLb(); opts.onSummon(); };
+  }
+
   window.TDArt = {
     BASE: TD_ART_BASE,
     PLATFORM_ART: TD_PLATFORM_ART,
@@ -20471,6 +20638,9 @@
     getStoneHtml,
     getCardFrameUrl,
     getFramedBlueprintHtml,
+    renderUnifiedCardHtml,
+    showCardDrawOverlay,
+    openCardLightbox,
     getBlueprintSVG,
     getBlueprintArtHtml,
     getPortraitUrl,
@@ -22961,28 +23131,17 @@
       const ownerP = G.players && G.players[pl.owner];
       const ownerName = ownerP ? ownerP.name : `Player ${pl.owner}`;
       const accent = pl.owner === 1 ? '#fbbf24' : '#c084fc';
-      const svg = typeof window.tdGetBlueprintSVG === 'function'
-        ? window.tdGetBlueprintSVG({ bpId: pl.bpId || '', shape: pl.shape, abilityId: pl.abilityId || pl.bpId || '', abilityIds: pl.abilityIds || [] }, pl.owner)
-        : '';
       const riding = ownerP && typeof isHeroRiding === 'function' && isHeroRiding(ownerP, pl);
       const abilText = pl.ability || (typeof BLUEPRINTS !== 'undefined' && (BLUEPRINTS.find(b => b.id === pl.bpId) || {}).ability) || 'Standard tactical platform.';
+      const cardData = Object.assign({}, pl, { ability: abilText });
+      const fullCardHtml = (window.TDArt && window.TDArt.renderUnifiedCardHtml)
+        ? window.TDArt.renderUnifiedCardHtml(cardData, { variant: 'full', ownerId: pl.owner, extraCls: 'is-inspector-card' })
+        : '';
       bodyHtml += `
-        <div style="display:flex;align-items:center;gap:11px;">
-          <div style="width:52px;height:52px;border-radius:12px;padding:7px;background:rgba(2,6,23,0.92);border:1.5px solid ${accent};display:flex;align-items:center;justify-content:center;flex-shrink:0;">${svg}</div>
-          <div style="min-width:0;flex:1;">
-            <div style="font-size:9.5px;font-weight:900;letter-spacing:0.13em;text-transform:uppercase;color:${accent};">${esc(ownerName)} &bull; ${esc(pl.shape || 'platform').toUpperCase()}${riding ? ' &bull; PILOTED' : ''}</div>
-            <div style="font-size:16.5px;font-weight:900;color:#fff;margin-top:2px;line-height:1.18;">${esc(pl.name || pl.bpId || 'Platform')}</div>
-          </div>
+        <div style="text-align:center;margin-bottom:6px;font-size:10px;font-weight:900;letter-spacing:0.13em;text-transform:uppercase;color:${accent};">
+          ${esc(ownerName)}${riding ? ' &bull; PILOTED' : ''} &bull; Tile (${pl.row + 1},${pl.col + 1})
         </div>
-        <div class="aaa-vault-stat-row" style="margin-top:10px;">
-          <span class="aaa-vault-stat-chip">HP ${pl.hp}/${pl.maxHp || pl.hp}</span>
-          <span class="aaa-vault-stat-chip">MV ${pl.move ?? 0}</span>
-          <span class="aaa-vault-stat-chip">RNG ${pl.range ?? 1}</span>
-          <span class="aaa-vault-stat-chip">ATK ${pl.atk ?? 0}${pl.atkBonus ? `+${pl.atkBonus}` : ''}</span>
-          <span class="aaa-vault-stat-chip">DEF ${pl.def ?? 0}</span>
-          ${pl.armor ? `<span class="aaa-vault-stat-chip">ARMOR ${pl.armor}</span>` : ''}
-        </div>
-        <div style="font-size:11.5px;color:#cbd5e1;margin-top:9px;padding:9px 10px;border-radius:10px;background:rgba(2,6,23,0.82);border:1px solid rgba(51,65,85,0.65);line-height:1.42;">${esc(abilText)}</div>
+        <div style="display:flex;justify-content:center;">${fullCardHtml}</div>
       `;
     }
 

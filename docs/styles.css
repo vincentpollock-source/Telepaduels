@@ -14072,3 +14072,593 @@ body.mobile-mode #tutorialBanner #tutPrevBtn {
     height: 68px;
   }
 }
+
+
+/* ============================================================================
+   TELEPADUELS UNIFIED FRAMED CARD SYSTEM (v1)
+   Native 3:4 Portrait Frames · Larger Artwork · Unified In-Card Stats
+   Compact Side-by-Side Hand → Tap-to-Enlarge · Card Draw Reveal Animation
+   ============================================================================ */
+
+/* Upgrade legacy .td-framed-card thumbnails (Pack/Forge Reveals) to 3:4 portrait */
+.td-framed-card {
+  width: 66px;
+  height: 88px;
+}
+.td-framed-card.is-pack {
+  width: 72px;
+  height: 96px;
+}
+.td-framed-card.is-reveal {
+  width: 108px;
+  height: 144px;
+}
+.td-framed-card.is-detail {
+  width: 78px;
+  height: 104px;
+}
+
+/* Core Unified Framed Card (exact 3:4 ratio matching 864x1152 frames) */
+.td-ucard {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  user-select: none;
+  container-type: inline-size;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.72));
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease, opacity 160ms ease;
+}
+.td-ucard.is-dimmed {
+  opacity: 0.62;
+}
+.td-ucard.is-modal-hero,
+.td-ucard.is-lightbox-hero,
+.td-ucard.is-draw-hero {
+  width: min(332px, 82vw);
+  margin: 0 auto;
+}
+.td-ucard.is-inspector-card {
+  width: min(292px, 78vw);
+  margin: 0 auto;
+}
+.td-ucard.is-deck,
+.td-ucard.is-vault {
+  width: 100%;
+  max-width: 248px;
+  margin: 0 auto;
+}
+.td-ucard.is-compact {
+  width: 112px;
+  flex-shrink: 0;
+}
+.td-ucard.is-compact.is-dock-card {
+  width: 100%;
+  max-width: 138px;
+  margin: 0 auto;
+}
+.td-ucard.is-compact.is-board-mini {
+  width: 96px;
+}
+
+.td-ucard-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Artwork layered cleanly inside each frame's octagonal beveled window */
+.td-ucard-art-layer {
+  position: absolute;
+  z-index: 2;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #070c18;
+  background-image:
+    radial-gradient(circle at 50% 48%, rgba(34, 211, 238, 0.28) 0%, rgba(10, 20, 38, 0.94) 68%, #060a14 100%),
+    linear-gradient(rgba(165, 243, 252, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(165, 243, 252, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 14px 14px, 14px 14px;
+}
+.td-ucard.shape-circle .td-ucard-art-layer {
+  left: 16.4%;
+  top: 16.8%;
+  width: 67.2%;
+  height: 36.2%;
+  clip-path: polygon(7% 0%, 93% 0%, 100% 10%, 100% 90%, 93% 100%, 7% 100%, 0% 90%, 0% 10%);
+}
+.td-ucard.shape-square .td-ucard-art-layer {
+  left: 20.5%;
+  top: 17.6%;
+  width: 59.0%;
+  height: 34.4%;
+  clip-path: polygon(6% 0%, 94% 0%, 100% 8%, 100% 92%, 94% 100%, 6% 100%, 0% 92%, 0% 8%);
+  background-image:
+    radial-gradient(circle at 50% 48%, rgba(168, 85, 247, 0.30) 0%, rgba(14, 18, 38, 0.94) 68%, #060a14 100%),
+    linear-gradient(rgba(165, 243, 252, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(165, 243, 252, 0.06) 1px, transparent 1px);
+}
+.td-ucard.shape-rect .td-ucard-art-layer {
+  left: 16.4%;
+  top: 13.6%;
+  width: 67.2%;
+  height: 35.8%;
+  clip-path: polygon(6% 0%, 94% 0%, 100% 8%, 100% 92%, 94% 100%, 6% 100%, 0% 92%, 0% 8%);
+  background-image:
+    radial-gradient(circle at 50% 48%, rgba(251, 191, 36, 0.24) 0%, rgba(244, 63, 94, 0.16) 42%, rgba(10, 18, 34, 0.96) 74%, #060a14 100%),
+    linear-gradient(rgba(165, 243, 252, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(165, 243, 252, 0.06) 1px, transparent 1px);
+}
+.td-ucard-art-inner {
+  width: 92%;
+  height: 92%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.td-ucard-art-inner .td-plat-sprite,
+.td-ucard-art-inner svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.85));
+}
+
+/* Optional Top Status Badge (e.g. C1 · ACTIVE on Dock) */
+.td-uc-top-badge {
+  position: absolute;
+  top: -4%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: clamp(6px, 5.4cqw, 8.5px);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(6, 11, 22, 0.92);
+  border: 1px solid rgba(34, 211, 238, 0.65);
+  color: #a5f3fc;
+  white-space: nowrap;
+}
+
+/* Top Medallion Crest: Star / EP Cost */
+.td-ucard-crest {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  font-family: var(--font-mono-tabular, ui-monospace, monospace);
+  font-size: clamp(10px, 6.6cqw, 24px);
+  font-weight: 900;
+  color: #fde68a;
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.72), 0 2px 4px rgba(0, 0, 0, 0.98);
+  line-height: 1;
+  white-space: nowrap;
+}
+.td-ucard.shape-circle .td-ucard-crest { top: 11.4%; }
+.td-ucard.shape-square .td-ucard-crest { top: 12.8%; }
+.td-ucard.shape-rect   .td-ucard-crest { top: 8.6%; }
+
+/* Middle Ribbon: Card Name */
+.td-ucard-title {
+  position: absolute;
+  left: 15%;
+  width: 70%;
+  transform: translateY(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.td-ucard.shape-circle .td-ucard-title { top: 59.4%; }
+.td-ucard.shape-square .td-ucard-title { top: 60.2%; }
+.td-ucard.shape-rect   .td-ucard-title { top: 54.6%; }
+
+.td-ucard-title span {
+  font-size: clamp(7.5px, 4.1cqw, 15px);
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.98);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.td-ucard.shape-circle .td-ucard-title span {
+  padding: 1.5px 7px;
+  border-radius: 6px;
+  background: rgba(6, 11, 22, 0.94);
+  border: 1px solid rgba(34, 211, 238, 0.65);
+}
+.td-ucard.shape-rect .td-ucard-title span {
+  color: #fef3c7;
+}
+
+/* Lower Panel: Unified 5-Stat Strip + Meta + Abilities */
+.td-ucard-body {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 1.1cqw, 5px);
+  overflow: hidden;
+}
+.td-ucard.shape-circle .td-ucard-body { left: 15.5%; width: 69%; top: 64.2%; height: 25.5%; }
+.td-ucard.shape-square .td-ucard-body { left: 17.8%; width: 64.4%; top: 65.2%; height: 24.4%; }
+.td-ucard.shape-rect   .td-ucard-body { left: 15.0%; width: 70%; top: 60.2%; height: 29.2%; }
+
+.td-uc-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(2px, 0.9cqw, 4px);
+}
+.td-uc-mini-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 2px;
+}
+.td-uc-st {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1.5px, 0.7cqw, 4px) 1px;
+  border-radius: 5px;
+  background: rgba(6, 10, 20, 0.92);
+  border: 1px solid rgba(71, 85, 105, 0.55);
+}
+.td-uc-st .l {
+  font-size: clamp(5.5px, 2.0cqw, 8.5px);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  line-height: 1.05;
+}
+.td-uc-st .v {
+  font-family: var(--font-mono-tabular, ui-monospace, monospace);
+  font-size: clamp(7.5px, 3.1cqw, 12.5px);
+  font-weight: 900;
+  line-height: 1.15;
+}
+.td-uc-st.is-hp  { border-color: rgba(52, 211, 153, 0.48); } .td-uc-st.is-hp  .v { color: #6ee7b7; }
+.td-uc-st.is-mv  { border-color: rgba(34, 211, 238, 0.48); } .td-uc-st.is-mv  .v { color: #67e8f9; }
+.td-uc-st.is-rng { border-color: rgba(56, 189, 248, 0.48); } .td-uc-st.is-rng .v { color: #7dd3fc; }
+.td-uc-st.is-atk { border-color: rgba(251, 113, 133, 0.52); } .td-uc-st.is-atk .v { color: #fda4af; }
+.td-uc-st.is-def { border-color: rgba(129, 140, 248, 0.52); } .td-uc-st.is-def .v { color: #a5b4fc; }
+.td-ucard.is-compact .td-uc-mini-stats {
+  gap: 1.5px;
+}
+.td-ucard.is-compact .td-uc-st {
+  padding: 1px 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.td-ucard.is-compact .td-uc-st .l {
+  font-size: clamp(4.6px, 4.9cqw, 6px);
+  letter-spacing: 0.02em;
+}
+.td-ucard.is-compact .td-uc-st .v {
+  font-size: clamp(5.2px, 5.7cqw, 7.6px);
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.td-uc-mini-sub {
+  text-align: center;
+  font-size: clamp(6px, 5.8cqw, 8.5px);
+  font-weight: 800;
+  color: #94a3b8;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.td-uc-hpbar {
+  width: 100%;
+  height: 4px;
+  margin-top: 3px;
+  border-radius: 999px;
+  background: rgba(2, 6, 23, 0.9);
+  overflow: hidden;
+}
+.td-uc-hpbar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #22d3ee, #34d399);
+  border-radius: 999px;
+}
+
+.td-uc-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  font-size: clamp(6.5px, 2.2cqw, 9.2px);
+  font-weight: 800;
+  color: #94a3b8;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+  padding-bottom: 2px;
+}
+.td-uc-meta-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.td-uc-shape-tag { color: #67e8f9; }
+.td-ucard.shape-square .td-uc-shape-tag { color: #d8b4fe; }
+.td-ucard.shape-rect   .td-uc-shape-tag { color: #fde68a; }
+.td-uc-trait {
+  padding: 0.5px 4px;
+  border-radius: 4px;
+  font-size: clamp(5.5px, 1.85cqw, 7.5px);
+  font-weight: 900;
+  background: rgba(244, 63, 94, 0.22);
+  border: 1px solid rgba(251, 113, 133, 0.58);
+  color: #fda4af;
+}
+
+.td-uc-abilities {
+  font-size: clamp(6.8px, 2.35cqw, 9.8px);
+  line-height: 1.28;
+  color: #cbd5e1;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.td-uc-abilities::-webkit-scrollbar { display: none; }
+.td-uc-ab-item.has-sep {
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px solid rgba(51, 65, 85, 0.42);
+}
+.td-uc-ab-name { color: #ffffff; font-weight: 900; }
+.td-uc-ab-tag  { color: #67e8f9; font-weight: 800; }
+
+/* ============================================================================
+   COMPACT SIDE-BY-SIDE HAND TRAY -> TAP TO ENLARGE
+   ============================================================================ */
+.td-hand-grid {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: flex-end !important;
+  gap: 8px !important;
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  padding: 6px 2px 6px !important;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.td-hand-card.is-framed-hand {
+  flex: 0 0 auto !important;
+  width: 112px !important;
+  padding: 0 !important;
+  gap: 4px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  scroll-snap-align: start;
+}
+.td-hand-card.is-framed-hand::before {
+  display: none !important;
+}
+.td-hand-card.is-framed-hand:hover .td-ucard {
+  transform: translateY(-6px) scale(1.04);
+  filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.48)) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.85));
+}
+.td-hand-card.is-framed-hand .sb-eq-btn {
+  min-height: 26px !important;
+  height: auto !important;
+  padding: 4px 4px !important;
+  font-size: 9.5px !important;
+  border-radius: 7px !important;
+}
+.td-hand-back-slot {
+  flex: 0 0 auto;
+  width: 96px;
+  aspect-ratio: 3 / 4;
+  border-radius: 10px;
+}
+
+/* Framed Dock Bays */
+.td-bay-card.is-framed-bay {
+  padding: 4px !important;
+  background: rgba(7, 11, 20, 0.55) !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
+  align-items: center;
+}
+.td-bay-card.is-framed-bay:hover .td-ucard {
+  transform: translateY(-2px) scale(1.02);
+}
+
+/* Board Radial Menu Platform Inspect Preview */
+.td-radial-plat-inspect {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+}
+.td-radial-card-trigger {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+.td-radial-card-trigger:hover .td-ucard {
+  transform: scale(1.04);
+  filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.5));
+}
+.td-radial-card-zoom-hint {
+  margin-top: 2px;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #67e8f9;
+}
+
+/* Discard Pile Framed Grid */
+.td-discard-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 8px;
+  justify-items: center;
+}
+
+/* Deck Builder & Star Vault Framed Cards */
+.aaa-bp-card.is-framed-deck-card,
+.aaa-vault-card.is-framed-vault-card {
+  padding: 10px !important;
+}
+.td-deck-card-visual:hover .td-ucard,
+.td-vault-card-visual:hover .td-ucard {
+  transform: translateY(-3px) scale(1.02);
+  filter: drop-shadow(0 0 16px rgba(34, 211, 238, 0.4)) drop-shadow(0 12px 20px rgba(0, 0, 0, 0.85));
+}
+
+/* Blueprint Detail Modal & Lightbox Cost Bar + CTAs */
+.td-bp-modal-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.td-uc-cost-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(5, 9, 18, 0.88);
+  border: 1px solid rgba(51, 65, 85, 0.65);
+  font-size: 10px;
+  color: #94a3b8;
+  font-family: var(--font-mono-tabular, ui-monospace, monospace);
+}
+.td-uc-cost-bar b { color: #e2e8f0; }
+
+/* ============================================================================
+   CARD DRAWING ANIMATION & FULL CARD LIGHTBOX OVERLAYS
+   ============================================================================ */
+.td-card-draw-overlay,
+.td-card-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(4, 7, 15, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: tdDrawOverlayFade 180ms ease-out forwards;
+}
+.td-card-draw-overlay.is-leaving {
+  opacity: 0;
+  transition: opacity 220ms ease-in;
+}
+.td-card-draw-stage,
+.td-card-lightbox-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 360px;
+  width: 100%;
+}
+.td-card-draw-eyebrow {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #67e8f9;
+  text-shadow: 0 0 12px rgba(34, 211, 238, 0.65);
+}
+.td-card-draw-flare {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 320px;
+  height: 320px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.42) 0%, rgba(168, 85, 247, 0.2) 45%, transparent 72%);
+  pointer-events: none;
+  animation: tdDrawFlarePulse 680ms ease-out forwards;
+}
+.td-card-draw-stage.shape-rect .td-card-draw-flare {
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.45) 0%, rgba(244, 63, 94, 0.22) 45%, transparent 72%);
+}
+.td-card-draw-anim-wrap {
+  perspective: 1100px;
+  animation: tdCardDrawFlipIn 520ms cubic-bezier(0.18, 0.92, 0.26, 1.06) forwards;
+}
+.td-card-draw-hint {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.06em;
+}
+.td-uc-cta-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.td-uc-cta-btn {
+  flex: 1;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  border: 1px solid rgba(71, 85, 105, 0.7);
+  background: #1e293b;
+  color: #f8fafc;
+}
+.td-uc-cta-btn.is-equip {
+  background: linear-gradient(135deg, #0891b2, #0e7490);
+  border-color: rgba(103, 232, 249, 0.78);
+}
+.td-uc-cta-btn.is-summon {
+  background: linear-gradient(135deg, #059669, #047857);
+  border-color: rgba(110, 231, 183, 0.78);
+}
+
+@keyframes tdDrawOverlayFade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes tdCardDrawFlipIn {
+  0% {
+    opacity: 0;
+    transform: translateY(110px) scale(0.45) rotateY(-88deg) rotateZ(-6deg);
+  }
+  58% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.04) rotateY(8deg) rotateZ(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateY(0deg) rotateZ(0deg);
+  }
+}
+@keyframes tdDrawFlarePulse {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+  45%  { opacity: 1; transform: translate(-50%, -50%) scale(1.18); }
+  100% { opacity: 0.45; transform: translate(-50%, -50%) scale(1.0); }
+}
