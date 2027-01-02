@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=66" />
+  <link rel="stylesheet" href="styles.css?v=67" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1554,12 +1554,15 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=66"></script>
-  <script src="audio.js?v=66"></script>
-  <script src="ai.js?v=66"></script>
-  <script src="ui.js?v=66"></script>
+  <script src="engine.js?v=67"></script>
+  <script src="audio.js?v=67"></script>
+  <script src="ai.js?v=67"></script>
+  <script src="ui.js?v=67"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.41.2", date: "2027-01-01", tag: "Fix", changes: [
+        "Visually disable sidebar and mobile resource action buttons immediately when a TelepaDUEL or reaction prompt opens, restoring their prior state on close."
+      ] },
       { version: "v0.41.1", date: "2027-01-01", tag: "Fix", changes: [
         "Fixed a bug where players could open the End Turn menu, Orbital Meditate, or Pass repeatedly while a TelepaDUEL bid modal or reaction prompt was active.",
         "Hardened reaction-lock guards across engine actions, HUD buttons, sidebar/mobile controls, and Undo during active duels and reactions."
@@ -1849,7 +1852,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.41.1";
+      window.__TD_VERSION__ = "v0.41.2";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

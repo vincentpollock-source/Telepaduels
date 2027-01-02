@@ -8681,6 +8681,25 @@
         tutEndBtn.disabled = locked;
         if (locked) tutEndBtn.classList.remove('tutorial-pulse');
       }
+      document.querySelectorAll('.sb-eq-btn, .sb-sum-btn, .sb-draw-btn, .sb-cash-blue-btn, .sb-place-stone-btn, .mob-res-btn').forEach(btn => {
+        if (locked) {
+          if (btn.dataset.rxPrevDis === undefined) {
+            btn.dataset.rxPrevDis = btn.disabled ? '1' : '0';
+          }
+          if (btn.classList.contains('tutorial-pulse')) {
+            btn.dataset.rxPrevPulse = '1';
+            btn.classList.remove('tutorial-pulse');
+          }
+          btn.disabled = true;
+        } else if (btn.dataset.rxPrevDis !== undefined) {
+          btn.disabled = btn.dataset.rxPrevDis === '1';
+          delete btn.dataset.rxPrevDis;
+          if (btn.dataset.rxPrevPulse === '1') {
+            if (!btn.disabled) btn.classList.add('tutorial-pulse');
+            delete btn.dataset.rxPrevPulse;
+          }
+        }
+      });
       if (typeof syncUndoStepBtn === 'function') syncUndoStepBtn();
     }
 
