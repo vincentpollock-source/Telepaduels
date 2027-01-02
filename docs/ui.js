@@ -18708,7 +18708,7 @@
           .map(([l, v, m, c, bv]) => `<div style="display:flex;align-items:center;gap:8px;"><span style="width:30px;font-weight:700;color:#94a3b8;">${l}</span><div style="flex:1;height:6px;border-radius:99px;background:#020617;overflow:hidden;"><div style="height:100%;width:${Math.min(100, Math.round(v/m*100))}%;background:${c};"></div></div><span style="width:54px;text-align:right;font-weight:800;color:#fff;">${v}${deltaRow(l, v, bv)}</span></div>`).join('')
           + (closestBase ? `<div style="font-size:9px;color:#64748b;text-align:right;margin-top:2px;">vs. ${escHtml(closestBase.name)} (${closestBase.stars}★)</div>` : '');
         document.getElementById('tdPrevAbilBox').innerHTML = `<strong style="color:${ab.apex ? '#f0abfc' : '#67e8f9'};">${ab.name}</strong><div style="color:#cbd5e1;margin-top:3px;">${ab.desc}</div>`;
-        window.__tdLabPreviewState = { shape: ui.shape, abilId: ab.id, abilityId: ab.bpMap || null, abilName: ab.name, abilDesc: ab.desc, isApex, name: nm.full, stars: cost, blk };
+        window.__tdLabPreviewState = { shape: ui.shape, blockId: blk ? blk.id : ui.blockId, abilId: ab.id, abilityId: ab.bpMap || null, abilName: ab.name, abilDesc: ab.desc, isApex, name: nm.full, stars: cost, blk };
         if (typeof window.tdRefreshLabTokenPreview === 'function') window.tdRefreshLabTokenPreview();
 
         const mb = document.getElementById('tdMintBtn');
@@ -18999,7 +18999,7 @@
         const tier = isApex ? 'tier-horizon' : 'tier-conduit';
         const sparks = buildSparksHtml(tier);
         const forgeCardArt = (window.TDArt && window.TDArt.getFramedBlueprintHtml)
-          ? window.TDArt.getFramedBlueprintHtml({ bpId: bp.id || '', shape: bp.shape, abilityId: bp.abilityId || '', abilityIds: bp.abilityIds || [] }, isApex ? 2 : 1, 'is-reveal')
+          ? window.TDArt.getFramedBlueprintHtml({ bpId: bp.id || '', shape: bp.shape, blockId: bp.blockId || '', hp: bp.hp, move: bp.move, range: bp.range, atk: bp.atk, atkBonus: bp.atkBonus, def: bp.def, abilityId: bp.abilityId || '', abilityIds: bp.abilityIds || [] }, isApex ? 2 : 1, 'is-reveal')
           : (typeof window.tdGetBlueprintSVG === 'function'
             ? window.tdGetBlueprintSVG({ bpId: bp.abilityId || '', shape: bp.shape, abilityId: bp.abilityId || '', abilityIds: bp.abilityIds || [] }, isApex ? 2 : 1)
             : '');
@@ -19923,7 +19923,7 @@
         const bp = {
           id: `custom_${Date.now()}`,
           name: `${nick ? `${nm.full} (${nick})` : nm.full} (${sh.label})`,
-          stars: cost, shape: ui.shape,
+          stars: cost, shape: ui.shape, blockId: blk.id,
           hp: blk.hp, move: blk.move, range: blk.range, atk: blk.atk, atkBonus: blk.atkBonus, def: blk.def,
           abilityId: ab.id === 'none' ? null : (ab.bpMap || null),
           abilityIds: ab.id === 'none' ? [] : [ab.id],
@@ -20045,6 +20045,7 @@
           name: rawName.slice(0, 48),
           stars: expectedStars,
           shape: sh.id,
+          blockId: matchedBlock.id,
           hp: matchedBlock.hp,
           move: matchedBlock.move,
           range: matchedBlock.range,
@@ -20378,6 +20379,41 @@
     square: 'plat_forge_chassis_square.png',
     rect: 'plat_forge_chassis_rect.png'
   };
+  const TD_FORGE_HULL_ART = {
+    // Circle (6 stat blocks)
+    c_scout: 'plat_forge_chassis_circle_scout.png',
+    c_balanced: 'plat_forge_chassis_circle.png',
+    c_vanguard: 'plat_forge_chassis_circle_vanguard.png',
+    c_bulwark: 'plat_forge_chassis_circle_bulwark.png',
+    c_optic: 'plat_forge_chassis_circle_optic.png',
+    c_phalanx: 'plat_forge_chassis_circle_phalanx.png',
+    // Square (4 stat blocks)
+    s_blitz: 'plat_forge_chassis_square_blitz.png',
+    s_bulwark: 'plat_forge_chassis_square.png',
+    s_executioner: 'plat_forge_chassis_square_executioner.png',
+    s_siege: 'plat_forge_chassis_square_siege.png',
+    // Rectangle (4 stat blocks)
+    r_bastion: 'plat_forge_chassis_rect_bastion.png',
+    r_dread: 'plat_forge_chassis_rect.png',
+    r_sovereign: 'plat_forge_chassis_rect_sovereign.png',
+    r_apex: 'plat_forge_chassis_rect_apex.png'
+  };
+  const TD_FORGE_HULL_STAT_MAP = [
+    { id: 'c_scout',       shape: 'circle', hp: 1, move: 1, range: 1, atk: 1, atkBonus: 0, def: 1 },
+    { id: 'c_balanced',    shape: 'circle', hp: 2, move: 1, range: 1, atk: 2, atkBonus: 0, def: 2 },
+    { id: 'c_vanguard',    shape: 'circle', hp: 2, move: 1, range: 1, atk: 1, atkBonus: 1, def: 2 },
+    { id: 'c_bulwark',     shape: 'circle', hp: 3, move: 1, range: 1, atk: 2, atkBonus: 0, def: 4 },
+    { id: 'c_optic',       shape: 'circle', hp: 2, move: 2, range: 2, atk: 4, atkBonus: 0, def: 1 },
+    { id: 'c_phalanx',     shape: 'circle', hp: 4, move: 1, range: 1, atk: 2, atkBonus: 0, def: 4 },
+    { id: 's_blitz',       shape: 'square', hp: 4, move: 2, range: 1, atk: 4, atkBonus: 0, def: 3 },
+    { id: 's_bulwark',     shape: 'square', hp: 5, move: 1, range: 1, atk: 2, atkBonus: 0, def: 5 },
+    { id: 's_executioner', shape: 'square', hp: 5, move: 2, range: 1, atk: 4, atkBonus: 1, def: 4 },
+    { id: 's_siege',       shape: 'square', hp: 6, move: 2, range: 2, atk: 5, atkBonus: 0, def: 4 },
+    { id: 'r_bastion',     shape: 'rect',   hp: 8, move: 1, range: 2, atk: 5, atkBonus: 0, def: 8 },
+    { id: 'r_dread',       shape: 'rect',   hp: 6, move: 2, range: 3, atk: 6, atkBonus: 0, def: 6 },
+    { id: 'r_sovereign',   shape: 'rect',   hp: 7, move: 2, range: 3, atk: 7, atkBonus: 0, def: 7 },
+    { id: 'r_apex',        shape: 'rect',   hp: 8, move: 2, range: 3, atk: 8, atkBonus: 0, def: 8 }
+  ];
   const TD_FORGE_CORE_ART = {
     burn: 'plat_forge_core_burn.png',
     precision: 'plat_forge_core_precision.png',
@@ -20617,11 +20653,55 @@
     return 'vanilla';
   }
 
+  function resolveForgeBlockId(bpOrPl, shape) {
+    if (!bpOrPl || typeof bpOrPl !== 'object') return '';
+    const s = String(shape || bpOrPl.shape || 'circle').toLowerCase();
+    const prefix = s === 'circle' ? 'c_' : (s === 'square' ? 's_' : (s === 'rect' ? 'r_' : ''));
+    const direct = String(bpOrPl.blockId || bpOrPl.statBlockId || '').trim();
+    if (direct && TD_FORGE_HULL_ART[direct] && (!prefix || direct.startsWith(prefix))) return direct;
+    const matchStats = (obj) => {
+      const hp = Number(obj.maxHp ?? obj.hp);
+      const move = Number(obj.move);
+      const range = Number(obj.range);
+      const atk = Number(obj.atk);
+      const atkBonus = Number(obj.atkBonus || 0);
+      const def = Number(obj.def);
+      if (!Number.isFinite(hp) || !Number.isFinite(move) || !Number.isFinite(range) || !Number.isFinite(atk) || !Number.isFinite(def)) return '';
+      const hit = TD_FORGE_HULL_STAT_MAP.find(b =>
+        b.shape === s &&
+        b.hp === hp && b.move === move && b.range === range &&
+        b.atk === atk && b.atkBonus === atkBonus && b.def === def
+      );
+      return hit ? hit.id : '';
+    };
+    const byStats = matchStats(bpOrPl);
+    if (byStats) return byStats;
+    const lookupId = String(bpOrPl.bpId || bpOrPl.id || '').trim();
+    if (lookupId && typeof SaveManager !== 'undefined' && typeof SaveManager.loadProgress === 'function') {
+      try {
+        const prog = SaveManager.loadProgress();
+        const found = (prog && Array.isArray(prog.customBlueprints))
+          ? prog.customBlueprints.find(x => x && x.id === lookupId)
+          : null;
+        if (found) {
+          if (found.blockId && TD_FORGE_HULL_ART[found.blockId] && (!prefix || found.blockId.startsWith(prefix))) return found.blockId;
+          const byFound = matchStats(found);
+          if (byFound) return byFound;
+        }
+      } catch (e) {}
+    }
+    return '';
+  }
+
   function getModularForgeArtHtml(bpOrPl, ownerId = 1, extraCls = '') {
     const rawShape = String((bpOrPl && bpOrPl.shape) || 'circle').toLowerCase();
     const shape = TD_FORGE_CHASSIS_ART[rawShape] ? rawShape : 'circle';
     const coreCat = resolveForgeCoreCat(bpOrPl);
-    const chassisFile = TD_FORGE_CHASSIS_ART[shape];
+    const baseChassisFile = TD_FORGE_CHASSIS_ART[shape];
+    const resolvedBlockId = resolveForgeBlockId(bpOrPl, shape);
+    const chassisFile = (resolvedBlockId && TD_FORGE_HULL_ART[resolvedBlockId])
+      ? TD_FORGE_HULL_ART[resolvedBlockId]
+      : baseChassisFile;
     const coreFile = TD_FORGE_CORE_ART[coreCat] || TD_FORGE_CORE_ART.vanilla;
     const chCfg = TD_FORGE_SOCKET.chassis[shape] || TD_FORGE_SOCKET.chassis.circle;
     const coCfg = TD_FORGE_SOCKET.core[coreCat] || TD_FORGE_SOCKET.core.vanilla;
@@ -20630,7 +20710,11 @@
     const sizePct = (chCfg.baseScale * coCfg.mult).toFixed(2);
     const svgFallback = getBlueprintSVG(bpOrPl || {}, ownerId);
     const onErr = "var w=this.closest('.td-forge-mod');if(w){w.style.display='none';if(w.nextElementSibling)w.nextElementSibling.style.display='block';}";
-    return `<span class="td-plat-sprite td-forge-mod shape-${shape} core-${coreCat} ${extraCls}" aria-hidden="true"><img class="td-forge-chassis" src="${TD_ART_BASE}${chassisFile}" alt="" loading="lazy" decoding="async" onerror="${onErr}" /><img class="td-forge-core" src="${TD_ART_BASE}${coreFile}" alt="" loading="lazy" decoding="async" style="left:${leftPct}%;top:${topPct}%;width:${sizePct}%;height:${sizePct}%;" onerror="${onErr}" /></span><span class="td-plat-svg-fallback" style="display:none;width:100%;height:100%;">${svgFallback}</span>`;
+    const hullFallback = (chassisFile !== baseChassisFile)
+      ? `if(!this.dataset.tdBaseFallback){this.dataset.tdBaseFallback='1';this.src='${TD_ART_BASE}${baseChassisFile}';return;}${onErr}`
+      : onErr;
+    const hullCls = resolvedBlockId ? ` hull-${resolvedBlockId}` : '';
+    return `<span class="td-plat-sprite td-forge-mod shape-${shape} core-${coreCat}${hullCls} ${extraCls}" aria-hidden="true"><img class="td-forge-chassis" src="${TD_ART_BASE}${chassisFile}" alt="" loading="lazy" decoding="async" onerror="${hullFallback}" /><img class="td-forge-core" src="${TD_ART_BASE}${coreFile}" alt="" loading="lazy" decoding="async" style="left:${leftPct}%;top:${topPct}%;width:${sizePct}%;height:${sizePct}%;" onerror="${onErr}" /></span><span class="td-plat-svg-fallback" style="display:none;width:100%;height:100%;">${svgFallback}</span>`;
   }
 
   function getBlueprintArtHtml(bpOrPl, ownerId = 1, extraCls = '') {
@@ -22875,8 +22959,16 @@
         const h = shape === 'rect' ? 44 : 56;
         const rad = shape === 'circle' ? '999px' : '11px';
         const ownerTint = (st && st.isApex) ? 2 : 1;
+        const previewBlk = (st && st.blk) || {};
         const previewBp = {
           shape,
+          blockId: st ? (st.blockId || previewBlk.id || '') : '',
+          hp: previewBlk.hp,
+          move: previewBlk.move,
+          range: previewBlk.range,
+          atk: previewBlk.atk,
+          atkBonus: previewBlk.atkBonus,
+          def: previewBlk.def,
           bpId: '',
           abilityId: st ? (st.abilityId || st.abilId || '') : '',
           abilityIds: (st && st.abilId && st.abilId !== 'none') ? [st.abilId] : []
@@ -22899,6 +22991,7 @@
         const previewBp = {
           name: displayName,
           shape,
+          blockId: st ? (st.blockId || blk.id || '') : '',
           stars: st ? st.stars : parseInt((document.getElementById('tdPrevStar') || {}).textContent, 10) || 1,
           hp: blk.hp ?? 0,
           move: blk.move ?? 0,
