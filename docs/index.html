@@ -22,7 +22,7 @@
       }
     });
   </script>
-  <link rel="stylesheet" href="styles.css?v=68" />
+  <link rel="stylesheet" href="styles.css?v=69" />
   <style>
     body.mobile-mode #tutorialBanner.td-docked-coach #tutDesc.hidden,
     #tutorialBanner #tutDesc.hidden {
@@ -1554,12 +1554,16 @@
 
 <input id="tdBackupFileInput" type="file" accept=".json,application/json" style="display:none;" aria-hidden="true">
 <div id="tdStorageToast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="engine.js?v=68"></script>
-  <script src="audio.js?v=68"></script>
-  <script src="ai.js?v=68"></script>
-  <script src="ui.js?v=68"></script>
+  <script src="engine.js?v=69"></script>
+  <script src="audio.js?v=69"></script>
+  <script src="ai.js?v=69"></script>
+  <script src="ui.js?v=69"></script>
   <script>
     window.TD_CHANGELOG = [
+      { version: "v0.42.1", date: "2027-01-01", tag: "UX", changes: [
+        "Tightened mobile Hero inspection card height by keeping the inline Platform switch compact when riding.",
+        "Matched desktop Enemy Hero inspection card width (268px) to the Friendly Hero card when Telepathrow is available."
+      ] },
       { version: "v0.42.0", date: "2027-01-01", tag: "UX", changes: [
         "Added Hero profile portraits, pilot level badges, and HP bars to the board Hero inspection smart menu.",
         "Removed the redundant Friendly Hero top header row on selection to save vertical space on mobile, tucking the Platform switch inline when riding."
@@ -1856,7 +1860,7 @@
     ];
 
     (function () {
-      window.__TD_VERSION__ = "v0.42.0";
+      window.__TD_VERSION__ = "v0.42.1";
       var isDevLocal = (window.__TD_VERSION__ === "__TD_" + "BUILD_VER__");
       var ver = isDevLocal ? "local" : window.__TD_VERSION__;
 

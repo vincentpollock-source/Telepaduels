@@ -8114,7 +8114,7 @@
             const canAfford = p.energyPool >= totalCost;
             const maxDmg = Math.max(0, f * 4 - srcObj.throwDist);
             const avgDmg = Math.max(0, (f * 2.5 - srcObj.throwDist)).toFixed(1);
-            card.style.width = '248px';
+            if (!useDockBar) card.style.width = (sel.type === 'hero' ? '268px' : '248px');
             enemyTelepaHtml = `
               <div class="bg-rose-950/35 border border-rose-500/45 rounded-lg p-1.5 space-y-1.5">
                 <div class="flex items-center justify-between gap-1">

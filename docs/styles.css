@@ -14599,6 +14599,12 @@ body.mobile-mode #tutorialBanner #tutPrevBtn {
   background: rgba(6, 182, 212, 0.38);
   border-color: rgba(34, 211, 238, 0.85);
 }
+body.mobile-mode #radialMenu button.td-hero-inline-switch-btn,
+body.mobile-mode .td-hero-inline-switch-btn {
+  min-height: 24px !important;
+  min-width: auto !important;
+  padding: 2px 7px !important;
+}
 
 /* Discard Pile Framed Grid */
 .td-discard-card-grid {
